@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -312,22 +314,23 @@ SFA.sim({
   aRetenir:"v = Vmax·[S]/(Km + [S]) avec Vmax = kcat·[E]. Quand [S] = Km, v = Vmax/2 : la moitié des enzymes sont occupées. Doubler [E] double Vmax mais ne change pas Km. Lineweaver-Burk : 1/v = (Km/Vmax)·(1/[S]) + 1/Vmax : droite d'ordonnée à l'origine 1/Vmax et d'abscisse à l'origine −1/Km. Efficacité catalytique : kcat/Km. Pont : chimie ch. 11 (cinétique).",
   piege:"Km n'est pas la vitesse maximale ni une mesure de « force » de l'enzyme : c'est la concentration de substrat pour laquelle v = Vmax/2. Dans le double inverse, les mesures à faible [S] (grand 1/[S]) pèsent trop sur l'ajustement : les erreurs sont déformées.",
   build:function(k, S){
-    var B = S.bio, c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 30, T0 = 0, ph = 0.03, G = {}, drag = false;
+    var B = S.bio, c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, ph = 0.03, G = {}, drag = false;
     var E = k.slider("Concentration d'enzyme [E]", 1, 100, 1, 10, "nmol/L", stop), kc = k.slider("kcat", 10, 1000, 10, 100, "s⁻¹", stop), Km = k.slider("Km", 1, 100, 1, 20, "µmol/L", stop), s = k.slider("Concentration de substrat [S]", 0, 200, 1, 20, "µmol/L", stop);
     var lb = k.toggle("Double inverse (Lineweaver-Burk)", false, stop), me = k.toggle("Mesures simulées (bruit 5 %)", false, stop);
     var demo = D.demo(k, function(){ kc.set(100); Km.set(20); me.set(false); ph = 0.03; drive(0); }), ro = k.readouts(["Vmax = kcat·[E]", "v à cette [S]", "Enzymes occupées v / Vmax", "kcat / Km"]), nt = D.note(k), v = {s:5, u:0, sm:5};
     function stop(){ demo.stop(); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     /* ---- démo : tout l'état vient du temps ---- */
-    function drive(t){ var d = t >= 24; v.s = d ? va(t, [[26, 10], [27.8, 40], [29.4, 20]]) : va(t, [[5.6, 5], [7.6, 20], [11.6, 20], [14.2, 180]]); v.u = d ? 0 : D.ease(D.u(t, 18.5, 20)); v.sm = d ? 200 : Math.max(v.s, 200 * D.ease(D.u(t, 15.2, 16.6))); s.set(Math.round(v.s)); E.set(t >= 19.2 && !d ? 20 : 10); lb.set(d); }
-    var TI = [[0, "Pourquoi la vitesse plafonne-t-elle ?", ["dix enzymes, et de plus en plus de substrat (en vert)", "dix enzymes et leur substrat (en vert)"]],
-      [2.2, "Peu de substrat : enzymes libres", ["[S] = 5 µmol/L : 2 enzymes sur 10 sont occupées", "2 enzymes sur 10 sont occupées"]],
-      [5.6, "On ajoute du substrat", ["elles se remplissent plus vite, et la vitesse monte", "les enzymes se remplissent plus vite"]],
-      [7.7, [["[S]", "VE"], [" = "], ["*K*_{m}", "OR"], [" : "], ["*v* = *V*_{max}/2", "RO"]], ["la moitié des enzymes sont occupées : 5 sur 10", "5 enzymes sur 10 sont occupées"]],
-      [11.6, "Encore plus de substrat", ["la courbe monte de moins en moins vite"]],
-      [14.3, [["La vitesse plafonne à "], ["*V*_{max}", "BL"]], ["9 enzymes sur 10 sont déjà occupées : *v* = 0,9 *V*_{max}", "9 enzymes sur 10 déjà occupées"]],
+    function drive(t){ var d = t >= 22.5; v.s = d ? va(t, [[24.5, 10], [26, 40], [27.4, 20]]) : va(t, [[3.2, 5], [5.8, 20], [10, 20], [12.7, 180]]); v.u = d ? 0 : D.ease(D.u(t, 17, 18.5)); v.sm = d ? 200 : Math.max(v.s, 200 * D.ease(D.u(t, 13.6, 15))); s.set(Math.round(v.s)); E.set(t >= 17.7 && !d ? 20 : 10); lb.set(d); }
+    var MI = [["À mi-vitesse, "], ["[S]", "VE"], [" = "], ["*K*_{m}", "OR"]];
+    var TI = [[0, "Pourquoi la vitesse plafonne-t-elle ?"],
+      [3.2, "On ajoute du substrat"],
+      [6, MI, ["5 enzymes sur 10 sont occupées"]],
+      [10, "Encore plus de substrat"],
+      [12.8, [["La vitesse plafonne à "], ["*V*_{max}", "BL"]], ["9 enzymes sur 10 sont déjà occupées"]],
+      [17, "Deux fois plus d'enzyme"],
       [18.5, [["Deux fois plus d'enzyme : "], ["*V*_{max} × 2", "BL"]], ["*K*_{m} ne change pas : toujours 20 µmol/L", "*K*_{m} ne change pas"]],
-      [24, "En double inverse : une droite", ["elle coupe les axes en 1/*V*_{max} et en −1/*K*_{m}", "elle donne 1/*V*_{max} et −1/*K*_{m}"]]];
+      [22.5, "En double inverse : une droite", ["elle coupe les axes en 1/*V*_{max} et en −1/*K*_{m}", "elle donne 1/*V*_{max} et −1/*K*_{m}"]]];
     /* ---- geste : le point rouge suit le pointeur ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 12 && p.x < A.R + 14 && p.y > A.T - 14 && p.y < A.B + 26; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; }
       if (type === "down" && h){ drag = true; stop(); } if (drag && (type === "down" || type === "drag")){ var x = A.ix(p.x); if (lb.value) x = x > 0.005 ? 1 / x : 200; s.set(D.clamp(Math.round(x), lb.value ? 1 : 0, 200)); } if (type === "up") drag = false; });
@@ -342,21 +345,24 @@ SFA.sim({
     function enzyme(ctx, x, y, R, dir, occ){ D.raw(ctx, function(){ var d = R * 0.74, rho = R * 0.42, al = 0.383, be = 2.07, i, n = 46; ctx.save(); ctx.translate(x, y); ctx.rotate(dir); ctx.beginPath();
         for (i = 0; i <= n; i++){ var g = al + (TAU - 2 * al) * i / n, f = Math.sin((g - al) / (TAU - 2 * al) * Math.PI), q = R * (1 + f * (0.055 * Math.cos(3 * g + 0.6) + 0.045 * Math.cos(2 * g))); ctx[i ? "lineTo" : "moveTo"](q * Math.cos(g), q * Math.sin(g)); }
         ctx.arc(d, 0, rho, -(Math.PI - be), Math.PI - be, true); ctx.closePath(); ctx.fillStyle = M.col(ctx, M.pale(ctx, "EN", occ ? 0.80 : 1)); ctx.fill(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = D.clamp(R * 0.085, 1, 2); ctx.lineJoin = "round"; ctx.stroke(); ctx.restore(); }); }
+    /* chemin libre depuis le site actif de l'enzyme i : longueur (en rayons) avant de toucher une autre enzyme, dans la direction a */
+    function libre(L, i, a, x, y){ var R = L.R, l, j, N = L.P.length; for (l = 0.5; l < 2; l += 0.125){ var X = x + Math.cos(a) * R * l, Y = y + Math.sin(a) * R * l; for (j = 0; j < N; j++) if (j !== i && Math.hypot(X - L.P[j][0], Y - L.P[j][1]) < R * 1.52) return Math.max(0.5, l - 0.125); } return 2; }
+    function sortie(L, i, dir, x, y){ var best = -1, a = 0; [-0.45, 0.45, -0.8, 0.8, -0.1, -1.15, 1.15].forEach(function(z){ var l = libre(L, i, dir + z, x, y); if (l > best + 0.06){ best = l; a = z; } }); return [dir + a, best]; }
     function scene(ctx, W, n, sv, th, u){ var L1 = lay(n, W), L = L1, i, T = 1.7 * Math.pow(100 / kc.value, 0.35) / Math.max(th, 1e-6), g = D.nice, occ = 0, pr = 1, Z = [];
       if (u > 0){ var L2 = lay(2 * n, W); L = {R:D.lerp(L1.R, L2.R, u), P:L2.P.map(function(q, j){ var o = L1.P[j % n]; return [D.lerp(o[0], q[0], u), D.lerp(o[1], q[1], u)]; })}; } var N = L.P.length, R = L.R;
       for (i = Math.max(1, Math.round(N * 0.62)); i < N + 3; i++){ var a = i, b = N; while (b){ var z = a % b; a = b; b = z; } if (a === 1){ pr = i; break; } }
       /* substrat libre : un point pour 2,5 µmol/L ; il contourne les enzymes */
       var nS = Math.round(sv / 2.5), W2 = W - 44; for (i = 0; i < nS; i++){ var x = 22 + W2 * ((i * 0.618034 + 0.13 + 0.022 * Math.sin(T0 * 0.5 + i * 1.9)) % 1), y = 164 + 124 * ((i * 0.754878 + 0.31 + 0.05 * Math.sin(T0 * 0.62 + i * 2.7) + 1) % 1); for (var j = 0; j < N; j++){ var dx = x - L.P[j][0], dy = y - L.P[j][1], dd = Math.hypot(dx, dy) || 1, m = R * 1.12 + 5; if (dd < m){ x = L.P[j][0] + dx / dd * m; y = L.P[j][1] + dy / dd * m; } } disque(ctx, D.clamp(x, 16, W - 16), D.clamp(y, 160, 292), 3.1, "VE"); }
-      for (i = 0; i < N; i++){ var p = (i * pr % N / N + ph) % 1, on = p < th && th > 0, q = on ? p / th : 0, al = i >= n ? D.ease(u) : 1, dir = -1.5708 + 0.42 * Math.sin(i * 2.3 + 0.5) + 0.07 * Math.sin(T0 * 0.9 + i), ex = L.P[i][0] + Math.min(2.5, R * 0.1) * Math.sin(T0 * 0.8 + i * 2), ey = L.P[i][1] + Math.min(2.5, R * 0.1) * Math.cos(T0 * 0.7 + i * 1.7), cx = Math.cos(dir), cy = Math.sin(dir), rs = R * 0.36; if (on) occ++;
+      for (i = 0; i < N; i++){ var p = (i * pr % N / N + ph) % 1, on = p < th && th > 0, q = on ? p / th : 0, al = i >= n ? D.ease(2 * u - 1) : 1, dir = -1.5708 + 0.42 * Math.sin(i * 2.3 + 0.5) + 0.07 * Math.sin(T0 * 0.9 + i), ex = L.P[i][0] + Math.min(2.5, R * 0.1) * Math.sin(T0 * 0.8 + i * 2), ey = L.P[i][1] + Math.min(2.5, R * 0.1) * Math.cos(T0 * 0.7 + i * 1.7), cx = Math.cos(dir), cy = Math.sin(dir), rs = R * 0.36; if (on) occ++;
         ctx.save(); ctx.globalAlpha *= al; enzyme(ctx, ex, ey, R, dir, on); var sx = ex + cx * R * 0.74, sy = ey + cy * R * 0.74; if (on){ if (q < 0.72) disque(ctx, sx, sy, rs, "VE"); else hexa(ctx, sx, sy, rs * 1.06, dir); }
         /* arrivée du substrat, départ du produit */
-        var ta = (1 - p) * T, tr = ((p - th + 1) % 1) * T; if (!on && ta < 0.6 && sv > 0) Z.push(["s", sx + Math.cos(dir + 0.7) * R * 1.3 * ta / 0.6, sy + Math.sin(dir + 0.7) * R * 1.3 * ta / 0.6, rs, al * (1 - 0.5 * ta / 0.6)]); if (th > 0 && tr < 1.1 && !(on && q > 0.99)) Z.push(["p", sx + Math.cos(dir - 0.45) * R * (0.5 + 1.5 * tr / 1.1), sy + Math.sin(dir - 0.45) * R * (0.5 + 1.5 * tr / 1.1), rs, al * (1 - Math.pow(tr / 1.1, 2)), tr * 2]); ctx.restore(); }
+        var ta = (1 - p) * T, tr = ((p - th + 1) % 1) * T; var ls = !on && ta < 0.6 ? Math.min(1.3, libre(L, i, dir + 0.7, sx, sy)) : 0, so = th > 0 && tr < 1.1 ? sortie(L, i, -1.5708 + 0.42 * Math.sin(i * 2.3 + 0.5), L.P[i][0] + cx * R * 0.74, L.P[i][1] + cy * R * 0.74) : null; if (!on && ta < 0.6 && sv > 0) Z.push(["s", sx + Math.cos(dir + 0.7) * R * ls * ta / 0.6, sy + Math.sin(dir + 0.7) * R * ls * ta / 0.6, rs, al * (1 - 0.5 * ta / 0.6)]); if (th > 0 && tr < 1.1 && !(on && q > 0.99)) Z.push(["p", sx + Math.cos(so[0]) * R * (0.5 + (so[1] - 0.5) * tr / 1.1), sy + Math.sin(so[0]) * R * (0.5 + (so[1] - 0.5) * tr / 1.1), rs, al * (1 - Math.pow(tr / 1.1, 2)), tr * 2]); ctx.restore(); }
       Z.forEach(function(z){ ctx.save(); ctx.globalAlpha *= z[4] * D.u(z[2], 150, 164); if (z[0] === "s") disque(ctx, z[1], z[2], z[3], "VE"); else hexa(ctx, z[1], z[2], z[3] * 1.06, z[5]); ctx.restore(); });
       return [occ, N]; }
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, K = +Km.value, e0 = on ? 10 : +E.value, e = on ? 10 * (1 + v.u) : e0, Vm = kc.value * e / 1000, sv = on ? v.s : +s.value, th = sv / (K + sv), vv = Vm * th, inv = lb.value, f = function(x){ return Vm * x / (K + x); };
       M.page(ctx, W, H); var eg = Math.abs(sv - K) < 1e-9, pc = D.nz(th * 100, th > 0.985 || th < 0.05 ? 1 : 0);
-      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
-      else if (eg) M.head(ctx, W, TI[3][1], ["la moitié des enzymes sont occupées, quelle que soit [E]", "la moitié des enzymes sont occupées"]);
+      if (on) M.head(ctx, W, h[1], h[2], h[0] === 18.5 ? 1 : D.u(t, h[0], h[0] + 0.3));
+      else if (eg) M.head(ctx, W, MI, ["la moitié des enzymes sont occupées, quelle que soit [E]", "la moitié des enzymes sont occupées"]);
       else M.head(ctx, W, sv ? [[pc + " %", "RO"], [" des enzymes occupées"]] : [["Sans substrat, "], ["*v* = 0", "RO"]], sv ? ["[S]/(*K*_{m} + [S])" + sg(th) + f3(th) + ", et *v* est la même fraction de *V*_{max}", "*v*" + sg(th) + f3(th) + " × *V*_{max}"] : "toutes les enzymes attendent");
       /* ---- équation : les lettres, puis les nombres ---- */
       var cs = ["[S]", "VE"], cK = ["*K*_{m}", "OR"], cV = ["*V*_{max}", "BL"], nS = D.nz(sv, 0), nV = f3(Vm), L;
@@ -370,18 +376,18 @@ SFA.sim({
       if (!inv){ var y1 = Vm * 1.2, st = D.nice(y1 / 5), yt = [], y; for (y = st; y < y1 * 0.97; y += st) yt.push([y, D.nz(y, 6)]);
         A = M.axes(ctx, {L:box.L, R:box.R, T:box.T, B:box.B, x0:0, x1:200, y0:0, y1:y1, quad:true, xt:[50, 100, 150, 200].map(function(z){ return [z, String(z)]; }), yt:yt, ny:"*v* (µmol/L/s)"});
         if (on && v.u > 0){ M.courbe(ctx, function(x){ return x / (K + x); }, A, 0, 200, M.pale(ctx, "EN", 0.55), 1.6, [3, 4]); part(v.u, function(){ M.T(ctx, "[E] = 10 nmol/L", A.X(112), A.Y(112 / 132) + 18, {s:14.5, c:"GR", a:"center"}); M.T(ctx, "[E] = 20 nmol/L", A.X(112), A.Y(Vm * 112 / 132) + 21, {s:14.5, a:"center"}); }); }
-        part(on ? D.u(t, 14.3, 14.9) : 1, function(){ M.line(ctx, [[A.L, A.Y(Vm)], [A.R, A.Y(Vm)]], "BL", 1.6, [7, 5]); M.T(ctx, "*V*_{max}" + sg(Vm) + nV, A.R, A.Y(Vm) - 13, {s:17, c:"BL", a:"right"}); });
+        part(on ? D.u(t, 12.8, 13.4) : 1, function(){ M.line(ctx, [[A.L, A.Y(Vm)], [A.R, A.Y(Vm)]], "BL", 1.6, [7, 5]); M.T(ctx, "*V*_{max}" + sg(Vm) + nV, A.R, A.Y(Vm) - 13, {s:17, c:"BL", a:"right"}); });
         M.courbe(ctx, f, A, 0, on ? v.sm : 200, "EN", 3); var X = A.X(sv), Y = A.Y(vv);
-        if (!eg) M.line(ctx, [[X, Y], [X, A.B]], "VE", 1.6, [4, 4]); part(on ? D.u(t, 7.7, 8.2) : 1, function(){ var xk = A.X(K), yk = A.Y(Vm / 2), gk = xk + 180 > A.R; M.line(ctx, [[A.L, yk], [xk, yk]], "BL", 1.6, [4, 4]); M.line(ctx, [[xk, yk], [xk, A.B]], "OR", 2.4); M.T(ctx, "*V*_{max}/2", xk + 15, yk + 5 + K / 12, {s:16, c:"BL", fond:X > xk + 10 && X < xk + 64}); M.T(ctx, "*K*_{m} = " + D.nz(K, 0), gk ? xk - 7 : xk + 7, A.B - 17, {s:17, c:"OR", fond:1, a:gk ? "right" : "left"}); if (!eg) M.pt(ctx, xk, yk, "OR", 4); }); 
+        if (!eg) M.line(ctx, [[X, Y], [X, A.B]], "VE", 1.6, [4, 4]); part(on ? D.u(t, 6, 6.5) : 1, function(){ var xk = A.X(K), yk = A.Y(Vm / 2), gk = xk + 180 > A.R; M.line(ctx, [[A.L, yk], [xk, yk]], "BL", 1.6, [4, 4]); M.line(ctx, [[xk, yk], [xk, A.B]], "OR", 2.4); M.T(ctx, "*V*_{max}/2", xk + 15, yk + 5 + K / 12, {s:16, c:"BL", fond:X > xk + 10 && X < xk + 64}); M.T(ctx, "*K*_{m} = " + D.nz(K, 0), gk ? xk - 7 : xk + 7, A.B - 17, {s:17, c:"OR", fond:1, a:gk ? "right" : "left"}); if (!eg) M.pt(ctx, xk, yk, "OR", 4); }); 
         if (me.value) mes.forEach(function(q){ M.cercle(ctx, A.X(q[0]), A.Y(q[1]), 4.5, "EN", 1.8, true); });
         M.line(ctx, [[A.L, A.B], [X, A.B]], "VE", 4); if (!eg) M.line(ctx, [[A.L, Y], [X, Y]], "RO", 1.6, [4, 4]); M.T(ctx, "[S] (µmol/L)", A.R + 12, A.B - 15, {s:17, a:"right", fond:1}); M.poi(ctx, X, Y, "RO", 8, pul); M.T(ctx, "[S] = " + nS, D.clamp(X, A.L + 24, A.R - 24), A.B + 34, {s:17, c:"VE", a:"center"}); }
       else { var xm = Math.max(4 / K, 0.22), x0 = -Math.max(1.5 / K, 0.29 * xm), iv = 1 / Vm, ym = 1.12 * (K * xm + 1) * iv, sx = D.nice((xm - x0) / 6), sy = D.nice(ym / 5), xt = [], yt2 = [], i; for (i = Math.ceil(x0 / sx); i * sx <= xm; i++) if (i && Math.abs(i * sx + 1 / K) > (xm - x0) * 0.13) xt.push([i * sx, D.nz(i * sx, 4)]); for (i = 1; i * sy < ym * 0.97; i++) if (Math.abs(i * sy - iv) > ym * 0.09) yt2.push([i * sy, D.nz(i * sy, 6)]);
-        A = M.axes(ctx, {L:box.L - 24, R:box.R, T:box.T, B:box.B, x0:x0, x1:xm, y0:-0.3 * iv, y1:ym, quad:true, xt:xt, yt:yt2, ny:"1/*v* (s·L/µmol)"}); var g = function(x){ return (K / Vm) * x + iv; }, xa = Math.max(x0, -1.25 / K), q = on ? D.ease(D.u(t, 24.1, 25.6)) : 1;
-        M.courbe(ctx, g, A, xa, D.lerp(xa, xm, q), "EN", 3); M.pt(ctx, A.X(-1 / K), A.Y(0), "OR", 6); M.T(ctx, "−1/*K*_{m}", A.X(-1 / K), A.Y(0) + 20, {s:17, c:"OR", a:"center"}); if (!on || t > 24.6){ M.pt(ctx, A.X(0), A.Y(iv), "BL", 6); M.T(ctx, mob ? "1/*V*_{max}" : "1/*V*_{max}" + sg(iv) + f3(iv), A.X(0) - 12, A.Y(iv) - 11, {s:17, c:"BL", a:"right"}); }
+        A = M.axes(ctx, {L:box.L - 24, R:box.R, T:box.T, B:box.B, x0:x0, x1:xm, y0:-0.3 * iv, y1:ym, quad:true, xt:xt, yt:yt2, ny:"1/*v* (s·L/µmol)"}); var g = function(x){ return (K / Vm) * x + iv; }, xa = Math.max(x0, -1.25 / K), q = on ? D.ease(D.u(t, 22.6, 24.1)) : 1;
+        M.courbe(ctx, g, A, xa, D.lerp(xa, xm, q), "EN", 3); M.pt(ctx, A.X(-1 / K), A.Y(0), "OR", 6); M.T(ctx, "−1/*K*_{m}", A.X(-1 / K), A.Y(0) + 20, {s:17, c:"OR", a:"center"}); if (!on || t > 23.1){ M.pt(ctx, A.X(0), A.Y(iv), "BL", 6); M.T(ctx, mob ? "1/*V*_{max}" : "1/*V*_{max}" + sg(iv) + f3(iv), A.X(0) - 12, A.Y(iv) - 11, {s:17, c:"BL", a:"right"}); }
         if (me.value) mes.forEach(function(m){ if (1 / m[0] <= xm) M.cercle(ctx, A.X(1 / m[0]), A.Y(1 / m[1]), 4.5, "EN", 1.8, true); });
         if (sv > 0 && 1 / sv <= xm && q > 0.98){ var X2 = A.X(1 / sv), Y2 = A.Y(1 / vv); M.line(ctx, [[X2, Y2], [X2, A.Y(0)]], "VE", 1.6, [4, 4]); M.T(ctx, "1/[S] (L/µmol)", A.R + 12, A.Y(0) - 15, {s:17, a:"right", fond:1}); M.poi(ctx, X2, Y2, "RO", 8, pul); M.T(ctx, "[S] = " + nS, D.clamp(X2, A.X(0) + 30, A.R - 24), A.Y(0) + 38, {s:17, c:"VE", a:"center"}); } else M.T(ctx, "1/[S] (L/µmol)", A.R + 12, A.Y(0) - 15, {s:17, a:"right"}); }
       G.A = A;
-      M.leg(ctx, W, H - 24, [["*v* : vitesse", "RO"], ["[S] : substrat", "VE"], ["*V*_{max} : plafond", "BL"], ["*K*_{m} : [S] qui donne *V*_{max}/2", "OR"]], mob ? 14.5 : 15.5); V.end();
+      M.leg(ctx, W, H - 24, [["*v* : vitesse", "RO"], ["[S] : substrat", "VE"], ["*V*_{max} : plafond", "BL"]], mob ? 14.5 : 15.5); V.end();
       /* cases et note */
       ro.set(0, D.nz(Vm, 3) + " µmol/L/s"); ro.set(1, D.nz(vv, Vm < 0.1 ? 4 : 3) + " µmol/L/s"); ro.set(2, pc + " %"); ro.set(3, B.sci(kc.value / (K * 1e-6), 2) + " L/mol/s");
       var n = mes.length, sx1 = 0, sy1 = 0, sxx = 0, sxy = 0; mes.forEach(function(p){ var x = 1 / p[0], y = 1 / p[1]; sx1 += x; sy1 += y; sxx += x * x; sxy += x * y; }); var sl = (n * sxy - sx1 * sy1) / (n * sxx - sx1 * sx1), ic = (sy1 - sl * sx1) / n;

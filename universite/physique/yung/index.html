@@ -479,7 +479,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const Q=D.Q,TF=28.6,XM=22,KX=.75/XM,KL=8.46e-5,KD=.72,BF=.62,ZC=.37;   // demi-largeur de l'écran : 22 mm ; échelles de la maquette (i' = λ'·D'/d' reste vrai)
+const Q=D.Q,TF=29.5,XM=22,KX=.75/XM,KL=8.46e-5,KD=.72,BF=.62,ZC=.37;   // demi-largeur de l'écran : 22 mm ; échelles de la maquette (i' = λ'·D'/d' reste vrai)
 const Kd=KL*KD/(KX*1e-3);
 fond=()=>{if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#d3e6f8'],[1,'#aecdeb']]);ctx.fillRect(0,-OY,W,H+2*OY);}};
 let d=.2,lam=650,L=2,xm=1,clk=0,G={},mem={},st={};const orb=Q.orbite({cv});   // xm : position de M en nombre d'interfranges
@@ -494,16 +494,19 @@ const NOM=l=>l<430?'violet':l<490?'bleu':l<570?'vert':l<590?'jaune':l<625?'orang
 
 /* ---------- démonstration ---------- */
 const TI=[[0,3.2,()=>'Deux fentes : pourquoi des bandes ?'],
- [3.3,6.9,()=>[['Même trajet : '],['lumière','#c8372d']],['au milieu, les deux ondes s\'ajoutent']],
- [7.5,10.8,()=>[['Une demi-onde de retard : '],['noir','#0b1526']],['elles s\'annulent']],
- [11.4,15.2,()=>[['Écart entre bandes : '],[fr(inter(),1)+' mm','#0f7a5c']],['650 nm × 2 m / 0,20 mm']],
- [15.8,19,()=>[['Laser bleu : '],[fr(inter(),1)+' mm','#1a4fc0']],['onde plus courte, bandes plus serrées']],
- [19.7,22.9,()=>[['Fentes 2 fois plus proches : '],[fr(inter(),1)+' mm','#0f7a5c']],['l\'écart entre bandes double']],
- [23.5,28.3,()=>[['Deux ondes '],['s\'ajoutent','#c8372d'],[' ou '],['s\'annulent','#0b1526']],['d\'où les bandes brillantes et noires']]];
+ [3.3,6.6,()=>[['Même trajet : '],['lumière','#c8372d']],['au milieu, les deux ondes s\'ajoutent']],
+ [7.2,10.2,()=>[['Une demi-onde de retard : '],['noir','#0b1526']],['elles s\'annulent']],
+ [10.8,14.1,()=>[['Écart entre bandes : '],[fr(inter(),1)+' mm','#0f7a5c']],['650 nm × 2 m / 0,20 mm']],
+ [14.2,16,()=>'Et avec un laser bleu ?'],
+ [16.1,19.1,()=>[['Laser bleu : '],[fr(inter(),1)+' mm','#1a4fc0']],['onde plus courte, bandes plus serrées']],
+ [19.2,21.1,()=>'Et deux fentes plus proches ?'],
+ [21.2,24.3,()=>[['Fentes 2 fois plus proches : '],[fr(inter(),1)+' mm','#0f7a5c']],['l\'écart entre bandes double']],
+ [24.9,29.3,()=>[['Deux ondes '],['s\'ajoutent','#c8372d'],[' ou '],['s\'annulent','#0b1526']],['d\'où les bandes brillantes et noires']]];
+/* les réglages ne glissent que pendant les deux questions : un titre avec un nombre est toujours stable */
 function drive(t){const e=(a,b)=>ease(seg(t,a,b));L=2;
-  d=.2-.1*e(19,19.6)+.1*e(22.9,23.4);lam=650-200*e(15.2,15.7)+200*e(22.9,23.4);
-  xm=t<11.4?.5*e(6.9,7.4)+.5*e(10.8,11.3):t<22.9?1:1-e(22.9,23.4)+.5*e(24.6,25.2)+.5*e(26.2,26.8);
-  st={ray:seg(t,3.3,3.9)*(1-seg(t,28.2,28.5)),cote:seg(t,11.3,11.8)*(1-seg(t,22.9,23.1)),on:seg(t,3.3,3.9)*(1-seg(t,28.2,28.5))};}
+  d=.2-.1*e(19.6,20.9)+.1*e(24.3,24.8);lam=650-200*e(14.6,15.8)+200*e(24.3,24.8);
+  xm=t<10.7?.5*e(6.6,7.1)+.5*e(10.2,10.7):t<24.3?1:1-e(24.3,24.8)+.5*e(25.8,26.4)+.5*e(27.2,27.8);
+  st={ray:seg(t,3.3,3.9)*(1-seg(t,29.1,29.4)),cote:seg(t,10.7,11.2)*(1-seg(t,24.3,24.5))*(1-seg(t,14.2,14.5)+seg(t,15.9,16.2))*(1-seg(t,19.2,19.5)+seg(t,21,21.3)),on:seg(t,3.3,3.9)*(1-seg(t,29.1,29.4))};}
 const libre=()=>{st={ray:1,cote:1,on:1};};
 
 /* ---------- images calculées : nappe d'ondes, franges ---------- */

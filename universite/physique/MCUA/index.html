@@ -25,8 +25,9 @@ canvas{display:block;border-radius:12px;border:1.5px solid #e8e8e8;touch-action:
 .mc-wrap{display:flex;flex-wrap:wrap;gap:12px;}
 .mc-scene{flex:1.25 1 400px;min-width:0;}
 .mc-graphs{flex:1 1 300px;min-width:0;}
-#cv,#gr{height:460px;}
-@media (max-width:520px){#cv{height:350px;}#gr{height:430px;}}
+#cv,#gr{height:540px;}
+#cv{touch-action:pan-y;user-select:none;-webkit-user-select:none}#gr{touch-action:pan-y;cursor:ew-resize}
+@media (max-width:520px){#cv{height:430px;}#gr{height:430px;}}
 .mc-say{margin:12px 0 4px;padding:10px 14px;border-radius:10px;background:#f6f7f9;border-left:4px solid #8a95a3;font:600 14px/1.5 Mulish,system-ui,sans-serif;color:#13233a;min-height:3.4em;}
 .mc-say.mcu{border-left-color:#E24B4A;background:#fdf1f1;}
 .mc-say.acc{border-left-color:#BA7517;background:#fbf4e9;}
@@ -180,7 +181,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <script src="../studio-sombre.js"></script>
 
 <div class="mc-wrap">
-  <div class="mc-scene"><canvas id="cv" aria-label="Mobile sur le cercle et ses vecteurs vitesse et accélération"></canvas></div>
+  <div class="mc-scene"><canvas id="cv" aria-label="Un petit train vu de dessus tourne sur une voie circulaire ; ses vecteurs vitesse et accélération sont dessinés sur lui"></canvas></div>
   <div class="mc-graphs"><canvas id="gr" aria-label="Graphes θ(t), ω(t) et v(t) synchronisés"></canvas></div>
 </div>
 <div class="mc-say" id="say" aria-live="polite"></div>
@@ -193,19 +194,19 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
   <button class="btn" id="m1" onclick="setMode(1)">MCUA (α ≠ 0)</button>
 </div>
 <div class="row">
-  <span class="pill">Animation</span>
+  <button class="btn on" id="bDemo" onclick="startDemo()">▶ Relancer la démo</button>
   <button class="btn on" id="bP" onclick="togglePause()">Pause</button>
   <button class="btn" id="bS" onclick="stepOnce()">Pas à pas ▸ +0,25 s</button>
   <button class="btn" id="s1" onclick="setSpeed(0.25)">Ralenti ×¼</button>
   <button class="btn" id="s2" onclick="setSpeed(0.5)">×½</button>
   <button class="btn" id="s3" onclick="setSpeed(1)">×1</button>
-  <button class="btn" style="border-color:#f09595;background:#fcebeb;color:#a32d2d;" onclick="restart()">Recommencer</button>
+  <button class="btn" style="border-color:#f09595;background:#fcebeb;color:#a32d2d;" onclick="again()">Recommencer</button>
 </div>
 <div class="row">
-  <button class="btn on" id="bV" onclick="showV=!showV;this.className=showV?'btn on':'btn';">Vitesse v̄</button>
-  <button class="btn on" id="bA" onclick="showA=!showA;this.className=showA?'btn on':'btn';">Accélération ā</button>
-  <button class="btn" id="bUn" onclick="showUn=!showUn;this.className=showUn?'btn on':'btn';">Vecteurs unitaires 1̄ₙ, 1̄ₜ</button>
-  <button class="btn on" id="bT" onclick="showTr=!showTr;this.className=showTr?'btn on':'btn';legDirty=true;">Traînée (positions à Δt égaux)</button>
+  <button class="btn on" id="bV" onclick="stopDemo();showV=!showV;this.className=showV?'btn on':'btn';">Vitesse v̄</button>
+  <button class="btn on" id="bA" onclick="stopDemo();showA=!showA;this.className=showA?'btn on':'btn';">Accélération ā</button>
+  <button class="btn" id="bUn" onclick="stopDemo();showUn=!showUn;this.className=showUn?'btn on':'btn';">Vecteurs unitaires 1̄ₙ, 1̄ₜ</button>
+  <button class="btn on" id="bT" onclick="stopDemo();showTr=!showTr;this.className=showTr?'btn on':'btn';legDirty=true;">Traînée (positions à Δt égaux)</button>
 </div>
 <div class="row">
   <span class="pill" style="min-width:120px;border-color:#b5d4f4;color:#185fa5;">R &nbsp;rayon</span>
@@ -223,6 +224,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
   <span class="val" id="alv" style="border-color:#f5c88f;color:#BA7517;">0,4 rad/s²</span>
 </div>
 
+<div class="row"><span class="hint">Attrape la locomotive pour la faire avancer ou reculer sur la voie, ou glisse le doigt sur les graphes : c'est le même instant partout. L'anneau bleu change le rayon R. Petit train de jardin, valeurs d'exemple.</span></div>
 <div class="info" id="info"></div>
 
 <script>
@@ -237,6 +239,24 @@ if(SD){SD.canvas(cv);SD.canvas(gc);SD.watch(on=>{dark=on;const D=on?{RED:DK.red,
 const TRUN=6, STEP=0.25;                       // durée d'un essai (s simulées), pas à pas
 let mode=0,paused=false,speed=0.25,R=1.1,om0=1.5,al=0.4,t=0,hold=0;
 let showV=true,showA=true,showUn=false,showTr=true,legDirty=true;
+/* démonstration : tout l'état se déduit de demo.t ; la première action l'arrête et garde les réglages en cours */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
+const demo={on:true,t:0},T1=11.4,T2=23.4,TF=2.92,RB=TF/(T2-T1);let fa=1,fg=0,touched=false,clk=0,drag=null;
+const TI=[[0,'Vitesse constante : y a-t-il une accélération ?'],
+ [3.3,[['1,65 m/s','v'],[', mais la direction change']]],
+ [6.6,[['Oui : '],['2,48 m/s²','a'],[' vers le centre']],'a_{c} = v²/R, même si |v̄| est constante'],
+ [11.4,'Et si le train démarre ?'],
+ [14,[['0,44 m/s²','t'],[' le long de la voie']],'a_{t} = α·R : la vitesse augmente'],
+ [18,[['Tourner, c\'est '],['toujours accélérer','a']],'vers le centre, et le long de la voie si |v̄| change']];
+function syncUI(){const S=(id,v,t)=>{const e=document.getElementById(id);if(Math.abs(+e.value-v)>1e-6)e.value=v;document.getElementById(id+'v').textContent=t;};S('R',R,fr(R,1)+' m');S('w',om0,fr(om0,2).replace(/,?0+$/,'').replace(/,$/,'')+' rad/s');S('al',al,fr(al,1)+' rad/s²');
+  document.getElementById('m0').className=mode===0?'btn on':'btn';document.getElementById('m1').className=mode===1?'btn on':'btn';document.getElementById('al').disabled=mode===0;document.getElementById('albl').style.opacity=mode===0?'.4':'1';
+  ['s1','s2','s3'].forEach((id,i)=>document.getElementById(id).className=!demo.on&&[0.25,0.5,1][i]===speed?'btn on':'btn');document.getElementById('bV').className=showV?'btn on':'btn';document.getElementById('bA').className=showA?'btn on':'btn';}
+function setRun(m,w,a){if(mode!==m||om0!==w||al!==a||R!==1.1){mode=m;om0=w;al=a;R=1.1;prepRun();syncUI();}}
+let dk_='';
+function drive(){const d=demo.t;if(d<T1){setRun(0,1.5,0.4);t=d*0.5;fa=ease((d-6.6)/.5);fg=ease((d-3.3)/.6)*(1-ease((d-6.4)/.5));}else{setRun(1,0,0.4);t=Math.min(TRUN,(d-T1)*RB);fa=1;fg=0;}
+  const k=d<6.6?'q':d<T1?'a':'b';if(k!==dk_){dk_=k;updateFml();}}
+function startDemo(){demo.on=true;demo.t=0;dk_='';showV=showA=showTr=true;showUn=false;setPaused(false);document.getElementById('bUn').className='btn';document.getElementById('bT').className='btn on';document.getElementById('bDemo').className='btn on';drive();syncUI();}
+function stopDemo(){touched=true;if(!demo.on)return;demo.on=false;fa=1;fg=0;hold=0;document.getElementById('bDemo').className='btn';prepRun();updateFml();syncUI();}
 let W=0,H=0,GW=0,GH=0,dpr=1,lastTs=0,lastDom=0;
 let run={};                                     // grandeurs fixées pour l'essai en cours (échelles, Δt de la traînée)
 
@@ -249,28 +269,29 @@ function pathAt(s){const a=A();                 // angle parcouru (toujours posi
   return Math.abs(thAt(s));}
 function prepRun(){const a=A(),w1=Math.abs(om0),w2=Math.abs(om0+a*TRUN),wm=Math.max(w1,w2);
   run.wmax=wm;run.dt=[0.5,0.25,0.2,0.1].find(d=>wm*d<=1.6)||0.1;
-  const a0=Math.hypot(R*om0*om0,R*a);run.aRef=Math.max(a0,0.05);legDirty=true;}
+  const a0=Math.hypot(R*om0*om0,R*a);run.aRef=Math.max(a0,0.05);run.fix=demo.on&&mode===1?Math.hypot(R*Math.pow(om0+a*TF,2),R*a):0;if(run.fix)run.wmax=a*TF;legDirty=true;}
 
 /* ---------- formats ---------- */
 const fr=(x,d)=>{if(Math.abs(x)<0.5*Math.pow(10,-d))x=0;return (x<0?'−':'')+Math.abs(x).toFixed(d).replace('.',',');};
 const sub=(s)=>'<sub>'+s+'</sub>';
 
 /* ---------- commandes ---------- */
-function setMode(m){mode=m;
+function setMode(m){stopDemo();mode=m;
   document.getElementById('m0').className=m===0?'btn on':'btn';document.getElementById('m1').className=m===1?'btn on':'btn';
   document.getElementById('al').disabled=(m===0);document.getElementById('albl').style.opacity=m===0?'.4':'1';
   restart();updateFml();}
 function restart(){t=0;hold=0;prepRun();}
+function again(){stopDemo();setPaused(false);restart();}
 function setPaused(p){paused=p;const b=document.getElementById('bP');b.textContent=p?'Lecture':'Pause';b.className=p?'btn':'btn on';}
-function togglePause(){if(paused&&t>=TRUN)restart();setPaused(!paused);}
-function stepOnce(){setPaused(true);if(t>=TRUN-1e-9){restart();return;}t=Math.min(TRUN,t+STEP);}
-function setSpeed(s){speed=s;['s1','s2','s3'].forEach((id,i)=>document.getElementById(id).className=([0.25,0.5,1][i]===s)?'btn on':'btn');}
+function togglePause(){if(demo.on){stopDemo();setPaused(true);return;}if(paused&&t>=TRUN)restart();setPaused(!paused);}
+function stepOnce(){stopDemo();setPaused(true);if(t>=TRUN-1e-9){restart();return;}t=Math.min(TRUN,t+STEP);}
+function setSpeed(s){speed=s;stopDemo();['s1','s2','s3'].forEach((id,i)=>document.getElementById(id).className=([0.25,0.5,1][i]===s)?'btn on':'btn');}
 function bind(id,fmt,f){const s=document.getElementById(id),o=document.getElementById(id+'v');
-  s.addEventListener('input',()=>{const v=parseFloat(s.value);f(v);o.textContent=fmt(v);});}
+  s.addEventListener('input',()=>{const v=parseFloat(s.value);stopDemo();f(v);s.value=v;o.textContent=fmt(v);});}
 bind('R',v=>fr(v,1)+' m',v=>{R=v;prepRun();});
 bind('w',v=>fr(v,2).replace(/,?0+$/,'').replace(/,$/,'')+' rad/s',v=>{om0=v;restart();});
 bind('al',v=>fr(v,1)+' rad/s²',v=>{al=v;restart();});
-function updateFml(){document.getElementById('fml').innerHTML= mode===0
+function updateFml(){document.getElementById('fml').innerHTML= demo.on&&demo.t<6.6?'<b style="color:'+VIOLET+'">θ = ω·t</b> &nbsp;·&nbsp; <b style="color:'+GREEN+'">v = ω·R</b> (tangente) &nbsp;·&nbsp; ω = cste<br><span style="color:#5f6b7a">Regarde la flèche verte : elle garde sa longueur, mais elle tourne avec le train.</span>':mode===0
   ?'<b style="color:'+VIOLET+'">θ = ω·t</b> &nbsp;·&nbsp; <b style="color:'+GREEN+'">v = ω·R</b> (tangente) &nbsp;·&nbsp; <b style="color:'+RED+'">a'+sub('c')+' = v²/R = ω²·R</b> (vers O) &nbsp;·&nbsp; ω = cste'
     +'<br><span style="color:#5f6b7a">En vecteurs : r̄ = R·1̄ₙ, &nbsp;v̄ = R·ω·1̄ₜ, &nbsp;ā = −R·ω²·1̄ₙ</span>'
   :'<b style="color:'+VIOLET+'">θ = ω₀t + ½αt²</b> &nbsp;·&nbsp; <b style="color:'+GREEN+'">ω = ω₀ + αt, &nbsp;v = ω·R</b> &nbsp;·&nbsp; <b style="color:'+ORANGE+'">a'+sub('t')+' = α·R</b> (le long de v̄) &nbsp;·&nbsp; <b style="color:'+RED+'">a'+sub('c')+' = v²/R</b> (vers O)'
@@ -295,9 +316,9 @@ function segHitsBox(s,b){let [x1,y1,x2,y2]=s,t0=0,t1=1;const dx=x2-x1,dy=y2-y1;
   const p=[-dx,dx,-dy,dy],q=[x1-b.x,b.x+b.w-x1,y1-b.y,b.y+b.h-y1];
   for(let i=0;i<4;i++){if(p[i]===0){if(q[i]<0)return false;}else{const r=q[i]/p[i];if(p[i]<0){if(r>t1)return false;if(r>t0)t0=r;}else{if(r<t0)return false;if(r<t1)t1=r;}}}
   return true;}
-function measureLbl(main,sb){ctx.font='800 15px '+FONT;const w1=ctx.measureText(main).width;let w2=0;
-  if(sb){ctx.font='700 11px '+FONT;w2=ctx.measureText(sb).width+1;}return {w:w1+w2,w1};}
-function placeLbl(main,sb,ax,ay,col,pdx,pdy,d0){const m=measureLbl(main,sb),w=m.w+6,h=19;let best=null;
+function measureLbl(main,sb){ctx.font='800 18px '+FONT;const w1=ctx.measureText(main).width;let w2=0;
+  if(sb){ctx.font='800 13px '+FONT;w2=ctx.measureText(sb).width+1;}return {w:w1+w2,w1};}
+function placeLbl(main,sb,ax,ay,col,pdx,pdy,d0){const m=measureLbl(main,sb),w=m.w+6,h=22;let best=null;
   const pl=Math.hypot(pdx,pdy)||1;pdx/=pl;pdy/=pl;
   for(const dist of [d0||8,(d0||8)+10,(d0||8)+24])for(let k=0;k<16;k++){const a=k*Math.PI/8,ux=Math.cos(a),uy=Math.sin(a);
     const ext=Math.abs(ux)*w/2+Math.abs(uy)*h/2,cx=ax+ux*(dist+ext),cy=ay+uy*(dist+ext);
@@ -307,9 +328,9 @@ function placeLbl(main,sb,ax,ay,col,pdx,pdy,d0){const m=measureLbl(main,sb),w=m.
     for(const s of segs)if(segHitsBox(s,{x:b.x+1,y:b.y+2,w:b.w-2,h:b.h-4}))sc+=s[4]||300;
     if(!best||sc<best.sc)best={sc,b,cx,cy};}
   boxes.push(best.b);
-  ctx.textAlign='left';ctx.textBaseline='alphabetic';const x0=best.cx-m.w/2,y0=best.cy+5;
-  ctx.font='800 15px '+FONT;halo(ctx,main,x0,y0,col);
-  if(sb){ctx.font='700 11px '+FONT;halo(ctx,sb,x0+m.w1+1,y0+4,col);}}
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';const x0=best.cx-m.w/2,y0=best.cy+6;
+  ctx.font='800 18px '+FONT;halo(ctx,main,x0,y0,col);
+  if(sb){ctx.font='800 13px '+FONT;halo(ctx,sb,x0+m.w1+1,y0+5,col);}}
 function seg(x1,y1,x2,y2,wt){segs.push([x1,y1,x2,y2,wt||300]);}
 function vecSeg(x,y,vx,vy){seg(x,y,x+vx,y+vy,400);}
 
@@ -322,20 +343,48 @@ function arcArrow(cx,cy,r,a0,a1,col,w){if(Math.abs(a1-a0)<0.04)return;const dir=
 function g2Arc(cx,cy,r,a0,a1,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();
   const n=40;for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,x=cx+r*Math.cos(a),y=cy-r*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
 
-/* ---------- scène : cercle, mobile, vecteurs ---------- */
+/* texte avec indices _{…} ; renvoie la largeur */
+function tx(s,x,y,z,w,col,dry){let q=x;s.split(/_\{([^}]*)\}/).forEach((p,i)=>{if(!p)return;const k=i%2?.72:1;ctx.font=w+' '+z*k+'px '+FONT;if(!dry){ctx.fillStyle=col;ctx.fillText(p,q,y+(i%2?z*.22:0));}q+=ctx.measureText(p).width;});return q-x;}
+function titre(){const d=demo.t,om=omAt(t),a=A(),v=R*om,ac=R*om*om,at=R*a;let big,small,o=1;const mob=W<420,C={v:GREEN_D,a:K(DRED,RED),t:ORANGE};
+  if(demo.on){let h=TI[0];TI.forEach(z=>{if(d>=z[0])h=z;});big=h[1];small=h[2];o=ease((d-h[0])/.3+.02);if(h[0]===0)o=1;}
+  else if(mode===0||a===0){big=om0===0?'ω₀ = 0 : le train reste à l\'arrêt':[['a = '],[fr(ac,2)+' m/s²','a'],[' vers le centre']];small=om0===0?'choisis ω₀ ≠ 0':'|v̄| reste à '+fr(Math.abs(v),2)+' m/s, sa direction change';}
+  else{big=[[om*a>1e-9?'Il accélère : ':om*a<-1e-9?'Il freine : ':'À l\'arrêt : '],['a = '+fr(Math.hypot(ac,at),2)+' m/s²','a']];small='a_{c} = '+fr(ac,2)+' vers le centre, a_{t} = '+fr(at,2)+' le long de la voie';}
+  const P=typeof big==='string'?[[big]]:big,mx=W-28;ctx.save();ctx.globalAlpha=o;ctx.textAlign='left';ctx.textBaseline='alphabetic';let z=mob?23:27;const wd=s=>P.reduce((q,p)=>q+tx(p[0],0,0,s,800,INK,1),0);
+  let L=[P];if(wd(mob?19:22)>mx&&P.length===1&&P[0][0].includes(' : ')){const i=P[0][0].indexOf(' : ')+3;L=[[[P[0][0].slice(0,i).trim()]],[[P[0][0].slice(i)]]];z=mob?22:26;}
+  while(z>15&&Math.max(...L.map(l=>l.reduce((q,p)=>q+tx(p[0],0,0,z,800,INK,1),0)))>mx)z-=.5;
+  L.forEach((l,j)=>{let x=14;l.forEach(p=>{x+=tx(p[0],x,(L.length>1?27:31)+j*(z+4),z,800,p[1]?C[p[1]]:INK);});});
+  if(small){let s=mob?14:15.5;while(s>12&&tx(small,0,0,s,600,INK,1)>mx)s-=.25;tx(small,14,55,s,600,K('#4d5a6b',DK.ink2));}ctx.restore();}
+/* voie vue de dessus : ballast, traverses, deux rails ; centre (cx, cy), rayon r, échelle s (px par m) */
+function voie(cx,cy,r,e){const G=6.2*e;ctx.save();
+  if(!dark){ctx.shadowColor='rgba(19,35,58,.20)';ctx.shadowBlur=12;ctx.shadowOffsetY=4;}ctx.strokeStyle=K('#dfe3e9','#1e2f49');ctx.lineWidth=27*e;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();ctx.restore();
+  ctx.strokeStyle=K('#eef1f5','#26395a');ctx.lineWidth=21*e;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();
+  const n=Math.round(2*Math.PI*r/(9.5*e));ctx.strokeStyle=K('#b08e6a','#5b4a38');ctx.lineWidth=3.6*e;ctx.lineCap='butt';ctx.beginPath();for(let i=0;i<n;i++){const a=(i+.5)*2*Math.PI/n,c=Math.cos(a),s=Math.sin(a);ctx.moveTo(cx+c*(r-9.4*e),cy+s*(r-9.4*e));ctx.lineTo(cx+c*(r+9.4*e),cy+s*(r+9.4*e));}ctx.stroke();
+  [-1,1].forEach(j=>{ctx.strokeStyle=K('#566273','#90a4c2');ctx.lineWidth=2.5*e;ctx.beginPath();ctx.arc(cx,cy,r+j*G,0,7);ctx.stroke();ctx.strokeStyle=K('#dfe6ee','#dbe7f8');ctx.lineWidth=.9*e;ctx.beginPath();ctx.arc(cx,cy,r+j*G-.4,0,7);ctx.stroke();});}
+function rb(x,y,w,h,r,f){rr(ctx,x,y,w,h,r);ctx.fillStyle=f;ctx.fill();}
+const rond=(x,y,r,f)=>{ctx.fillStyle=f;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();};
+/* dégradé en travers d'un cylindre couché, vu de dessus */
+const tube=(h,a,b,c)=>{const g=ctx.createLinearGradient(0,-h,0,h);g.addColorStop(0,c);g.addColorStop(.36,a);g.addColorStop(.62,b);g.addColorStop(1,c);return g;};
+/* locomotive à vapeur et son tender, vus de dessus, l'avant vers +x */
+function loco(e){ctx.save();ctx.scale(e,e);ctx.save();if(!dark){ctx.shadowColor='rgba(19,35,58,.42)';ctx.shadowBlur=9;ctx.shadowOffsetX=2;ctx.shadowOffsetY=4;}rb(-25,-10.5,50,21,3,'#1c2839');ctx.restore();
+  rb(23.5,-11,3.4,22,1.2,'#c8372d');rond(27,-6.5,1.7,'#8d98a8');rond(27,6.5,1.7,'#8d98a8');
+  rb(-8,-7.4,30,14.8,4,tube(7.4,'#8fc0f0','#2f78c4','#123e72'));rb(17,-7.4,6,14.8,3,tube(7.4,'#7c8899','#3a4658','#1a2433'));ctx.fillStyle='rgba(244,197,66,.95)';[-3,6,14.4].forEach(x=>ctx.fillRect(x,-7.4,1.1,14.8));
+  rond(20,0,3.5,'#10192a');rond(20,0,2,'#3d4a5d');rond(10.2,0,3.2,'#b98a1c');rond(9.6,-.8,1.7,'#ffe08a');rond(1.6,0,2.2,'#a67a14');rond(1.2,-.5,1.1,'#ffe08a');
+  rb(-25,-11,17,22,2.6,tube(11,'#a9cdf3','#4a8fd6','#1d5496'));ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-23,-3.6);ctx.lineTo(-10,-3.6);ctx.moveTo(-23,3.6);ctx.lineTo(-10,3.6);ctx.stroke();ctx.restore();}
+function tender(e){ctx.save();ctx.scale(e,e);ctx.save();if(!dark){ctx.shadowColor='rgba(19,35,58,.38)';ctx.shadowBlur=8;ctx.shadowOffsetX=2;ctx.shadowOffsetY=4;}rb(-13,-10,26,20,2.6,tube(10,'#9cc4ee','#3d83cc','#184a86'));ctx.restore();rb(-10.5,-7.4,21,14.8,2,'#141c29');
+  [[-7,-3],[-3,3],[1,-3.6],[5,2],[7.6,-3],[-6,4],[2,4.6],[-1,-.5],[7,5]].forEach((p,i)=>{rond(p[0],p[1],2.7,i%2?'#2b3646':'#374456');rond(p[0]-.8,p[1]-.8,.9,'#5d6b80');});ctx.restore();}
+/* ---------- scène : voie circulaire, train, vecteurs ---------- */
 function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);if(!dark){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}boxes=[];segs=[];
-  const cx=W/2,cy=H/2+(W<480?6:4),L=Math.min(W/2-8,H/2-14)/1.2,Rp=L*(0.5+0.4*(R-0.6));run.L=L;run.Rp=Rp;
+  const TH=68,cx=W/2,cy=TH+(H-TH)/2-2,L=Math.min(W/2-20,(H-TH)/2-20)/1.03,Rp=L*(0.6+0.34*(R-0.6)),e=clamp(L/162,.85,1.28);run.L=L;run.Rp=Rp;run.cx=cx;run.cy=cy;run.e=e;
   // grille (pas de 0,25 m, ou 0,5 m sur petit écran)
   const sc=Rp/R,g=sc*(sc<70?0.5:0.25);ctx.strokeStyle=GRID;ctx.lineWidth=1;ctx.beginPath();
-  for(let x=cx%g;x<W;x+=g){ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,H);}
-  for(let y=cy%g;y<H;y+=g){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(W,Math.round(y)+.5);}ctx.stroke();
-  const ax=Math.min(Rp+L*0.42,W/2-10),ay=Math.min(Rp+L*0.38,H/2-10);
+  for(let x=cx%g;x<W;x+=g){ctx.moveTo(Math.round(x)+.5,TH);ctx.lineTo(Math.round(x)+.5,H);}
+  for(let y=cy-Math.floor((cy-TH-4)/g)*g;y<H;y+=g){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(W,Math.round(y)+.5);}ctx.stroke();
+  const ax=Math.min(Rp+L*0.42,W/2-14),ay=Math.min(Rp+L*0.38,(H-TH)/2-8);
   ctx.strokeStyle=AX;ctx.lineWidth=1.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cx-ax,cy);ctx.lineTo(cx+ax,cy);ctx.moveTo(cx,cy+ay);ctx.lineTo(cx,cy-ay);ctx.stroke();
   ctx.font='700 12px '+FONT;ctx.textAlign='right';halo(ctx,'x',cx+ax-2,cy-7,GREY);ctx.textAlign='left';halo(ctx,'y',cx+7,cy-ay+12,GREY);
   boxes.push({x:cx+ax-12,y:cy-20,w:12,h:14},{x:cx+5,y:cy-ay,w:12,h:14});
   // trajectoire
-  ctx.strokeStyle=K('rgba(55,138,221,0.10)','rgba(106,168,255,0.12)');ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,Rp,0,7);ctx.stroke();
-  ctx.strokeStyle=BLUE;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,cy,Rp,0,7);ctx.stroke();
+  voie(cx,cy,Rp,e);
 
   const th=thAt(t),om=omAt(t),a=A(),v=R*om,ac=R*om*om,at=R*a,amag=Math.hypot(ac,at);
   const P={x:cx+Rp*Math.cos(th),y:cy-Rp*Math.sin(th)};
@@ -343,46 +392,46 @@ function drawScene(){[W,H]=fit(cv,ctx,700,440);ctx.clearRect(0,0,W,H);if(!dark){
   // traînée : positions à intervalles de temps égaux (le dernier tour seulement)
   if(showTr){const s=pathAt(t),n=Math.floor(t/run.dt+1e-9);
     let lx=1e9,ly=1e9;for(let k=n;k>=0;k--){const tk=k*run.dt,back=s-pathAt(tk);if(back>2*Math.PI*0.985)break;
-      const tk_=thAt(tk),x=cx+Rp*Math.cos(tk_),y=cy-Rp*Math.sin(tk_),op=1-0.75*back/(2*Math.PI);if(Math.hypot(x-lx,y-ly)<7)continue;lx=x;ly=y;
-      ctx.globalAlpha=op;      ctx.fillStyle=K('#fff',DK.bg0);ctx.beginPath();ctx.arc(x,y,4.6,0,7);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x,y,3.4,0,7);ctx.fill();ctx.globalAlpha=1;}}
+      const tk_=thAt(tk),x=cx+Rp*Math.cos(tk_),y=cy-Rp*Math.sin(tk_),op=1-0.75*back/(2*Math.PI);if(Math.hypot(x-lx,y-ly)<7)continue;lx=x;ly=y;if(fg>.02&&showV){const kv=Math.min(0.55*L/Math.max(R*run.wmax,1e-6),0.55*L/0.5)*R*omAt(tk);ctx.globalAlpha=fg*.5*op;arrow(ctx,x,y,-Math.sin(tk_)*kv,-Math.cos(tk_)*kv,GREEN,2.4);}
+      ctx.globalAlpha=op;ctx.fillStyle=K('#fff',DK.bg0);ctx.beginPath();ctx.arc(x,y,4.6,0,7);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x,y,3.4,0,7);ctx.fill();ctx.globalAlpha=1;}}
   // secteur θ (angle balayé, ramené à un tour) + nombre de tours
   const tn=Math.sign(th)*(Math.abs(th)%(2*Math.PI)),rq=Math.max(24,Math.min(34,Rp*0.3));
   ctx.fillStyle=K('rgba(127,119,221,0.13)','rgba(180,155,255,0.16)');ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,rq,0,-tn,tn>0);ctx.closePath();ctx.fill();
   ctx.strokeStyle=VIOLET;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,rq,0,-tn,tn>0);ctx.stroke();
   // ω et α : flèches courbes à l'extérieur du cercle, juste derrière le mobile
-  const rw=Rp+15,ra=Rp+29,spanW=Math.min(1.1,0.25+Math.abs(om)*0.22)*Math.sign(om)*(Math.abs(om)<0.02?0:1);
+  const rw=Rp+15*e+4,ra=rw+12,spanW=Math.min(1.1,0.25+Math.abs(om)*0.22)*Math.sign(om)*(Math.abs(om)<0.02?0:1);
   if(Math.abs(om)>=0.02)arcArrow(cx,cy,rw,th-spanW-0.22*Math.sign(om),th-0.22*Math.sign(om),GREEN,2.2);
   if(mode===1&&a!==0){const sa=Math.sign(a),span=0.25+Math.abs(a)*0.6,mid=th-(Math.abs(om)>=0.02?Math.sign(om):1)*0.75;
     arcArrow(cx,cy,ra,mid-sa*span/2,mid+sa*span/2,ORANGE,2.2);}
-  // r̄
-  arrow(ctx,cx,cy,P.x-cx,P.y-cy,BLUE,2.5);vecSeg(cx,cy,P.x-cx,P.y-cy);
+  // r̄, puis le train par-dessus ; il garde son avant du côté du départ, même s'il recule
+  arrow(ctx,cx,cy,P.x-cx,P.y-cy,BLUE,2.5);
+  // rayon : anneau à glisser
+  if(!demo.on){const q=-2.35,hx=cx+Rp*Math.cos(q),hy=cy-Rp*Math.sin(q);ctx.setLineDash([4,4]);ctx.strokeStyle=BLUE;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(hx,hy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffffff';ctx.strokeStyle=BLUE_D;ctx.lineWidth=3;ctx.beginPath();ctx.arc(hx,hy,8,0,7);ctx.fill();ctx.stroke();run.h=[hx,hy,q];boxes.push({x:hx-10,y:hy-10,w:20,h:20});seg(cx,cy,hx,hy,200);}else run.h=null;
+  {const s0=Math.sign(om0)||Math.sign(a)||1,tr=(q,f)=>{ctx.save();ctx.translate(cx+Rp*Math.cos(q),cy-Rp*Math.sin(q));ctx.rotate(-q-s0*Math.PI/2);f(e);ctx.restore();};tr(th-s0*2*Math.asin(Math.min(.9,20.5*e/Rp)),tender);tr(th,loco);}
+  if(!demo.on||demo.t>1){const u=(clk*.55)%1;if(!touched){ctx.globalAlpha=.55*(1-u);ctx.strokeStyle=K(BLUE_D,'#ffffff');ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y,18+14*u,0,7);ctx.stroke();ctx.globalAlpha=1;}}run.P=P;vecSeg(cx,cy,P.x-cx,P.y-cy);
   // vecteurs unitaires
   if(showUn){arrow(ctx,P.x,P.y,un.x*30,un.y*30,UNIT,1.8,[4,3]);arrow(ctx,P.x,P.y,ut.x*30,ut.y*30,UNIT,1.8,[4,3]);vecSeg(P.x,P.y,un.x*30,un.y*30);vecSeg(P.x,P.y,ut.x*30,ut.y*30);}
   // échelles : v̄ fixe pendant l'essai ; ā fixe tant que |ā| ≤ |ā(0)|, ensuite réduite pour rester dans le dessin
-  const kV=Math.min(0.6*L/Math.max(R*run.wmax,1e-6),0.6*L/0.5);run.kV=kV;
-  const aMaxPx=Math.min(0.58*L,0.8*Rp),kA=Math.min(aMaxPx/run.aRef,aMaxPx/Math.max(amag,1e-9));run.kA=kA;
+  const kV=Math.min(0.55*L/Math.max(R*run.wmax,1e-6),0.55*L/0.5);run.kV=kV;
+  const aMaxPx=Math.min(0.58*L,0.8*Rp),kA=run.fix?0.98*Rp/Math.max(run.fix,amag):Math.min(aMaxPx/run.aRef,aMaxPx/Math.max(amag,1e-9));run.kA=kA;
   const V={x:ut.x*v*kV,y:ut.y*v*kV},AC={x:-un.x*ac*kA,y:-un.y*ac*kA},AT={x:ut.x*at*kA,y:ut.y*at*kA},AA={x:AC.x+AT.x,y:AC.y+AT.y};
-  if(showA&&mode===1&&at!==0&&ac*kA>2){ctx.setLineDash([5,4]);ctx.strokeStyle=K('#c98f8f','rgba(255,176,168,.6)');ctx.lineWidth=1.3;ctx.beginPath();
+  if(showA&&fa>.01&&mode===1&&at!==0&&ac*kA>2){ctx.setLineDash([5,4]);ctx.strokeStyle=K('#c98f8f','rgba(255,176,168,.6)');ctx.lineWidth=1.3;ctx.beginPath();
     ctx.moveTo(P.x+AC.x,P.y+AC.y);ctx.lineTo(P.x+AA.x,P.y+AA.y);ctx.moveTo(P.x+AT.x,P.y+AT.y);ctx.lineTo(P.x+AA.x,P.y+AA.y);ctx.stroke();ctx.setLineDash([]);
     seg(P.x+AC.x,P.y+AC.y,P.x+AA.x,P.y+AA.y,120);seg(P.x+AT.x,P.y+AT.y,P.x+AA.x,P.y+AA.y,120);}
-  if(showA){arrow(ctx,P.x,P.y,AC.x,AC.y,RED,mode===1?2.6:3);vecSeg(P.x,P.y,AC.x,AC.y);
-    if(mode===1){arrow(ctx,P.x,P.y,AT.x,AT.y,ORANGE,2.6);vecSeg(P.x,P.y,AT.x,AT.y);arrow(ctx,P.x,P.y,AA.x,AA.y,DRED,3.2);vecSeg(P.x,P.y,AA.x,AA.y);}}
-  if(showV){arrow(ctx,P.x,P.y,V.x,V.y,GREEN,3);vecSeg(P.x,P.y,V.x,V.y);}
-  // mobile + centre
-  ctx.save();if(!dark){ctx.shadowColor='rgba(19,35,58,0.28)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;}
-  const gr=ctx.createRadialGradient(P.x-3,P.y-3,1,P.x,P.y,10);gr.addColorStop(0,K('#9cc8f2','#e3efff'));gr.addColorStop(1,K(BLUE_D,'#3f78c8'));
-  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(P.x,P.y,9,0,7);ctx.fill();ctx.restore();
-  ctx.strokeStyle=K('#fff','rgba(255,255,255,.75)');ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.x,P.y,9,0,7);ctx.stroke();
+  if(showA&&fa>.01){ctx.globalAlpha=fa;arrow(ctx,P.x,P.y,AC.x,AC.y,RED,mode===1?2.8:3.6);vecSeg(P.x,P.y,AC.x,AC.y);
+    if(mode===1){arrow(ctx,P.x,P.y,AT.x,AT.y,ORANGE,2.6);vecSeg(P.x,P.y,AT.x,AT.y);arrow(ctx,P.x,P.y,AA.x,AA.y,DRED,3.2);vecSeg(P.x,P.y,AA.x,AA.y);}ctx.globalAlpha=1;rond(P.x,P.y,3.4,'#fff');rond(P.x,P.y,2.2,INK);}
+  const vo=mode===1&&showA?{x:P.x+un.x*8*e,y:P.y+un.y*8*e}:P;if(showV){arrow(ctx,vo.x,vo.y,V.x,V.y,GREEN,3.8);vecSeg(vo.x,vo.y,V.x,V.y);}
+  // centre
   ctx.fillStyle=INK;ctx.beginPath();ctx.arc(cx,cy,3.5,0,7);ctx.fill();
-  boxes.push({x:P.x-11,y:P.y-11,w:22,h:22},{x:cx-5,y:cy-5,w:10,h:10},{x:cx-20,y:cy+4,w:16,h:17});
+  boxes.push({x:P.x-15,y:P.y-15,w:30,h:30},{x:cx-5,y:cy-5,w:10,h:10},{x:cx-20,y:cy+4,w:16,h:17});
   // t (coin haut droit)
-  ctx.font='800 13px '+FONT;const tt='t = '+fr(t,2)+' s',tw=ctx.measureText(tt).width;ctx.textAlign='right';halo(ctx,tt,W-10,20,INK);boxes.push({x:W-14-tw,y:6,w:tw+6,h:18});
+  ctx.font='800 15px '+FONT;const tt='t = '+fr(t,2)+' s',tw=ctx.measureText(tt).width;ctx.textAlign='right';halo(ctx,tt,W-14,H-13,INK);boxes.push({x:W-18-tw,y:H-28,w:tw+8,h:20});ctx.font='600 12.5px '+FONT;ctx.textAlign='left';const cr='1 carreau = '+fr(g/sc,2)+' m';halo(ctx,cr,14,H-13,GREY);boxes.push({x:12,y:H-26,w:ctx.measureText(cr).width+6,h:18},{x:0,y:0,w:W,h:TH});titre();
   // étiquettes (ordre de priorité)
-  if(showA){if(mode===1){placeLbl('ā','',P.x+AA.x,P.y+AA.y,DRED,AA.x,AA.y,4);
+  if(showA&&fa>.5){if(mode===1){if(ac*kA>12||Math.abs(at)*kA<=3)placeLbl('ā','',P.x+AA.x,P.y+AA.y,DRED,AA.x,AA.y,4);
       if(ac*kA>6)placeLbl('ā','c',P.x+AC.x*0.62,P.y+AC.y*0.62,RED,(at>=0?-1:1)*ut.x,(at>=0?-1:1)*ut.y,6);
       if(Math.abs(at)*kA>3)placeLbl('ā','t',P.x+AT.x,P.y+AT.y,ORANGE,AT.x,AT.y,4);}
     else if(ac*kA>6)placeLbl('ā','c',P.x+AC.x*0.6,P.y+AC.y*0.6,RED,-Math.sign(om||1)*ut.x,-Math.sign(om||1)*ut.y,6);}
-  if(showV&&Math.abs(v)*kV>6)placeLbl('v̄','',P.x+V.x,P.y+V.y,GREEN,V.x+un.x*20,V.y+un.y*20,4);
+  if(showV&&Math.abs(v)*kV>14)placeLbl('v̄','',vo.x+V.x,vo.y+V.y,GREEN,V.x+un.x*20,V.y+un.y*20,4);
   if(showUn){placeLbl('1̄','n',P.x+un.x*30,P.y+un.y*30,UNIT,un.x,un.y,3);placeLbl('1̄','t',P.x+ut.x*30,P.y+ut.y*30,UNIT,ut.x,ut.y,3);}
   placeLbl('r̄','',cx+(P.x-cx)*0.55,cy+(P.y-cy)*0.55,BLUE_D,-Math.sign(om||1)*ut.x,-Math.sign(om||1)*ut.y,5);
   placeLbl('θ','',cx+rq*0.75*Math.cos(tn/2),cy-rq*0.75*Math.sin(tn/2),VIOLET,Math.cos(tn/2),-Math.sin(tn/2),Math.max(4,rq*0.3));
@@ -432,13 +481,13 @@ function drawGraphs(){[GW,GH]=fit(gc,gx,360,440);const g=gx;g.clearRect(0,0,GW,G
   g.textAlign='right';g.font='700 12px '+FONT;g.fillStyle=INK;g.fillText('t (s)',ml+pw,P[2].y1+30);}
 
 /* ---------- textes : phrase de l'instant, légende, lecture ---------- */
-function sayText(){const om=omAt(t),a=A(),v=R*om;
-  if(mode===0){if(om0===0)return ['neutral','ω₀ = 0 : le mobile reste immobile, aucune vitesse ni accélération. Choisis ω₀ ≠ 0.'];
+function sayText(){const om=omAt(t),a=A(),v=R*om;if(demo.on&&demo.t<6.6)return ['neutral','Le train roule à la même vitesse tout le temps : |v̄| = '+fr(v,2)+' m/s. Regarde la flèche verte : elle garde sa longueur, mais elle change de direction sans arrêt.'];
+  if(mode===0){if(om0===0)return ['neutral','ω₀ = 0 : le train reste immobile, aucune vitesse ni accélération. Choisis ω₀ ≠ 0.'];
     return ['mcu','La norme de la vitesse reste constante (|v| = '+fr(Math.abs(v),2)+' m/s), mais sa <b>direction change à chaque instant</b> : il y a donc une accélération, même si |v| est constante. Elle pointe vers le centre : <b style="color:'+RED+'">a<sub>c</sub> = v²/R = '+fr(R*om*om,2)+' m/s²</b>.'];}
   if(a===0)return ['mcu','α = 0 : on retrouve le MCU. Choisis α ≠ 0 pour voir apparaître l’accélération tangentielle ā<sub>t</sub>.'];
-  if(Math.abs(om)<0.06)return ['stop','À cet instant ω ≈ 0 : le mobile s’arrête puis repart dans l’autre sens. Ici a<sub>c</sub> = v²/R ≈ 0 : il ne reste que <b style="color:'+ORANGE+'">ā<sub>t</sub></b>, qui change le sens de la vitesse.'];
-  if(om*a>0)return ['acc','Le mobile <b>accélère</b> : ā<sub>t</sub> a le sens de v̄ et augmente |v| de R·|α| = '+fr(Math.abs(R*a),2)+' m/s chaque seconde. Comme a<sub>c</sub> = v²/R grandit avec v², ā se tourne de plus en plus vers le centre.'+(Math.abs(R*a)<0.3*R*om*om?' <span style="color:#5f6b7a">(Ici ā<sub>t</sub> est petite devant ā<sub>c</sub> : mets ω₀ = 0 pour la voir dominer au départ.)</span>':'')];
-  return ['brk','Le mobile <b>freine</b> : ā<sub>t</sub> est opposée à v̄ et diminue |v| de R·|α| = '+fr(Math.abs(R*a),2)+' m/s chaque seconde. a<sub>c</sub> = v²/R diminue, ā penche vers l’arrière du mouvement.'];}
+  if(Math.abs(om)<0.06)return ['stop','À cet instant ω ≈ 0 : le train s’arrête puis repart dans l’autre sens. Ici a<sub>c</sub> = v²/R ≈ 0 : il ne reste que <b style="color:'+ORANGE+'">ā<sub>t</sub></b>, qui change le sens de la vitesse.'];
+  if(om*a>0)return ['acc','Le train <b>accélère</b> : ā<sub>t</sub> a le sens de v̄ et augmente |v| de R·|α| = '+fr(Math.abs(R*a),2)+' m/s chaque seconde. Comme a<sub>c</sub> = v²/R grandit avec v², ā se tourne de plus en plus vers le centre.'+(Math.abs(R*a)<0.3*R*om*om?' <span style="color:#5f6b7a">(Ici ā<sub>t</sub> est petite devant ā<sub>c</sub> : mets ω₀ = 0 pour la voir dominer au départ.)</span>':'')];
+  return ['brk','Le train <b>freine</b> : ā<sub>t</sub> est opposée à v̄ et diminue |v| de R·|α| = '+fr(Math.abs(R*a),2)+' m/s chaque seconde. a<sub>c</sub> = v²/R diminue, ā penche vers l’arrière du mouvement.'];}
 function sw(col,dash){return '<i class="sw" style="background:'+(dash?'repeating-linear-gradient(90deg,'+col+' 0 4px,transparent 4px 7px)':col)+'"></i>';}
 function it(h){return '<span>'+h.replace(/^(<i[^>]*><\/i>)(.*)$/,'$1<span>$2</span>')+'</span>';}
 function scaleBar(k,unit,col){const c=[0.05,0.1,0.2,0.5,1,2,5,10,20,50,100,200];let u=c.find(x=>x*k>=26)||200;
@@ -447,27 +496,39 @@ function updateDom(){const om=omAt(t),a=A(),v=R*om,ac=R*om*om,at=R*a,th=thAt(t);
   const st=sayText(),el=document.getElementById('say');el.className='mc-say '+st[0];el.innerHTML=st[1];
   let L=it(sw(BLUE)+'r̄ position');
   if(showV)L+=it(sw(GREEN)+'v̄ vitesse (tangente)');
-  if(showA){L+=it(sw(RED)+'ā<sub>c</sub> centripète (vers O)');if(mode===1)L+=it(sw(ORANGE)+'ā<sub>t</sub> tangentielle')+it(sw(DRED)+'ā = ā<sub>c</sub> + ā<sub>t</sub>');}
+  if(showA&&fa>.5){L+=it(sw(RED)+'ā<sub>c</sub> centripète (vers O)');if(mode===1)L+=it(sw(ORANGE)+'ā<sub>t</sub> tangentielle')+it(sw(DRED)+'ā = ā<sub>c</sub> + ā<sub>t</sub>');}
   L+=it(sw(GREEN)+'ω')+(mode===1?it(sw(ORANGE)+'α (flèches courbes)'):'');
   if(showTr)L+='<span><i class="dot"></i>positions toutes les '+fr(run.dt,2).replace(/0$/,'')+' s</span>';
   if(showUn)L+=it(sw(UNIT,1)+'1̄ₙ, 1̄ₜ unitaires');
-  L+='<span class="scl">Échelles :'+(showV?' '+scaleBar(run.kV||1,'m/s',GREEN):'')+(showA?' '+scaleBar(run.kA||1,'m/s²',RED):'')+'</span>';
+  L+='<span class="scl">Échelles :'+(showV?' '+scaleBar(run.kV||1,'m/s',GREEN):'')+(showA&&fa>.5?' '+scaleBar(run.kA||1,'m/s²',RED):'')+'</span>';
   document.getElementById('leg').innerHTML=L;
   const tours=Math.abs(th)/(2*Math.PI);
   let I='<span>t = <b>'+fr(t,2)+' s</b></span><span style="color:'+VIOLET+'">θ = <b>'+fr(th,2)+' rad</b> ('+fr(tours,2)+' tour'+(tours>=2?'s':'')+')</span>'
     +'<span style="color:'+GREEN+'">ω = <b>'+fr(om,2)+' rad/s</b></span>'+(mode===1?'<span style="color:'+ORANGE+'">α = <b>'+fr(a,1)+' rad/s²</b></span>':'')
     +'<span style="color:'+GREEN_D+'"><b>v = ω·R</b> = '+fr(om,2)+' × '+fr(R,1)+' = <b>'+fr(v,2)+' m/s</b></span>'
-    +'<span style="color:'+RED+'"><b>a<sub>c</sub> = v²/R</b> = <b>'+fr(ac,2)+' m/s²</b></span>';
+    +'<span style="color:'+RED+'"><b>a<sub>c</sub> = v²/R</b> = <b>'+(demo.on&&demo.t<6.6?'?':fr(ac,2)+' m/s²')+'</b></span>';
   if(mode===1)I+='<span style="color:'+ORANGE+'"><b>a<sub>t</sub> = α·R</b> = <b>'+fr(at,2)+' m/s²</b></span><span style="color:'+DRED+'"><b>|ā|</b> = √(a<sub>c</sub>² + a<sub>t</sub>²) = <b>'+fr(Math.hypot(ac,at),2)+' m/s²</b></span>';
   document.getElementById('info').innerHTML=I;}
 
+/* ---------- gestes : la locomotive (l'instant t), l'anneau (le rayon), les graphes (l'instant t) ---------- */
+const pos=(c,ev)=>{const b=c.getBoundingClientRect();return{x:(ev.clientX-b.left)*(c===cv?W:GW)/b.width,y:(ev.clientY-b.top)*(c===cv?H:GH)/b.height};};
+function prise(p,rt){const a=run.h?Math.hypot(p.x-run.h[0],p.y-run.h[1]):1e9,b=run.P?Math.hypot(p.x-run.P.x,p.y-run.P.y):1e9;if(b<(rt?40:30)&&b<=a)return't';if(a<(rt?26:17))return'R';return b<(rt?40:30)?'t':null;}
+function suit(p){if(drag==='R'){const s=(Math.hypot(p.x-run.cx,p.y-run.cy)/run.L-.6)/.34+.6,v=clamp(Math.round(s*10)/10,.6,1.6);if(v!==R){R=v;prepRun();syncUI();}return;}
+  const ph=Math.atan2(run.cy-p.y,p.x-run.cx);for(let i=0;i<6;i++){const th=thAt(t),d=Math.atan2(Math.sin(ph-th),Math.cos(ph-th)),o=omAt(t),w=Math.abs(o)<.2?.2*(Math.sign(o)||Math.sign(A())||1):o;t=clamp(t+clamp(d/w,-.25,.25),0,TRUN);}hold=0;}
+cv.addEventListener('touchstart',ev=>{if(prise(pos(cv,ev.touches[0]),true))ev.preventDefault();},{passive:false});
+cv.addEventListener('pointerdown',ev=>{const p=pos(cv,ev);drag=prise(p,ev.pointerType!=='mouse');if(!drag)return;stopDemo();try{cv.setPointerCapture(ev.pointerId);}catch(_){}cv.style.cursor='grabbing';});
+cv.addEventListener('pointermove',ev=>{const p=pos(cv,ev);if(drag&&drag!=='g')suit(p);else cv.style.cursor=prise(p)?'grab':'default';});
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>{drag=null;cv.style.cursor='default';}));
+const gt=ev=>{t=clamp((pos(gc,ev).x-46)/(GW-60),0,1)*TRUN;hold=0;};
+gc.addEventListener('pointerdown',ev=>{stopDemo();drag='g';try{gc.setPointerCapture(ev.pointerId);}catch(_){}gt(ev);});gc.addEventListener('pointermove',ev=>{if(drag==='g')gt(ev);});['pointerup','pointercancel'].forEach(n=>gc.addEventListener(n,()=>{drag=null;}));
+window.__mc={get:()=>({mode,t:+t.toFixed(3),R,om0,al,on:demo.on,paused,P:run.P,h:run.h}),demo};
 /* ---------- boucle ---------- */
 function frame(ts){dpr=window.devicePixelRatio||1;const dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0;lastTs=ts;
-  if(!paused){if(t<TRUN){t=Math.min(TRUN,t+dt*speed);}else{hold+=dt;if(hold>1.2)restart();}}
+  clk+=dt;if(demo.on){demo.t+=dt;if(demo.t>=T2)demo.t=0;drive();}else if(!paused&&!drag){if(t<TRUN){t=Math.min(TRUN,t+dt*speed);}else{hold+=dt;if(hold>1.2)restart();}}
   drawScene();drawGraphs();
   if(ts-lastDom>120||paused){lastDom=ts;updateDom();}
   requestAnimationFrame(frame);}
-setSpeed(0.25);prepRun();updateFml();requestAnimationFrame(frame);
+speed=0.25;prepRun();startDemo();updateFml();requestAnimationFrame(frame);
 </script>
 </section></main>
 <aside class="sfa-side">

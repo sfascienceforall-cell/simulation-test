@@ -314,8 +314,8 @@ X.lin=(c,x0,y0,x1,y1,st)=>{const g=c.createLinearGradient(x0,y0,x1,y1);st.forEac
 X.disc=(c,x,y,r,col)=>{if(r<=0)return;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();};X.line=(c,P,col,w,d)=>{c.save();c.strokeStyle=col;c.lineWidth=w||2;c.lineJoin='round';c.lineCap=d?'butt':'round';if(d)c.setLineDash(d);c.beginPath();P.forEach((p,i)=>c[i?'lineTo':'moveTo'](p[0],p[1]));c.stroke();c.restore();};return X;})();
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -458,6 +458,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -480,7 +482,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const Q=D.Q,TF=28.5;
+const Q=D.Q,TF=25.2;
 design=w=>620;
 fond=()=>{if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#d3e6f8'],[1,'#aecdeb']]);ctx.fillRect(0,-OY,W,H+2*OY);}};
 /* nœud A au fond, B devant (référence). Sens supposés : I₁ et I₂ vont vers A par les branches des piles, I₃ va de A à B dans R₃. e2 est signé : négatif quand la pile 2 est retournée */
@@ -488,19 +490,15 @@ let E1=12,e2=6,R1=10,R2=20,R3=30,showArr=true,ph=[0,0,0],clk=0,G={},mem={},st={}
 function solve(){const V=(E1/R1+e2/R2)/(1/R1+1/R2+1/R3);return{V,I:[(E1-V)/R1,(e2-V)/R2,V/R3]};}
 const z0=v=>Math.abs(v)<5e-5?0:v,fA=v=>{v=z0(v);return!v?'0 mA':Math.abs(v)>=.99995?fr(v,2)+' A':fr(v*1000,1)+' mA';},fV=v=>fr(Math.abs(v)<.005?0:v,2),pa=s=>s[0]==='−'?'('+s+')':s;
 const COL=['#1a5fa8','#b0610c','#0f7a5c'],NUI=['#6aa8ff','#ffb454','#3ecf9a'],cI=i=>C.dk?NUI[i]:COL[i],ROU='#c8372d',VER='#0f7a5c',VIO='#5b3fc0';
-const TI=[[0,'Deux piles : où vont les courants ?',['12 V, 6 V et trois résistances']],
- [1.8,'On choisit un sens par branche',['I₁ et I₂ vers A, I₃ vers B : au hasard, le signe corrigera','au hasard : le signe corrigera']],
- [4,[['Nœud A : '],['I₁ + I₂ = I₃',VER]],['ce qui arrive en A en repart : loi des nœuds','ce qui arrive en A en repart']],
- [6.4,[['Maille 1 : '],['12 − 10·I₁ − 30·I₃ = 0',VIO]],['un tour complet ramène au même potentiel : loi des mailles','un tour ramène au même potentiel']],
- [8.8,[['Maille 2 : '],['6 − 20·I₂ − 30·I₃ = 0',VIO]],['même règle : la pile 2, puis R₂, puis R₃']],
- [11.2,[['I₁ = 382, '],['I₂ = −109',ROU],[', I₃ = 273 mA']],['trois équations, trois inconnues']],
- [14.8,[['I₂ < 0 : '],['il va dans l\'autre sens',ROU]],['la pile 1 recharge la pile 2 ; on ne refait pas le calcul','la pile 1 recharge la pile 2']],
- [18.8,'On augmente E₂',['de 6 V à 9 V, sans toucher au reste']],
- [20.8,[['E₂ = 9 V : '],['I₂ = 0',VER]],['entre A et B, il y a aussi 9 V : plus rien ne pousse','9 V aussi entre A et B']],
- [23.6,'On augmente encore E₂',['de 9 V à 18 V']],
- [25.2,[['E₂ = 18 V : '],['I₂ = +327 mA',VER]],['les deux piles alimentent R₃']]];
-function drive(t){const e=(a,b)=>ease(seg(t,a,b)),m=(a,b)=>seg(t,a,a+.4)*(1-seg(t,b-.3,b));E1=12;R1=10;R2=20;R3=30;e2=6+3*e(18.9,20.6)+9*e(23.7,25);if(t>28.1)e2=lerp(18,6,ease(seg(t,28.1,28.5)));
-  st={ar:seg(t,1.9,2.6),a1:seg(t,1.9,2.3),a2:seg(t,2.3,2.7),a3:seg(t,2.7,3.1),nA:m(4,6.5),m1:m(6.4,8.9),m2:m(8.8,11.2),q1:seg(t,4,4.5),q2:seg(t,6.4,6.9),q3:seg(t,8.8,9.3),eq:1-seg(t,10.9,11.2),res:seg(t,11.2,11.6)*(1-seg(t,28.1,28.5)),reel:seg(t,14.8,15.3)};}
+const TI=[[0,'Deux piles : où vont les courants ?'],
+ [3.2,'On choisit un sens par branche'],
+ [6.4,'Trois équations, trois inconnues'],
+ [12.6,[['I₂ = −109 mA : '],['sens inverse',ROU]],['la pile 1 recharge la pile 2']],
+ [17.2,'On augmente E₂'],
+ [20,[['E₂ = 9 V : '],['I₂ = 0',VER]],['9 V aussi entre A et B : plus rien ne pousse','9 V aussi entre A et B']]];
+/* les trois équations restent ensemble à l'écran ; chacune est surlignée à son tour avec son nœud ou sa maille */
+function drive(t){const e=(a,b)=>ease(seg(t,a,b)),m=(a,b)=>seg(t,a,a+.3)*(1-seg(t,b-.3,b));E1=12;R1=10;R2=20;R3=30;e2=6+3*e(17.5,19.7)-3*e(24.8,25.2);
+  st={ar:seg(t,3.3,4),a1:seg(t,3.3,3.7),a2:seg(t,3.9,4.3),a3:seg(t,4.5,4.9),nA:m(7.2,9),m1:m(9,10.8),m2:m(10.8,12.6),q1:seg(t,6.4,6.8),q2:seg(t,6.6,7),q3:seg(t,6.8,7.2),eq:1-seg(t,12.3,12.6),res:seg(t,12.6,13)*(1-seg(t,24.8,25.2)),reel:seg(t,13.1,13.6)};}
 const libre=()=>{st={ar:1,a1:1,a2:1,a3:1,nA:0,m1:.45,m2:.45,q1:0,q2:0,q3:0,eq:0,res:1,reel:1};};
 
 /* ---------- objets ---------- */
@@ -512,13 +510,16 @@ function pile(x,Y,a,b,E,up,k){const n=Y.n,c=n?['#33476b','#1a2944','#223556']:['
   [[-B,.14,up],[-B+.14,2*B-.28,false],[B-.14,.14,!up]].forEach(q=>Y.boite(x,a-A,b+q[0],0,2*A,q[1],h,q[2]?cap:c));
   [[-B+.07,up],[B-.07,!up]].forEach(q=>{Y.cyl(x,a-.085,b+q[0],h,.03,.035,'#c3cad4');Y.plan(x,[a+.055,b+q[0],h+.001],[1,0,0],[0,1,0],z=>{z.fillStyle=q[1]?'#4a2a05':'#dbe6f5';z.fillRect(-.055,-.013,.11,.026);if(q[1])z.fillRect(-.013,-.055,.026,.11);});});
   const t=fz(E,1)+' V',ec=(o,u,l,s)=>Y.plan(x,o,u,[0,0,-h],z=>{z.scale(1/l,1/27);z.font='900 '+s+'px Mulish,system-ui,sans-serif';z.textAlign='center';z.textBaseline='middle';z.fillStyle='#ffffff';z.fillText(t,l/2,14.5);});
-  ec([a+A+.001,b+B,h],[0,-2*B,0],54,17);if(W>=440||Math.sin(Math.PI/4+orb.a)<.5)ec([a-A,b+B+.001,h],[2*A,0,0],34,12);}
+  /* une seule fois, sur la face la mieux vue */if(Math.sin(Math.PI/4+orb.a)>=.42)ec([a+A+.001,b+B,h],[0,-2*B,0],54,17);else ec([a-A,b+B+.001,h],[2*A,0,0],34,13);}
 const CODE=['#1c1c1c','#7a4a21','#d23a2e','#ee7d22','#f2c81f','#3a9a4b','#2d6fd0','#8a4bb8','#8d949c','#f5f5f5'],OR_='#c9a227';
 /* résistance avec son vrai code des couleurs : deux chiffres, multiplicateur, tolérance */
 function resi(x,Y,a,b,da,db,R){const n=Y.n,S=Y.S,w=.15,p=t=>[a+da*t,b+db*t,.10],L=(t0,t1,c,l,cap)=>{const u=Y.I(...p(t0)),v=Y.I(...p(t1));x.save();x.strokeStyle=c;x.lineWidth=l*S;x.lineCap=cap||'butt';x.beginPath();x.moveTo(u[0],u[1]);x.lineTo(v[0],v[1]);x.stroke();x.restore();},be=n?'#a8916a':'#ecd7ab';
   x.save();x.globalAlpha*=.24;const s0=Y.I(a-da*.2+.05,b-db*.2+.05,0),s1=Y.I(a+da*.2+.05,b+db*.2+.05,0);D.line(x,[s0,s1],n?'#000814':'#3b2a17',w*S*.95);x.restore();
   L(-.27,.27,n?'#9aa8bd':'#b9c2cf',.03);L(-.155,.155,D.shade(be,-.2),w,'round');L(-.155,.155,be,w*.84,'round');const d=R<10?[R,0,-1]:R<100?[Math.floor(R/10),R%10,0]:[1,0,1];[[-.135,CODE[d[0]]],[-.055,CODE[d[1]]],[.025,d[2]<0?OR_:CODE[d[2]]],[.13,OR_]].forEach(q=>L(q[0]-.019,q[0]+.019,q[1],w*.98));
   const u=Y.I(...p(-.155)),v=Y.I(...p(.155));x.save();x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=w*S*.14;x.lineCap='round';x.beginPath();x.moveTo(u[0],u[1]-w*S*.26);x.lineTo(v[0],v[1]-w*S*.26);x.stroke();x.restore();}
+/* valeur d'une résistance : étiquette droite, collée à la pièce, du côté (va, vb) ; g = petit glissement le long de la pièce */
+function valR(Y,a,b,da,db,va,vb,t,g){const s=W<440?13.5:14.5,w=tw(t,s,800)+12,h=s+7,c=Y.I(a,b,.10),d=Y.I(a+da,b+db,.10),v=Y.I(a+va,b+vb,.10),L=Math.hypot(d[0]-c[0],d[1]-c[1])||1,ux=(d[0]-c[0])/L,uy=(d[1]-c[1])/L;let nx=-uy,ny=ux;if(nx*(v[0]-c[0])+ny*(v[1]-c[1])<0){nx=-nx;ny=-ny;}
+  const k=.085*Y.S+Math.abs(nx)*w/2+Math.abs(ny)*h/2+1,x=clamp(c[0]+nx*k+ux*g,8+w/2,W-8-w/2),y=c[1]+ny*k+uy*g;ctx.save();ctx.shadowColor=C.dk?'rgba(0,0,0,.4)':'rgba(20,60,110,.25)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle=C.dk?'#16243a':'#ffffff';rr(x-w/2,y-h/2,w,h,6);ctx.fill();ctx.restore();T(t,x,y,{s,w:800,c:C.ink});}
 const borne=(x,Y,a,b)=>{Y.ombre(x,a,b,.07,.25);Y.cyl(x,a,b,0,.062,.07,'#c9982f');Y.cyl(x,a,b,.07,.04,.05,'#e6c15c');};
 /* la maquette reste entre le titre et la carte, quelle que soit la façon dont on la tourne */
 const COINS=[[-1.53,-.75,-.2],[1.53,-.75,-.2],[1.53,.75,-.2],[-1.53,.75,-.2],[-1.32,-.21,.32],[1.32,-.21,.32]];
@@ -527,20 +528,22 @@ function entete(s){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{i
   const I=s.I.map(z0),neg=[0,1,2].filter(i=>I[i]<0),n='₁₂₃';Q.head(ctx,W,[['I₁ + I₂ = I₃ : '],[fA(I[2]).replace(/ m?A$/,'')+(Math.abs(I[2])>=.99995?' A':' mA'),VER]],neg.length?[neg.map(i=>'I'+n[i]).join(' et ')+' < 0 : en réalité, sens inverse de la flèche supposée',neg.map(i=>'I'+n[i]).join(' et ')+' < 0 : sens réel inverse']:I.every(v=>v===0)?['aucune pile, aucun courant']:I.some(v=>v===0)?['aucun courant dans la branche '+I.map((v,i)=>v?0:i+1).filter(Boolean).join(', ')]:['tous les courants ont le sens supposé']);}
 const part=(o,f)=>{if(o<=.01)return;ctx.save();ctx.globalAlpha*=o;f();ctx.restore();};
 function draw(){const mob=W<440,dk=C.dk,Y=cadre(Math.min(W/4.02,W>700?124:120),W*.5,mob?252:258,96,402),I3=Y.I,S=Y.S,s=solve(),I=s.I.map(z0),mx=Math.max(1e-9,...I.map(Math.abs));G.Y=Y;
-  const enc=dk?'#cfe0f6':'#1d3354';
   Q.calque(mem,ctx,W,H,'k'+S.toFixed(2),x=>{Y.socle(x,-1.48,1.48,-.7,.7,{sol:'carrelage',ep:.14,pas:.2467});});
   /* mailles */
-  const maille=(c,cb,sg,num,o)=>part(o,()=>{const u=.09;if(o>.5)Y.poly(ctx,[[Math.min(0,sg*LA)+u,-LB+u,.001],[Math.max(0,sg*LA)-u,-LB+u,.001],[Math.max(0,sg*LA)-u,LB-u,.001],[Math.min(0,sg*LA)+u,LB-u,.001]],VIO,.20);Y.plan(ctx,[c,cb,.002],[1,0,0],[0,1,0],z=>{z.strokeStyle=z.fillStyle=dk?'#b69cff':VIO;z.lineWidth=.026;const a0=clk*(o>.5?1.6:.5)*(num===1?1:-1),r=.165;z.beginPath();if(num===1)z.arc(0,0,r,a0,a0+4.6);else z.arc(0,0,r,a0,a0-4.6,true);z.stroke();const e=a0+(num===1?4.6:-4.6),d=num===1?1:-1;z.translate(r*Math.cos(e),r*Math.sin(e));z.rotate(e+d*Math.PI/2);z.beginPath();z.moveTo(.085,0);z.lineTo(-.02,.052);z.lineTo(-.02,-.052);z.closePath();z.fill();});sol(ctx,Y,c,cb,String(num),15,dk?'#b69cff':VIO);});
+  const maille=(sg,num,na,nb_,o)=>part(Math.min(1,o*1.3),()=>{const u=.09,a0=sg<0?-LA:0,a1=sg<0?0:LA,vi=dk?'#b69cff':VIO;if(o>.5)Y.poly(ctx,[[a0+u,-LB+u,.001],[a1-u,-LB+u,.001],[a1-u,LB-u,.001],[a0+u,LB-u,.001]],VIO,.20*o);
+    const q=.15,A0=a0+q,A1=a1-q,B0=-LB+q,B1=LB-q,K=num===1?[[A0,B1],[A0,B0],[A1,B0],[A1,B1],[A0,B1]]:[[A1,B1],[A1,B0],[A0,B0],[A0,B1],[A1,B1]],L=long(K),lw=Math.max(1.6,.022*S);D.line(ctx,K.map(p=>I3(p[0],p[1],.002)),vi,lw);
+    for(let i=0;i<4;i++){const s=(clk*(o>.5?.42:.14)+i*L/4)%L,p=ici(K,s),p2=ici(K,Math.min(L,s+.02)),p1=ici(K,Math.max(0,s-.02)),e=I3(p[0],p[1],.002),f=I3(p2[0],p2[1],.002),g=I3(p1[0],p1[1],.002),an=Math.atan2(f[1]-g[1],f[0]-g[0]),l=Math.max(6.5,.075*S);ctx.fillStyle=vi;ctx.beginPath();ctx.moveTo(e[0]+Math.cos(an)*l,e[1]+Math.sin(an)*l);ctx.lineTo(e[0]-Math.cos(an-.75)*l*.8,e[1]-Math.sin(an-.75)*l*.8);ctx.lineTo(e[0]-Math.cos(an+.75)*l*.8,e[1]-Math.sin(an+.75)*l*.8);ctx.closePath();ctx.fill();}
+    const n=I3(na,nb_,.002),rn=mob?9:11;D.disc(ctx,n[0],n[1],rn,vi);T(String(num),n[0],n[1],{s:mob?13:15,w:800,c:dk?'#101a2b':'#ffffff'});});
   /* sens de parcours : pile, puis résistance, puis R₃ ; horaire pour 1, antihoraire pour 2, vu du dessus */
-  maille(-.53,.10,-1,1,st.m1);maille(.37,.02,1,2,st.m2);
-  /* valeurs des résistances, écrites sur la plaque */
-  const eg=mob?' ':' = ',fo=mob?Math.max(14.5,1150/S):12;sol(ctx,Y,-.64,-.315,'R₁'+eg+fr(R1)+' Ω',fo,enc);sol(ctx,Y,mob?.66:.69,-.315,'R₂'+eg+fr(R2)+' Ω',fo,enc,'right');sol(ctx,Y,.13,.305,'R₃'+eg+fr(R3)+' Ω',fo,enc,'left');
+  maille(-1,1,-.5,.28,st.m1);maille(1,2,.5,-.27,st.m2);
   /* fils : ombre, gaine, reflet */
   const fil=dk?'#8296b5':'#46566f';[P1,P2,P3].forEach(P=>{const o=P.map(p=>I3(p[0]+.025,p[1]+.025,0));part(.22,()=>D.line(ctx,o,dk?'#000814':'#3b2a17',.05*S));});[P1,P2,P3].forEach(P=>{const q=P.map(p=>I3(p[0],p[1],HF));D.line(ctx,q,fil,.058*S);D.line(ctx,q.map(z=>[z[0]-.6,z[1]-.011*S]),D.shade(fil,.35),.016*S);});
   /* charges : même écart partout, vitesse proportionnelle au courant */
   [P1,P2,P3].forEach((P,k)=>{const L=long(P),n=Math.round(L/.165),e=L/n;if(Math.abs(I[k])<1e-6&&!demo.on)return;for(let i=0;i<n;i++){const q=ici(P,(((i*e+ph[k])%L)+L)%L),p=I3(q[0],q[1],HF+.012);D.disc(ctx,p[0],p[1],.034*S,dk?'#7a4d00':'#a86b00');D.disc(ctx,p[0],p[1],.027*S,'#ffc61a');}});
   /* composants, du fond vers l'avant */
   Y.trie(ctx,[[-LA,.06,()=>pile(ctx,Y,-LA,.06,E1,true,0)],[LA,.06,()=>pile(ctx,Y,LA,.06,Math.abs(e2),e2>=0,1)],[-.70,-LB,()=>resi(ctx,Y,-.70,-LB,1,0,R1)],[.70,-LB,()=>resi(ctx,Y,.70,-LB,-1,0,R2)],[0,.06,()=>resi(ctx,Y,0,.06,0,1,R3)],[0,-LB,()=>borne(ctx,Y,0,-LB)],[0,LB,()=>borne(ctx,Y,0,LB)]]);
+  /* valeurs des résistances */
+  {const eg=mob?' ':' = ';valR(Y,-.70,-LB,1,0,0,1,'R_{1}'+eg+fr(R1)+' Ω',mob?1:-1);valR(Y,.70,-LB,1,0,0,-1,'R_{2}'+eg+fr(R2)+' Ω',mob?4:8);valR(Y,0,.06,0,1,1,0,'R_{3}'+eg+fr(R3)+' Ω',0);}
   part(st.nA,()=>{const u=(clk*.8)%1;[.13+.16*u,.13].forEach((r,i)=>Y.plan(ctx,[0,-LB,.004],[1,0,0],[0,1,0],z=>{z.globalAlpha*=i?1:1-u;z.strokeStyle=dk?'#3ecf9a':VER;z.lineWidth=.028;z.beginPath();z.arc(0,0,r,0,TAU);z.stroke();}));});
   /* flèches des sens supposés, au-dessus des fils près de A ; sens réel en rouge, plus haut, quand le courant est négatif */
   const FL=[[[-.45,-.5],[-.16,-.5]],[[.45,-.5],[.16,-.5]],[[0,-.41],[0,-.15]]],w=Math.max(3.2,.040*S),re=st.reel*st.res,fle=(a,b,c,k)=>{const u=I3(a[0],a[1],c),v=I3(b[0],b[1],c);D.line(ctx,[u,v],dk?'#101a2b':'#ffffff',w+4);Y.fleche(ctx,[a[0],a[1],c],[b[0],b[1],c],w,k);};
@@ -551,21 +554,21 @@ function draw(){const mob=W<440,dk=C.dk,Y=cadre(Math.min(W/4.02,W>700?124:120),W
   /* étiquettes : les trois courants */
   const sz=mob?13.5:15.5,A=[I3(-.32,-.5,.23),I3(.32,-.5,.23),I3(0,.33,HF+.02)],q=S/118,tg=[[A[0][0]+(mob?-6:26)*q,A[0][1]-58*q],[A[1][0]+88*q,A[1][1]-50*q],[A[2][0]-104*q,A[2][1]+74*q]],nm=['I₁','I₂','I₃'];
   const inv=st.res>.5&&I[1]<0&&st.reel>.5;if(inv&&mob)tg[1][1]-=18;/* les étiquettes I₁ et I₂ ne se touchent jamais */{const dw=mob?122:132,xd=Math.min(tg[1][0],W-8-dw/2);if(xd-tg[0][0]<dw&&Math.abs(tg[1][1]-tg[0][1])<46)tg[0][0]=xd-dw;}
-  tg.forEach((p,i)=>part(st['a'+(i+1)],()=>{const r=st.res>.5,L=[[nm[i]+' = '+(r?fA(I[i]):'?'),COL[i],sz]];if(r&&I[i]<0&&st.reel>.5)L.push(['sens réel : inverse',ROU,mob?12:13]);Q.tag(ctx,p[0],Math.max(p[1],mob?98:96),L,A[i][0],A[i][1],W);}));
+  tg.forEach((p,i)=>part(st['a'+(i+1)],()=>{const r=st.res>.5,L=[[nm[i]+' = '+(r?fA(I[i]):'?'),COL[i],sz]];if(r&&I[i]<0&&st.reel>.5)L.push(['sens réel : inverse',ROU,13]);Q.tag(ctx,p[0],Math.max(p[1],mob?98:96),L,A[i][0],A[i][1],W);}));
   if(!C.dk)orb.conseil(ctx,mob?92:100,387,clk);carte_(mob,s,I);textes(s);}
 
 function carte_(mob,s,I){const y0=406,x0=14,w0=W-28,bx=x0+14,bw=w0-28;Q.carte(ctx,x0,y0,w0,H-y0-12);const ink=C.ink;
   /* avant le résultat : le système d'équations se remplit */
-  part(st.eq,()=>{const fs=mob?18:25,xl=mob?bx+2:W/2-205,ye=[y0+44,y0+96,y0+148];[['nœud A','I_{1} + I_{2} = I_{3}',st.q1,VER],['maille 1','12 − 10·I_{1} − 30·I_{3} = 0',st.q2,VIO],['maille 2','6 − 20·I_{2} − 30·I_{3} = 0',st.q3,VIO]].forEach((q,i)=>{const c=C.dk?(i?C.violet:C.green):q[3];T(q[0],xl,ye[i],{s:mob?14:17,w:800,c:C.mut,a:'left'});if(q[2]<.5)part(1-2*q[2],()=>T('?',xl+(mob?76:104),ye[i],{s:fs,w:800,c:C.mut,a:'left'}));part(2*q[2]-1,()=>T(q[1],xl+(mob?76:104),ye[i],{s:fs,w:800,c,a:'left'}));if(i)line([[bx,ye[i]-26],[bx+bw,ye[i]-26]],C.line,1);});});
+  part(st.eq,()=>{const fs=mob?18:25,xl=mob?bx+2:W/2-205,ye=[y0+44,y0+96,y0+148];[['nœud A','I_{1} + I_{2} = I_{3}',st.q1,VER],['maille 1','12 − 10·I_{1} − 30·I_{3} = 0',st.q2,VIO],['maille 2','6 − 20·I_{2} − 30·I_{3} = 0',st.q3,VIO]].forEach((q,i)=>{const c=C.dk?(i?C.violet:C.green):q[3],hl=[st.nA,st.m1,st.m2][i];part(hl,()=>{rr(bx-6,ye[i]-23,bw+12,46,9);ctx.fillStyle=rgba(c,.13);ctx.fill();});T(q[0],xl,ye[i],{s:mob?14:17,w:800,c:C.mut,a:'left'});if(q[2]<.5)part(1-2*q[2],()=>T('?',xl+(mob?76:104),ye[i],{s:fs,w:800,c:C.mut,a:'left'}));part(2*q[2]-1,()=>T(q[1],xl+(mob?76:104),ye[i],{s:fs,w:800,c,a:'left'}));if(i)line([[bx,ye[i]-26],[bx+bw,ye[i]-26]],C.line,1);});});
   part(st.res,()=>{
     /* nœud A : deux barres de même longueur */
     const lb=mob?50:82,xb=bx+lb,wb=bw-lb,ent=[],sor=[];I.forEach((v,i)=>{const e=i<2?v>0:v<0;if(Math.abs(v)>1e-6)(e?ent:sor).push([i,Math.abs(v)]);});const tot=Math.max(1e-9,ent.reduce((a,z)=>a+z[1],0));
-    [[mob?'entre':'entre en A',ent],[mob?'sort':'sort de A',sor]].forEach((r,j)=>{const y=y0+12+j*22;T(r[0],bx,y+9,{s:mob?13:14,w:800,c:C.mut,a:'left'});rr(xb,y,wb,18,6);ctx.fillStyle=C.soft;ctx.fill();ctx.save();rr(xb,y,wb,18,6);ctx.clip();let x=xb;r[1].forEach(z=>{const l=wb*z[1]/tot;ctx.fillStyle=['#2f7fd0','#dd7f1b','#17936f'][z[0]];ctx.fillRect(x,y,l+.5,18);const t='I_{'+(z[0]+1)+'} : '+fA(z[1]),f=mob?12.5:13.5;if(tw(t,f,800)<l-10)T(t,x+l/2,y+9,{s:f,w:800,c:'#ffffff'});else if(tw('I_{1}',f,800)<l-4)T('I_{'+(z[0]+1)+'}',x+l/2,y+9,{s:f,w:800,c:'#ffffff'});x+=l;});ctx.restore();});
+    [[mob?'entre':'entre en A',ent],[mob?'sort':'sort de A',sor]].forEach((r,j)=>{const y=y0+12+j*22;T(r[0],bx,y+9,{s:14,w:800,c:C.mut,a:'left'});rr(xb,y,wb,18,6);ctx.fillStyle=C.soft;ctx.fill();ctx.save();rr(xb,y,wb,18,6);ctx.clip();let x=xb;r[1].forEach(z=>{const l=wb*z[1]/tot;ctx.fillStyle=['#2f7fd0','#dd7f1b','#17936f'][z[0]];ctx.fillRect(x,y,l+.5,18);const t='I_{'+(z[0]+1)+'} : '+fA(z[1]),f=14;if(tw(t,f,800)<l-10)T(t,x+l/2,y+9,{s:f,w:800,c:'#ffffff'});else if(tw('I_{1}',f,800)<l-4)T('I_{'+(z[0]+1)+'}',x+l/2,y+9,{s:f,w:800,c:'#ffffff'});x+=l;});ctx.restore();});
     /* mailles : les tensions rencontrées pendant le tour ; on revient toujours à zéro */
     const M1=[['E_{1}',E1,0],['R_{1}',-R1*I[0],3],['R_{3}',-R3*I[2],3]],M2=[['E_{2}',e2,1],['R_{2}',-R2*I[1],3],['R_{3}',-R3*I[2],3]],cum=m=>{let v=0;return m.map(q=>{const a=v;v+=q[1];return[a,Math.abs(v)<1e-9?0:v];});},c1=cum(M1),c2=cum(M2),all=[0].concat(...c1,...c2),hi=gel?gel[1]:Math.max(...all,1),lo=gel?gel[0]:Math.min(...all),yT=y0+102,yB=H-52,Yv=v=>yB-(yB-yT)*(v-lo)/(hi-lo),wm=(bw-(mob?14:34))/2;G.sc=[lo,hi];G.Yv=Yv;G.ivy=y=>lo+(yB-y)/(yB-yT)*(hi-lo);G.h=[];
-    [[M1,c1,'maille 1',bx],[M2,c2,'maille 2',bx+bw-wm]].forEach((m,j)=>{const X=m[3],cw=wm/3,lb_=mob?30:40;T(m[2],X,y0+68,{s:mob?13:14,w:800,c:C.violet,a:'left'});T(mob?'somme : 0':'somme : 0 V',X+wm,y0+68,{s:mob?12.5:13.5,w:700,c:C.mut,a:'right'});line([[X,Yv(0)],[X+wm,Yv(0)]],C.mut,1.3);
+    [[M1,c1,'maille 1',bx],[M2,c2,'maille 2',bx+bw-wm]].forEach((m,j)=>{const X=m[3],cw=wm/3,lb_=mob?30:40;T(m[2],X,y0+68,{s:14,w:800,c:C.violet,a:'left'});T(mob?'total : 0':'somme : 0 V',X+wm,y0+68,{s:14,w:700,c:C.mut,a:'right'});line([[X,Yv(0)],[X+wm,Yv(0)]],C.mut,1.3);
       m[0].forEach((q,i)=>{const x=X+cw*(i+.5),a=m[1][i][0],b=m[1][i][1],y1=Yv(Math.max(a,b)),y2=Yv(Math.min(a,b)),bl=Math.min(lb_,cw*.62),c=q[2]===0?'#2f7fd0':q[2]===1?'#dd7f1b':'#9a7bd6';ctx.fillStyle=c;if(y2-y1>.8){rr(x-bl/2,y1,bl,y2-y1,3);ctx.fill();}else line([[x-bl/2,y1],[x+bl/2,y1]],c,2.4);if(i<2)line([[x+bl/2,Yv(b)],[x+cw-bl/2,Yv(b)]],C.mut,1.2,[3,3]);
-        const t=(q[1]<-.005?'−':q[1]>.005?'+':'')+fV(Math.abs(q[1])).replace(/,00$/,'').replace(/(,\d)0$/,'$1'),sz=fit(t,mob?12.5:14,800,cw-3,11.5);/* valeur : au-dessus de la barre, sauf si une poignée y est */T(t,x,y1-(i===0?16:9)+(i===0&&b<0?7:0),{s:sz,w:800,c:ink,halo:true});T(q[0],x,H-34,{s:mob?13.5:15,w:800,c:q[2]===0?cI(0):q[2]===1?cI(1):C.ink});
+        const t=(q[1]<-.005?'−':q[1]>.005?'+':'')+fV(Math.abs(q[1])).replace(/,00$/,'').replace(/(,\d)0$/,'$1'),sz=fit(t,14,800,cw-2,11.5);/* valeur : au-dessus de la barre, sauf si une poignée y est */T(t,x,y1-(i===0?16:9)+(i===0&&b<0?7:0),{s:sz,w:800,c:ink,halo:true});T(q[0],x,H-34,{s:mob?14:15,w:800,c:q[2]===0?cI(0):q[2]===1?cI(1):C.ink});
         if(i===0){G.h.push([j,x,Yv(b)]);if(!demo.on)grip(x,Yv(b),cI(j),6.5);}});});});}
 
 /* ---------- textes et commandes ---------- */

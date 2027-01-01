@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -317,7 +319,7 @@ SFA.sim({
   aRetenir:"∫<sub>a</sub><sup>b</sup> f(x) dx est la limite des sommes de rectangles quand n → +∞. Elle se calcule par F(b) − F(a), avec F une primitive de f. Pour une fonction croissante, la somme à gauche est trop petite et celle à droite trop grande : l'intégrale est encadrée.",
   piege:"« À gauche » ne veut pas dire « trop petit » en général : cela dépend du sens de variation de f (pour une fonction décroissante, c'est l'inverse).",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, wake = 5, go = null, N = 4, mem = {};
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, wake = 5, go = null, N = 4, mem = {}, lwE = 0;
     var sel = k.select("Fonction", Object.keys(FR).map(function(q){ return [q, FR[q].n]; }), "a", function(){ stop(); });
     var met = k.seg("Hauteur des rectangles", [["g", "gauche"], ["m", "milieu"], ["d", "droite"], ["i", "inférieure"], ["s", "supérieure"]], "g", function(){ stop(); });
     var ns = k.slider("Nombre de rectangles n", 1, 100, 1, 4, "", stop);
@@ -332,14 +334,13 @@ SFA.sim({
     /* ---- démo ---- */
     var PAS = [[0, 4], [5.5, 8], [6.6, 16], [7.7, 32], [8.8, 64], [9.8, 100], [18, 4], [23.5, 12], [24.4, 32], [25.3, 100]];
     function drive(t){ PAS.forEach(function(p){ if (t >= p[0]) N = p[1]; }); ns.set(N); met.set(t >= 18 && t < 22.6 ? "d" : "g"); }
-    function titres(t){ var s = D.nz(somme(FR.a, N, "g"), 2), d = D.nz(somme(FR.a, N, "d"), 2); return [[0, "Quelle aire sous la courbe ?", ["le bord est courbe : pas de formule toute faite", "le bord est courbe"]],
-      [1.6, [["4 rectangles", "BL"]], ["même largeur, hauteur prise sur la courbe, à gauche", "hauteur prise à gauche"]],
-      [3.6, [["4 rectangles : ", "BL"], ["5,91", "BL"]], ["il manque tout l'orange", "il manque tout l'orange"]],
-      [5.5, [["*n* = " + N + " : ", "BL"], [s, "BL"]], ["plus les rectangles sont fins, plus l'orange fond", "plus c'est fin, plus l'orange fond"]],
-      [10.9, [["Aire exacte : "], ["9", "RO"]], ["quand *n* tend vers l'infini, la somme devient l'intégrale", "la somme devient l'intégrale"]],
-      [14.4, "Ou bien, d'un seul coup", ["une primitive de *x*^{2} est *x*^{3}/3 : on calcule *F*(3) − *F*(0)", "avec une primitive de *x*^{2} : *x*^{3}/3"]],
-      [18, [["Hauteur à droite : "], ["12,66", "BL"]], ["la fonction monte : cette fois, l'orange est en trop", "cette fois, l'orange est en trop"]],
-      [22.6, [["Encadrée : "], [s, "BL"], [" < 9 < "], [d, "OR"]], ["*n* = " + N + " ; à gauche trop peu, à droite trop : l'écart fond", "*n* = " + N + " : l'écart fond"]]]; }
+    var TI = [[0, "Quelle aire sous la courbe ?"],
+      [3.6, [["4 rectangles : ", "BL"], ["5,91", "BL"]], "il manque tout l'orange"],
+      [5.5, "Plus c'est fin, plus l'orange fond"],
+      [10.9, [["Aire exacte : "], ["9", "RO"]], "la somme devient l'intégrale"],
+      [14.4, "D'un seul coup, avec une primitive"],
+      [18, [["Hauteur à droite : "], ["12,66", "OR"]], "cette fois, l'orange est en trop"],
+      [22.6, "L'aire est entre les deux"]];
     /* ---- gestes ---- */
     c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; wake = 4; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } }); var C = G.C; if (!best && C && p.y > C.T - 8 && p.y < C.B + 8 && p.x > C.L - 8 && p.x < C.R + 8) best = "c";
       if (type === "move"){ c.cv.style.cursor = best ? "ew-resize" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
@@ -347,35 +348,38 @@ SFA.sim({
       if (type === "up") drag = null; render(); });
     function integ(d){ return [{g:"∫", b:d.A, h:d.B}].concat(d.t); }
     /* ---- dessin ---- */
-    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, TI = titres(t), hd = D.titre(t, TI), mob = W < 420, d = FR[sel.value], m = met.value; if (!on) N = Math.round(ns.value);
-      var dx = (d.b - d.a) / N, ex = d.F(d.b) - d.F(d.a), sm = somme(d, N, m), e = sm - ex, nd = dec(e), st = D.nz(sm, nd), et = D.nz(Math.abs(e), Math.min(6, nd)), exs = d.ex || D.nz(ex, 3), exe = d.ex ? " = " : " ≈ ", ph = on ? t : -1, i, u;
-      M.page(ctx, W, H); if (on) M.head(ctx, W, hd[1], hd[2], hd[0] === 5.5 || hd[0] === 22.6 ? D.u(t, hd[0], hd[0] + 0.3) : D.u(t, hd[0], hd[0] + 0.3)); else M.head(ctx, W, [[N + (N > 1 ? " rectangles : " : " rectangle : "), "BL"], [st, "BL"]], e < 0 ? ["il manque " + et + " pour atteindre l'aire exacte" + exe + exs, "il manque " + et + " (exact" + exe + exs + ")"] : ["il y a " + et + " de trop ; aire exacte" + exe + exs, et + " de trop (exact" + exe + exs + ")"]);
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, hd = D.titre(t, TI), mob = W < 420, d = FR[sel.value], m = met.value; if (!on) N = Math.round(ns.value);
+      var dx = (d.b - d.a) / N, ex = d.F(d.b) - d.F(d.a), sm = somme(d, N, m), e = sm - ex, nd = dec(e), st = D.nz(sm, nd), et = D.nz(Math.abs(e), Math.min(6, nd)), exs = d.ex || D.nz(ex, 3), exe = d.ex ? " = " : " ≈ ", cs = m === "d" ? "OR" : "BL", ph = on ? t : -1, i, u;
+      M.page(ctx, W, H); if (on) M.head(ctx, W, hd[1], hd[2], D.u(t, hd[0], hd[0] + 0.3)); else M.head(ctx, W, [[N + (N > 1 ? " rectangles : " : " rectangle : "), "BL"], [st, cs]], e < 0 ? ["il manque " + et + " pour atteindre l'aire exacte" + exe + exs, "il manque " + et + " (exact" + exe + exs + ")"] : ["il y a " + et + " de trop ; aire exacte" + exe + exs, et + " de trop (exact" + exe + exs + ")"]);
       /* ---- l'équation ---- */
-      var ye = 131, sE = mob ? 31 : 36, al = 1, L, so = [["*S*_{" + N + "}", "BL"], " = ", {g:"∑"}, " *f*(*x*_{*i*}) Δ*x*"]; if (on) [0, 1.6, 10.9, 14.4, 18, 22.6].forEach(function(z){ if (t >= z) al = D.u(t, z, z + 0.35); });
-      if (ph >= 0 && t < 1.6) L = integ(d).concat([" = ?"]); else if (ph >= 1.6 && t < 3.6) L = so.concat([" = ?"]); else if (ph >= 10.9 && t < 14.4) L = [{g:"lim", b:"*n* → ∞"}, ["*S*_{*n*}", "BL"], " = "].concat(integ(d)).concat([" = ", ["9", "RO"]]); else if (ph >= 14.4 && t < 18) L = integ(d).concat([" = ", {f:["3^{3}", "3"]}, " − ", {f:["0^{3}", "3"]}, " = ", ["9", "RO"]]); else if (ph >= 22.6) L = [[D.nz(somme(d, N, "g"), 2), "BL"], " < "].concat(integ(d)).concat([" < ", [D.nz(somme(d, N, "d"), 2), "OR"]]); else L = so.concat([D.sg(sm, nd), [st, "BL"]]);
-      /* place fixe pendant que les nombres changent */
-      ctx.save(); ctx.globalAlpha *= al; var mxw = W - 36, live = !on || (t >= 1.6 && t < 10.9) || t >= 18 && t < 22.6; if (live){ var gab = [["*S*_{100}", "BL"], " = ", {g:"∑"}, " *f*(*x*_{*i*}) Δ*x*", " ≈ ", on ? "00,00" : "0," + "00000".slice(0, D.clamp(nd, 2, 5))], gw = M.eqb(ctx, gab, sE).w, sz = Math.min(sE, sE * mxw / gw); M.eq(ctx, L, (W - gw * sz / sE) / 2, ye, {s:sz, a:"left", mx:W - 26}); } else M.eq(ctx, L, W / 2, ye, {s:sE, mx:mxw}); ctx.restore();
+      var ye = 131, sE = mob ? 31 : 36, al = 1, L, so = [["*S*_{" + N + "}", cs], " = ", {g:"∑"}, " *f*(*x*_{*i*}) Δ*x*"]; if (on) [3.6, 10.9, 14.4, 18, 22.6].forEach(function(z){ if (t >= z) al = D.u(t, z, z + 0.35); });
+      if (ph >= 0 && t < 3.6) L = integ(d).concat([" = ?"]); else if (ph >= 10.9 && t < 14.4) L = [{g:"lim", b:"*n* → ∞"}, ["*S*_{*n*}", "BL"], " = "].concat(integ(d)).concat([" = ", ["9", "RO"]]); else if (ph >= 14.4 && t < 18) L = integ(d).concat([" = ", {f:["3^{3}", "3"]}, " − ", {f:["0^{3}", "3"]}, " = ", ["9", "RO"]]); else if (ph >= 22.6) L = [[D.nz(somme(d, N, "g"), 2), "BL"], " < "].concat(integ(d)).concat([" < ", [D.nz(somme(d, N, "d"), 2), "OR"]]); else L = so.concat([D.sg(sm, nd), [st, cs]]);
+      /* toujours centrée ; le centrage suit en douceur pendant que les nombres changent */
+      ctx.save(); ctx.globalAlpha *= al; var mxw = W - 36, live = !on || (t >= 3.6 && t < 10.9) || t >= 18 && t < 22.6; if (live){ var gab = [["*S*_{100}", "BL"], " = ", {g:"∑"}, " *f*(*x*_{*i*}) Δ*x*", " ≈ ", on ? "00,00" : "0," + "00000".slice(0, D.clamp(nd, 2, 5))], gw = M.eqb(ctx, gab, sE).w, sz = Math.min(sE, sE * mxw / gw); var q0 = M.eqb(ctx, L, sz).w; if (!lwE || (on && (t < 3.9 || t < 18.3 && t > 11)) || Math.abs(q0 - lwE) > 160) lwE = q0; lwE += (q0 - lwE) * 0.14; M.eq(ctx, L, Math.max(13, Math.min((W - lwE) / 2, W - 13 - q0)), ye, {s:sz, a:"left", mx:W - 26}); } else M.eq(ctx, L, W / 2, ye, {s:sE, mx:mxw}); ctx.restore();
       /* ---- la courbe et les rectangles ---- */
-      var w = d.w, A = G.A = M.axes(ctx, {L:mob ? 36 : 42, R:W - (mob ? 30 : 36), T:200, B:424, x0:w[0], x1:w[1], y0:w[2], y1:w[3], quad:true, xt:d.x.map(function(z){ return Array.isArray(z) ? z : [z, D.nz(z, 1)]; }), yt:d.y.map(function(z){ return [z, D.nz(z, 1)]; }), nx:"*x*", ny:"*y*"}), q = on ? D.ease(D.u(t, 0.05, 1.1)) : 1, x0 = d.m || w[0] + 0.02, Y0 = A.Y(0);
+      /* la suite des sommes n'apparaît qu'à partir de n = 8 : avant, la grande figure prend toute la page */
+      var gs = on ? D.ease(Math.max(D.u(t, 5.4, 6) * (1 - D.u(t, 18, 18.5)), D.u(t, 23.4, 24))) : 1, AB = D.lerp(540, 424, gs);
+      var w = d.w, A = G.A = M.axes(ctx, {L:mob ? 36 : 42, R:W - (mob ? 30 : 36), T:200, B:AB, x0:w[0], x1:w[1], y0:w[2], y1:w[3], quad:true, xt:d.x.map(function(z){ return Array.isArray(z) ? z : [z, D.nz(z, 1)]; }), yt:d.y.map(function(z){ return [z, D.nz(z, 1)]; }), nx:"*x*", ny:"*y*"}), q = 1, x0 = d.m || w[0] + 0.02, Y0 = A.Y(0);
       function aire(c0, a0){ M.zone(ctx, function(x){ x.moveTo(A.X(d.a), Y0); for (var j = 0; j <= 80; j++){ var v = d.a + (d.b - d.a) * j / 80; x.lineTo(A.X(v), A.Y(d.f(v))); } x.lineTo(A.X(d.b), Y0); x.closePath(); }, c0, a0); }
-      var vx = on ? Math.max(D.u(t, 0.7, 1.3) * (1 - D.u(t, 1.6, 2)), D.u(t, 10.9, 11.5) * (1 - D.u(t, 18, 18.3))) : 0, rc = on ? (t < 1.6 ? 0 : t < 10.9 ? 1 : t < 18 ? 1 - D.u(t, 10.9, 11.5) : D.u(t, 18, 18.3)) : 1, oc = on ? Math.max(D.u(t, 3.6, 4.1) * (1 - D.u(t, 10.9, 11.5)), D.u(t, 18.5, 19)) : 1, both = on && t >= 22.6, mr = both ? "g" : m;
+      var vx = on ? Math.max((1 - 0.5 * D.u(t, 1, 1.6)) * (1 - D.u(t, 3.3, 3.7)), D.u(t, 10.9, 11.5) * (1 - D.u(t, 18, 18.3))) : 0, rc = on ? (t < 1 ? 0 : t < 10.9 ? 1 : t < 18 ? 1 - D.u(t, 10.9, 11.5) : D.u(t, 18, 18.3)) : 1, oc = on ? Math.max(D.u(t, 3.6, 4.1) * (1 - D.u(t, 10.9, 11.5)), D.u(t, 18.5, 19)) : 1, both = on && t >= 22.6, mr = both ? "g" : m;
       if (vx > 0) aire("VE", 0.22 * vx);
-      if (rc > 0){ ctx.save(); ctx.globalAlpha *= rc; var tr = on && t < 3.6 ? (t - 1.7) / 0.42 : 1e3, lw = N > 60 ? 0.6 : N > 25 ? 0.9 : 1.6, hs = []; for (i = 0; i < N; i++) hs.push(haut(d, N, mr, i));
+      if (rc > 0){ ctx.save(); ctx.globalAlpha *= rc; var tr = on && t < 3.6 ? (t - 1) / 0.56 : 1e3, lw = N > 60 ? 0.6 : N > 25 ? 0.9 : 1.6, hs = []; for (i = 0; i < N; i++) hs.push(haut(d, N, mr, i));
         M.zone(ctx, function(x){ for (var j = 0; j < N; j++){ var g = D.ease(D.clamp(tr - j, 0, 1)); if (g > 0 && Math.abs(hs[j]) > 1e-9) x.rect(A.X(d.a + j * dx), A.Y(hs[j] * g), A.X(d.a + (j + 1) * dx) - A.X(d.a + j * dx), Y0 - A.Y(hs[j] * g)); } }, "BL", 0.20);
         if (oc > 0) M.zone(ctx, function(x){ for (var j = 0; j < N; j++){ var l = d.a + j * dx, hh = hs[j], v, n2 = N > 30 ? 3 : 14; x.moveTo(A.X(l), A.Y(hh)); if (both){ x.lineTo(A.X(l), A.Y(haut(d, N, "d", j))); x.lineTo(A.X(l + dx), A.Y(haut(d, N, "d", j))); } else for (v = 0; v <= n2; v++) x.lineTo(A.X(l + dx * v / n2), A.Y(d.f(l + dx * v / n2))); x.lineTo(A.X(l + dx), A.Y(hh)); x.closePath(); } }, "OR", 0.50 * oc);
         for (i = 0; i < N; i++){ var g = D.ease(D.clamp(tr - i, 0, 1)); if (g <= 0) continue; var xl = A.X(d.a + i * dx), xr = A.X(d.a + (i + 1) * dx), yh = A.Y(hs[i] * g); M.line(ctx, [[xl, Y0], [xl, yh], [xr, yh], [xr, Y0]], "BL", lw); if (N <= 5 && g > 0.95 && Y0 - yh > 26 && xr - xl > 44) M.T(ctx, D.nz(hs[i], 2), (xl + xr) / 2, hs[i] > d.f(d.a + (i + 0.5) * dx) + 1e-6 ? yh - 12 : yh + (m === "m" ? 26 : 13), {s:15, c:"BL", a:"center"}); }
         ctx.restore(); }
       M.courbe(ctx, d.f, A, x0, D.lerp(x0, w[1], q), "EN", 3); M.line(ctx, [[A.X(d.a) - 1, Y0], [A.X(d.b) + 1, Y0]], "EN", 2.4);
       /* largeur d'un rectangle, cotée sous l'axe ; poignée au premier trait */
-      var x1 = A.X(d.a + dx), xa = A.X(d.a), td = "Δ*x*" + D.sg(dx, 2) + D.nz(dx, 2); if (rc > 0.9 && (!on || t > 2.2) && x1 - xa > M.w(ctx, td, 15) + 24) M.cote(ctx, xa, 454, x1, 454, td, "GR", 15);
+      var x1 = A.X(d.a + dx), xa = A.X(d.a), td = "Δ*x*" + D.sg(dx, 2) + D.nz(dx, 2); if (rc > 0.9 && (!on || t > 2.2) && x1 - xa > M.w(ctx, td, 15) + 24) M.cote(ctx, xa, AB + 30, x1, AB + 30, td, "GR", 15);
       G.h = []; if (!on){ M.poi(ctx, x1, Y0, "BL", 8, T0); G.h.push(["x", x1, Y0]); }
       if (vx > 0.5 && on && t > 10.9) M.T(ctx, "9", A.X(2.45), A.Y(2.3), {s:34, c:"RO", a:"center"});
       /* ---- la suite des sommes ---- */
-      var qf = sel.value, L1 = suite(qf, mr), L2 = on && t >= 22.6 ? suite(qf, "d") : null, mn = Math.min(ex, L1[1], L1[2]), mx = Math.max(ex, L1[1], L1[2]); if (on && t >= 18){ mn = 0; mx = 27; } if (mr === "m" || mr === "i" || mr === "s") L1.forEach(function(v, j){ if (j){ mn = Math.min(mn, v); mx = Math.max(mx, v); } }); var pd = (mx - mn) * 0.14 + 1e-9, C = G.C = M.axes(ctx, {L:50, R:W - 46, T:492, B:562, x0:0, x1:100, y0:mn - pd, y1:mx + pd * 0.6, xt:[20, 40, 60, 80, 100].map(function(z){ return [z, "" + z]; }), yt:[], ny:"*S*_{*n*}", s:14}); M.T(ctx, "*n*", C.R + 17, C.B, {s:17});
+      var qf = sel.value; if (gs > 0.01){ ctx.save(); ctx.globalAlpha *= gs; suites(); ctx.restore(); }
+      function suites(){ var c1 = mr === "d" ? "OR" : "BL", L1 = suite(qf, mr), L2 = on && t >= 22.6 ? suite(qf, "d") : null, mn = Math.min(ex, L1[1], L1[2]), mx = Math.max(ex, L1[1], L1[2]); if (on && t >= 18){ mn = 0; mx = 27; } if (mr === "m" || mr === "i" || mr === "s") L1.forEach(function(v, j){ if (j){ mn = Math.min(mn, v); mx = Math.max(mx, v); } }); var pd = (mx - mn) * 0.14 + 1e-9, C = G.C = M.axes(ctx, {L:50, R:W - 46, T:492, B:562, x0:0, x1:100, y0:mn - pd, y1:mx + pd * 0.6, xt:[20, 40, 60, 80, 100].map(function(z){ return [z, "" + z]; }), yt:[], ny:"*S*_{*n*}", s:14}); M.T(ctx, "*n*", C.R + 17, C.B, {s:17});
       var vu = on ? D.u(t, 10.9, 11.4) : 1; if (vu > 0){ ctx.save(); ctx.globalAlpha *= vu; M.line(ctx, [[C.L, C.Y(ex)], [C.R, C.Y(ex)]], "VE", 1.8, [6, 4]); M.T(ctx, d.ex || D.nz(ex, 2), C.L - 8, C.Y(ex), {s:15, c:"VE", a:"right"}); ctx.restore(); }
-      var nv = on ? (t < 3.6 ? 0 : t < 5.5 ? 4 : t < 22.6 ? (t >= 18 ? 4 : N) : N) : 100; for (i = 1; i <= nv; i++){ var ga = on || i <= N ? 1 : 0.35; ctx.save(); ctx.globalAlpha *= ga; D.raw(ctx, function(){ D.disc(ctx, C.X(i), C.Y(L1[i]), mob ? 1.7 : 2, M.col(ctx, "BL")); if (L2) D.disc(ctx, C.X(i), C.Y(L2[i]), mob ? 1.7 : 2, M.col(ctx, "OR")); }); ctx.restore(); }
-      if (nv){ if (L2) M.pt(ctx, C.X(N), C.Y(L2[N]), "OR", 5.5); if (on) M.pt(ctx, C.X(N), C.Y(L1[N]), "BL", 5.5); else { M.poi(ctx, C.X(N), C.Y(L1[N]), "BL", 7.5); G.h.push(["c", C.X(N), C.Y(L1[N])]); } }
-      M.leg(ctx, W, H - 20, [["rectangles : *S*_{*n*}", "BL"], [both ? "de gauche à droite" : "écart", "OR"], ["aire exacte", "VE"]], mob ? 14 : 15.5); V.end();
+      var nv = on ? (t < 3.6 ? 0 : t < 5.5 ? 4 : t < 22.6 ? (t >= 18 ? 4 : N) : N) : 100; for (i = 1; i <= nv; i++){ var ga = on || i <= N ? 1 : 0.35; ctx.save(); ctx.globalAlpha *= ga; D.raw(ctx, function(){ D.disc(ctx, C.X(i), C.Y(L1[i]), mob ? 1.7 : 2, M.col(ctx, c1)); if (L2) D.disc(ctx, C.X(i), C.Y(L2[i]), mob ? 1.7 : 2, M.col(ctx, "OR")); }); ctx.restore(); }
+      if (nv){ if (L2) M.pt(ctx, C.X(N), C.Y(L2[N]), "OR", 5.5); if (on) M.pt(ctx, C.X(N), C.Y(L1[N]), c1, 5.5); else { M.poi(ctx, C.X(N), C.Y(L1[N]), c1, 7.5); G.h.push(["c", C.X(N), C.Y(L1[N])]); } } }
+      M.leg(ctx, W, H - 20, [["rectangles", "BL"], [both ? "de gauche à droite" : "écart", "OR"], ["aire exacte", "VE"]], mob ? 14 : 15.5); V.end();
       /* ---- cases et note ---- */
       var ca = on && t < 3.6, cb = on && t < 10.9; ro.set(0, ca ? "?" : S.fmt(sm, 4)); ro.set(1, cb ? "?" : (d.ex ? "" : "≈ ") + S.fmt(ex, 4)); ro.set(2, cb ? "?" : (e > 0 ? "+" : "") + S.fmt(e, Math.abs(e) < 0.001 ? 6 : 4)); ro.set(3, S.fmt(dx, 3));
       nt(cb ? "Chaque rectangle a pour aire sa hauteur f(x<sub>i</sub>) multipliée par sa largeur Δx. On les additionne." : both ? "f est croissante : la somme à gauche est plus petite que l'aire, la somme à droite plus grande. Leur différence vaut (f(3) − f(0))·Δx = 27/n." : m === "g" || m === "d" ? "Ici la hauteur est prise " + (m === "g" ? "à gauche" : "à droite") + " de chaque rectangle : somme " + (e < 0 ? "trop petite." : "trop grande.") + (qf === "c" ? " sin x monte puis descend : les écarts se compensent en partie." : qf === "d" ? " 1/x est décroissante." : " La fonction est croissante.") : m === "m" ? "Hauteur prise au milieu : ce qui manque d'un côté compense presque ce qui dépasse de l'autre. L'écart est bien plus petit." : "Hauteur " + (m === "i" ? "la plus basse : les rectangles restent sous la courbe." : "la plus haute : les rectangles dépassent la courbe."), ""); }

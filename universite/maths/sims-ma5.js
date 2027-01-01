@@ -623,210 +623,88 @@ function m5pig(c, x, y, w, lvl){
   ctx.restore();
 }
 
+/* <v8 ma-integrale-impropre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : l'aire sous la courbe se verse dans une colonne de largeur 1, à la même échelle ; la colonne plafonne (converge) ou monte sans fin (diverge) */
+var M = D.M, H = 620;
 SFA.sim({
   id: "ma-integrale-impropre", ch: "c04", tag: "Intégrales impropres",
   titre: "Une aire infinie peut être finie : 1/xᵖ jusqu'à l'infini",
-  resume: "Un peintre recouvre le mur sous la courbe 1/xᵖ en avançant vers l'infini (ou vers 0) : selon p, le pot de peinture se stabilise ou se vide sans fin. Le seuil p = 1 s'allume, et un onglet transforme l'aire en valeur d'une rente perpétuelle.",
-  but: "Regarde le peintre avancer : le compteur donne la peinture utilisée, c'est-à-dire l'aire. Règle l'exposant p, attrape la borne (poignée rouge) pour la tirer vers l'infini ou vers 0, et lis en bas si l'aire se stabilise. L'onglet « Rente perpétuelle » remplace la courbe par un flux d'argent actualisé.",
-  aRetenir: "Une intégrale impropre se définit par une limite : ∫<sub>1</sub><sup>+∞</sup> dx/xᵖ = lim<sub>b→+∞</sub> ∫<sub>1</sub><sup>b</sup> dx/xᵖ. Elle converge (vers 1/(p − 1)) si p &gt; 1 et diverge si p ≤ 1. Près de 0, c'est l'inverse : ∫<sub>0</sub><sup>1</sup> dx/xᵖ converge (vers 1/(1 − p)) si p &lt; 1 et diverge si p ≥ 1. p = 1 diverge dans les deux cas (la primitive est ln x). Rente perpétuelle : ∫<sub>0</sub><sup>+∞</sup> F·e<sup>−rt</sup> dt = F/r, et F/(r − g) si le flux croît au taux g &lt; r.",
+  resume: "L'aire sous 1/xᵖ, de 1 jusqu'à b, se verse dans une colonne de largeur 1. Quand b part à l'infini, la colonne plafonne si p > 1 et monte sans fin sinon. Deux autres cas : la fonction non bornée en 0 et la rente perpétuelle.",
+  but: "Attrape la borne b (poignée orange) et tire-la vers l'infini, ou glisse sur le graphe du bas : la colonne bleue a toujours la même aire que la région hachurée. Règle l'exposant p et cherche à partir de quand la colonne ne plafonne plus. L'onglet « Rente perpétuelle » remplace la courbe par un flux d'argent actualisé.",
+  aRetenir: "Une intégrale impropre se définit par une limite : ∫<sub>1</sub><sup>+∞</sup> dx/xᵖ = lim<sub>b→+∞</sub> ∫<sub>1</sub><sup>b</sup> dx/xᵖ. Elle converge (vers 1/(p − 1)) si p &gt; 1 et diverge si p ≤ 1. Près de 0, c'est l'inverse : ∫<sub>0</sub><sup>1</sup> dx/xᵖ converge (vers 1/(1 − p)) si p &lt; 1 et diverge si p ≥ 1. p = 1 diverge dans les deux cas (la primitive est ln x).",
   piege: "Une fonction qui tend vers 0 ne suffit pas : 1/x tend vers 0 et pourtant son aire jusqu'à l'infini est infinie. Et n'évalue jamais la primitive directement en une borne interdite : écris toujours la limite.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.98}); m5lay(c, 0.98, 1.42); c.cv.style.touchAction = "none";
-    var md = k.seg("Situation", [["inf", "Borne infinie"], ["zero", "Fonction non bornée"], ["rente", "Rente perpétuelle"]], "inf", function(v){ setMode(v); });
-    var sp = k.slider("Exposant p", 0.2, 3, 0.05, 2, "", function(){ st.auto = true; st.s = 0; st.hold = 0; });
-    var ss = k.slider("Borne", 0, 4, 0.01, 0, "", function(){ st.auto = false; });
-    var sF = k.slider("Flux annuel F", 1000, 20000, 500, 5000, "€/an");
-    var sr = k.slider("Taux d'actualisation r", 1, 15, 0.5, 5, "%/an");
-    var sg = k.slider("Croissance du flux g", 0, 10, 0.5, 0, "%/an");
-    var st = {s: 0, auto: true, hold: 0, ph: 0, drag: false, coins: [], lastT: 0};
-    var bRel = k.button("▶ Relancer le peintre", function(){ st.auto = true; st.s = 0; st.hold = 0; st.coins = []; }, true);
-    var ro = k.readouts(["Borne", "Aire", "Limite", "Verdict"]), nt = k.note("", "");
-    var roL = ro.el.querySelectorAll("small");
-    var Gs = null, Gb = null, view = null;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, tenu = 0, auto = false, s = 0, y1 = 1.45, s0 = 0, px0 = 0;
+    var md = k.seg("Situation", [["inf", "Borne infinie"], ["zero", "Fonction non bornée"], ["rente", "Rente perpétuelle"]], "inf", function(v){ stop(); mode(v); });
+    var sp = k.slider("Exposant p", 0.2, 3, 0.05, 2, "", function(){ stop(); part(); });
+    var ss = k.slider("Borne", 0, 4, 0.01, 0, "", function(v){ stop(); auto = false; s = v; });
+    var sF = k.slider("Flux annuel F", 1000, 20000, 500, 5000, "€/an", function(){ stop(); }), sr = k.slider("Taux d'actualisation r", 1, 15, 0.5, 5, "%/an", function(){ stop(); }), sg = k.slider("Croissance du flux g", 0, 10, 0.5, 0, "%/an", function(){ stop(); });
+    k.button("Partir vers la limite", function(){ stop(); part(); }, true);
+    var demo = D.demo(k, function(){ md.set("inf"); mode("inf"); auto = false; drive(0); }), ro = k.readouts(["Borne", "Aire", "Limite", "Verdict"]), nq = k.note("", ""), nv = "", roL = ro.el.querySelectorAll("small");
+    function stop(){ demo.stop(); }
+    function part(){ s = 0; auto = true; tenu = 0; }
     function smax(){ return md.value === "rente" ? 2.5 : 4; }
-    function setMode(v){ if (bRel) bRel.textContent = v === "rente" ? "▶ Relancer le temps" : "▶ Relancer le peintre"; st.s = 0; st.auto = true; st.hold = 0; st.coins = [];
-      if (v === "inf") sp.set(2); if (v === "zero") sp.set(0.5);
-      ss.el.max = smax(); ss.set(0);
-      [sp, ss].forEach(function(x){ m5show(x, true); }); m5show(sp, v !== "rente"); [sF, sr, sg].forEach(function(x){ m5show(x, v === "rente"); });
-      var L = v === "inf" ? ["Borne b", "Aire de 1 à b (L)", "Limite si b → +∞", "Verdict"] : v === "zero" ? ["Borne c", "Aire de c à 1 (L)", "Limite si c → 0⁺", "Verdict"] : ["Horizon T", "Valeur sur [0 ; T]", "Rente F/(r − g)", "Part atteinte"];
-      L.forEach(function(t, i){ if (roL[i]) roL[i].textContent = t; });
-    }
-    var lp = k.loop(function(dt){
-      st.ph += dt * 2.4;
-      if (st.auto && !st.drag){ if (st.hold > 0){ st.hold -= dt; if (st.hold <= 0){ st.s = 0; st.coins = []; } } else { st.s = Math.min(smax(), st.s + dt * smax() / 10); if (st.s >= smax()) st.hold = 1.6; } ss.set(st.s); }
-      else st.s = ss.value;
-      st.coins = st.coins.filter(function(q){ q.k += dt * 1.4; return q.k < 1; });
-      k.redraw();
-    });
-    c.pointer(function(type, p){
-      if (type === "down"){ st.px0 = p.x; st.s0 = st.s; st.drag = !!(view && Math.hypot(p.x - view.hx, p.y - view.hy) < 26) ? "s" : (Gb && p.x > Gb.L - 6 && p.x < Gb.R + 6 && p.y > Gb.T - 6 && p.y < Gb.B + 6 ? "g" : false); if (st.drag) st.auto = false; }
-      if ((type === "down" || type === "drag") && st.drag){ var v;
-        if (st.drag === "g") v = Gb.ix(p.x);
-        else if (view.off) v = st.s0 + (p.x - st.px0) / 110; else { var x = view.ax.ix(p.x); if (md.value === "inf") v = Math.log10(Math.max(1, x)); else if (md.value === "zero") v = -Math.log10(m5cl(x, 1e-4, 1)); else v = Math.log10(Math.max(1, x)); if (md.value === "inf" && p.x > view.ax.R - 12) v = st.s + 0.04; if (md.value === "zero" && p.x < view.ax.L + 6) v = st.s + 0.04; }
-        st.s = m5cl(v, 0, smax()); ss.set(st.s); k.redraw(); }
-      if (type === "up") st.drag = false;
-      if (type === "move") c.cv.style.cursor = view && Math.hypot(p.x - view.hx, p.y - view.hy) < 26 ? "grab" : "default";
-    });
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, mode = md.value, p = sp.value, s = m5cl(ss.value, 0, smax()), mob = W < 560;
-      c.clear();
-      var hs = Math.round(H * (mob ? 0.57 : 0.6));
-      var Fl = sF.value, r = sr.value / 100, g = sg.value / 100;
-      var bnd, area, lim, conv, fx, x0v, x1v, y1v, a0, a1, col, Aof;
-      if (mode === "inf"){ bnd = Math.pow(10, s); area = m5A1(p, bnd); conv = p > 1 + 1e-9; lim = conv ? 1 / (p - 1) : Infinity; fx = function(x){ return Math.pow(x, -p); }; x1v = m5cl(1.3 * bnd, 4.2, 24); y1v = 1.42; a0 = 1; a1 = Math.min(bnd, x1v); col = "#2a8fa0"; Aof = function(u){ return m5A1(p, Math.pow(10, u)); }; }
-      else if (mode === "zero"){ bnd = Math.pow(10, -s); area = m5A2(p, bnd); conv = p < 1 - 1e-9; lim = conv ? 1 / (1 - p) : Infinity; fx = function(x){ return Math.pow(x, -p); }; x1v = 1.5; y1v = m5cl(1.22 * Math.pow(bnd, -p), 2.6, 14); a0 = bnd; a1 = 1; col = "#2a8fa0"; Aof = function(u){ return m5A2(p, Math.pow(10, -u)); }; }
-      else { bnd = Math.pow(10, s); area = m5PV(Fl, r, g, bnd); conv = r > g + 1e-12; lim = conv ? Fl / (r - g) : Infinity; fx = function(t){ return Fl * Math.exp(-(r - g) * t); }; x1v = m5cl(1.2 * bnd, 20, 110); y1v = 1.3 * Fl; a0 = 0; a1 = Math.min(bnd, x1v); col = "#d9a520"; Aof = function(u){ return m5PV(Fl, r, g, Math.pow(10, u)); }; }
-      /* ------------------------------------------------ scène : le mur ------------------------------------------------ */
-      var wall = ctx.createLinearGradient(0, 0, 0, hs); wall.addColorStop(0, mode === "rente" ? "#f4f1e8" : "#f5efe4"); wall.addColorStop(1, mode === "rente" ? "#e7e1d1" : "#e7dccb"); ctx.fillStyle = wall; ctx.fillRect(0, 0, W, hs);
-      var rr = m5rnd(11); ctx.fillStyle = "rgba(120,100,70,.06)"; for (var i = 0; i < 90; i++){ ctx.fillRect(rr() * W, rr() * hs, 2, 2); }
-      ctx.strokeStyle = "rgba(150,130,100,.10)"; ctx.lineWidth = 1; for (var yj = 26; yj < hs - 30; yj += 26){ ctx.beginPath(); ctx.moveTo(0, yj + 0.5); ctx.lineTo(W, yj + 0.5); ctx.stroke(); }
-      var flH = 30, yFl = hs - flH; /* plancher */
-      var gf = ctx.createLinearGradient(0, yFl, 0, hs); gf.addColorStop(0, "#b8875a"); gf.addColorStop(1, "#7d5634"); ctx.fillStyle = gf; ctx.fillRect(0, yFl, W, flH);
-      ctx.strokeStyle = "rgba(60,35,15,.25)"; for (var pl = 0; pl < W; pl += 64){ ctx.beginPath(); ctx.moveTo(pl + 0.5, yFl); ctx.lineTo(pl + 0.5 - 10, hs); ctx.stroke(); }
-      var L0 = 44, R0 = 12, T0 = 12;
-      var ax = {x0: 0, x1: x1v, y0: 0, y1: y1v, L: L0, R: W - R0, T: T0, B: yFl};
-      ax.X = function(x){ return L0 + x / x1v * (W - R0 - L0); }; ax.Y = function(y){ return yFl - y / y1v * (yFl - T0); }; ax.ix = function(px){ return (px - L0) / (W - R0 - L0) * x1v; };
-      var off = mode !== "zero" && bnd > x1v * 0.97, Xs = off ? ax.R - 44 : ax.X(bnd), skipX = Xs;
-      /* aire peinte */
-      var N = 260, xa = Math.max(a0, 1e-9), xb = a1;
-      ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T, ax.R - ax.L, ax.B - ax.T); ctx.clip();
-      ctx.beginPath(); ctx.moveTo(ax.X(xa), ax.B);
-      for (i = 0; i <= N; i++){ var xx = mode === "zero" ? xa * Math.pow(xb / xa, i / N) : xa + (xb - xa) * i / N; ctx.lineTo(ax.X(xx), Math.max(ax.T - 2, ax.Y(fx(xx)))); }
-      ctx.lineTo(ax.X(xb), ax.B); ctx.closePath();
-      var gp = ctx.createLinearGradient(0, ax.T, 0, ax.B); gp.addColorStop(0, mode === "rente" ? "#ffe28a" : "#58c3cf"); gp.addColorStop(1, col); ctx.fillStyle = gp; ctx.fill();
-      ctx.clip(); ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 6; for (var sx = ax.X(xa); sx < ax.X(xb); sx += 15){ ctx.beginPath(); ctx.moveTo(sx, ax.T); ctx.lineTo(sx + 3, ax.B); ctx.stroke(); }
-      ctx.restore();
-      /* ruban de masquage (axes), mètre ruban au sol, règle verticale */
-      ctx.fillStyle = "rgba(232,214,160,.95)"; ctx.fillRect(ax.L - 3, ax.T, 6, ax.B - ax.T);
-      var tape = ctx.createLinearGradient(0, yFl + 4, 0, yFl + 22); tape.addColorStop(0, "#ffd84a"); tape.addColorStop(1, "#e0aa12"); ctx.fillStyle = tape; ctx.fillRect(ax.L - 3, yFl + 3, ax.R - ax.L + 3, 19);
-      var xt = m5ticks(0, x1v, mob ? 4 : 6, function(v){ return m5grp(v, v < 10 && v % 1 ? 1 : 0); });
-      ctx.save(); ctx.font = "800 9.5px Mulish, system-ui, sans-serif"; ctx.fillStyle = "#3d2b00"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      xt.forEach(function(t){ var X = ax.X(t[0]); ctx.fillRect(X - 0.5, yFl + 3, 1, 5); if (X > ax.L + 8 && X < ax.R - 8 && Math.abs(X - skipX) > 24) ctx.fillText(t[1], X, yFl + 14); });
-      ctx.textAlign = "left"; ctx.fillText(mode === "rente" ? "t (ans)" : "x (m)", ax.L + 2, yFl + 14); ctx.restore();
-      var yt = m5ticks(0, y1v, mob ? 3 : 4, mode === "rente" ? function(v){ return m5grp(v / 1000, 0) + " k"; } : function(v){ return F(v, v < 10 ? 1 : 0); });
-      ctx.save(); ctx.font = "700 10px Mulish, system-ui, sans-serif"; ctx.fillStyle = "#6b5a3e"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      yt.forEach(function(t){ var Y = ax.Y(t[0]); if (Y < ax.T + 16 || t[0] === 0) return; ctx.fillRect(ax.L - 6, Y, 6, 1); ctx.fillText(t[1], ax.L - 8, Y); });
-      ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = "#2c3a4e"; ctx.font = "800 10px Mulish, system-ui, sans-serif"; ctx.fillText(mode === "rente" ? "€/an" : "y (m)", 4, ax.T); ctx.restore();
-      /* la courbe tracée au crayon (pointillée hors de l'intervalle d'intégration) */
-      function crv(u0, u1, w, dash, alpha, logx){ ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T - 2, ax.R - ax.L, ax.B - ax.T + 2); ctx.clip(); ctx.globalAlpha = alpha; ctx.strokeStyle = "#1c2b3f"; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); var st0 = false;
-        for (var i = 0; i <= 400; i++){ var xx = logx ? u0 * Math.pow(u1 / u0, i / 400) : u0 + (u1 - u0) * i / 400, y = fx(xx); if (!isFinite(y)) continue; var Y = Math.max(ax.T - 30, ax.Y(y)); if (!st0){ ctx.moveTo(ax.X(xx), Y); st0 = true; } else ctx.lineTo(ax.X(xx), Y); } ctx.stroke(); ctx.restore(); }
-      if (mode === "inf"){ crv(x1v / 4000, 1, 1.6, [5, 4], 0.45, true); crv(1, x1v, 2.4, null, 1, false); }
-      else if (mode === "zero"){ crv(Math.min(bnd, 1e-4) * 0.5, 1, 2.4, null, 1, true); crv(1, x1v, 1.6, [5, 4], 0.45, false); D.line(c, ax.L + 3, ax.T, ax.L + 3, ax.B, "rgba(192,50,29,.55)", 1.5, [6, 4]); }
-      else crv(0, x1v, 2.4, null, 1, false);
-      /* peintre / pièces ; au-delà du cadre, le peintre reste au bord droit (flèche) */
-      var hp = m5cl((ax.B - ax.T) * 0.42, 54, 96);
-      if (mode !== "rente"){
-        var fb = fx(bnd), topY = Math.max(ax.T + 4, ax.Y(fb)), rh = (ax.B - topY - 8) * (0.5 + 0.5 * Math.sin(st.ph)), ry = ax.B - 6 - Math.max(0, rh);
-        var rx = mode === "inf" ? Xs - 8 : Xs + 9;
-        /* « Fonction non bornée » : le peintre se tient juste après x = 1 ; l'étiquette de la courbe va à sa droite, hors de portée de la perche */
-        var pxP = mode === "inf" ? Math.min(Xs + 26, ax.R - 12) : ax.X(1.1), hdx = pxP + (mode === "inf" ? -14 : -16) * hp / 100, hdy = ax.B - hp * 0.62;
-        ctx.save(); ctx.strokeStyle = "#8a6a43"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(hdx, hdy); ctx.lineTo(rx, ry + 5); ctx.stroke(); ctx.restore();
-        m5roller(ctx, rx, ry, 18, "#2a8fa0");
-        m5painter(ctx, pxP, ax.B + 2, hp, hdx, hdy);
-        view = {ax: ax, hx: Xs, hy: ax.B - 2, off: off};
-        D.line(c, Xs, ax.T, Xs, ax.B, "rgba(192,50,29,.5)", 1.4, [4, 4]);
-        m5hnd(c, Xs, ax.B - 2, P.red, 6.5);
-        var lb = mode === "inf" ? "b = " + m5grp(bnd, bnd < 100 ? 2 : 0) + " m" + (off ? " →" : "") : "c = " + F(bnd, 3) + " m";
-        if (mode === "zero" && bnd < 0.01){ var e = Math.floor(Math.log10(bnd) + 1e-9), mm = bnd / Math.pow(10, e); lb = "c = " + F(mm, 2) + "·10" + m5sup(e) + " m"; }
-        /* étiquettes posées sur la peinture : pastille rouge opaque et texte blanc (lisibles sur le bleu) */
-        var lw = m5tagW(c, lb, 11);
-        var lxp = mode === "inf" ? Xs - lw / 2 - 14 : Xs + lw / 2 + 14;
-        if (mode === "inf" && lxp - lw / 2 < ax.L + 4) lxp = Xs + lw / 2 + 14 + hp * 0.22;
-        lxp = m5cl(lxp, ax.L + lw / 2 + 4, ax.R - lw / 2 - 2);
-        m5tag(c, lb, lxp, ax.B - hp - 14, 11);
-        if (ax.Y(fb) < ax.T){ var hl = "hauteur en c : " + m5big(fb, 1) + " m ↑", hlw = m5tagW(c, hl, 10.5);
-          /* ne pas passer sous la jauge (en haut à droite) : sinon on la décale vers la gauche, puis sous la jauge */
-          var gL = W - (mob ? 136 : 168) - 16, hlx = m5cl(Xs + 26 + hlw / 2, ax.L + hlw / 2 + 2, ax.R - hlw / 2 - 4), hly = ax.T + 13;
-          if (hlx + hlw / 2 > gL){ hlx = Math.max(ax.L + hlw / 2 + 2, gL - hlw / 2); if (hlx + hlw / 2 > gL) hly = 10 + (mob ? 66 : 74) + 14; }
-          m5tag(c, hl, hlx, hly, 10.5); }
-      } else {
-        var XT = Xs; view = {ax: ax, hx: XT, hy: ax.B - 2, off: off};
-        /* pièces actualisées au sol : une par année si la place le permet */
-        var pxYear = ax.X(1) - ax.X(0);
-        if (pxYear >= 7){ for (var yr = 0; yr < Math.min(bnd, x1v); yr++){ var dfc = Math.exp(-(r - g) * (yr + 0.5)), cr = m5cl(Math.min(pxYear * 0.42, 9) * Math.sqrt(dfc), 1.2, 9); var cxp = ax.X(yr + 0.5), cyp = ax.B - cr - 1;
-          var gc = ctx.createRadialGradient(cxp - cr * 0.3, cyp - cr * 0.3, 0.5, cxp, cyp, cr); gc.addColorStop(0, "#fff3b0"); gc.addColorStop(1, "#b07d0c"); ctx.beginPath(); ctx.arc(cxp, cyp, cr, 0, 7); ctx.fillStyle = gc; ctx.fill(); } }
-        if (Math.floor(bnd) > st.lastT && st.auto) st.coins.push({x: XT, y: Math.max(ax.T, ax.Y(fx(bnd))), k: 0, r: m5cl(8 * Math.sqrt(Math.exp(-(r - g) * bnd)), 2, 8)}); st.lastT = Math.floor(bnd);
-        D.line(c, XT, ax.T, XT, ax.B, "rgba(192,50,29,.5)", 1.4, [4, 4]); m5hnd(c, XT, ax.B - 2, P.red, 6.5);
-        var lbT = "T = " + m5grp(bnd, bnd < 10 ? 1 : 0) + " ans" + (off ? " →" : ""), lwT = m5tagW(c, lbT, 11);
-        m5tag(c, lbT, m5cl(off ? XT - lwT / 2 - 12 : XT + lwT / 2 + 12, ax.L + lwT / 2 + 2, ax.R - lwT / 2 - 2), ax.B - 26, 11);
-      }
-      /* étiquette de la courbe, exposant dessiné en vrai exposant */
-      var cLab = mode === "rente" ? "y = F·e⁻⁽ʳ⁻ᵍ⁾ᵗ" : "y = 1/xᵖ", cOpt = {size: 12.5, color: "#1c2b3f", align: "left", math: true, halo: "rgba(255,255,255,.95)"}, cW = m5rich(c, cLab, 0, 0, {size: 12.5, math: true, measure: true});
-      if (mode === "zero"){ var cxL = Math.min(pxP + 0.16 * hp + 6, ax.R - 2 - cW), cxd = ax.ix(cxL + cW / 2);
-        m5rich(c, cLab, cxL, Math.max(ax.T + 10, ax.Y(fx(cxd)) - 14), cOpt); }
-      else { var lx = mode === "inf" ? Math.min(x1v * 0.08 + 1.2, 2.2) : x1v * 0.1, lyv = fx(lx);
-        m5rich(c, cLab, ax.X(lx) + 8, Math.max(ax.T + 10, ax.Y(lyv) - 12), cOpt); }
-      /* jauge en haut à droite : pot(s) de peinture ou tirelire */
-      var gw = mode === "rente" ? (mob ? 162 : 182) : (mob ? 136 : 168), gh2 = mob ? 66 : 74, gx0 = W - gw - 10, gy0 = 10;
-      D.panel(c, gx0, gy0, gw, gh2, {fill: "rgba(255,255,255,.93)"});
-      if (mode !== "rente"){
-        var full = Math.floor(area + 1e-9), frac = area - full, cw = mob ? 22 : 26;
-        m5can(c, gx0 + 10, gy0 + 20, cw, cw * 1.05, 1 - frac, "#2a8fa0");
-        D.text(c, "peinture utilisée", gx0 + 18 + cw, gy0 + 16, {size: 9.5, color: "#5f6b7a", align: "left", weight: 800});
-        m5rich(c, m5big(area) + " L", gx0 + 18 + cw, gy0 + 36, {size: mob ? 15 : 17, color: P.ink, align: "left", weight: 800, mono: true});
-        /* rangée de pots pleins + compteur « +N » : le compteur reste dans le cadre de la jauge (on retire des pots s'il le faut) */
-        var nC = Math.min(full, mob ? 5 : 6), more = function(n){ return "+" + m5big(full - n, 0); }, cntO = {size: 9.5, color: "#5f6b7a", align: "left", weight: 800};
-        while (nC > 0 && full > nC && gx0 + 22 + cw + nC * 12 + m5rich(c, more(nC), 0, 0, {size: 9.5, weight: 800, measure: true}) > gx0 + gw - 6) nC--;
-        for (var q = 0; q < nC; q++){ m5can(c, gx0 + 18 + cw + q * 12, gy0 + gh2 - 15, 8, 7, 0, "#9aa5b4"); }
-        if (full > nC) m5rich(c, more(nC), gx0 + (nC ? 22 : 18) + cw + nC * 12, gy0 + gh2 - 12, cntO);
-        if (full === 0) D.text(c, "1 L par m² de mur", gx0 + 18 + cw, gy0 + gh2 - 13, {size: 9, color: "#7b8694", align: "left", weight: 700});
-      } else {
-        var lvl = conv ? area / lim : Math.min(1, area / (Fl * 300));
-        m5pig(c, gx0 + 6, gy0 + 12, mob ? 50 : 58, lvl);
-        D.text(c, "valeur présente", gx0 + (mob ? 62 : 72), gy0 + 16, {size: 9.5, color: "#5f6b7a", align: "left", weight: 800});
-        m5rich(c, m5eur(area), gx0 + (mob ? 62 : 72), gy0 + 36, {size: mob ? 13.5 : 15, color: P.ink, align: "left", weight: 800, mono: true});
-        D.text(c, conv ? m5pct(area / lim) + " % de la rente" : "r ≤ g : sans fin", gx0 + (mob ? 62 : 72), gy0 + gh2 - 14, {size: 9.5, color: conv ? P.green : P.red, align: "left", weight: 800});
-        st.coins.forEach(function(q){ var u = q.k, x = q.x + (gx0 + 30 - q.x) * u, y = q.y + (gy0 + 30 - q.y) * u - Math.sin(u * PI) * 50; var gc = ctx.createRadialGradient(x - 1, y - 1, 0.5, x, y, q.r); gc.addColorStop(0, "#fff3b0"); gc.addColorStop(1, "#b07d0c"); ctx.beginPath(); ctx.arc(x, y, q.r, 0, 7); ctx.fillStyle = gc; ctx.fill(); });
-      }
-      /* ------------------------------------------------ bas : aire en fonction de la borne + verdict ------------------------------------------------ */
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, hs, W, H - hs); ctx.fillStyle = "rgba(15,27,45,.06)"; ctx.fillRect(0, hs, W, 2);
-      var vw = mob ? Math.round(W * 0.4) : Math.round(W * 0.34), gbx = {x: 0, y: hs + 4, w: W - vw, h: H - hs - 4}, vbx = {x: W - vw, y: hs + 4, w: vw, h: H - hs - 4};
-      var Smax = smax(), aEnd = Aof(Smax), yTop = conv ? Math.max(lim, aEnd) * 1.15 : aEnd * 1.12; if (!(yTop > 0)) yTop = 1;
-      var xtb = mode === "inf" ? [[0, "1"], [1, "10"], [2, "100"], [3, "10³"], [4, "10⁴"]] : mode === "zero" ? [[0, "1"], [1, "0,1"], [2, "0,01"], [3, "10⁻³"], [4, "10⁻⁴"]] : [[0, "1"], [1, "10"], [2, "100"]];
-      var yfmt = mode === "rente" ? function(v){ return v >= 1e6 ? m5big(v / 1000) : m5grp(v / 1000, 0); } : function(v){ return v >= 1e4 ? m5big(v) : v >= 100 ? m5grp(v, 0) : F(v, 2); };
-      var ax2 = m5axBox(c, gbx, {x0: 0, x1: Smax, y0: 0, y1: yTop, l: mode === "rente" ? 40 : 44, r: 12, t: 26, b: 34, xt: xtb, yt: m5ticks(0, yTop, 4, yfmt), yl: mode === "inf" ? "aire de 1 à b" : mode === "zero" ? "aire de c à 1" : "valeur (k€)"}); Gb = ax2;
-      D.text(c, mode === "inf" ? "b (échelle log)" : mode === "zero" ? "c → 0 (échelle log)" : "T en années (log)", ax2.R, ax2.B + 24, {size: 10, color: "#2c3a4e", align: "right", weight: 700});
-      if (conv && lim <= yTop){ D.line(c, ax2.L, ax2.Y(lim), ax2.R, ax2.Y(lim), P.green, 1.6, [6, 4]); m5txt(c, "limite " + (mode === "rente" ? m5grp(lim / 1000, 1) + " k€" : F(lim, 3)), ax2.L + 6, ax2.Y(lim) - 9, {size: 10.5, color: P.green, align: "left"}); }
-      ctx.save(); ctx.beginPath(); ctx.rect(ax2.L, ax2.T - 2, ax2.R - ax2.L, ax2.B - ax2.T + 2); ctx.clip();
-      ctx.strokeStyle = "rgba(31,75,158,.28)"; ctx.lineWidth = 2; ctx.beginPath(); for (i = 0; i <= 200; i++){ var u = Smax * i / 200, Y = ax2.Y(Aof(u)); i ? ctx.lineTo(ax2.X(u), Y) : ctx.moveTo(ax2.X(u), Y); } ctx.stroke();
-      ctx.strokeStyle = conv ? P.green : P.red; ctx.lineWidth = 3; ctx.beginPath(); for (i = 0; i <= 200; i++){ u = s * i / 200; Y = ax2.Y(Aof(u)); i ? ctx.lineTo(ax2.X(u), Y) : ctx.moveTo(ax2.X(u), Y); } ctx.stroke(); ctx.restore();
-      D.dot(c, ax2.X(s), ax2.Y(area), 5.5, conv ? P.green : P.red);
-      if (!conv) D.arrow(c, ax2.R - 8, ax2.T + 26, ax2.R - 8, ax2.T + 4, P.red, 2);
-      /* verdict */
-      D.panel(c, vbx.x + 4, vbx.y + 6, vbx.w - 12, vbx.h - 14, {fill: conv ? "rgba(231,246,239,.95)" : "rgba(252,236,232,.95)", stroke: conv ? "rgba(36,119,90,.4)" : "rgba(192,50,29,.4)", title: "Verdict"});
-      var vx = vbx.x + 14, vyy = vbx.y + 38, vsz = mob ? 15 : 18;
-      D.text(c, conv ? "converge" : "diverge", vx, vyy, {size: vsz, color: conv ? P.green : P.red, align: "left", weight: 800});
-      var formula = mode === "inf" ? (conv ? "vers 1/(p − 1) = " + F(lim, 3) : (Math.abs(p - 1) < 1e-9 ? "ln b → +∞" : "b¹⁻ᵖ → +∞")) : mode === "zero" ? (conv ? "vers 1/(1 − p) = " + F(lim, 3) : (Math.abs(p - 1) < 1e-9 ? "−ln c → +∞" : "c¹⁻ᵖ → +∞")) : (conv ? "vers " + m5grp(lim, 0) + " €" : (Math.abs(r - g) < 1e-12 ? "r = g : F·T → +∞" : "r < g : croît comme e⁽ᵍ⁻ʳ⁾ᵀ" + (mob ? "" : " → +∞")));
-      /* r = g : la valeur vaut F·T (croissance linéaire) ; r < g : elle croît exponentiellement, F(e^{(g−r)T} − 1)/(g − r) */
-      var fmz = mob ? 10.5 : 11.5, fmw = m5rich(c, formula, 0, 0, {size: fmz, weight: 700, measure: true}), fmA = vbx.w - 30; if (fmw > fmA) fmz = Math.max(8.5, fmz * fmA / fmw);
-      m5rich(c, formula, vx, vyy + vsz + 4, {size: fmz, color: P.ink, align: "left", weight: 700});
-      /* barre du seuil */
-      var bx0 = vx, bx1 = vbx.x + vbx.w - 20, by = Math.min(vbx.y + vbx.h - 34, vyy + vsz + 46), bvMax = mode === "rente" ? 15 : 3, thr = mode === "rente" ? sr.value : 1, cur = mode === "rente" ? sg.value : p;
-      var BX = function(v){ return bx0 + v / bvMax * (bx1 - bx0); };
-      var goodRight = mode === "inf", near = Math.abs(cur - thr) < 0.051 * (mode === "rente" ? 10 : 1), pulse = near ? 0.5 + 0.5 * Math.sin(st.ph * 2.2) : 0;
-      ctx.save(); ctx.lineCap = "round"; ctx.lineWidth = 8;
-      ctx.strokeStyle = goodRight ? "rgba(192,50,29,.55)" : "rgba(36,119,90,.55)"; ctx.beginPath(); ctx.moveTo(bx0, by); ctx.lineTo(BX(thr), by); ctx.stroke();
-      ctx.strokeStyle = goodRight ? "rgba(36,119,90,.55)" : "rgba(192,50,29,.55)"; ctx.beginPath(); ctx.moveTo(BX(thr), by); ctx.lineTo(bx1, by); ctx.stroke(); ctx.restore();
-      D.glow(c, BX(thr), by, 14 + 10 * pulse, "#f4c542", 0.45 + 0.4 * pulse); D.line(c, BX(thr), by - 9, BX(thr), by + 9, "#7a5a00", 2);
-      m5txt(c, mode === "rente" ? "g = r" : "p = 1", BX(thr), by + 18, {size: 10, color: "#7a5a00", halo: false});
-      var fl1 = mode === "inf" ? "aire de 1 à b :" : mode === "zero" ? "aire de c à 1 :" : "valeur sur [0 ; T] :", fl2 = mode === "inf" ? (Math.abs(p - 1) < 1e-9 ? "ln b" : "(b¹⁻ᵖ − 1)/(1 − p)") : mode === "zero" ? (Math.abs(p - 1) < 1e-9 ? "−ln c" : "(1 − c¹⁻ᵖ)/(1 − p)") : (Math.abs(r - g) < 1e-12 ? "F·T" : "F(1 − e⁻⁽ʳ⁻ᵍ⁾ᵀ)/(r − g)");
-      if (by + 64 < vbx.y + vbx.h - 8){ D.text(c, fl1, vx, by + 40, {size: 10, color: "#5f6b7a", align: "left", weight: 700}); var f2z = mob ? 11 : 12.5, f2w = m5rich(c, fl2, 0, 0, {size: f2z, weight: 600, math: true, measure: true}); if (f2w > vbx.w - 30) f2z = Math.max(8.5, f2z * (vbx.w - 30) / f2w);
-        m5rich(c, fl2, vx, by + 58, {size: f2z, color: P.ink, align: "left", weight: 600, math: true}); }
-      ctx.beginPath(); ctx.moveTo(BX(cur), by - 6); ctx.lineTo(BX(cur) - 6, by - 15); ctx.lineTo(BX(cur) + 6, by - 15); ctx.closePath(); ctx.fillStyle = P.ink; ctx.fill();
-      m5txt(c, (mode === "rente" ? "g" : "p") + " = " + F(cur, 2), m5cl(BX(cur), bx0 + 18, bx1 - 18), by - 23, {size: 10, color: P.ink, halo: false});
-      /* ------------------------------------------------ lectures ------------------------------------------------ */
-      if (mode === "inf"){ ro.set(0, m5grp(bnd, bnd < 100 ? 2 : 0)); ro.set(1, m5big(area, 4)); ro.set(2, conv ? F(lim, 4) : "+∞"); ro.set(3, conv ? "converge" : "diverge"); m5out(ss, "b = " + m5grp(bnd, bnd < 100 ? 2 : 0)); }
-      else if (mode === "zero"){ ro.set(0, bnd >= 0.001 ? F(bnd, 4) : S.sci(bnd, 2)); ro.set(1, m5big(area, 4)); ro.set(2, conv ? F(lim, 4) : "+∞"); ro.set(3, conv ? "converge" : "diverge"); m5out(ss, "c = " + (bnd >= 0.001 ? F(bnd, 4) : S.sci(bnd, 2))); }
-      else { ro.set(0, m5grp(bnd, bnd < 10 ? 1 : 0) + " ans"); ro.set(1, m5eur(area)); ro.set(2, conv ? m5eur(lim) : "+∞ (r ≤ g)"); ro.set(3, conv ? m5pct(area / lim) + " %" : "—"); m5out(ss, "T = " + m5grp(bnd, bnd < 10 ? 1 : 0) + " ans"); }
-      var html, kind = conv ? "ok" : "bad";
-      if (mode === "inf") html = conv ? "p = " + F(p, 2) + " &gt; 1 : ∫<sub>1</sub><sup>b</sup> dx/x<sup>p</sup> = (1 − b<sup>1−p</sup>)/(p − 1) et b<sup>1−p</sup> → 0. Le mur est infiniment long, mais pour le couvrir en entier il suffit de " + F(lim, 3) + " L de peinture." : (Math.abs(p - 1) < 1e-9 ? "p = 1 : la primitive est ln b, qui tend vers +∞ (lentement : ln 10⁴ ≈ 9,2). C'est le cas critique : divergence." : "p = " + F(p, 2) + " &lt; 1 : b<sup>1−p</sup> → +∞, l'aire grandit sans limite. La fonction tend vers 0, mais trop lentement.");
-      else if (mode === "zero") html = conv ? "p = " + F(p, 2) + " &lt; 1 : ∫<sub>c</sub><sup>1</sup> dx/x<sup>p</sup> = (1 − c<sup>1−p</sup>)/(1 − p) et c<sup>1−p</sup> → 0. La fonction explose en 0, mais l'aire reste finie : il suffit de " + F(lim, 3) + " L de peinture pour couvrir tout le mur." : (Math.abs(p - 1) < 1e-9 ? "p = 1 : l'aire vaut −ln c, qui tend vers +∞ quand c → 0⁺. Divergence." : "p = " + F(p, 2) + " &gt; 1 : c<sup>1−p</sup> → +∞, divergence. Près de 0, ce sont les petits exposants qui convergent : le critère est inversé.");
-      else html = conv ? "Valeur présente sur [0 ; T] : F(1 − e<sup>−(r−g)T</sup>)/(r − g). Quand T → +∞, elle tend vers F/(r − g) = " + m5grp(Fl, 0) + "/" + F(r - g, 3) + " = " + m5grp(lim, 0) + " €. Les années lointaines, écrasées par l'actualisation, ne comptent presque plus." : (Math.abs(r - g) < 1e-12
-          ? "g = r : la croissance compense exactement l'actualisation, chaque année pèse F. La valeur sur [0 ; T] vaut F·T, qui tend vers +∞ (croissance linéaire) : la rente n'a pas de valeur finie."
-          : "g &gt; r : la croissance l'emporte sur l'actualisation, chaque année pèse plus que la précédente. La valeur sur [0 ; T] vaut F(e<sup>(g−r)T</sup> − 1)/(g − r) : elle tend vers +∞ de façon exponentielle, bien plus vite que F·T. La rente n'a pas de valeur finie.");
-      nt.set(html, kind);
-    });
-    setMode("inf"); lp.play();
+    function mode(v){ if (v === "inf") sp.set(2); if (v === "zero") sp.set(0.5); ss.el.max = smax(); part(); m5show(sp, v !== "rente"); [sF, sr, sg].forEach(function(x){ m5show(x, v === "rente"); }); (v === "inf" ? ["Borne b", "Aire de 1 à b", "Limite si b → +∞", "Verdict"] : v === "zero" ? ["Borne c", "Aire de c à 1", "Limite si c → 0⁺", "Verdict"] : ["Horizon T", "Valeur sur [0 ; T]", "Rente F/(r − g)", "Part atteinte"]).forEach(function(t, i){ roL[i].textContent = t; }); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ var l2 = Math.log10(2); sp.set(t < 15.4 ? 2 : 1); s = t < 15.4 ? va(t, [[0, 0.12], [3, l2], [5.8, l2], [7, 1], [9.8, 1], [11.3, 4], [15, 4]]) : va(t, [[15.4, 0.12], [17, 0.3], [17.6, 0.3], [20.8, 4], [28, 4]]); y1 = va(t, [[17.4, 1.45], [18.4, 3.05], [30, 3.05]]); ss.set(s); }
+    var TI = [[0, 3.2, "Une aire sans fin peut-elle être finie ?"], [3.2, 5.75, [["De 1 à 2 : "], ["aire 0,5", "BL"]]], [7, 9.75, [["De 1 à 10 : "], ["aire 0,9", "BL"]]], [11.3, 15, [["À l'infini : "], ["aire 1", "RO"], [", pas plus"]]], [15.4, 20.5, "Et sous la courbe 1/*x* ?"], [20.8, 23.2, [["Cette fois : "], ["aucune limite", "RO"]]],
+      [23.4, 29, [["Finie sous 1/*x*^{2}, "], ["infinie sous 1/*x*", "RO"]], ["sous 1/*x*^{*p*}, l'aire est finie seulement si *p* > 1", "finie seulement si *p* > 1"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), h = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 24 ? "b" : G.B && p.x > G.B.L - 10 && p.x < G.B.R + 12 && p.y > G.B.T - 10 && p.y < G.B.B + 22 ? "g" : null; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; }
+      if (type === "down"){ drag = h; if (h){ stop(); auto = false; s0 = s; px0 = p.x; } } if (drag && type !== "up"){ var x, v; if (drag === "g") v = G.B.ix(p.x); else if (G.off) v = s0 + (p.x - px0) / 90; else { x = G.A.ix(p.x); v = md.value === "zero" ? -Math.log10(D.clamp(x, 1e-4, 1)) : Math.log10(Math.max(1, x)); if (md.value !== "zero" && p.x > G.A.R - 8) v = s + 0.05; if (md.value === "zero" && p.x < G.A.L + 5) v = s + 0.05; } s = D.clamp(v, 0, smax()); ss.set(s); } if (type === "up") drag = null; });
+    function nb(v){ return !isFinite(v) ? "+∞" : v >= 1e5 ? m5big(v) : D.nz(v, v >= 100 ? 0 : v >= 10 ? 2 : 4); }
+    function ega(v){ return v < 1e5 && Math.abs(v * (v >= 100 ? 1 : v >= 10 ? 1e2 : 1e4) - Math.round(v * (v >= 100 ? 1 : v >= 10 ? 1e2 : 1e4))) < 1e-5 ? " = " : " ≈ "; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, mo = md.value, p = sp.value, un = Math.abs(p - 1) < 1e-9, F0 = sF.value, r = sr.value / 100, g = sg.value / 100, i, bn, ai, lim, conv, fx, Ao; s = D.clamp(s, 0, smax());
+      if (mo === "inf"){ bn = Math.pow(10, s); ai = m5A1(p, bn); conv = p > 1 + 1e-9; lim = conv ? 1 / (p - 1) : Infinity; Ao = function(u){ return m5A1(p, Math.pow(10, u)); }; fx = function(x){ return Math.pow(x, -p); }; } else if (mo === "zero"){ bn = Math.pow(10, -s); ai = m5A2(p, bn); conv = p < 1 - 1e-9; lim = conv ? 1 / (1 - p) : Infinity; Ao = function(u){ return m5A2(p, Math.pow(10, -u)); }; fx = function(x){ return Math.pow(x, -p); }; } else { bn = Math.pow(10, s); ai = m5PV(F0, r, g, bn); conv = r > g + 1e-12; lim = conv ? F0 / (r - g) : Infinity; Ao = function(u){ return m5PV(F0, r, g, Math.pow(10, u)); }; fx = function(x){ return F0 * Math.exp(-(r - g) * x); }; }
+      var pn = D.nz(p, 2), xp = un ? "*x*" : "*x*^{" + pn + "}", z = {inf:"*b*", zero:"*c*", rente:"*T*"}[mo], bt = mo === "zero" ? (bn >= 0.001 ? D.nz(bn, 4) : "10^{−" + D.nz(s, 1) + "}") : D.fx(bn, bn < 10 && mo !== "rente" ? 2 : bn < 100 ? 1 : 0).replace(/,0+$/, "");
+      M.page(ctx, W, H); var h = TI[0]; TI.forEach(function(q){ if (t >= q[0]) h = q; }); var fin = on ? t > 11.25 && t < 15.2 || t > 20.7 : true;
+      if (on) M.head(ctx, W, h[2], h[3], Math.min(D.u(t, h[0], h[0] + 0.3), 1 - D.u(t, h[1] - 0.05, h[1] + 0.2)));
+      else if (mo === "rente") M.head(ctx, W, conv ? [["Payée sans fin : "], [D.fx(lim, 0) + " €", "RO"]] : [["Valeur "], ["infinie", "RO"]], conv ? ["une valeur finie : les années lointaines comptent de moins en moins", "les années lointaines ne comptent presque plus"] : ["la croissance *g* compense ou dépasse le taux *r*", "*g* ≥ *r* : aucune limite"]);
+      else M.head(ctx, W, conv ? [["Aire finie : "], [nb(lim), "RO"]] : [["Aire "], ["infinie", "RO"]], mo === "inf" ? "*p* = " + pn + (conv ? " > 1 : l'intégrale converge" : un ? " : l'intégrale diverge (cas limite)" : " < 1 : l'intégrale diverge") : "*p* = " + pn + (conv ? " < 1 : l'intégrale converge" : un ? " : l'intégrale diverge (cas limite)" : " > 1 : l'intégrale diverge"));
+      /* la formule, avec ses nombres */
+      var e1 = D.nz(Math.abs(1 - p), 2), pw = function(x, neg){ return e1 === "1" ? (neg ? {f:["1", [x, "OR"]]} : [x, "OR"]) : [x + "^{" + (neg ? "−" : "") + e1 + "}", "OR"]; }, num, L, va1 = mo === "rente" ? D.fx(ai, 0) + " €" : nb(ai), eg = mo === "rente" ? " ≈ " : ega(ai);
+      if (mo === "rente") L = [{g:"∫", b:"0", h:"*T*", c:"EN"}, "*F* e^{−(*r*−*g*)*t*} d*t*", eg, [va1, "BL"]];
+      else { num = mo === "inf" ? (un ? ["ln ", ["*b*", "OR"]] : conv ? ["1 − ", pw("*b*", 1)] : [pw("*b*"), " − 1"]) : un ? ["− ln ", ["*c*", "OR"]] : conv ? ["1 − ", pw("*c*")] : [pw("*c*", 1), " − 1"]; L = [{g:"∫", b:mo === "inf" ? "1" : "*c*", h:mo === "inf" ? "*b*" : "1"}, {f:["d*x*", xp]}, " = "].concat(un || e1 === "1" ? num : [{f:[num, e1]}], [eg, [va1, "BL"]]); }
+      M.eq(ctx, L, W / 2, 115, {s:mob ? 26 : 30, mx:W - 44});
+      if (fin) M.T(ctx, M.pick(ctx, [z + (mo === "zero" ? " → 0 : " : " → +∞ : ") + (conv ? "l'aire tend vers " + (mo === "rente" ? D.fx(lim, 0) + " €" : nb(lim)) : "l'aire dépasse toute valeur")], 17, "i", W - 40), W / 2, 170, {s:17, st:"i", c:"RO", a:"center"});
+      /* ---- la courbe, l'aire, la colonne de même aire ---- */
+      var x1 = mo === "inf" ? 6.4 : mo === "zero" ? 2.7 : D.clamp(1.2 * bn, 20, 110), cy1 = mo === "rente" ? 1.3 * F0 : y1, xt = [], yt = [], v, st = mo === "rente" ? D.nice(x1 / 5) : 1; for (v = st; v < x1; v += st) xt.push([v, D.nz(v, 1)]); st = mo === "rente" ? D.nice(cy1 / 3) : cy1 > 2.2 ? 1 : 0.5; for (v = st; v < cy1 * 0.97; v += st) yt.push([v, mo === "rente" ? D.nz(v / 1000, 1) + " k€" : D.nz(v, 1)]);
+      var A = G.A = M.axes(ctx, {L:mo === "rente" ? 62 : 46, R:W - 32, T:212, B:388, x0:0, x1:x1, y0:0, y1:cy1, xt:mo === "zero" ? [[1, "1"]] : xt, yt:yt, nx:null}), X = A.X, Y = A.Y, off = G.off = mo !== "zero" && bn > x1 * 0.97, a0 = mo === "inf" ? 1 : mo === "zero" ? bn : 0, a1 = mo === "zero" ? 1 : Math.min(bn, x1);
+      M.T(ctx, mo === "rente" ? "*t* (ans)" : "*x*", A.R + 16, A.B + (mo === "rente" ? 32 : 15), {s:16, a:"right"});
+      var reg = function(x){ x.moveTo(X(a0), A.B); for (i = 0; i <= 140; i++){ var q = mo === "zero" ? a0 * Math.pow(a1 / a0, i / 140) : a0 + (a1 - a0) * i / 140; x.lineTo(X(q), Math.max(A.T - 6, Y(fx(q)))); } x.lineTo(X(a1), A.B); x.closePath(); };
+      if (a1 > a0 + 1e-6){ M.zone(ctx, reg, "BL", 0.2); M.hach(ctx, reg, "BL", 7, [A.L, A.T - 8, A.R + 4, A.B]); }
+      if (on && t > 15.4) M.courbe(ctx, function(x){ return 1 / (x * x); }, A, 1, x1, M.pale(ctx, "EN", 0.6), 1.6, [4, 4]);
+      if (mo === "zero") M.courbe(ctx, fx, A, 0.004, x1, "EN", 2.8, null, 500); else M.courbe(ctx, fx, A, a0, x1, "EN", 2.8);
+      if (mo === "zero") M.T(ctx, "*y* = 1/" + xp, X(Math.pow(0.74 * cy1, -1 / p)) + 12, Y(0.74 * cy1), {s:18, c:"EN"}); else M.T(ctx, mo === "rente" ? "*F* e^{−(*r*−*g*)*t*}" : "*y* = 1/" + xp, W - 20, A.T + 2, {s:19, c:"EN", a:"right"});
+      if (mo !== "rente"){ var k0 = mo === "inf" ? 0 : 1.45, hc = Math.min(ai, cy1 * 1.02), de = ai > cy1, xa = X(k0), xb = X(k0 + 1), col = function(x){ x.rect(xa, Y(hc), xb - xa, A.B - Y(hc)); }; if (ai > 1e-6){ M.zone(ctx, col, "BL", 0.34); M.hach(ctx, col, "BL", 7, [xa, A.T - 8, xb, A.B]); M.line(ctx, [[xa, A.B], [xa, Y(hc)]].concat(de ? [] : [[xb, Y(hc)], [xb, A.B]]), "BL", 2); if (de) M.line(ctx, [[xb, Y(hc)], [xb, A.B]], "BL", 2); }
+        if (conv && lim < cy1 && fin) M.line(ctx, [[xa - (mo === "zero" ? 8 : 0), Y(lim)], [mo === "inf" ? A.R : xb + 12, Y(lim)]], "RO", 1.6, [6, 4]); if (conv && lim < cy1 && fin) M.T(ctx, "limite " + nb(lim), mo === "inf" ? X(4.85) : xb, Y(lim) - 12, {s:16, c:"RO", a:mo === "inf" ? "center" : "right"});
+        if (de) M.fl(ctx, (xa + xb) / 2, Y(cy1 * 0.66), (xa + xb) / 2, Y(cy1 * 0.95), "RO", 3); else if (!(conv && lim < cy1 && fin && Y(ai) - Y(lim) < 30)) M.T(ctx, D.nz(ai, 2), (xa + xb) / 2 + (mo === "inf" ? 3 : 0), Y(hc) - 12, {s:17, c:"BL", a:"center"}); if (mo === "zero") M.T(ctx, "même aire", (xa + xb) / 2, A.B + 15, {s:14.5, st:"i", c:"BL", a:"center"}); }
+      else if (conv && 1 / (r - g) < x1){ M.line(ctx, [[X(0), Y(F0)], [X(1 / (r - g)), Y(F0)], [X(1 / (r - g)), A.B]], "RO", 1.8, [6, 4]); M.T(ctx, "même aire que *F* × " + D.nz(1 / (r - g), 1) + " ans", X(0) + 12, Y(F0) - 13, {s:15.5, c:"RO"}); }
+      /* la borne, à glisser */
+      var xbn = off ? A.R - 2 : X(bn), rl = conv ? lim / cy1 : 0, hy = mo === "zero" ? 0 : (mo === "inf" && rl > 0.26 && rl < 0.62 && fin ? A.B - Y(lim) + 27 : 0.40 * (A.B - A.T)); if (mo !== "zero"){ M.line(ctx, [[xbn, A.B], [xbn, A.B - hy]], "OR", 1.8, [6, 4]); var tb = z + " = " + bt + (mo === "rente" ? " ans" : "") + (off ? " →" : ""), wb = M.w(ctx, tb, 18); M.T(ctx, tb, Math.min(xbn - (off ? 0 : 4), W - 18 - wb), A.B - hy - 13, {s:18, c:"OR"}); } else M.T(ctx, z + " = " + bt, Math.max(A.L - 6, Math.min(X(bn) - 4, X(1) - 84)), A.B + 32, {s:17, c:"OR"});
+      G.h = [xbn, A.B]; if (on) M.pt(ctx, xbn, A.B, "OR", 5.5); else M.poi(ctx, xbn, A.B, "OR", 7.5, T0);
+      /* ---- l'aire en fonction de la borne ---- */
+      var Sm = smax(), yT = conv ? lim * 1.28 : Ao(Sm) * 1.1, yt2 = []; if (!(yT > 0)) yT = 1; st = D.nice(yT / 2.6); for (v = st; v <= yT * 0.98; v += st) yt2.push([v, mo === "rente" ? (v >= 1e6 ? m5big(v / 1000) : D.fx(v / 1000, 0)) : v >= 1e4 ? m5big(v) : D.nz(v, 2)]);
+      var xt2 = (mo === "zero" ? [[0, "1"], [1, "0,1"], [2, "0,01"], [3, "10^{−3}"], [4, "10^{−4}"]] : [[0, "1"], [1, "10"], [2, "100"], [3, "1 000"], [4, "10^{4}"]]).slice(0, mo === "rente" ? 3 : 5), B = G.B = M.axes(ctx, {L:62, R:W - 32, T:456, B:556, x0:0, x1:Sm, y0:0, y1:yT, xt:xt2, yt:yt2}); M.T(ctx, mo === "rente" ? "valeur (k€) selon *T* (ans)" : mo === "inf" ? "aire de 1 à *b*, selon *b*" : "aire de *c* à 1, selon *c*", B.L + 12, B.T - 14, {s:15.5, st:"i", c:"BL"}); M.T(ctx, z, B.R + 7, B.B - 14, {s:17, c:"OR"});
+      if (conv && fin) M.line(ctx, [[B.L, B.Y(lim)], [B.R, B.Y(lim)]], "RO", 1.6, [6, 4]); M.courbe(ctx, Ao, B, 0, s, "BL", 3); if (!on) M.courbe(ctx, Ao, B, s, Sm, M.pale(ctx, "BL", 0.65), 2); M.line(ctx, [[B.X(s), B.B], [B.X(s), B.Y(ai)]], "OR", 1.4, [4, 4]); M.pt(ctx, B.X(s), B.Y(ai), "BL", 6);
+      M.leg(ctx, W, H - 22, mo === "rente" ? [["*F* : flux annuel", "EN"], ["*T* : horizon", "OR"], ["valeur présente", "BL"]] : [[z + " : borne", "OR"], ["aire = colonne bleue", "BL"], ["limite", "RO"]], mob ? 15 : 16.5); V.end();
+      /* cases et note */
+      if (mo === "inf"){ ro.set(0, m5grp(bn, bn < 100 ? 2 : 0)); ro.set(1, m5big(ai, 4)); ro.set(2, fin ? (conv ? D.nz(lim, 4) : "+∞") : "?"); ro.set(3, fin ? (conv ? "converge" : "diverge") : "?"); m5out(ss, "b = " + m5grp(bn, bn < 100 ? 2 : 0)); } else if (mo === "zero"){ var cc = bn >= 0.001 ? D.nz(bn, 4) : S.sci(bn, 2); ro.set(0, cc); ro.set(1, m5big(ai, 4)); ro.set(2, conv ? D.nz(lim, 4) : "+∞"); ro.set(3, conv ? "converge" : "diverge"); m5out(ss, "c = " + cc); } else { ro.set(0, m5grp(bn, bn < 10 ? 1 : 0) + " ans"); ro.set(1, m5eur(ai)); ro.set(2, conv ? m5eur(lim) : "+∞ (r ≤ g)"); ro.set(3, conv ? m5pct(ai / lim) + " %" : "—"); m5out(ss, "T = " + m5grp(bn, bn < 10 ? 1 : 0) + " ans"); }
+      var ht, kd = conv ? "ok" : "bad";
+      if (!fin){ ht = "L'aire hachurée, de 1 à b, est versée dans la colonne de largeur 1 : même échelle, même aire. On pousse ensuite la borne b vers l'infini."; kd = ""; }
+      else if (mo === "inf") ht = conv ? "p = " + pn + " &gt; 1 : ∫<sub>1</sub><sup>b</sup> dx/x<sup>p</sup> = (1 − b<sup>1−p</sup>)/(p − 1) et b<sup>1−p</sup> → 0. La région est infiniment longue, mais son aire ne dépasse jamais " + D.nz(lim, 3) + "." : un ? "p = 1 : la primitive est ln x, et ln b tend vers +∞ (lentement : ln 10⁴ ≈ 9,21). C'est le cas critique : divergence." : "p = " + pn + " &lt; 1 : b<sup>1−p</sup> → +∞, l'aire grandit sans limite. La fonction tend vers 0, mais trop lentement.";
+      else if (mo === "zero") ht = conv ? "p = " + pn + " &lt; 1 : ∫<sub>c</sub><sup>1</sup> dx/x<sup>p</sup> = (1 − c<sup>1−p</sup>)/(1 − p) et c<sup>1−p</sup> → 0. La fonction explose en 0, mais l'aire reste finie : " + D.nz(lim, 3) + "." : un ? "p = 1 : l'aire vaut −ln c, qui tend vers +∞ quand c → 0⁺. Divergence." : "p = " + pn + " &gt; 1 : c<sup>1−p</sup> → +∞, divergence. Près de 0, ce sont les petits exposants qui convergent : le critère est inversé.";
+      else ht = conv ? "Valeur présente sur [0 ; T] : F(1 − e<sup>−(r−g)T</sup>)/(r − g). Quand T → +∞, elle tend vers F/(r − g) = " + m5grp(F0, 0) + "/" + D.nz(r - g, 3) + " = " + m5grp(lim, 0) + " €. Les années lointaines, écrasées par l'actualisation, ne comptent presque plus." : Math.abs(r - g) < 1e-12 ? "g = r : la croissance compense exactement l'actualisation, chaque année pèse F. La valeur sur [0 ; T] vaut F·T, qui tend vers +∞ : la rente n'a pas de valeur finie." : "g &gt; r : chaque année pèse plus que la précédente. La valeur sur [0 ; T] vaut F(e<sup>(g−r)T</sup> − 1)/(g − r) : elle tend vers +∞ de façon exponentielle. La rente n'a pas de valeur finie.";
+      if (nv !== ht + kd){ nv = ht + kd; nq.set(ht, kd); } }
+    k.draw(render); mode("inf"); auto = false; drive(0);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { var mo = md.value, p = sp.value, li = mo === "inf" ? (p > 1 ? 1 / (p - 1) : 9) : p < 1 ? 1 / (1 - p) : 9, g = D.clamp(li * 1.4, 1.45, 3.05); y1 += (g - y1) * Math.min(1, dt * 4); if (auto && !drag){ if (tenu > 0){ tenu -= dt; if (tenu <= 0) auto = false; } else { s = Math.min(smax(), s + dt * smax() / 7); if (s >= smax()) tenu = 1; } ss.set(s); } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 ma-integrale-impropre> */
 })();

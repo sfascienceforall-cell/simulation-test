@@ -761,7 +761,7 @@ SFA.sim({
       [16.4, "Le train ralentit"],
       [19.3, [["Vu du quai : "], ["0 m/s", CR]], "il recule aussi vite que le train avance"],
       [23.6, "Tout dépend d'où on regarde", "toujours dire « par rapport à quoi »"]];
-    c.pointer(function(type, q){ var p = V.pt(q), n = null; if (!G.h) return; G.h.forEach(function(o){ if (Math.hypot(p.x - o[1], p.y - o[2]) < 24) n = o; });
+    c.pointer(function(type, q){ var p = V.pt(q), n = null; if (!G.h) return; var bd = 24; G.h.forEach(function(o){ var z = Math.hypot(p.x - o[1], p.y - o[2]); if (z < bd){ bd = z; n = o; } });
       if (orb.geste(type, p, n || drag || p.y > 412)) return; if (type === "move"){ c.cv.style.cursor = n ? "ew-resize" : p.y < 412 ? "grab" : "default"; return; }
       if (type === "down" && n){ stop(); drag = {n:n[0], x:p.x, v:+vt.value, w:+wm.value, s:G.s, lo:G.lo}; } if (drag && type === "drag"){ var z = (p.x - drag.x) / drag.s; if (drag.n === "w") wm.set(D.clamp(Math.round((drag.w + z) * 2) / 2, -5, 5)); else vt.set(D.clamp(Math.round(drag.v + (drag.n === "v" ? z : -z)), 0, 30)); } if (type === "up") drag = null; });
     /* ---- dessins ---- */

@@ -347,59 +347,102 @@ SFA.sim({
     });
   }
 });
+/* <v8 m3-c10-clinometre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : le clocher à l'échelle en haut, et dessous l'instrument vu de près : tube de visée, rapporteur et fil à plomb */
+var H = 620, BL = D.BLUE, OR = "#c25a0c", VE = D.GREEN, RO = D.RED, RD = Math.PI / 180, nz = function(v, d){ return D.nz(v, d == null ? 1 : d); };
 SFA.sim({
   id:"m3-c10-clinometre", ch:"c10", tag:"Mesure", titre:"Le clinomètre : vise le sommet et calcule la hauteur",
   resume:"Place-toi à une distance connue, vise le sommet, lis l'angle : hauteur = distance × tan α + hauteur des yeux.",
-  but:"Choisis une cible et ta distance, puis règle l'angle (curseur ou en tirant sur le point rouge du rayon) jusqu'à ce que le rayon touche le sommet. Lis ensuite la hauteur calculée et compare avec la vraie hauteur.",
-  aRetenir:"Dans le triangle rectangle formé par ton œil, le pied et le sommet : tan α = (hauteur au-dessus des yeux) ÷ distance. Donc H = d × tan α + hauteur des yeux.",
+  but:"Choisis une cible et ta distance, puis tire le point rouge (ou le curseur) jusqu'à ce que la visée touche le sommet. Le fil à plomb donne l'angle. Compare ensuite la hauteur calculée avec la vraie.",
+  aRetenir:"Dans le triangle rectangle formé par ton œil, l'horizontale et le sommet : tan α = (hauteur au-dessus des yeux) ÷ distance. Donc H = d × tan α + hauteur des yeux.",
   piege:"N'oublie pas d'ajouter la hauteur de tes yeux (ici 1,6 m) : le triangle commence à la hauteur de l'œil, pas au sol.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.82}), P=S.draw.palette, T=S.draw.tint;
-    var tg=k.select("Cible",[[12,"Arbre (hauteur cachée)"],[24,"Clocher"],[36,"Tour"]],12);
-    var d=k.slider("Distance d",10,50,5,30,"m"), al=k.slider("Angle de visée α",5,80,1,20,"°");
-    var ro=k.readouts(["Hauteur au-dessus des yeux","Hauteur estimée H","Résultat"]); var nt=k.note(""); var geo={};
-    M3.drag(c,function(){ return geo.h?[geo.h]:[]; },function(id,p){ var a=Math.atan2(geo.ey-p.y,Math.max(5,p.x-geo.ex))*180/Math.PI; al.set(M3.snap(a,1,5,80)); k.redraw(); });
-    window.M3.fit(c,0.62,.82);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, HT=+tg.value, D=d.value, A=al.value*Math.PI/180, eye=1.6, fs=M3.sz(c,13);
-      var sc=Math.min((c.W-70)/(D+3),(c.H-78)/(HT+4)), ox=36, oy=c.H-34, gy=oy;
-      var g=ctx.createLinearGradient(0,0,0,gy); g.addColorStop(0,"#cfe5fb"); g.addColorStop(1,"#f4f9ff"); ctx.fillStyle=g; ctx.fillRect(0,0,c.W,gy);
-      ctx.fillStyle="#cfe3c6"; ctx.fillRect(0,gy,c.W,c.H-gy); S.draw.line(c,0,gy,c.W,gy,"#8fb085",2);
-      var tx=ox+D*sc, ex=ox, ey=oy-eye*sc, hit=D*Math.tan(A)+eye, tol=D*(Math.tan(A+0.00873)-Math.tan(A-0.00873))/2+0.15, ok=Math.abs(hit-HT)<=tol;
-      geo.ex=ex; geo.ey=ey;
-      /* cible */
-      var ty=oy-HT*sc;
-      if(+tg.value===12){ ctx.fillStyle="#7a5c3a"; ctx.fillRect(tx-5,oy-HT*sc*0.55,10,HT*sc*0.55); ctx.fillStyle="#3f8f68"; ctx.beginPath(); ctx.ellipse(tx,oy-HT*sc*0.72,Math.max(14,HT*sc*0.2),HT*sc*0.28,0,0,7); ctx.fill(); }
-      else if(+tg.value===24){ var tw=Math.max(14,sc*3); ctx.fillStyle="#c9b79a"; ctx.fillRect(tx-tw/2,oy-HT*sc*0.78,tw,HT*sc*0.78); ctx.fillStyle="#8b5a3c"; ctx.beginPath(); ctx.moveTo(tx-tw/2-3,oy-HT*sc*0.78); ctx.lineTo(tx,ty); ctx.lineTo(tx+tw/2+3,oy-HT*sc*0.78); ctx.closePath(); ctx.fill(); ctx.fillStyle="#6b5a45"; ctx.fillRect(tx-3,oy-HT*sc*0.55,6,10); }
-      else { var tw2=Math.max(12,sc*2.4); ctx.fillStyle="#9aa6b6"; ctx.fillRect(tx-tw2/2,ty+8,tw2,HT*sc-8); ctx.fillStyle="#6c7a8c"; ctx.fillRect(tx-tw2/2-4,ty,tw2+8,10); for(var q=1;q<6;q++){ ctx.fillStyle="#6c7a8c"; ctx.fillRect(tx-4,ty+10+q*(HT*sc-14)/6,8,5); } }
-      S.draw.dot(c,tx,ty,4,P.green);
-      /* triangle de visée */
-      var hy=oy-hit*sc;
-      ctx.save(); ctx.beginPath(); ctx.rect(0,0,c.W,gy); ctx.clip();
-      ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(tx,ey); ctx.lineTo(tx,hy); ctx.closePath(); ctx.fillStyle=T(ok?P.green:P.red,.14); ctx.fill();
-      S.draw.line(c,ex,ey,tx,ey,P.grey,1.6,[5,4]);
-      S.draw.line(c,ex,ey,tx+(tx-ex)*.0,hy,ok?P.green:P.red,2.8);
-      S.draw.line(c,tx,ey,tx,hy,T(P.amber,.9),2.4,[3,3]);
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.5, T0 = 0, G = {}, drag = false, v = {}, fil = 0, vf = 0, der = null, E = 1.6;
+    var tg = k.select("Cible", [[12, "Arbre (hauteur cachée)"], [24, "Clocher"], [36, "Tour"]], 24, stop), d = k.slider("Distance d", 10, 50, 5, 30, "m", stop), al = k.slider("Angle de visée α", 5, 80, 1, 20, "°", stop);
+    var demo = D.demo(k, function(){ tg.set(24); d.set(30); drive(0); }), ro = k.readouts(["Hauteur au-dessus des yeux", "Hauteur estimée H", "Résultat"]), nt = D.note(k);
+    function lire(){ v = {a:+al.value, n:1, d:1, h:1, y:1, t:1}; }
+    function stop(){ demo.stop(); lire(); }
+    /* démo : n = angle lu ; d, h, y, t = distance, hauteur au-dessus des yeux, yeux, total connus ; f = balancement du fil */
+    function drive(t){ var a = t < 3 ? D.lerp(8, 24, D.ease(D.u(t, 0.3, 2.9))) : t < 23.9 ? D.lerp(24, 37, D.ease(D.u(t, 3.2, 4.9))) : D.lerp(37, 8, D.ease(D.u(t, 23.9, 24.5))), s = Math.max(0, t - 4.5); v = {a:a, f:t > 23.9 ? 0 : (t < 4.5 ? 3 * Math.sin(t * 4.2) * D.u(t, 0.2, 0.8) * (1 - D.u(t, 4.2, 4.5)) : 9 * Math.exp(-1.9 * s) * Math.sin(s * 6.5)), n:t >= 6.2 ? 1 : 0, d:t >= 9.2 ? 1 : 0, dd:D.ease(D.u(t, 9.2, 10.6)), h:t >= 12.2 ? 1 : 0, y:t >= 15.8 ? 1 : 0, t:t >= 18.8 ? 1 : 0}; al.set(Math.round(a)); }
+    var TI = [[0, "Mesurer un clocher sans y monter ?"],
+      [3, [["On vise "], ["le sommet", RO]]],
+      [6.2, [["Le fil à plomb marque "], ["37°", RO]], ["le fil reste vertical, c'est le tube qui penche", "le fil reste vertical, le tube penche"]],
+      [9.2, [["Distance au clocher : "], ["30 m", BL]], ["mesurée au sol, jusque sous le sommet", "au sol, jusque sous le sommet"]],
+      [12.2, [["30 × tan 37° ≈ "], ["22,6 m", OR]], ["hauteur au-dessus des yeux : opposé = adjacent × tan α", "opposé = adjacent × tan α"]],
+      [15.8, [["On ajoute les yeux : "], ["1,6 m", VE]], ["le triangle commence à l'œil, pas au sol"]],
+      [18.8, "Le clocher mesure environ 24 m", ["22,6 m + 1,6 m = 24,2 m, sans y monter", "22,6 + 1,6 = 24,2 m"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), h = G.h && Math.hypot(p.x - G.h[0], p.y - G.h[1]) < 34; if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; } if (type === "down" && h){ stop(); drag = true; } if (drag && type === "drag"){ al.set(D.clamp(Math.round(Math.atan2(G.ey - p.y, Math.max(4, p.x - G.ex)) / RD), 5, 80)); lire(); } if (type === "up") drag = false; });
+    /* ---- cibles, toutes à l'échelle : (x, y) = pied, u = pixels par mètre ---- */
+    function pan(ctx, L, col){ ctx.beginPath(); L.forEach(function(q, i){ ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+    function clocher(ctx, x, y, u, W){ var w = 2.7 * u, s = function(a, b){ return D.lin(ctx, x - w, 0, x + w, 0, [[0, a], [1, b]]); }, i;
+      /* nef, à droite */
+      ctx.fillStyle = D.lin(ctx, 0, y - 8 * u, 0, y, [[0, "#e6d9bf"], [1, "#d2c19f"]]); ctx.fillRect(x, y - 7 * u, W + 40 - x, 7 * u); pan(ctx, [[x, y - 7 * u], [x, y - 12 * u], [W + 40, y - 12 * u], [W + 40, y - 7 * u]], "#64738a"); D.line(ctx, [[x, y - 7 * u], [W + 40, y - 7 * u]], "#4c596d", Math.max(1.5, u * 0.16));
+      for (i = 0; i < 4; i++){ var z = x + w + (1.4 + i * 3) * u; ctx.fillStyle = "#5f7ea3"; ctx.beginPath(); ctx.moveTo(z, y - 1.6 * u); ctx.lineTo(z, y - 4.6 * u); ctx.arc(z + 0.6 * u, y - 4.6 * u, 0.6 * u, Math.PI, 0); ctx.lineTo(z + 1.2 * u, y - 1.6 * u); ctx.closePath(); ctx.fill(); }
+      /* tour : pierre, corniches, horloge, abat-son, flèche d'ardoise */
+      ctx.fillStyle = s("#f3e9d4", "#c5b391"); ctx.fillRect(x - w, y - 15.5 * u, 2 * w, 15.5 * u); ctx.fillStyle = s("#fbf4e4", "#b9a684"); [15.5, 10.6, 0.7].forEach(function(z){ ctx.fillRect(x - w - 0.25 * u, y - z * u, 2 * w + 0.5 * u, 0.62 * u); });
+      for (i = 1; i < 15; i++) if (u > 5) D.line(ctx, [[x - w, y - i * u], [x + w, y - i * u]], "rgba(120,98,60,.13)", 1);
+      [-1, 1].forEach(function(g){ var z = x + g * 1.15 * u; ctx.fillStyle = "#4f5d72"; ctx.beginPath(); ctx.moveTo(z - 0.62 * u, y - 11.6 * u); ctx.lineTo(z - 0.62 * u, y - 13.6 * u); ctx.arc(z, y - 13.6 * u, 0.62 * u, Math.PI, 0); ctx.lineTo(z + 0.62 * u, y - 11.6 * u); ctx.closePath(); ctx.fill(); });
+      D.disc(ctx, x, y - 8.3 * u, 1.35 * u, "#ffffff"); ctx.strokeStyle = "#5b4a2c"; ctx.lineWidth = Math.max(1.2, u * 0.16); ctx.beginPath(); ctx.arc(x, y - 8.3 * u, 1.35 * u, 0, 6.2832); ctx.stroke(); D.line(ctx, [[x, y - 9.2 * u], [x, y - 8.3 * u], [x + 0.6 * u, y - 7.95 * u]], "#3a2f1c", Math.max(1.2, u * 0.14));
+      ctx.fillStyle = "#6a4a2e"; ctx.beginPath(); ctx.moveTo(x - 0.9 * u, y); ctx.lineTo(x - 0.9 * u, y - 2.4 * u); ctx.arc(x, y - 2.4 * u, 0.9 * u, Math.PI, 0); ctx.lineTo(x + 0.9 * u, y); ctx.closePath(); ctx.fill();
+      pan(ctx, [[x - w - 0.3 * u, y - 15.9 * u], [x, y - 23.6 * u], [x, y - 15.9 * u]], "#76859c"); pan(ctx, [[x, y - 23.6 * u], [x + w + 0.3 * u, y - 15.9 * u], [x, y - 15.9 * u]], "#4d5a6e"); D.line(ctx, [[x, y - 23.4 * u], [x, y - 24 * u]], "#8a6a1e", Math.max(1.6, u * 0.2)); }
+    function tour(ctx, x, y, u){ var w = 3 * u, i, g = D.lin(ctx, x - w, 0, x + w, 0, [[0, "#cfd6df"], [0.3, "#eef2f6"], [1, "#98a4b3"]]); ctx.fillStyle = g; ctx.fillRect(x - w, y - 34 * u, 2 * w, 34 * u); ctx.fillRect(x - w - 0.5 * u, y - 34.6 * u, 2 * w + u, 1.5 * u); for (i = 0; i < 4; i++) ctx.fillRect(x - w - 0.5 * u + i * (2 * w + u - 1.2 * u) / 3, y - 36 * u, 1.2 * u, 1.5 * u);
+      for (i = 1; i < 17; i++) D.line(ctx, [[x - w, y - 2 * i * u], [x + w, y - 2 * i * u]], "rgba(60,76,98,.14)", 1); [6, 14, 22, 29].forEach(function(z){ ctx.fillStyle = "#4f5d72"; ctx.beginPath(); ctx.moveTo(x - 0.5 * u, y - z * u); ctx.lineTo(x - 0.5 * u, y - (z + 2) * u); ctx.arc(x, y - (z + 2) * u, 0.5 * u, Math.PI, 0); ctx.lineTo(x + 0.5 * u, y - z * u); ctx.closePath(); ctx.fill(); }); }
+    function arbre(ctx, x, y, u){ ctx.fillStyle = D.lin(ctx, x - 0.5 * u, 0, x + 0.5 * u, 0, [[0, "#9b7248"], [1, "#6a4a2c"]]); pan(ctx, [[x - 0.55 * u, y], [x - 0.3 * u, y - 5 * u], [x + 0.3 * u, y - 5 * u], [x + 0.55 * u, y]], ctx.fillStyle); [[0.9, 5.2, 2.5, "#2f7d55"], [-1.6, 5.6, 2.4, "#338a5d"], [1.5, 7.4, 2.3, "#3a9566"], [-1, 8, 2.5, "#45a473"], [0, 9.75, 2.25, "#56b582"], [-0.7, 9.9, 1.3, "#74c799"]].forEach(function(q){ D.disc(ctx, x + q[0] * u, y - q[1] * u, q[2] * u, q[3]); }); }
+    /* observateur : silhouette simple, œil à 1,6 m */
+    function toi(ctx, x, y, u, a){ var col = D.dk(ctx) ? "#c3d2e6" : "#33475f"; ctx.save(); ctx.lineCap = "round"; D.line(ctx, [[x - 0.2 * u, y], [x - 0.02 * u, y - 0.8 * u], [x + 0.22 * u, y]], col, 0.2 * u); D.line(ctx, [[x - 0.02 * u, y - 0.85 * u], [x - 0.02 * u, y - 1.28 * u]], col, 0.34 * u); D.line(ctx, [[x, y - 1.25 * u], [x + 0.34 * u, y - 1.18 * u], [x + 0.46 * u, y - (E - 0.06) * u]], col, 0.13 * u); D.disc(ctx, x - 0.02 * u, y - 1.63 * u, 0.18 * u, col); ctx.translate(x + 0.16 * u, y - E * u); ctx.rotate(-a); ctx.fillStyle = BL; ctx.fillRect(0, -0.05 * u, 0.62 * u, 0.1 * u); ctx.restore(); }
+    /* instrument : rapporteur et tube tournent ensemble, le fil reste vertical */
+    function instrument(ctx, x, y, R, a, f, lu){ var dk = D.dk(ctx), i, L = R + 14, px, py;
+      D.line(ctx, [[x, y], [x + R + 30, y]], dk ? "#8a97aa" : "#8b98a9", 1.6, [5, 4]); ctx.strokeStyle = RO; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, R * 0.5, 0, -a, true); ctx.stroke();
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-a);
+      D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.20)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; } ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI); ctx.closePath(); ctx.fillStyle = dk ? "#22364f" : "#f7fbff"; ctx.fill(); ctx.restore(); ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI); ctx.closePath(); ctx.fillStyle = D.rad(ctx, 0, 0, R * 0.2, R, [[0, dk ? "rgba(90,140,200,.10)" : "rgba(120,170,225,.10)"], [1, dk ? "rgba(120,170,230,.34)" : "rgba(120,170,225,.40)"]]); ctx.fill(); ctx.strokeStyle = dk ? "#9cbbe4" : "#5d7fa8"; ctx.lineWidth = 1.8; ctx.stroke(); });
+      for (i = -85; i <= 85; i += 5){ var w = Math.PI / 2 + i * RD, l = i % 10 ? 5 : 9; D.line(ctx, [[Math.cos(w) * R, Math.sin(w) * R], [Math.cos(w) * (R - l), Math.sin(w) * (R - l)]], "#33475f", i % 10 ? 1 : 1.6); if (i % 30 === 0 && Math.abs(i - f - a / RD) > 13){ ctx.save(); ctx.rotate(i * RD); D.T(ctx, String(Math.abs(i)), 0, R - 17, {s:13, w:800, c:"#33475f"}); ctx.restore(); } }
+      D.raw(ctx, function(){ var hh = 15; ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; D.rr(ctx, -R - 12, -hh / 2, 2 * R + 24, hh, 4); ctx.fillStyle = D.lin(ctx, 0, -hh / 2, 0, hh / 2, [[0, "#5f93cf"], [0.35, "#8fbbea"], [1, "#245a96"]]); ctx.fill(); ctx.restore(); D.rr(ctx, -R - 19, -hh / 2 - 3, 12, hh + 6, 3); ctx.fillStyle = D.lin(ctx, 0, -11, 0, 11, [[0, "#4a5a70"], [0.35, "#7587a0"], [1, "#222f42"]]); ctx.fill(); D.rr(ctx, R + 7, -hh / 2 - 2, 8, hh + 4, 2); ctx.fill(); });
       ctx.restore();
-      /* personne */
-      ctx.fillStyle="#34495e"; ctx.fillRect(ex-4,oy-eye*sc*0.55,8,eye*sc*0.55); ctx.fillStyle="#2f7fd1"; S.draw.rrect(c,ex-6,ey+eye*sc*0.12,12,eye*sc*0.44,4); ctx.fill();
-      ctx.fillStyle="#f0c9a0"; ctx.beginPath(); ctx.arc(ex,ey,Math.max(5,eye*sc*0.1),0,7); ctx.fill();
-      /* angle */
-      var ar=Math.min(46,(tx-ex)*.45); ctx.beginPath(); ctx.moveTo(ex,ey); ctx.arc(ex,ey,ar,0,-A,true); ctx.closePath(); ctx.fillStyle=T(P.red,.2); ctx.fill(); ctx.strokeStyle=P.red; ctx.lineWidth=2; ctx.stroke();
-      S.draw.label(c,S.fmt(al.value,0)+"°",ex+ar+22,ey-Math.min(18,ar*Math.sin(A/2))-4,{color:P.red,size:fs});
-      S.draw.label(c,"d = "+S.fmt(D,0)+" m",(ex+tx)/2,ey+16,{color:P.grey,size:fs-1});
-      var vy=Math.max(14,(ey+hy)/2); var rt=tx+90<c.W; S.draw.label(c,S.fmt(D*Math.tan(A),1)+" m",rt?tx+24:tx-24,vy,{color:P.amber,size:fs-1.5,align:rt?"left":"right"});
-      S.draw.label(c,"toi (yeux à 1,6 m)",ex-6,ey-18,{color:P.ink,size:fs-3,align:"left"});
-      /* poignée */
-      var hx=ex+(tx-ex)*0.6, hyp=ey-(tx-ex)*0.6*Math.tan(A);
-      if(hyp>10){ geo.h={id:"r",x:hx,y:hyp,r:30}; M3.handle(c,hx,hyp,P.red,false,8); } else geo.h=null;
-      if(hy>0&&hy<gy) S.draw.dot(c,tx,hy,6,ok?P.green:P.red);
-      if(ok){ S.draw.glow(c,tx,ty,26,P.green,.5); S.draw.label(c,"touché : H ≈ "+S.fmt(hit,1)+" m",c.W/2,16,{color:P.green,size:fs+1}); }
-      ro.set(0,S.fmt(D,0)+" × tan "+S.fmt(al.value,0)+"° = "+S.fmt(D*Math.tan(A),2)+" m"); ro.set(1,S.fmt(D*Math.tan(A),2)+" + 1,6 = "+S.fmt(hit,2)+" m"); ro.set(2,ok?"sommet atteint ✓":(hit<HT?"trop bas":"trop haut"));
-      nt.set(ok?"Le rayon touche le sommet : la hauteur est H ≈ "+S.fmt(hit,1)+" m (la vraie hauteur est de "+S.fmt(HT,0)+" m : l'écart vient de l'angle arrondi au degré).":(hit<HT?"Le rayon passe sous le sommet : augmente l'angle.":"Le rayon passe au-dessus du sommet : diminue l'angle."),ok?"ok":"warn");
-    });
+      /* fil à plomb */
+      px = x + Math.sin(f * RD) * L; py = y + Math.cos(f * RD) * L; D.line(ctx, [[x, y], [px, py]], lu ? RO : D.INK, 2.2); D.disc(ctx, x, y, 4.5, D.INK); D.raw(ctx, function(){ ctx.save(); ctx.translate(px, py); ctx.rotate(-f * RD); ctx.beginPath(); ctx.moveTo(-6.5, 0); ctx.lineTo(6.5, 0); ctx.lineTo(6.5, 8); ctx.lineTo(0, 20); ctx.lineTo(-6.5, 8); ctx.closePath(); ctx.fillStyle = D.lin(ctx, -7, 0, 7, 0, [[0, "#f3d27a"], [0.5, "#d9a93a"], [1, "#8a6210"]]); ctx.fill(); ctx.restore(); }); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, hd = D.titre(t, TI), HT = +tg.value, DI = +d.value, a = v.a, A = a * RD, ar = Math.round(a), up = DI * Math.tan(ar * RD), hit = up + E, hv = DI * Math.tan(A) + E, tol = DI * (Math.tan((ar + 0.5) * RD) - Math.tan((ar - 0.5) * RD)) / 2 + 0.15, ok = Math.abs(hit - HT) <= tol, nom = {12:"L'arbre", 24:"Le clocher", 36:"La tour"}[HT], dk = D.dk(ctx);
+      /* le fil se balance quand on bouge le tube */
+      if (on){ fil = v.f; vf = 0; der = a; } else if (dt){ if (der != null && der !== a) vf += (a - der) * 2.2; der = a; var n = Math.max(1, Math.ceil(dt / 0.012)), i; for (i = 0; i < n; i++){ vf += (-42 * fil - 3.6 * vf) * dt / n; fil += vf * dt / n; } fil = D.clamp(fil, -16, 16); }
+      if (on) D.head(ctx, W, hd[1], hd[2] || "", null, D.u(t, hd[0], hd[0] + 0.3)); else D.head(ctx, W, ok ? [[nom + " mesure "], ["environ " + nz(hit) + " m"]] : hit < HT ? [["Trop bas : "], ["augmente l'angle", RO]] : [["Trop haut : "], ["diminue l'angle", RO]], ok ? ["la vraie hauteur est " + HT + " m : l'angle est arrondi au degré", "vraie hauteur : " + HT + " m"] : ["la visée passe " + (hit < HT ? "sous" : "au-dessus du") + (hit < HT ? " le sommet" : " sommet"), "tire le point rouge"]);
+      /* ---- scène à l'échelle ---- */
+      var yc = 404, oy = 366, top = 94, mg = mob ? 30 : 40, droite = (HT === 24 ? 5.4 : 4), sc = Math.min((W - mg - 14) / (DI + droite), (W - mg - 74) / DI, (oy - top - 8) / (HT + 1)), larg = Math.max((DI + droite) * sc, DI * sc + 60), ox = mg + Math.max(0, (W - mg - 14 - larg) / 2), tx = ox + DI * sc, ey = G.ey = oy - E * sc, ex = G.ex = ox;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 88, W, yc - 88); ctx.clip();
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, 88, 0, oy, dk ? [[0, "rgba(40,70,110,0)"], [1, "rgba(60,100,150,.28)"]] : [[0, "rgba(206,226,245,0)"], [1, "rgba(206,226,245,.85)"]]); ctx.fillRect(0, 88, W, oy - 88); ctx.fillStyle = dk ? "#1b2f45" : "#cfdfe6"; ctx.beginPath(); ctx.moveTo(-10, oy); ctx.bezierCurveTo(W * 0.1, oy - 46, W * 0.26, oy - 38, W * 0.42, oy - 16); ctx.bezierCurveTo(W * 0.6, oy - 52, W * 0.85, oy - 44, W + 10, oy - 22); ctx.lineTo(W + 10, oy); ctx.closePath(); ctx.fill(); ctx.fillStyle = D.lin(ctx, 0, oy, 0, yc, dk ? [[0, "#2c4634"], [1, "#1a2b22"]] : [[0, "#bfd9ab"], [1, "#dbe9cf"]]); ctx.fillRect(0, oy, W, yc - oy + 10);
+        ctx.fillStyle = "rgba(20,40,30,.20)"; ctx.beginPath(); ctx.ellipse(tx + 1.2 * sc, oy + 2, 3.9 * sc, 4, 0, 0, 6.2832); ctx.fill(); if (dk) ctx.filter = "brightness(.78)"; if (HT === 24) clocher(ctx, tx, oy, sc, W); else if (HT === 36) tour(ctx, tx, oy, sc); else arbre(ctx, tx, oy, sc); ctx.filter = "none"; });
+      toi(ctx, ex - 0.16 * sc, oy, sc, A);
+      /* triangle de visée */
+      var hy = oy - hv * sc, xe = tx, ye = hy, lim = 98; if (hy < lim){ xe = ex + (ey - lim) / Math.tan(A); ye = lim; } var hb = Math.max(hy, lim), bon = ok && Math.abs(a - ar) < 0.02;
+      D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(tx, ey); ctx.lineTo(tx, hb); ctx.lineTo(xe, ye); ctx.closePath(); ctx.fillStyle = dk ? "rgba(255,138,128,.16)" : "rgba(200,55,45,.12)"; ctx.fill(); });
+      var vif = function(P, col, w, da){ D.raw(ctx, function(){ D.line(ctx, P, dk ? "rgba(16,26,43,.85)" : "rgba(255,255,255,.9)", w + 3.4); }); D.line(ctx, P, col, w, da); };
+      vif([[ex, ey], [tx, ey]], v.d ? BL : "#5f6b7a", 2, [6, 4]); if (v.h) vif([[tx, ey], [tx, hb]], OR, 4.5); if (v.y) vif([[tx, oy], [tx, ey]], VE, 4.5); vif([[ex, ey], [xe, ye]], RO, 3);
+      var ra = Math.min(54, DI * sc * 0.34); ctx.strokeStyle = RO; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(ex, ey, ra, 0, -A, true); ctx.stroke();
+      /* distance au sol */
+      if (v.d){ var x1 = on ? D.lerp(ex, tx, v.dd) : tx; if (x1 - ex > 20){ D.arrow(ctx, ex + 14, oy + 21, ex, oy + 21, BL, 2.4, 9); D.arrow(ctx, x1 - 14, oy + 21, x1, oy + 21, BL, 2.4, 9); D.line(ctx, [[ex, oy + 21], [x1, oy + 21]], BL, 2.4); } }
+      ctx.restore();
+      var fs = mob ? 14 : 15; if (v.d && (!on || v.dd >= 1)) D.tag(ctx, DI + " m", (ex + tx) / 2, oy + 21, {s:fs, c:BL});
+      if (ra > 30 && a > 13) D.T(ctx, v.n ? ar + "°" : "α", ex + Math.cos(A / 2) * (ra + 20), ey - Math.sin(A / 2) * (ra + 20), {s:fs + 1, w:800, c:RO, halo:true});
+      var gx = tx - (mob ? 34 : 42), place = function(y){ return D.clamp(y, 108, oy - 12); }; if (v.h && ey - hb > 34) D.tag(ctx, nz(up) + " m", gx, place(Math.max((ey + hb) / 2, 112)), {s:fs, c:OR});
+      if (v.y) D.tag(ctx, "1,6 m", tx + (mob ? 32 : 40), oy - Math.max(E * sc / 2, 9), {s:fs - 1, c:VE});
+      /* point de visée, à glisser */
+      G.h = hy < lim ? [xe, ye + 8] : [tx, hy]; if (!on) D.appel(ctx, G.h[0], G.h[1], 9, RO, T0); D.dot(ctx, G.h[0], G.h[1], RO, 7); if (bon && (!on || t > 5)) { ctx.strokeStyle = D.rgba(RO, 0.35); ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(G.h[0], G.h[1], 12.5, 0, 6.2832); ctx.stroke(); }
+      /* ---- instrument vu de près ---- */
+      var R = mob ? 58 : 66, cx = 14 + R + (mob ? 26 : 44), cy = yc + 88, qx = cx + R + (mob ? 34 : 66), yb = H - 12; 
+      D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(125,178,255,.10)" : "rgba(26,95,168,.09)"; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(14 + 12, yc + 4); ctx.lineTo(cx + R + 20, yc + 4); ctx.closePath(); ctx.fill(); }); D.card(ctx, 14, yc, W - 28, yb - yc, 14);
+      instrument(ctx, cx, cy, R, A, fil, v.n); if (v.n) D.T(ctx, ar + "°", cx + (a > 48 ? 13 : -12), cy + R + 16, {s:mob ? 15 : 16, w:800, c:RO, a:a > 48 ? "left" : "right"});
+      var li = mob ? 15 : 17, mu = {s:mob ? 13 : 14, w:700, c:D.MUT, a:"left"}, Q = function(z, s){ return z ? s : "?"; };
+      D.T(ctx, mob ? "angle lu" : "angle lu au fil à plomb", qx, yc + 24, mu); D.T(ctx, v.n ? ar + "°" : "?", qx, yc + 47, {s:mob ? 20 : 23, w:800, c:RO, a:"left"});
+      D.T(ctx, mob ? "dessus des yeux" : "au-dessus des yeux", qx, yc + 76, mu); if (mob){ D.seg(ctx, [[Q(v.d, DI + ""), BL], [" × tan "], [Q(v.n, ar + "°"), RO]], qx, yc + 96, li, "left"); D.T(ctx, v.h ? D.sg(up, 1).trim() + " " + nz(up) + " m" : "= ?", qx, yc + 116, {s:li, w:800, c:OR, a:"left"}); } else D.seg(ctx, [[Q(v.d, DI + ""), BL], [" × tan "], [Q(v.n, ar + "°"), RO], [v.h ? D.sg(up, 1) + nz(up) + " m" : " = ?", OR]], qx, yc + 98, li, "left");
+      var y2 = mob ? yc + 138 : yc + 126; D.seg(ctx, [["+ ", D.MUT], [Q(v.y, "1,6 m"), VE], [D.pick(ctx, ["  (hauteur des yeux)", "  (yeux)"], li, 800, W - 32 - qx - D.tw(ctx, "+ 1,6 m", li, 800)), D.MUT]], qx, y2, li, "left"); D.line(ctx, [[qx, y2 + 14], [W - 30, y2 + 14]], "#9aa6b6", 1.4); D.T(ctx, v.t ? "H ≈ " + nz(hit) + " m" : "H = ?", qx, y2 + 37, {s:mob ? 20 : 26, w:800, c:D.INK, a:"left"}); V.end();
+      ro.set(0, v.h ? DI + " × tan " + ar + "°" + D.sg(up, 2) + D.nz(up, 2) + " m" : "?"); ro.set(1, v.t ? D.nz(up, 2) + " + 1,6 ≈ " + D.nz(hit, 2) + " m" : "?"); ro.set(2, on && !v.t ? "?" : ok ? "sommet atteint" : hit < HT ? "trop bas" : "trop haut");
+      nt(on ? (t < 6.2 ? "Le tube vise, le rapporteur tourne avec lui, et le fil à plomb reste vertical." : t < 15.8 ? "Triangle rectangle : l'adjacent est la distance, l'opposé est la hauteur au-dessus des yeux." : "Ne pas oublier la hauteur des yeux : 1,6 m à ajouter.") : ok ? "La visée touche le sommet : H ≈ " + nz(hit) + " m. La vraie hauteur est " + HT + " m ; l'écart vient de l'angle arrondi au degré." : hit < HT ? "La visée passe sous le sommet : augmente l'angle." : "La visée passe au-dessus du sommet : diminue l'angle.", on ? "" : ok ? "ok" : "warn"); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play();
   }
 });
+})();
+/* </v8 m3-c10-clinometre> */
 /* <v8 m3-c10-cercle> */
 (function(){
 var D = SFA.LX8;

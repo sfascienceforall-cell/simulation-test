@@ -308,34 +308,76 @@ M3.lin = function(a,b,S){
   if(b>0) s+=" + "+f(b); else if(b<0) s+=" − "+f(-b);
   return s;
 };
+/* <v8 m3-c03-ab> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D plat » : la droite est tenue par une bague orange sur l'axe vertical gradué ; b fait coulisser la bague, a fait pivoter la droite, jusqu'à recouvrir un pointillé */
+var BL = D.BLUE, OR = D.OTX, VE = D.GREEN, nz = function(v){ return D.nz(v, 2); };
+function eqn(a, b){ var s = a === 0 ? "" : (a === 1 ? "" : a === -1 ? "−" : nz(a)) + "x"; return s ? s + (b > 0 ? " + " + nz(b) : b < 0 ? " − " + nz(-b) : "") : nz(b); }
 SFA.sim({
   id:"m3-c03-ab", ch:"c03", tag:"Droite", titre:"Pente a et ordonnée à l'origine b",
-  resume:"Deux curseurs : a fait pivoter la droite, b la fait glisser.",
-  but:"Fais glisser le point rouge (b) et le point orange (a), ou utilise les curseurs. Regarde la droite, son équation, son zéro et le petit triangle « un pas à droite, a en hauteur ».",
-  aRetenir:"f(x) = ax + b : a est la pente (de combien y varie quand x augmente de 1), b est l'ordonnée du point où la droite coupe l'axe y. Si a > 0 la droite monte, si a < 0 elle descend.",
-  piege:"b n'est pas l'endroit où la droite coupe l'axe des x. Cet endroit, le zéro, vaut −b/a.",
-  build:function(k,S){
-    var c=k.canvas(360), P=S.draw.palette;
-    var a=k.slider("a (pente)",-4,4,0.5,1,""), b=k.slider("b (ordonnée à l'origine)",-5,5,0.5,2,"");
-    var ro=k.readouts(["Équation","Zéro (y = 0)","La droite…"]);
-    var M3=window.M3, geo={};
-    M3.drag(c,function(){ return geo.ax?[{id:"a",x:geo.ax.X(1),y:geo.ax.Y(a.value+b.value),r:26},{id:"b",x:geo.ax.X(0),y:geo.ax.Y(b.value),r:26}]:[]; },function(id,p){
-      if(id==="b") b.set(M3.snap(geo.ax.iy(p.y),0.5,-5,5)); else a.set(M3.snap(geo.ax.iy(p.y)-b.value,0.5,-4,4)); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var A=a.value,B=b.value;
-      var ax=S.draw.axes(c,{x0:-6,x1:6,y0:-8,y1:8,xl:"x",yl:"y",stepX:1,stepY:2});
-      geo.ax=ax; S.draw.fn(c,ax,function(x){return A*x+B;},P.acc,3);
-      S.draw.line(c,ax.X(0),ax.Y(B),ax.X(1),ax.Y(B),P.amber,2,[4,3]); S.draw.line(c,ax.X(1),ax.Y(B),ax.X(1),ax.Y(A+B),P.amber,2,[4,3]);
-      S.draw.text(c,"1",ax.X(0.5),ax.Y(B)+(A>=0?12:-12),{size:12,color:P.amber}); S.draw.text(c,S.fmt(A,1),ax.X(1)+14,ax.Y(B+A/2),{size:12,color:P.amber});
-      var z=A!==0?-B/A:null;
-      if(z!==null&&Math.abs(z)<=6){ S.draw.dot(c,ax.X(z),ax.Y(0),6,P.green); S.draw.label(c,"zéro : x = "+S.fmt(z,2),ax.X(z),ax.Y(0)+(A>0?26:-26),{color:P.green,size:12}); }
-      M3.handle(c,ax.X(0),ax.Y(B),P.red,false,8); M3.handle(c,ax.X(1),ax.Y(A+B),P.amber,false,8);
-      S.draw.label(c,"b = "+S.fmt(B,1),ax.X(0)+(c.W<420?34:40),ax.Y(B)+(A>=0?-22:22),{color:P.red,size:12});
-      ro.set(0,M3.lin(A,B,S)); ro.set(1,A===0?(B===0?"tous les x":"aucun"):"x = "+S.fmt(z,2));
-      ro.set(2,A>0?"monte (croissante)":A<0?"descend (décroissante)":"est horizontale");
-    });
+  resume:"Deux nombres placent une droite : b la fait glisser le long de l'axe vertical, a la fait pivoter.",
+  but:"Fais coulisser la bague orange (b), puis attrape la droite ailleurs pour la faire pivoter (a), ou utilise les curseurs. Essaie de recouvrir le pointillé, puis demande-en un autre.",
+  aRetenir:"f(x) = ax + b : a est la pente, ou coefficient directeur (de combien y varie quand x augmente de 1) ; b est l'ordonnée à l'origine, la hauteur où la droite coupe l'axe vertical. Si a > 0 la droite monte, si a < 0 elle descend.",
+  piege:"b n'est pas l'endroit où la droite coupe l'axe des x. Cet endroit est en x = −b/a (si a n'est pas nul).",
+  build:function(k, S){
+    var VH = 608, c = k.canvas(VH, {studio:true}), V = D.view(c, VH), tick = D.clock(), TF = 22.6, T0 = 0, G = {}, drag = null, vu = false, v = {a:1, b:2}, ci = {a:2, b:-1}, LC = [[2, -1], [-1, 3], [0.5, -2], [-2, 1], [0, 4], [3, -3]], nc = 0;
+    var a = k.slider("a (pente)", -4, 4, 0.5, 1, "", stop), b = k.slider("b (ordonnée à l'origine)", -5, 5, 0.5, 2, "", stop), vi = k.toggle("Montrer la droite à recouvrir", true, stop);
+    k.button("Autre droite à recouvrir", function(){ stop(); nc = (nc + 1) % LC.length; if (LC[nc][0] === +a.value && LC[nc][1] === +b.value) nc = (nc + 1) % LC.length; ci = {a:LC[nc][0], b:LC[nc][1]}; vi.set(true); }, true);
+    var demo = D.demo(k, function(){ nc = 0; ci = {a:2, b:-1}; vi.set(true); drive(0); }), ro = k.readouts(["Équation", "Coupe l'axe des x en", "La droite…"]), nt = D.note(k);
+    function lire(){ v = {a:+a.value, b:+b.value}; }
+    function stop(){ demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v = {b:va(t, [[3.5, 2], [6.4, -1]]), a:va(t, [[10.2, 1], [12, -1], [14, 2]])}; a.set(Math.round(v.a * 2) / 2); b.set(Math.round(v.b * 2) / 2); }
+    var TI = [[0, "Comment rejoindre le pointillé ?", ["on n'a le droit de changer que deux nombres"]],
+      [3.4, [["On change "], ["b", OR], [" : elle glisse"]], ["son inclinaison ne change pas"]],
+      [6.7, [["b = −1", OR], [" : bonne hauteur"]], ["les deux droites coupent l'axe vertical en −1", "elles coupent l'axe vertical en −1"]],
+      [10.1, [["On change "], ["a", BL], [" : elle pivote"]], ["la bague orange ne bouge plus"]],
+      [14.2, [["a = 2", BL], [" : bonne pente"]], ["un pas à droite, deux vers le haut"]],
+      [17.8, [["b", OR], [" fait glisser, "], ["a", BL], [" fait pivoter"]], ["la droite y = 2x − 1 recouvre le pointillé"]]];
+    /* ---- gestes : la bague coulisse, le reste de la droite pivote ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null; if (!A) return; var x = A.ix(p.x), y = A.iy(p.y), db = Math.hypot(p.x - A.X(0), p.y - A.Y(v.b)), dl = Math.abs(v.a * x + v.b - y) / Math.sqrt(1 + v.a * v.a) * A.u; if (p.y > A.T - 6 && p.y < A.B + 6){ if (db < 22 || Math.abs(p.x - A.X(0)) < 13) best = "b"; else if (dl < 22 && Math.abs(x) > 0.8 || Math.hypot(p.x - G.ha[0], p.y - G.ha[1]) < 26) best = "a"; }
+      if (type === "move"){ c.cv.style.cursor = best === "b" ? "ns-resize" : best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; vu = true; }
+      if (drag && type !== "up"){ if (drag === "b") b.set(D.clamp(Math.round(y * 2) / 2, -5, 5)); else if (Math.abs(x) > 0.4) a.set(D.clamp(Math.round((y - v.b) / x * 2) / 2, -4, 4)); lire(); } if (type === "up") drag = null; });
+    /* segment de la droite y = m x + p visible dans le cadre */
+    function bouts(A, m, p){ var x0 = A.ix(A.L), x1 = A.ix(A.R), y0 = A.iy(A.B), y1 = A.iy(A.T); if (Math.abs(m) > 1e-6){ var u = (y0 - p) / m, w = (y1 - p) / m; x0 = Math.max(x0, Math.min(u, w)); x1 = Math.min(x1, Math.max(u, w)); } return [[A.X(x0), A.Y(m * x0 + p)], [A.X(x1), A.Y(m * x1 + p)], x0, x1]; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), i, av = v.a, bv = v.b, mb = on && t > 3.5 && t < 6.4, ma = on && t > 10.2 && t < 14, cib = on || vi.value, gagne = !on && vi.value && av === ci.a && bv === ci.b;
+      if (on && t < 3.4){ D.card(ctx, 10, 10, W - 20, 72); D.fit(ctx, [h[1]], W / 2, 46, W - 44, {s:27, w:800}); } else if (on) D.head(ctx, W, h[1], h[2]);
+      else { var P = av === 0 ? [[nz(bv), OR]] : [[(av === 1 ? "" : av === -1 ? "−" : nz(av)) + "x", BL]].concat(bv ? [[(bv > 0 ? " + " : " − ") + nz(Math.abs(bv)), OR]] : []); D.head(ctx, W, [[gagne ? "Recouvert : y = " : "y = ", gagne ? VE : D.INK]].concat(P), [(av > 0 ? "un pas à droite, " + nz(av) + " vers le haut" : av < 0 ? "un pas à droite, " + nz(-av) + " vers le bas" : "droite horizontale") + " ; elle coupe l'axe vertical en " + nz(bv), (av ? "pente " + nz(av) : "horizontale") + ", coupe l'axe vertical en " + nz(bv)]); }
+      /* ---- l'équation à deux cases ---- */
+      D.card(ctx, 10, 92, W - 20, VH - 102); var ye = 126, s = mob ? 24 : 27, bw = mob ? 54 : 62, seg = [["y =", 0], ["", bw, BL, ma ? "?" : nz(av), "a"], ["x  +", 0], ["", bw, OR, mb ? "?" : nz(bv), "b"]], tw = 0; seg.forEach(function(z){ z[5] = z[1] || D.tw(ctx, z[0], s, 800); tw += z[5] + 10; }); var xx = (W - tw + 10) / 2;
+      seg.forEach(function(z){ if (z[1]){ var act = z[4] === "a" ? ma || drag === "a" : mb || drag === "b"; D.raw(ctx, function(){ D.rr(ctx, xx, ye - 19, bw, 38, 8); ctx.fillStyle = D.rgba(D.nt(ctx, z[2]), act ? 0.24 : 0.10); ctx.fill(); ctx.strokeStyle = D.nt(ctx, z[2]); ctx.lineWidth = act ? 2.8 : 1.6; ctx.stroke(); }); D.T(ctx, z[3], xx + bw / 2, ye + 1, {s:s, w:800, c:z[2]}); } else D.T(ctx, z[0], xx, ye + 1, {s:s, w:800, a:"left"}); xx += z[5] + 10; });
+      /* ---- repère à la même échelle sur les deux axes ---- */
+      var T = 160, B = VH - 46, u = Math.min((W - 44) / 12, (B - T) / 16), cx = W / 2, cy = (T + B) / 2, nx = (W - 44) / 2 / u, ny = (B - T) / 2 / u, A = G.A = {L:cx - nx * u, R:cx + nx * u, T:T, B:B, u:u}; A.X = function(z){ return cx + z * u; }; A.Y = function(z){ return cy - z * u; }; A.ix = function(z){ return (z - cx) / u; }; A.iy = function(z){ return (cy - z) / u; };
+      D.raw(ctx, function(){ var g = dk ? "rgba(130,160,210,.15)" : "rgba(19,35,58,.075)"; for (i = -Math.floor(nx); i <= nx; i++) D.line(ctx, [[A.X(i), T], [A.X(i), B]], g, 1); for (i = -Math.floor(ny); i <= ny; i++) D.line(ctx, [[A.L, A.Y(i)], [A.R, A.Y(i)]], g, 1); }); D.arrow(ctx, A.L, cy, A.R + 10, cy, D.MUT, 1.6, 9);
+      /* l'axe vertical est une règle graduée : la bague y coulisse */
+      D.raw(ctx, function(){ var x0 = cx - 6; ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.20)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1; } D.rr(ctx, x0, T - 3, 12, B - T + 6, 4); ctx.fillStyle = D.lin(ctx, x0, 0, x0 + 12, 0, dk ? [[0, "#3b4f72"], [0.45, "#5d749c"], [1, "#2c3d5b"]] : [[0, "#d3dbe6"], [0.45, "#ffffff"], [1, "#bcc8d7"]]); ctx.fill(); ctx.restore(); for (i = -Math.floor(ny); i <= ny; i++) D.line(ctx, [[cx - (i % 2 ? 3 : 6), A.Y(i)], [cx + (i % 2 ? 3 : 6), A.Y(i)]], dk ? "rgba(230,240,255,.75)" : "rgba(40,60,90,.65)", 1.2); });
+      var et = !mb && !(on && t < 3.4), tb = "b = " + nz(bv), lg = D.tagW(ctx, tb, 15), pl = D.clamp(av, -1.2, 1.2), ty = A.Y(bv) - (Math.abs(pl) < 1.2 ? (pl < 0 ? -1 : 1) * 17 * (1 - Math.abs(pl) / 1.2) : 0), sous = function(x, y, m){ return et && x > cx - 19 - lg - m && x < cx - 2 && Math.abs(y - ty) < 21; };
+      var dr = function(x, y){ return Math.abs(av * x + bv - y) / Math.sqrt(1 + av * av) * u > 13 && (!cib || Math.abs(ci.a * x + ci.b - y) / Math.sqrt(1 + ci.a * ci.a) * u > 11); }; for (i = -8; i <= 8; i += 2){ if (!i) continue; if (Math.abs(i) < nx - 0.1 && dr(i, -12 / u) && !sous(A.X(i), cy + 12, 8)) D.T(ctx, nz(i), A.X(i), cy + 12, {s:12.2, w:600, c:D.MUT}); if (Math.abs(i) <= ny - 0.3 && dr(-17 / u, i) && Math.abs(i - bv) * u > 11 && !sous(cx - 14, A.Y(i), 0)) D.T(ctx, nz(i), cx - 11, A.Y(i), {s:12.2, w:600, c:D.MUT, a:"right"}); } D.T(ctx, "x", A.R + 1, cy - 13, {s:15, w:800, c:D.MUT}); D.T(ctx, "y", cx + 17, T + 3, {s:15, w:800, c:D.MUT});
+      /* droite à recouvrir */
+      if (cib){ var z = bouts(A, ci.a, ci.b); D.line(ctx, [z[0], z[1]], gagne || on && t >= 14.1 ? VE : D.MUT, 3, [8, 6]); }
+      /* traces du mouvement : parallèles quand b change, éventail quand a change */
+      if (on){ ctx.save(); if (t > 3.5 && t < 10){ ctx.globalAlpha = 0.30 * (1 - D.u(t, 9.2, 10)); for (i = 2; i > bv + 0.1; i -= 0.5){ z = bouts(A, 1, i); D.line(ctx, [z[0], z[1]], OR, 2); } } if (t > 10.2 && t < 17.6){ ctx.globalAlpha = 0.28 * (1 - D.u(t, 16.8, 17.6)); var lo = t < 12 ? av : -1, hi = t < 12 ? 1 : Math.max(1, av); for (i = -1; i <= 2; i += 0.5) if (i >= lo - 0.01 && i <= hi + 0.01){ z = bouts(A, i, -1); D.line(ctx, [z[0], z[1]], BL, 2); } } ctx.restore(); }
+      /* le pas : 1 à droite, a en hauteur, répété le long de la droite */
+      var pas = on ? (t < 14.2 ? 0 : D.u(t, 14.3, 15.9)) : 1, pn = on ? 3 : 1; if (pas > 0 && Math.abs(av) > 0.01) for (i = 0; i < pn; i++){ var f = D.clamp(pas * 3 - i, 0, 1), f1 = D.clamp(f * 2, 0, 1), f2 = D.clamp(f * 2 - 1, 0, 1), X0 = A.X(i), X1 = A.X(i + 1), Y0 = A.Y(bv + av * i), Y1 = A.Y(bv + av * (i + 1)); if (f <= 0) break; D.line(ctx, [[X0, Y0], [D.lerp(X0, X1, f1), Y0]], D.MUT, 2.6); if (f2 > 0) D.arrow(ctx, X1, Y0, X1, D.lerp(Y0, Y1, f2), BL, 3.4, Math.min(10, Math.abs(Y1 - Y0) * 0.8)); if (f2 >= 1){ D.T(ctx, (av > 0 ? "+" : "−") + nz(Math.abs(av)), X1 + 8, Math.abs(av) < 1 ? Y0 + (av > 0 ? 13 : -13) : Math.abs((Y0 + Y1) / 2 - cy) < 10 ? cy - 12 : (Y0 + Y1) / 2, {s:mob ? 15 : 17, w:800, c:BL, a:"left", halo:true}); if (!i) D.T(ctx, "1", (X0 + X1) / 2 + 5, Y0 + (av > 0 ? 12 : -12), {s:14, w:800, c:D.MUT, halo:true}); } }
+      /* la droite, tenue par sa bague */
+      var q = bouts(A, av, bv), colD = dk ? "#dfe8f5" : "#22364f"; D.raw(ctx, function(){ if (!dk){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; D.line(ctx, [q[0], q[1]], colD, 6); ctx.restore(); } else D.line(ctx, [q[0], q[1]], colD, 6); D.line(ctx, [q[0], q[1]], dk ? "rgba(90,120,165,.9)" : "rgba(255,255,255,.35)", 1.4); });
+      /* point qui lit la droite de gauche à droite */
+      var w = (T0 * 0.22) % 1, xm = D.lerp(q[2], q[3], w), al = Math.min(1, w * 8, (1 - w) * 8); ctx.save(); ctx.globalAlpha = al; if (Math.abs(xm) * u > 12) D.disc(ctx, A.X(xm), A.Y(av * xm + bv), 5.5, dk ? "#7db2ff" : "#4d9be6"); ctx.restore();
+      if (!on && av !== 0 && !cib){ var zx = -bv / av; if (Math.abs(zx) < nx - 0.2 && Math.abs(zx) * u > 14) D.disc(ctx, A.X(zx), cy, 6.5, VE); }
+      var xa = D.clamp(av === 0 ? 3.6 : 3.6 / Math.sqrt(1 + av * av) * 1.25, 1.15, Math.min(q[3] - 0.5, nx - 0.6)); if (xa < 1.15) xa = q[3] - 0.4; G.ha = [A.X(xa), A.Y(av * xa + bv)]; if (!on || ma){ if (!on && !vu) D.appel(ctx, G.ha[0], G.ha[1], 9, BL, T0); D.dot(ctx, G.ha[0], G.ha[1], BL, 8); }
+      if (ma){ var an = Math.atan(av), r = 4.6 * u; D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = D.nt(ctx, BL); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, A.Y(bv), r, -an - 0.30, -an - 0.10); ctx.moveTo(cx + r * Math.cos(-an + 0.10), A.Y(bv) + r * Math.sin(-an + 0.10)); ctx.arc(cx, A.Y(bv), r, -an + 0.10, -an + 0.30); ctx.stroke(); ctx.restore(); }); [[-0.30, -1], [0.30, 1]].forEach(function(g){ var e = -an + g[0], X = cx + r * Math.cos(e), Y = A.Y(bv) + r * Math.sin(e), d = e + g[1] * 1.5708; D.arrow(ctx, X - 4 * Math.cos(d), Y - 4 * Math.sin(d), X + 10 * Math.cos(d), Y + 10 * Math.sin(d), BL, 3, 10); }); }
+      var yb = A.Y(bv); D.raw(ctx, function(){ var o = dk ? "#ffa84a" : "#e08a1e"; ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.35)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2; } D.rr(ctx, cx - 12, yb - 11, 24, 22, 7); ctx.fillStyle = D.lin(ctx, 0, yb - 11, 0, yb + 11, [[0, D.shade(o, 0.30)], [0.5, o], [1, D.shade(o, -0.22)]]); ctx.fill(); ctx.restore(); D.disc(ctx, cx, yb, 5.2, "#ffffff"); D.disc(ctx, cx, yb, 2.3, D.shade(o, -0.4)); });
+      if (!on && !vu) D.appel(ctx, cx, yb, 13, "#e08a1e", T0 + 0.6); if (mb){ D.arrow(ctx, cx - 24, yb - 4, cx - 24, yb - 26, OR, 3, 10); D.arrow(ctx, cx - 24, yb + 4, cx - 24, yb + 26, OR, 3, 10); }
+      if (et) D.tag(ctx, tb, cx - 19, ty, {s:15, a:"right", c:OR});
+      D.T(ctx, mob ? "un carreau = 1 ; le point bleu lit de gauche à droite" : "un carreau = 1 ; le point bleu lit la droite de gauche à droite", W / 2, VH - 26, {s:mob ? 12.2 : 13.5, w:700, c:D.MUT}); V.end();
+      var zt = av === 0 ? (bv === 0 ? "partout" : "jamais") : "x = " + nz(-bv / av), zA = av !== 0 && D.sg(-bv / av, 2) === " ≈ "; ro.set(0, mb || ma ? "…" : "y = " + eqn(av, bv)); ro.set(1, mb || ma ? "…" : zA ? "x ≈ " + nz(-bv / av) : zt); ro.set(2, ma ? "pivote" : av > 0 ? "monte (fonction croissante)" : av < 0 ? "descend (fonction décroissante)" : "est horizontale (fonction constante)");
+      nt(on ? (t < 3.4 ? "La droite pleine est y = x + 2. Le pointillé est une autre droite." : t < 10.1 ? "b est l'ordonnée à l'origine : la hauteur de la bague sur l'axe vertical." : "a est la pente : de combien la droite monte pour un pas à droite.") : gagne ? "La droite y = " + eqn(av, bv) + " recouvre le pointillé : mêmes a et b, même droite." : cib ? (bv === ci.b ? "La bague est à la bonne hauteur. Change a pour faire pivoter la droite." : av === ci.a ? "Les deux droites sont parallèles : même pente. Change b pour faire glisser la droite." : "Commence par b : place la bague là où le pointillé coupe l'axe vertical.") : "f(x) = " + eqn(av, bv) + " : f(0) = " + nz(bv) + " et f(1) = " + nz(av + bv) + ".", gagne ? "ok" : ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); }); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else lire(); render(); }).play();
   }
 });
+})();
+/* </v8 m3-c03-ab> */
 /* <v8 m3-c03-pente> */
 (function(){
 var D = SFA.LX8;

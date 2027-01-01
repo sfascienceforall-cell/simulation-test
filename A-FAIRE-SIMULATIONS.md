@@ -532,3 +532,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : m3-c02-machine, m3-c03-deuxpoints, m3-c04-levier, m3-c08-spirale, m3-c08-encadrement, m3-c10-cercle, m4-c02-ruffini ; retouche p3-c02-court-circuit.
 - Décision d'Enzo (19 h 09) : flèche au lycée, barre à l'université (aide M.nomvec, choisie d'après l'adresse). Vague 11 : p6-c09-rayonnements, m3-c02-vase, m3-c04-magie, m3-c10-pente, m4-c06-cercle, m4-c08-translation ; retouche p4-c07-eclairement.
 - Vague 11 : m3-c03-tarifs, m3-c05-tolerance, m4-c03-trois-points (maquettes), m3-c05-test ; retouche p3-c02-materiaux. Lots W49, W51, W52 finis.
+- Vague 11 : m3-c03-ab, m3-c10-clinometre ; retouches p3-c09-atmosphere, p4-c07-eclipses, p5-c01-remorqueurs, p5-c07-terre-lune, p5-c08-millikan, p5-c09-rc, m4-c08-somme, m4-c08-translation. Lot W50 fini.

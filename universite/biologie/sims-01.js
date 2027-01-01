@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biologie BA1 · chapitre 1 : molécules du vivant et eau */
 
 /* ---------- aides de dessin partagées par tous les chapitres de biologie (SFA.bio) ---------- */
@@ -456,109 +587,131 @@ SFA.sim({
 });
 })();
 
+/* <v8 ub-c01-gaz-sang> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : poumons et rein en grand ; l'échelle de pH et le diagramme pCO2 – HCO3 suivent */
+var ROSE = "#c9566a", RTX = "#a63a4e", BRUN = "#9a4a34", GC = "#525d6c", CO = "CO_{2}", BI = "HCO_{3}^{−}", F = D.fx;
+/* situations types, valeurs d'exemple : [pCO2 en mmHg, HCO3 en mmol/L] */
+var CAS = {n: [40, 24], a: [25, 24], h: [25, 17], b: [60, 31], d: [25, 10], v: [47, 36]};
+function nz(v){ return D.nz(v, 1); }
+function phDe(H, p){ return 6.1 + Math.log10(H / (0.03 * p)); }
+/* le rein explique-t-il l'écart de HCO3 ? oui quand il compense un trouble respiratoire ; sinon l'acide (ou sa perte) a changé HCO3 */
+function parRein(H, p){ var v = phDe(H, p); return p < 40 && H < 24 && v >= 7.4 || p > 40 && H > 24 && v <= 7.402; }
+/* trouble d'après le pH arrondi au centième, comme il est affiché : [nom, précision, signe] */
+function trouble(H, p){ var v = Math.round(phDe(H, p) * 100) / 100;
+  if (v < 7.35) return H < 22 && p > 45 ? ["acidose mixte", "métabolique et respiratoire", -1] : p > 45 ? ["acidose respiratoire", H > 26 ? "compensée en partie par le rein" : "le CO_{2} s'accumule", -1] : H < 22 ? ["acidose métabolique", p < 35 ? "compensée en partie par les poumons" : "le HCO_{3}^{−} manque", -1] : ["acidémie", "deux valeurs à la limite", -1];
+  if (v > 7.45) return H > 26 && p < 35 ? ["alcalose mixte", "métabolique et respiratoire", 1] : H > 26 ? ["alcalose métabolique", p > 45 ? "compensée en partie par les poumons" : "le HCO_{3}^{−} est en excès", 1] : p < 35 ? ["alcalose respiratoire", H < 22 ? "compensée en partie par le rein" : "le CO_{2} manque", 1] : ["alcalémie", "deux valeurs à la limite", 1];
+  return H >= 22 && H <= 26 && p >= 35 && p <= 45 ? ["normal", "équilibre", 0] : ["normal", "trouble compensé, ou deux troubles opposés", 0]; }
 SFA.sim({
-  id:"ub-c01-gaz-sang", ch:"c01", tag:"pH · tampon bicarbonate",
-  titre:"Gaz du sang : pH = 6,1 + log([HCO₃⁻] / 0,03·pCO₂)",
-  resume:"Poumon, rein et balance acide-base : déplace le patient sur le diagramme pCO₂–HCO₃⁻ et diagnostique le trouble.",
-  but:"Glisse le point rouge sur le diagramme (ou utilise les curseurs) : le poumon règle la pCO₂, le rein règle le bicarbonate, la balance penche selon leur rapport. Relève les défis de compensation.",
-  aRetenir:"Henderson-Hasselbalch pour CO₂/HCO₃⁻ : pH = 6,1 + log([HCO₃⁻] / (0,03·pCO₂)). Normal : HCO₃⁻ ≈ 24 mmol/L, pCO₂ ≈ 40 mmHg → rapport 20 → pH ≈ 7,40. Le pH dépend du RAPPORT, pas d'une seule valeur : sur le diagramme, chaque droite issue de l'origine est une droite d'iso-pH. Pont avec la chimie : tampons et équilibres acide-base.",
-  piege:"Une pCO₂ élevée acidifie (CO₂ + H₂O ⇌ H⁺ + HCO₃⁻) : c'est la cause d'une acidose respiratoire, pas une conséquence de l'alcalose. Rappel : le rein corrige HCO₃⁻ (heures-jours), le poumon corrige pCO₂ (minutes) ; une compensation ramène le pH vers 7,40 sans le corriger complètement.",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(590);
-    var hc=k.slider("[HCO₃⁻] (réglé par le rein)",5,45,0.5,24,"mmol/L");
-    var pc=k.slider("pCO₂ (réglée par le poumon)",15,90,0.5,40,"mmHg");
-    var ro=k.readouts(["Rapport HCO₃⁻ / (0,03·pCO₂)","pH","Interprétation"]);
-    var nt=k.note("","");
-    var t=0, ax=null, drag=false, rnd=B.rng(11), parts=[];
-    for(var q=0;q<70;q++) parts.push({x:rnd(),y:rnd(),k:q,ph:rnd()*6.28});
-    function ph(h,p){ return 6.1+Math.log10(h/(0.03*p)); }
-    function diag(H,p,v){
-      if(v<7.35) return (H<22&&p>45)?"Acidose mixte (métabolique + respiratoire)":p>45?(H>26?"Acidose respiratoire partiellement compensée":"Acidose respiratoire"):H<22?(p<35?"Acidose métabolique partiellement compensée":"Acidose métabolique"):"Acidémie (valeurs limites)";
-      if(v>7.45) return (H>26&&p<35)?"Alcalose mixte":H>26?(p>45?"Alcalose métabolique partiellement compensée":"Alcalose métabolique"):p<35?(H<22?"Alcalose respiratoire partiellement compensée":"Alcalose respiratoire"):"Alcalémie (valeurs limites)";
-      return (H>=22&&H<=26&&p>=35&&p<=45)?"Équilibre normal":"pH normal : trouble compensé (ou deux troubles opposés)";
+  id: "ub-c01-gaz-sang", ch: "c01", tag: "pH · tampon bicarbonate",
+  titre: "Gaz du sang : pH = 6,1 + log([HCO₃⁻] / 0,03·pCO₂)",
+  resume: "Tu respires trop vite : le CO₂ part et le pH du sang monte. Le rein, lui, met des jours à compenser. Suis le patient sur le diagramme pCO₂ – HCO₃⁻.",
+  but: "Les poumons règlent la pCO₂, le rein règle le bicarbonate : utilise les boutons − et + sous chaque organe, ou attrape le point rouge du diagramme. Lis le pH et le nom du trouble, puis essaie les situations de la liste.",
+  aRetenir: "Henderson-Hasselbalch pour CO₂/HCO₃⁻ : pH = 6,1 + log([HCO₃⁻] / (0,03·pCO₂)). Normal : HCO₃⁻ ≈ 24 mmol/L, pCO₂ ≈ 40 mmHg → rapport 20 → pH ≈ 7,40. Le pH dépend du RAPPORT, pas d'une seule valeur : sur le diagramme, chaque droite issue de l'origine est une droite d'iso-pH. Pont avec la chimie : tampons et équilibres acide-base.",
+  piege: "Une pCO₂ élevée acidifie (CO₂ + H₂O ⇌ H⁺ + HCO₃⁻) : c'est la cause d'une acidose respiratoire, pas une conséquence de l'alcalose. Rappel : le rein corrige HCO₃⁻ (heures-jours), le poumon corrige pCO₂ (minutes) ; une compensation ramène le pH vers 7,40 sans le corriger complètement.",
+  build: function(k, S){
+    var VH = 620, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 24, st = {T: 0, ph: 0, rein: 0, drag: false, go: null, tr: 1, exc: 0};
+    var hc = k.slider("[HCO₃⁻] (réglé par le rein)", 5, 45, 0.5, 24, "mmol/L", main), pc = k.slider("pCO₂ (réglée par les poumons)", 15, 90, 0.5, 40, "mmHg", main);
+    var sel = k.select("Situation", [["n", "Normal"], ["a", "Crise d'angoisse : hyperventilation"], ["h", "Altitude, après quelques jours"], ["b", "BPCO : bronches obstruées"], ["d", "Acidocétose diabétique"], ["v", "Vomissements répétés"], ["x", "Réglage libre"]], "n", function(v){ demo.stop(); st.tr = 1; if (CAS[v]) st.go = {p: pc.value, H: hc.value, q: CAS[v], t: 0}; });
+    var demo = D.demo(k, function(){ st.go = null; drive(0); });
+    var ro = k.readouts(["Rapport HCO₃⁻ / (0,03·pCO₂)", "pH", "Interprétation"]), nt = D.note(k);
+    function main(){ demo.stop(); st.go = null; st.tr = 1; sel.set("x"); for (var z in CAS) if (CAS[z][0] === pc.value && CAS[z][1] === hc.value) sel.set(z); }
+    function regle(p, H){ pc.set(D.clamp(Math.round(p * 2) / 2, 15, 90)); hc.set(D.clamp(Math.round(H * 2) / 2, 5, 45)); main(); }
+    function drive(t){ pc.set(40 - 15 * D.ease(D.u(t, 2, 5.2))); hc.set(24 - 7 * D.ease(D.u(t, 10.8, 14.2))); sel.set(t < 2 ? "n" : t < 5.2 ? "x" : t < 10.8 ? "a" : t < 14.2 ? "x" : "h"); st.tr = 1; }
+    function titre(t){ return D.titre(t, [[0, "Tu respires trop vite : et ton pH ?", ["crise d'angoisse : tu hyperventiles", "tu hyperventiles"]],
+      [1.8, "Le CO_{2} s'en va", ["la ventilation augmente, la pCO_{2} du sang baisse", "la pCO_{2} du sang baisse"]],
+      [5.3, [["pH : 7,40 → 7,61", D.BLUE]], ["alcalose respiratoire : 24 / (0,03 × 25) = 32 au lieu de 20", "alcalose respiratoire : rapport 32, pas 20", "alcalose : rapport 32, pas 20"]],
+      [10.2, "Si cela dure, le rein compense", ["en altitude, en quelques jours, il élimine du HCO_{3}^{−}", "en quelques jours, il élimine du HCO_{3}^{−}"]],
+      [14.3, [["pH ≈ 7,46 : presque corrigé", D.BLUE]], ["17 / (0,03 × 25) ≈ 22,7 : le rapport revient vers 20", "rapport ≈ 22,7 : il revient vers 20"]],
+      [19, "Poumons : minutes ; rein : jours", ["le pH ne dépend que du rapport HCO_{3}^{−} / (0,03 pCO_{2})", "le pH ne dépend que du rapport"]]]); }
+    c.pointer(function(tp, q){ var p = V.pt(q), A = G.ax, i, b = null; if (!A) return; (G.bt || []).forEach(function(z){ if (Math.hypot(p.x - z[0], p.y - z[1]) < 19) b = z; });
+      var pr = Math.hypot(p.x - A.X(pc.value), p.y - A.Y(hc.value)) < 26, dans = p.x > A.L - 8 && p.x < A.R + 8 && p.y > A.T - 8 && p.y < A.B + 8;
+      if (tp === "move"){ c.cv.style.cursor = b ? "pointer" : pr ? "grab" : dans ? "crosshair" : "default"; return; }
+      if (tp === "down"){ if (b) regle(pc.value + b[2], hc.value + b[3]); else st.drag = dans || pr; }
+      if (st.drag && (tp === "down" || tp === "drag")) regle(A.ix(p.x), A.iy(p.y));
+      if (tp === "up") st.drag = false; k.redraw(); });
+    /* ---- poumons : boîte de −62 à 62 sur −66 à 52, à l'échelle s ---- */
+    function lobe(ctx, g){ ctx.beginPath(); if (g < 0){ ctx.moveTo(-10, -28); ctx.bezierCurveTo(-12, -50, -28, -56, -38, -42); ctx.bezierCurveTo(-56, -14, -64, 20, -60, 45); ctx.bezierCurveTo(-58, 53, -47, 51, -36, 44); ctx.bezierCurveTo(-26, 38, -14, 41, -9, 36); ctx.bezierCurveTo(-7, 12, -8, -8, -10, -28); }
+      else { ctx.moveTo(10, -28); ctx.bezierCurveTo(12, -50, 28, -56, 38, -42); ctx.bezierCurveTo(55, -14, 62, 20, 58, 45); ctx.bezierCurveTo(56, 53, 46, 51, 36, 45); ctx.bezierCurveTo(30, 41, 25, 42, 22, 38); ctx.bezierCurveTo(25, 26, 13, 20, 10, 8); ctx.bezierCurveTo(8, -4, 9, -14, 10, -28); } ctx.closePath(); }
+    var BR = [[0, -18, -17, -6, 6], [-17, -6, -28, -24, 3.6], [-28, -24, -30, -38, 2.2], [-28, -24, -40, -26, 2.2], [-17, -6, -33, 6, 4], [-33, 6, -48, 4, 2.4], [-33, 6, -42, 24, 2.8], [-42, 24, -52, 34, 2], [-42, 24, -36, 35, 2], [-17, -6, -20, 16, 3], [-20, 16, -16, 30, 2], [-20, 16, -27, 30, 2]];
+    function tree(ctx, g, col){ BR.forEach(function(b){ D.line(ctx, [[-g * b[0], b[1]], [-g * b[2], b[3]]], col, b[4]); }); }
+    var PL = [[-26, -30], [28, -32], [-44, 2], [43, 0], [-30, 20], [34, 20], [-50, 34], [50, 36], [-18, 4], [20, -12], [-40, -18], [40, -18], [-22, 34], [32, 36], [-52, 18], [52, 18], [-36, 34], [30, 4]];
+    function mol(ctx, x, y, r, a, al){ if (al <= 0.02) return; ctx.save(); ctx.globalAlpha *= al; var i, dk = D.dk(ctx); D.raw(ctx, function(){ for (i = -1; i <= 1; i += 2) boule(ctx, x + i * r * 1.25 * Math.cos(a), y + i * r * 1.25 * Math.sin(a), r * 0.86, dk ? "#9fb0c8" : "#8797ae"); boule(ctx, x, y, r, dk ? "#5f7594" : GC); }); ctx.restore(); }
+    function boule(ctx, x, y, r, col){ ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.1, r * 1.45, [[0, D.shade(col, 0.6)], [0.5, col], [1, D.shade(col, -0.35)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+    function poumons(ctx, x, y, s, inf, p){ var dk = D.dk(ctx), g, j; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      D.raw(ctx, function(){ /* trachée et anneaux */ ctx.fillStyle = D.lin(ctx, -7, 0, 7, 0, dk ? [[0, "#8a98b0"], [0.4, "#d3dcea"], [1, "#7d8ba5"]] : [[0, "#c4cedb"], [0.4, "#f6f9fc"], [1, "#b3bfce"]]); D.rr(ctx, -6.5, -66, 13, 50, 3); ctx.fill(); [-1, 1].forEach(function(e){ D.line(ctx, [[0, -20], [e * 6, -14], [e * 17, -6]], dk ? "#a9b6cb" : "#c3cedb", 8); D.line(ctx, [[0, -21], [e * 6, -15], [e * 17, -7]], dk ? "#d3dcea" : "#eef3f8", 3.5); }); for (j = 0; j < 8; j++) D.line(ctx, [[-6, -62 + j * 5.6], [6, -62 + j * 5.6]], dk ? "rgba(40,55,80,.55)" : "rgba(95,115,140,.45)", 1.3); });
+      for (g = -1; g <= 1; g += 2){ ctx.save(); ctx.translate(g * 8, -14); ctx.scale(1 + inf * 0.085, 1 + inf * 0.06); ctx.translate(-g * 8, 14);
+        D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(120,30,50,.28)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; } lobe(ctx, g); ctx.fillStyle = D.rad(ctx, g * 24, -14, 3, 72, dk ? [[0, "#f0a3ad"], [0.55, "#cc6476"], [1, "#8f3a4c"]] : [[0, "#fbd3d6"], [0.55, "#ea9aa4"], [1, "#c9566a"]]); ctx.fill(); ctx.restore();
+          ctx.save(); lobe(ctx, g); ctx.clip(); tree(ctx, g, dk ? "rgba(255,235,238,.42)" : "rgba(255,250,250,.8)"); var fi = dk ? "rgba(70,15,30,.5)" : "rgba(150,45,65,.38)"; if (g < 0){ D.line(ctx, [[-62, -2], [-40, -10], [-9, -14]], fi, 1.2); D.line(ctx, [[-62, -6], [-44, 18], [-24, 44]], fi, 1.2); } else D.line(ctx, [[62, -8], [40, 14], [24, 46]], fi, 1.2); ctx.restore();
+          lobe(ctx, g); ctx.strokeStyle = dk ? "#f0a3ad" : "#b4485c"; ctx.lineWidth = 1.1; ctx.stroke(); }); ctx.restore(); }
+      var n = p / 5; for (j = 0; j < PL.length; j++){ var q = PL[j]; mol(ctx, q[0] * (1 + inf * 0.07) + 1.2 * Math.sin(st.T * 1.3 + j * 2.1), q[1] + 1.2 * Math.cos(st.T * 1.1 + j * 1.7), 3.3, j * 1.1 + st.T * 0.5, D.clamp(n - j, 0, 1)); }
+      /* CO2 expiré, à chaque expiration */
+      var u = ((st.ph / 6.2832 - 0.25) % 1 + 1) % 1; for (j = 0; j < 3; j++){ var w = (u - j * 0.1) / 0.45; if (w > 0 && w < 1) mol(ctx, (j - 1) * 2.4 + Math.sin(j * 2 + w * 5) * 1.2, -18 - w * 46, 3.1, j + w * 3, Math.min(1, w * 5, (1 - w) * 4)); }
+      ctx.restore(); }
+    /* ---- rein en coupe : boîte de −34 à 30 sur −50 à 50, hile à gauche ---- */
+    function bean(ctx, e){ ctx.beginPath(); ctx.moveTo(-20 + e, -12); ctx.bezierCurveTo(-34 + e, -22 + e, -34 + e, -50 + e, -6, -50 + e); ctx.bezierCurveTo(24 - e, -50 + e, 32 - e, -22, 32 - e, 0); ctx.bezierCurveTo(32 - e, 22, 24 - e, 50 - e, -6, 50 - e); ctx.bezierCurveTo(-34 + e, 50 - e, -34 + e, 22 - e, -20 + e, 12); ctx.bezierCurveTo(-13 + e, 5, -13 + e, -5, -20 + e, -12); ctx.closePath(); }
+    var PY = [[-10, -32, -1.9], [8, -28, -1.15], [18, -10, -0.4], [18, 10, 0.4], [8, 28, 1.15], [-10, 32, 1.9]], HL = [[-8, -33], [10, -26], [18, -9], [19, 9], [10, 27], [-7, 34], [3, -12], [3, 12], [-5, -19], [-5, 20], [24, 0], [0, 0], [4, -38], [4, 38], [20, -22]];
+    function rein(ctx, x, y, s, H, lv){ var dk = D.dk(ctx), j; ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      D.raw(ctx, function(){ /* vaisseaux et uretère */ D.line(ctx, [[-8, -4], [-lv, -7]], dk ? "#ff8d8d" : "#d1495b", 5); D.line(ctx, [[-8, 3], [-lv, 1]], dk ? "#7cb0f5" : "#4a7fc0", 5); D.line(ctx, [[-4, 8], [-24, 18], [-30, 34], [-30, 66]], dk ? "#e6c877" : "#e0bd62", 7); D.line(ctx, [[-4, 8], [-24, 18], [-30, 34], [-30, 66]], dk ? "#f8e6b4" : "#f7e6b6", 3);
+        ctx.save(); if (!dk){ ctx.shadowColor = "rgba(90,35,20,.3)"; ctx.shadowBlur = 11; ctx.shadowOffsetY = 4; } bean(ctx, 0); ctx.fillStyle = D.rad(ctx, 4, -18, 4, 66, dk ? [[0, "#dc8f74"], [0.6, "#b56249"], [1, "#7c3a29"]] : [[0, "#dd957b"], [0.6, "#bd6a50"], [1, "#8e412d"]]); ctx.fill(); ctx.restore();
+        bean(ctx, 7); ctx.fillStyle = dk ? "#d99a7e" : "#eab79f"; ctx.fill(); ctx.save(); bean(ctx, 7); ctx.clip();
+        PY.forEach(function(q){ ctx.save(); ctx.translate(-5, q[1] * 0.28); ctx.rotate(Math.atan2(q[1], q[0] + 8)); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(38, -9); ctx.quadraticCurveTo(43, 0, 38, 9); ctx.closePath(); ctx.fillStyle = dk ? "#a5523b" : "#bb6a50"; ctx.fill(); ctx.restore(); }); ctx.restore();
+        ctx.beginPath(); ctx.ellipse(-8, 1, 9, 15, 0, 0, 6.2832); ctx.fillStyle = dk ? "#f3dca0" : "#f9e9bd"; ctx.fill(); });
+      var n = H / 3; for (j = 0; j < HL.length; j++){ var a = D.clamp(n - j, 0, 1), q = HL[j]; if (a > 0.02){ ctx.save(); ctx.globalAlpha *= a; D.raw(ctx, function(){ boule(ctx, q[0] + Math.sin(st.T * 1.2 + j * 1.9), q[1] + Math.cos(st.T + j * 2.3), 4.5, D.nt(ctx, D.BLUE)); }); ctx.restore(); } }
+      /* HCO3 éliminé dans l'urine */
+      if (st.exc > 0.03) for (j = 0; j < 3; j++){ var w = (st.T * 0.55 + j / 3) % 1; ctx.save(); ctx.globalAlpha *= st.exc * Math.min(1, w * 5, (1 - w) * 5); D.raw(ctx, function(){ boule(ctx, w < 0.35 ? -8 - 20 * w / 0.35 : -30, w < 0.35 ? 10 + 22 * w / 0.35 : 32 + 34 * (w - 0.35) / 0.65, 4.2, D.nt(ctx, D.BLUE)); }); ctx.restore(); }
+      ctx.restore(); }
+    /* commande − valeur + sous un organe */
+    function regl(ctx, x, y, nom, val, col, dp, dH){ var w = G.pw, i; D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x - w / 2, y - 18, w, 36, 18); ctx.fillStyle = D.dk(ctx) ? "#1e2f4a" : "#f2f5f9"; ctx.fill(); ctx.restore(); }); ctx.strokeStyle = D.rgba(col, 0.35); ctx.lineWidth = 1; D.rr(ctx, x - w / 2 + 0.5, y - 17.5, w - 1, 35, 17.5); ctx.stroke();
+      D.T(ctx, nom, x, y - 7.5, {s: 12.6, w: 700, c: D.MUT}); D.T(ctx, val, x, y + 8, {s: w < 140 ? 13.6 : 14.5, w: 800, c: col});
+      for (i = -1; i <= 1; i += 2){ var bx = x + i * (w / 2 - 16); D.raw(ctx, function(){ D.disc(ctx, bx, y, 13, D.dk(ctx) ? "#2c4163" : "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(bx, y, 13, 0, 6.2832); ctx.stroke(); D.line(ctx, [[bx - 5, y], [bx + 5, y]], col, 2.4); if (i > 0) D.line(ctx, [[bx, y - 5], [bx, y + 5]], col, 2.4); G.bt.push([bx, y, i * dp, i * dH]); } }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, p = pc.value, H = hc.value, v = phDe(H, p), vr = Math.round(v * 100) / 100, tb = trouble(H, p), col = tb[2] < 0 ? D.RED : tb[2] > 0 ? D.BLUE : D.GREEN, r = H / (0.03 * p), i; G.bt = [];
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else D.head(ctx, W, [["pH ≈ " + F(v, 2) + " : ", col], [tb[0], D.INK]], [tb[1] + " · rapport " + nz(H) + " / (0,03 × " + nz(p) + ")" + D.sg(r, 1) + F(r, 1), tb[1], "rapport" + D.sg(r, 1) + F(r, 1)]);
+      /* ---- scène : poumons et rein ---- */
+      var y0 = 90, hs = 328; G.pw = mob ? 134 : 150; D.card(ctx, 10, y0, W - 20, hs); var s = Math.min(1.6, (W - 20) / 205), xl = 10 + (W - 20) * (mob ? 0.345 : 0.335), xr = 10 + (W - 20) * (mob ? 0.815 : 0.77), yo = y0 + 8 + 66 * 1.6 + 8, sr = s * (mob ? 0.86 : 1.06), yb = y0 + 231, vent = 40 / p, inf = Math.sin(st.ph);
+      poumons(ctx, xl, yo, s, inf, p); ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, yb - y0); ctx.clip(); rein(ctx, xr, yo + 10, sr, H, mob ? 30 : 46); ctx.restore();
+      D.T(ctx, "poumons", 22, y0 + 18, {s: 14.5, w: 800, c: RTX, a: "left"}); D.T(ctx, "en minutes", 22, y0 + 34, {s: 12.6, w: 700, c: D.MUT, a: "left"});
+      D.T(ctx, "rein", W - 22, y0 + 18, {s: 14.5, w: 800, c: BRUN, a: "right"}); D.T(ctx, "en jours", W - 22, y0 + 35, {s: 12.6, w: 700, c: D.MUT, a: "right"});
+      if (Math.abs(vent - 1) > 0.05) D.T(ctx, "ventilation × " + F(vent, 1), xl + 8 * s + 6, y0 + 18, {s: 13, w: 800, c: RTX, a: "left"}); else D.T(ctx, CO + " expiré", xl + 8 * s + 6, y0 + 18, {s: 13, w: 700, c: GC, a: "left"});
+      regl(ctx, mob ? 10 + (W - 20) * 0.285 : xl, yb, "pCO_{2}", nz(Math.round(p * 2) / 2) + " mmHg", GC, -5, 0); G.bt[0][2] = -5; G.bt[1][2] = 5; regl(ctx, mob ? 10 + (W - 20) * 0.745 : xr - 4, yb, BI, nz(Math.round(H * 2) / 2) + " mmol/L", D.BLUE, 0, 2);
+      /* ---- échelle de pH ---- */
+      var xa = 26, xz = W - 26, yp = y0 + 289, X = function(q){ return xa + (q - 7) / 0.8 * (xz - xa); }, hb = 18, xc = D.clamp(X(v), xa + 1, xz - 1), horsG = v < 7, horsD = v > 7.8;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, xa, yp - hb / 2, xz - xa, hb, 9); ctx.clip(); [[7, 7.35, dk ? ["#8c3b3b", "#6b3a3f"] : ["#eba59e", "#f8dcd8"]], [7.35, 7.45, dk ? ["#2c9a72", "#2c9a72"] : ["#8fd3b6", "#8fd3b6"]], [7.45, 7.8, dk ? ["#31507c", "#3d68a8"] : ["#d8e6f6", "#9cc0e8"]]].forEach(function(z){ ctx.fillStyle = D.lin(ctx, X(z[0]), 0, X(z[1]), 0, [[0, z[2][0]], [1, z[2][1]]]); ctx.fillRect(X(z[0]), yp - hb / 2, X(z[1]) - X(z[0]) + 0.5, hb); }); ctx.restore(); });
+      if (xc > X(7.0) + 92) D.T(ctx, "acidémie", X(7.0) + 14, yp + 0.5, {s: 12.6, w: 800, c: D.RED, a: "left"}); if (xc < X(7.8) - 92) D.T(ctx, "alcalémie", X(7.8) - 14, yp + 0.5, {s: 12.6, w: 800, c: D.BLUE, a: "right"});
+      [[7, "7,0"], [7.2, "7,2"], [7.35, "7,35"], [7.45, "7,45"], [7.6, "7,6"], [7.8, "7,8"]].forEach(function(z){ var q = X(z[0]), n = z[1].length > 3; D.T(ctx, z[1], D.clamp(q + (z[0] === 7.35 ? -5 : z[0] === 7.45 ? 5 : 0), 32, W - 32), yp + 20, {s: 12.4, w: n ? 800 : 600, c: n ? D.GREEN : D.MUT}); });
+      var lb = "pH " + F(v, 2), lw = D.tw(ctx, lb, 18, 800) / 2; D.raw(ctx, function(){ D.disc(ctx, xc, yp, 11.5, dk ? "#0f1b2d" : "#ffffff"); }); D.disc(ctx, xc, yp, 8, col); D.T(ctx, lb, D.clamp(xc, 24 + lw, W - 24 - lw), yp - 24, {s: 18, w: 800, c: col});
+      if (horsG || horsD) D.T(ctx, horsG ? "hors de l'échelle" : "hors de l'échelle", horsG ? 30 + 2 * lw : W - 30 - 2 * lw, yp - 23, {s: 12.6, w: 700, c: D.MUT, a: horsG ? "left" : "right"});
+      /* ---- diagramme pCO2 – HCO3 ---- */
+      var yd = y0 + hs + 8, hd = VH - 10 - yd; D.card(ctx, 10, yd, W - 20, hd); D.T(ctx, BI + " (mmol/L)", 22, yd + 16, {s: 12.8, w: 800, a: "left"}); D.T(ctx, "pCO_{2} (mmHg)", W - 22, yd + hd - 12, {s: 12.8, w: 800, a: "right"});
+      var A = G.ax = D.plot(ctx, {L: 46, R: W - 26, T: yd + 30, B: yd + hd - 28, x0: 10, x1: 95, y0: 0, y1: 48, xt: [[20, "20"], [40, "40"], [60, "60"], [80, null]], yt: [[0, "0"], [12, "12"], [24, "24"], [36, "36"], [48, null]]});
+      function iso(q){ var m = 0.03 * Math.pow(10, q - 6.1); return [[10, 10 * m], m * 95 > 48 ? [48 / m, 48] : [95, 95 * m]]; }
+      D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T, A.R - A.L, A.B - A.T); ctx.clip(); var a1 = iso(7.35), a2 = iso(7.45);
+        ctx.fillStyle = dk ? "rgba(255,122,122,.13)" : "rgba(200,55,45,.10)"; ctx.beginPath(); ctx.moveTo(A.X(10), A.Y(a1[0][1])); ctx.lineTo(A.X(a1[1][0]), A.Y(a1[1][1])); ctx.lineTo(A.R, A.T); ctx.lineTo(A.R, A.B); ctx.lineTo(A.L, A.B); ctx.fill();
+        ctx.fillStyle = dk ? "rgba(106,168,255,.15)" : "rgba(26,95,168,.11)"; ctx.beginPath(); ctx.moveTo(A.X(10), A.Y(a2[0][1])); ctx.lineTo(A.X(a2[1][0]), A.Y(a2[1][1])); ctx.lineTo(A.L, A.T); ctx.fill();
+        ctx.fillStyle = dk ? "rgba(62,207,154,.3)" : "rgba(15,122,92,.24)"; ctx.fillRect(A.X(35), A.Y(26), A.X(45) - A.X(35), A.Y(22) - A.Y(26)); ctx.restore(); });
+      [7.2, 7.4, 7.6].forEach(function(q){ var L = iso(q), g = q === 7.4; D.line(ctx, L.map(function(z){ return [A.X(z[0]), A.Y(z[1])]; }), g ? D.GREEN : "#98a5b6", g ? 2.2 : 1.3, g ? null : [5, 4]); var e = L[1], ex = A.X(e[0]), ey = A.Y(e[1]); if (q !== 7.2 || Math.hypot(A.X(p) - ex + 15, A.Y(H) - ey + 10) > 30) D.T(ctx, (g ? "pH " : "") + F(q, 1), q === 7.2 ? ex - 15 : ex, q === 7.2 ? ey - 10 : ey - 9, {s: 12.4, w: 800, c: g ? D.GREEN : D.MUT, halo: q === 7.2}); });
+      /* chemin du patient : poumons à l'horizontale, rein à la verticale */
+      var x0 = A.X(40), yy0 = A.Y(24), xp = A.X(p), yh = A.Y(H); if (Math.abs(xp - x0) > 12) D.arrow(ctx, x0, yy0, xp, yy0, GC, 3, 10); if (Math.abs(yh - yy0) > 12) D.arrow(ctx, xp, yy0, xp, yh, D.BLUE, 3, 10);
+      D.dot(ctx, x0, yy0, D.GREEN, 4.5); D.appel(ctx, xp, yh, 10, D.RED, st.T); D.raw(ctx, function(){ D.disc(ctx, xp, yh, 10, "#ffffff"); }); D.disc(ctx, xp, yh, 7.5, D.RED);
+      if (Math.abs(xp - x0) > 62 && !st.drag) D.T(ctx, "poumons", (x0 + xp) / 2, yy0 + (H > 24 ? 12 : -11), {s: 12.4, w: 800, c: GC, halo: true}); if (Math.abs(yh - yy0) > 16 && !st.drag){ var gd = xp - (parRein(H, p) ? 46 : 66) < A.L; D.T(ctx, parRein(H, p) ? "rein" : BI, xp + (gd ? 14 : -14), (yy0 + yh) / 2 + (yh > yy0 ? 2 : -2), {s: 12.4, w: 800, c: D.BLUE, a: gd ? "left" : "right", halo: true}); }
+      V.end();
+      ro.set(0, F(r, 1)); ro.set(1, F(v, 2)); ro.set(2, tb[2] === 0 && tb[1] === "équilibre" ? "équilibre normal" : tb[2] === 0 ? "pH normal : trouble compensé" : tb[0] + (tb[1].indexOf("compensée") === 0 ? ", en partie compensée" : ""));
+      var fin = " Valeurs d'exemple. Droites du diagramme : pH constant, HCO₃⁻ = 0,03·pCO₂·10<sup>pH − 6,1</sup>.";
+      if (on) nt((t < 10.2 ? "Hyperventiler, c'est chasser plus de CO₂ que le corps n'en produit : la pCO₂ baisse, le rapport HCO₃⁻ / (0,03·pCO₂) augmente, le pH monte." : "Le rein élimine du HCO₃⁻ en quelques jours : le rapport redescend vers 20 et le pH vers 7,40, sans y revenir tout à fait.") + fin);
+      else nt((v < 6.8 || v > 7.8 ? "<b>pH hors des limites compatibles avec la vie</b> (environ 6,8 à 7,8). " : "") + (tb[2] === 0 ? (tb[1] === "équilibre" ? "Zone verte : HCO₃⁻ de 22 à 26 mmol/L et pCO₂ de 35 à 45 mmHg." : "Le pH est entre 7,35 et 7,45, mais au moins une des deux valeurs sort de la zone verte ou s'en écarte : regarde toujours les trois nombres.") : "Le pH vaut " + F(v, 2) + " car le rapport vaut " + F(r, 1) + " au lieu de 20. Les poumons déplacent le point à l'horizontale (minutes), le rein à la verticale (heures à jours)." + (tb[0] === "acidose métabolique" ? " Ici, le HCO₃⁻ a été consommé en neutralisant un excès d'acide." : tb[0] === "alcalose métabolique" ? " Ici, le HCO₃⁻ est monté parce que de l'acide a été perdu (ou une base apportée)." : "")) + fin, tb[2] === 0 ? "ok" : "warn");
     }
-    var CASES=[
-      function(){ return {txt:"pCO₂ = 60 mmHg : quel HCO₃⁻ (compensation rénale) ramène le pH à 7,40 ± 0,02 ?",t:function(H,p,v){ return Math.abs(p-60)<=2&&Math.abs(v-7.4)<=0.02; }}; },
-      function(){ var H=[10,12,14][Math.floor(rnd()*3)]; return {txt:"HCO₃⁻ = "+H+" mmol/L : quelle pCO₂ (compensation respiratoire) donne pH 7,35 ± 0,02 ?",t:function(h,p,v){ return Math.abs(h-H)<=0.5&&Math.abs(v-7.35)<=0.02; }}; },
-      function(){ return {txt:"crise d'angoisse (hyperventilation) : place pCO₂ = 25 mmHg, HCO₃⁻ = 24. Quel pH ?",t:function(H,p){ return Math.abs(p-25)<=1&&Math.abs(H-24)<=1; }}; },
-      function(){ return {txt:"pCO₂ = 40 mmHg : quel HCO₃⁻ donne une acidose à pH 7,20 ± 0,02 ?",t:function(H,p,v){ return Math.abs(p-40)<=1&&Math.abs(v-7.2)<=0.02; }}; },
-      function(){ return {txt:"BPCO, pCO₂ = 70 mmHg : HCO₃⁻ minimal pour pH ≥ 7,35 ?",t:function(H,p,v){ return Math.abs(p-70)<=1&&v>=7.35&&v<=7.37; }}; }
-    ];
-    var off=Math.floor(rnd()*CASES.length);
-    var df=B.defi(k,function(n){ return CASES[(n+off)%CASES.length](); },function(d){ var H=hc.value,p=pc.value; return {ok:d.t(H,p,ph(H,p))}; });
-    k.button("Retour à la normale",function(){ hc.set(24); pc.set(40); });
-    c.pointer(function(tp,p){ if(!ax) return;
-      if(tp==="down") drag=ax.has(p,10);
-      if((tp==="down"||tp==="drag")&&drag){ pc.set(Math.round(Math.max(15,Math.min(90,ax.ix(p.x)))*2)/2); hc.set(Math.round(Math.max(5,Math.min(45,ax.iy(p.y)))*2)/2); k.redraw(); }
-      if(tp==="up") drag=false; });
-    function lungs(x,y,s,vent,co2){
-      var ctx=c.ctx; ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
-      ctx.strokeStyle="#b9c3cf"; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(0,-46); ctx.lineTo(0,-14); ctx.moveTo(0,-14); ctx.lineTo(-12,-2); ctx.moveTo(0,-14); ctx.lineTo(12,-2); ctx.stroke();
-      [-1,1].forEach(function(sg){ var g=ctx.createRadialGradient(sg*20,4,4,sg*20,8,34); g.addColorStop(0,"#f6b3bb"); g.addColorStop(1,"#d9707e");
-        ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(sg*6,-16); ctx.bezierCurveTo(sg*40,-30,sg*44,30,sg*30,38); ctx.bezierCurveTo(sg*18,42,sg*6,34,sg*6,20); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle="#b85462"; ctx.lineWidth=1.4; ctx.stroke(); });
-      ctx.restore();
-    }
-    function kidney(x,y,r){
-      var ctx=c.ctx; ctx.save(); ctx.translate(x,y); var g=ctx.createRadialGradient(-r*.3,-r*.3,2,0,0,r*1.2); g.addColorStop(0,"#c77a62"); g.addColorStop(1,"#8e3f2e");
-      ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(r*.25,-r*.35); ctx.bezierCurveTo(r*.2,-r*1.15,-r*.95,-r*1.1,-r*.95,0); ctx.bezierCurveTo(-r*.95,r*1.1,r*.2,r*1.15,r*.25,r*.35); ctx.bezierCurveTo(r*.05,r*.15,r*.05,-r*.15,r*.25,-r*.35); ctx.fill();
-      ctx.strokeStyle="#6e2c20"; ctx.lineWidth=1.3; ctx.stroke(); ctx.restore();
-    }
-    function frame(dt){
-      t+=dt; var ctx=c.ctx, W=c.W, L=B.split(c,.52), D=L.d, H=hc.value, p=pc.value, v=ph(H,p), r=H/(0.03*p);
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+48, wdr=L.wide?D.w:W;
-      /* poumons : fréquence ventilatoire d'autant plus grande que la pCO₂ est basse (hyperventilation) */
-      var vent=40/p, lx=D.x+wdr*.14, ly=top+62, ls=Math.min(1,wdr/430)*(1+.07*Math.sin(t*2.2*vent));
-      lungs(lx,ly,ls,vent);
-      for(var b=0;b<5;b++){ var u=((t*.45*vent+b/5)%1); ctx.save(); ctx.globalAlpha=1-u; B.ion(c,lx+(b%2?6:-6),ly-48*ls-u*30,5.5,"#8a95a3","",1-u); ctx.restore(); }
-      S.draw.text(c,"poumon",lx,ly+50*ls,{size:10.5,color:"#b85462"}); S.draw.text(c,"CO₂ expiré",lx+26,ly-58*ls,{size:9.5,color:P.grey,align:"left"});
-      /* rein */
-      var kx=D.x+wdr*.86, ky=ly; kidney(kx,ky,Math.min(26,wdr*.06));
-      S.draw.text(c,"rein",kx,ky+40,{size:10.5,color:"#8e3f2e"});
-      var nk=Math.round(Math.min(4,Math.max(1,H/10)));
-      for(var j=0;j<nk;j++){ var u2=((t*.35+j/nk)%1); B.ion(c,kx-30-u2*14,ky+8+u2*44,4.5,P.blue,"",Math.min(1,(1-u2)*2)); }
-      /* balance acide-base */
-      var bx=D.x+wdr*.5, by=top+38, arm=Math.min(78,wdr*.19), tilt=Math.max(-.42,Math.min(.42,(v-7.4)*1.1));
-      ctx.save(); ctx.fillStyle="#7b8694"; ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(bx-12,by+64); ctx.lineTo(bx+12,by+64); ctx.closePath(); ctx.fill(); ctx.restore();
-      var c0=Math.cos(tilt), s0=Math.sin(tilt), pl=[bx-arm*c0,by+arm*s0], pr=[bx+arm*c0,by-arm*s0];
-      S.draw.line(c,pl[0],pl[1],pr[0],pr[1],"#4b5563",4);
-      [[pl,"HCO₃⁻",P.blue,H/24],[pr,"CO₂",P.grey,0.03*p/1.2]].forEach(function(o){ var x=o[0][0], y=o[0][1];
-        S.draw.line(c,x,y,x-18,y+26,"#9aa6b6",1); S.draw.line(c,x,y,x+18,y+26,"#9aa6b6",1);
-        ctx.fillStyle="#dfe5ec"; ctx.beginPath(); ctx.ellipse(x,y+27,22,5,0,0,6.2832); ctx.fill(); ctx.strokeStyle="#9aa6b6"; ctx.stroke();
-        var n=Math.max(1,Math.min(6,Math.round(o[3]*3))); for(var i=0;i<n;i++) B.ball(c,x-12+(i%3)*12,y+18-Math.floor(i/3)*9,4.6,o[2]);
-        S.draw.text(c,o[1],x,y+42,{size:10,color:o[2]}); });
-      B.ball(c,bx,by,5,"#4b5563");
-      S.draw.display(c,B.f(v,2),bx,by+90,{w:84,h:40,caption:"pH sanguin",color:v<7.35?P.red:v>7.45?P.blue:P.green});
-      /* vaisseau : flux de sang avec CO₂, HCO₃⁻ et H⁺ */
-      var vy=D.y+D.h-68, vh=46; ctx.save(); S.draw.rrect(c,6,vy,W-12,vh,vh/2); var g=ctx.createLinearGradient(0,vy,0,vy+vh); g.addColorStop(0,"#f9d5d5"); g.addColorStop(1,"#efb0b0"); ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle="#c46b6b"; ctx.lineWidth=2; ctx.stroke(); ctx.clip();
-      var nB=Math.round(H/45*22), nC=Math.round(p/90*14), nH=Math.min(22,Math.round(4*Math.pow(10,7.4-v)));
-      parts.forEach(function(q,i){ var kind=i<nB?0:i<nB+nC?1:i<nB+nC+nH?2:-1; if(kind<0) return;
-        var x=6+(((q.x-t*.05*(1+q.k%3*.2))%1+1)%1)*(W-12), y=vy+8+q.y*(vh-16)+2*Math.sin(t*2+q.ph);
-        if(kind===0) B.ball(c,x,y,4.2,P.blue); else if(kind===1) B.ball(c,x,y,4.6,"#8a95a3"); else B.ball(c,x,y,2.8,P.red); });
-      ctx.restore();
-      S.draw.text(c,"CO₂ + H₂O ⇌ H₂CO₃ ⇌ H⁺ + HCO₃⁻",W/2,vy-10,{size:11,color:P.ink});
-      var lg=[["#8a95a3","CO₂"],[P.blue,"HCO₃⁻"],[P.red,"H⁺"]], lx2=W/2-80; lg.forEach(function(o,i){ B.ball(c,lx2+i*62,vy+vh+12,4,o[0]); S.draw.text(c,o[1],lx2+i*62+8,vy+vh+12,{size:9.5,color:P.ink,align:"left"}); });
-      /* diagramme pCO₂ – HCO₃⁻ avec droites d'iso-pH */
-      var G=L.g; ax=B.axes(c,G,{x0:10,x1:95,y0:0,y1:48,stepX:10,stepY:10,l:42,t:22,b:34,xl:"pCO₂ (mmHg)",yl:"HCO₃⁻ (mmol/L)"});
-      function ray(pH){ return function(x){ return 0.03*x*Math.pow(10,pH-6.1); }; }
-      ctx.save(); ctx.beginPath(); ctx.rect(ax.L,ax.T,ax.R-ax.L,ax.B-ax.T); ctx.clip();
-      [[7.35,0,"rgba(192,50,29,.08)"],[7.45,48*9,"rgba(47,127,209,.08)"]].forEach(function(z){ var f=ray(z[0]); ctx.fillStyle=z[2]; ctx.beginPath(); ctx.moveTo(ax.X(10),ax.Y(f(10))); ctx.lineTo(ax.X(95),ax.Y(f(95))); ctx.lineTo(ax.X(95),ax.Y(z[1]?60:0)); ctx.lineTo(ax.X(10),ax.Y(z[1]?60:0)); ctx.closePath(); ctx.fill(); });
-      ctx.fillStyle="rgba(36,119,90,.18)"; ctx.fillRect(ax.X(35),ax.Y(26),ax.X(45)-ax.X(35),ax.Y(22)-ax.Y(26)); ctx.restore();
-      [7.0,7.2,7.4,7.6].forEach(function(q){ var f=ray(q); S.draw.fn(c,ax,f,q===7.4?P.green:"#9aa6b6",q===7.4?2:1.2,q===7.4?null:[4,4]);
-        var xe=Math.min(93,48/(0.03*Math.pow(10,q-6.1))*0.97); S.draw.text(c,"pH "+S.fmt(q,1),ax.X(xe)-2,ax.Y(f(xe))-8,{size:9.5,color:q===7.4?P.green:P.grey,align:"right",halo:true}); });
-            S.draw.text(c,"acidémie",ax.R-6,ax.B-12,{size:10,color:P.red,align:"right"}); S.draw.text(c,"alcalémie",ax.L+6,ax.T+30,{size:10,color:P.blue,align:"left"});
-      S.draw.line(c,ax.X(40),ax.Y(24),ax.X(p),ax.Y(H),"rgba(15,27,45,.35)",1.2,[3,3]);
-      S.draw.dot(c,ax.X(p),ax.Y(H),8,P.red); S.draw.label(c,"pH "+B.f(v,2),Math.min(ax.X(p)+12,ax.R-30),Math.max(ax.T+10,ax.Y(H)-14),{color:P.red,align:"left",size:10.5});
-      if(!drag) S.draw.text(c,"glisse le point",ax.X(p),ax.Y(H)+18,{size:9,color:P.grey,halo:true});
-      var dg=diag(H,p,v), d=df.banner(c,13);
-      ro.set(0,S.fmt(r,1)); ro.set(1,B.f(v,2)); ro.set(2,dg);
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+"Droites : iso-pH (HCO₃⁻ = 0,03·pCO₂·10<sup>pH − 6,1</sup>). Zone verte : HCO₃⁻ 22-26 mmol/L et pCO₂ 35-45 mmHg. Le poumon déplace le point horizontalement (minutes), le rein verticalement (heures-jours). Densités de particules dans le vaisseau : relatives, pas à l'échelle (en réalité HCO₃⁻ ≈ 20 × CO₂ dissous).",d&&d.ok?"ok":Math.abs(v-7.4)<=0.05?"ok":"warn");
-    }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+    drive(0); k.draw(render);
+    k.loop(function(){ var dt = tick(), H0 = hc.value; st.T += dt; st.ph += dt * 6.2832 * 0.27 * Math.pow(40 / pc.value, 1.25);
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else if (st.go){ var g = st.go; g.t += dt / 0.9; var e = D.ease(g.t); pc.set(D.lerp(g.p, g.q[0], e)); hc.set(D.lerp(g.H, g.q[1], e)); if (g.t >= 1){ pc.set(g.q[0]); hc.set(g.q[1]); st.go = null; } }
+      var ex = hc.value < (demo.on ? H0 - 1e-6 : 23) && parRein(hc.value, pc.value) ? 1 : 0; st.exc += (ex - st.exc) * Math.min(1, dt * 4); render(); }).play();
   }
 });
+})();
+/* </v8 ub-c01-gaz-sang> */
 
 SFA.sim({
   id:"ub-c01-capacite-tampon", ch:"c01", tag:"Tampon · classique",

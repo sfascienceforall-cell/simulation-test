@@ -465,46 +465,75 @@ SFA.sim({
 })();
 /* </v8 m6-c03-reconstruire> */
 
+/* <v8 m6-c03-condition-initiale> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la courbe glisse verticalement jusqu'au point A ; le décalage est la constante C */
+var M = D.M, H = 620, fd = function(v){ return D.nz(Math.abs(v) < 0.005 ? 0 : v, 2); };
 SFA.sim({
   id:"m6-c03-condition-initiale", ch:"c03", tag:"Condition initiale",
   titre:"Une seule primitive passe par ton point",
-  resume:"Clique pour choisir un point : la constante C est calculée et une seule courbe est retenue.",
-  but:"Choisis f, puis clique ou glisse sur le graphique pour placer le point A(x₀ ; y₀). La primitive F qui passe par A est tracée en gras.",
+  resume:"Place le point A : la courbe glisse verticalement jusqu'à lui, la constante C est trouvée et une seule primitive est retenue.",
+  but:"Choisis f, puis glisse le point orange A(x₀ ; y₀). La courbe de la primitive (C = 0, en pointillés) se décale de C, la flèche verte, pour passer par A.",
   aRetenir:"Pour trouver la primitive qui vérifie F(x₀) = y₀ : 1) trouve une primitive G ; 2) écris F = G + C ; 3) résous G(x₀) + C = y₀, donc C = y₀ − G(x₀). Il y a toujours une seule solution quand f est continue sur un intervalle.",
-  piege:"Pour f(x) = 1/x, la primitive est ln|x| + C : sur ]0 ; +∞[ on écrit ln x + C. Ici la simulation reste sur x &gt; 0.",
-  build:function(k,S){
-    var c=M6.canvas(k,.78,330), P=S.draw.palette;
-    var D={
-      a:{lab:"2x + 1",F:function(x){return x*x+x;},ex:"x² + x",x0:-3,x1:3,y0:-6,y1:8},
-      b:{lab:"cos x",F:function(x){return Math.sin(x);},ex:"sin x",x0:-3,x1:3,y0:-4,y1:4},
-      c:{lab:"e^(−x)",F:function(x){return -Math.exp(-x);},ex:"−e^(−x)",x0:-1,x1:4,y0:-5,y1:3},
-      d:{lab:"1/x (x > 0)",F:function(x){return Math.log(x);},ex:"ln x",x0:0,x1:6,y0:-4,y1:4}
-    };
-    var sel=k.select("Fonction f",[["a","2x + 1"],["b","cos x"],["c","e^(−x)"],["d","1/x (x > 0)"]],"a");
-    var ro=k.readouts(["Point A","Primitive G","Constante C","F(x) complète"]);
-    var pt={x:1,y:1}, ax=null, nt=k.note("Clique dans le graphique pour déplacer A.","ok");
-    k.button("Placer A en (0 ; 0)",function(){ pt.x=sel.value==="d"?1:0; pt.y=0; });
-    k.draw(function(){
-      c.clear(); var d=D[sel.value], fs=M6.fs(c,12);
-      ax=S.draw.axes(c,{x0:d.x0,x1:d.x1,y0:d.y0,y1:d.y1,xl:"x",yl:"y"});
-      if(sel.value==="d"&&pt.x<=0.05) pt.x=0.05;
-      pt.x=Math.max(d.x0+(sel.value==="d"?0.05:0),Math.min(d.x1,pt.x)); pt.y=Math.max(d.y0,Math.min(d.y1,pt.y));
-      for(var j=-8;j<=8;j++){ S.draw.fn(c,ax,function(x){return d.F(x)+j;},"#d3dbee",1.4); }
-      var C=pt.y-d.F(pt.x);
-      S.draw.fn(c,ax,function(x){return d.F(x)+C;},P.mat,3.6);
-      S.draw.line(c,ax.X(pt.x),ax.Y(pt.y),ax.X(pt.x),ax.Y(0),P.red,1,[3,3]); S.draw.line(c,ax.X(pt.x),ax.Y(pt.y),ax.X(0<d.x0?d.x0:0),ax.Y(pt.y),P.red,1,[3,3]);
-      M6.handle(S,c,ax.X(pt.x),ax.Y(pt.y),P.red,false,8);
-      S.draw.label(c,"A ("+S.fmt(pt.x,1)+" ; "+S.fmt(pt.y,1)+")",ax.X(pt.x)+14,ax.Y(pt.y)-16,{color:P.red,align:"left",size:fs});
-      var sg=C<0?" − ":" + ", Cs=S.fmt(Math.abs(C),2);
-      S.draw.label(c,"F(x) = "+d.ex+(Math.abs(C)<0.005?"":sg+Cs),ax.R-6,ax.B-16,{color:P.mat,align:"right",size:M6.fs(c,13),math:true});
-      ro.set(0,"("+S.fmt(pt.x,2)+" ; "+S.fmt(pt.y,2)+")"); ro.set(1,d.ex); ro.set(2,S.fmt(C,3));
-      ro.set(3,"F(x) = "+d.ex+(Math.abs(C)<0.005?"":sg+Cs));
-      nt.set("Vérification : G(x₀) + C = "+S.fmt(d.F(pt.x),3)+" "+(C<0?"−":"+")+" "+S.fmt(Math.abs(C),3)+" = "+S.fmt(d.F(pt.x)+C,3)+" = y₀ ✓","ok");
-    });
-    function put(p){ var d=D[sel.value]; pt.x=Math.round(ax.ix(p.x)*10)/10; pt.y=Math.round(ax.iy(p.y)*10)/10; if(sel.value==="d"&&pt.x<0.1) pt.x=0.1; pt.x=Math.max(d.x0,Math.min(d.x1,pt.x)); pt.y=Math.max(d.y0,Math.min(d.y1,pt.y)); k.redraw(); }
-    c.pointer(function(type,p){ if((type==="down"||type==="drag")&&ax) put(p); if(type==="move") c.cv.style.cursor="crosshair"; });
+  piege:"Pour f(x) = 1/x sur ]0 ; +∞[, on écrit ln x + C. Sur ]−∞ ; 0[, c'est ln(−x) + C. Ici la simulation reste sur x &gt; 0.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = false, wake = 5, v = {x:1, y:1, C:3.5};
+    var FN = {a:{f:"2*x* + 1", fp:"2x + 1", F:function(x){ return x * x + x; }, d:function(x){ return 2 * x + 1; }, e:"*x*^{2} + *x*", ep:"x² + x", x0:-3, x1:3, y0:-4, y1:8, pas:2, xt:[-3, -2, -1, 1, 2, 3], yt:[-2, 2, 4, 6]},
+      b:{f:"cos *x*", fp:"cos x", F:Math.sin, d:Math.cos, e:"sin *x*", ep:"sin x", x0:-3, x1:3, y0:-4, y1:4, pas:1, xt:[-3, -2, -1, 1, 2, 3], yt:[-3, -2, -1, 1, 2, 3]},
+      c:{f:"*e*^{−*x*}", fp:"e^(−x)", F:function(x){ return -Math.exp(-x); }, d:function(x){ return Math.exp(-x); }, e:"−*e*^{−*x*}", ep:"−e^(−x)", x0:-1, x1:4, y0:-5, y1:3, pas:1, xt:[-1, 1, 2, 3, 4], yt:[-4, -3, -2, -1, 1, 2]},
+      d:{f:"1/*x*", fp:"1/x", F:Math.log, d:function(x){ return 1 / x; }, e:"ln *x*", ep:"ln x", x0:0, x1:6, y0:-4, y1:4, pas:1, xt:[1, 2, 3, 4, 5, 6], yt:[-3, -2, -1, 1, 2, 3]}};
+    var sel = k.select("Fonction f", [["a", "2x + 1"], ["b", "cos x"], ["c", "e^(−x)"], ["d", "1/x (x > 0)"]], "a", function(){ stop(); pose(v.x, v.y); });
+    k.button("Placer A en (0 ; 0)", function(){ stop(); pose(sel.value === "d" ? 1 : 0, 0); });
+    var demo = D.demo(k, function(){ sel.set("a"); drive(0); }), ro = k.readouts(["Point A", "Primitive G (C = 0)", "Constante C", "F(x) complète"]), nt = D.note(k);
+    function pose(x, y){ var d = FN[sel.value]; v.x = D.clamp(Math.round(x * 10) / 10, sel.value === "d" ? 0.1 : d.x0, d.x1); v.y = D.clamp(Math.round(y * 10) / 10, d.y0, d.y1); v.C = v.y - d.F(v.x); }
+    function stop(){ var e = demo.on; demo.stop(); if (e) pose(v.x, v.y); wake = 3; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ v.x = va(t, [[17, 1], [18.8, -2], [24, -2], [25.6, 1]]); v.y = va(t, [[17, 1], [18.8, 5], [24, 5], [25.6, 1]]); v.C = t < 17 ? va(t, [[0.1, 4.5], [3.1, -3.5], [5.2, 3], [7, 0], [11.1, 0], [12.7, -1]]) : v.y - FN.a.F(v.x); }
+    var TI = [[0, [["Quelle courbe passe par "], ["*A*", "OR"], [" ?"]]],
+      [3.2, [["Ces courbes : "], ["*x*^{2} + *x* + ", "BL"], ["*C*", "VE"]], ["ce sont toutes les primitives de 2*x* + 1", "toutes les primitives de 2*x* + 1"]],
+      [7.1, [["*C*", "VE"], [" = 0 : elle passe trop haut"]], ["en *x* = 1, la courbe est à la hauteur 2, pas à 1", "en *x* = 1, elle est à 2, pas à 1"]],
+      [11.1, "On descend la courbe de 1"],
+      [12.8, [["*C* = −1", "VE"], [" : elle passe par "], ["*A*", "OR"]], ["1^{2} + 1 + *C* = 1, donc *C* = −1"]],
+      [17, [["Autre point, autre "], ["constante", "VE"]], ["la courbe glisse et le suit"]],
+      [21.5, [["Une seule courbe passe par "], ["*A*", "OR"]], ["le point imposé fixe la constante *C*"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h; if (!A) return; h = p.x > A.L - 14 && p.x < A.R + 16 && p.y > A.T - 14 && p.y < A.B + 16; wake = 6;
+      if (type === "move"){ c.cv.style.cursor = h ? (Math.hypot(p.x - A.X(v.x), p.y - A.Y(v.y)) < 26 ? "grab" : "crosshair") : "default"; return; } if (type === "down" && h){ stop(); drag = true; } if (drag && type !== "up") pose(A.ix(p.x), A.iy(p.y)); if (type === "up") drag = false; render(); });
+    /* place un texte là où il gêne le moins : courbes, axes, graduations, flèche, autres textes */
+    function place(ctx, t, s, col, L){ var w = M.w(ctx, t, s), A = G.A, best = null, bs = 1e9; L.forEach(function(q, n){ var x0 = q[2] ? q[0] - w : q[0], x1 = x0 + w, a = q[1] - s * 0.5, b = q[1] + s * 0.5, z = n * 0.35; if (x0 < 12 || x1 > A.R + 24) z += 60; if (a < A.T - 2 || b > A.B) z += 30; G.ob.forEach(function(o){ if (o.length === 3){ if (o[0] > x0 - 2 && o[0] < x1 + 2 && o[1] > a && o[1] < b) z += o[2]; } else if (o[0] < x1 + 2 && o[2] > x0 - 2 && o[1] < b && o[3] > a) z += o[4]; }); if (z < bs){ bs = z; best = [x0, a, x1, b, 9, q[1]]; } }); M.T(ctx, t, best[0], best[5], {s:s, c:col}); G.ob.push(best.slice(0, 5)); }
+    function plus(z){ return (z < 0 ? " − " : " + ") + fd(Math.abs(z)); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, d = FN[sel.value], x0 = v.x, y0 = v.y, g0 = d.F(x0), C = v.C, ok = !on || t >= 12.75, bouge = on && t >= 17 && t < 18.8 || on && t >= 24 && t < 25.6, ap = Math.abs(C * 100 - Math.round(C * 100)) > 1e-6 ? " ≈ " : " = ", nul = Math.abs(C) < 0.005, i, P;
+      M.page(ctx, W, H); var ct = [[" + ", "BL"], ["*C*", "VE"]], cn = nul ? [] : [[plus(C), "VE"]];
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["*C*" + ap + fd(C), "VE"], [" : elle passe par "], ["*A*", "OR"]], ["la seule primitive de " + d.f + " qui vérifie *F*(" + fd(x0) + ") = " + fd(y0), "la seule qui vérifie *F*(" + fd(x0) + ") = " + fd(y0)]);
+      /* la primitive, puis l'équation qui donne C */
+      M.eq(ctx, [["*F*(*x*) = " + d.e, "BL"]].concat(ok && !bouge ? cn.length ? cn : [""] : ct).concat([""]), W / 2, 118, {s:mob ? 34 : 40, mx:W - 40});
+      if (!on || t >= 3.2){ if (on && t < 7.1) P = ["dérivée : ", ["*F*′(*x*) = " + d.f, "EN"], ""]; else if (!ok || bouge) P = ["on veut ", ["*F*(" + D.nz(x0, 1) + ") = " + D.nz(y0, 1), "OR"], ""]; else P = [fd(g0) + " + ", ["*C*", "VE"], ap, [fd(y0), "OR"], ",  donc ", ["*C*" + ap + fd(C), "VE"]]; M.eq(ctx, P, W / 2, 163, {s:mob ? 19 : 22, mx:W - 36}); }
+      var A = G.A = M.axes(ctx, {L:d.x0 === 0 ? 40 : 24, R:W - 36, T:204, B:H - 62, x0:d.x0, x1:d.x1, y0:d.y0, y1:d.y1, xt:d.xt.map(function(z){ return [z, D.fx(z, 0)]; }), yt:d.yt.map(function(z){ return [z, D.fx(z, 0)]; }), nx:"*x*", nxb:mob ? 0 : 0, ny:"*y*"}), xa = Math.max(d.x0, sel.value === "d" ? 0.004 : d.x0), F = function(q){ return d.F(q) + C; };
+      /* la famille en gris clair, G en pointillés, F en bleu */
+      for (i = -8; i <= 8; i++) (function(j){ M.courbe(ctx, function(q){ return d.F(q) + j; }, A, xa, d.x1, M.pale(ctx, "CL", 0.22), 1.3, null, 90); })(i * d.pas);
+      var vg = on ? D.u(t, 3.2, 3.6) : 1; if (vg > 0 && Math.abs(C) > 0.04){ ctx.save(); ctx.globalAlpha *= vg; M.courbe(ctx, d.F, A, xa, d.x1, "GR", 1.6, [6, 4]); ctx.restore(); } M.courbe(ctx, F, A, xa, d.x1, "BL", 3.2, null, 200);
+      var X = A.X(x0), Y = A.Y(y0), Yg = D.clamp(A.Y(g0), A.T - 6, A.B + 6), Yf = D.clamp(A.Y(g0 + C), A.T - 6, A.B + 6), s = d.d(x0) >= 0 ? 1 : -1, ts = mob ? 17 : 19, fC = 0;
+      M.line(ctx, [[X, Y], [X, A.ay]], "OR", 1.2, [3, 3]); M.line(ctx, [[X, Y], [A.ax, Y]], "OR", 1.2, [3, 3]);
+      /* le décalage C, lu à la verticale de A */
+      if (vg > 0.5 && Math.abs(Yg - Yf) > 7){ M.fl(ctx, X, Yg, X, Yf, "VE", 3.2, 11); if (!(on && t < 7.1)) fC = 1; }
+      if (on && t >= 7.1 && t < 11.1){ M.line(ctx, [[X, A.Y(2)], [X, Y]], "RO", 2.6, [4, 3]); M.pt(ctx, X, A.Y(2), "BL", 5.5); M.T(ctx, "1 trop haut", X + 13, A.Y(1.62), {s:ts, c:"RO"}); }
+      if (on) M.pt(ctx, X, Y, "OR", 7.5); else M.poi(ctx, X, Y, "OR", 8.5, T0); if (on && t < 3.2){ ctx.save(); ctx.globalAlpha = 0.5 * (1 - (T0 * 0.8) % 1); M.cercle(ctx, X, Y, 10 + 12 * ((T0 * 0.8) % 1), "OR", 2); ctx.restore(); }
+      var O = G.ob = [], q; for (i = 0; i <= 150; i++){ q = xa + (d.x1 - xa) * i / 150; O.push([A.X(q), A.Y(F(q)), 2]); if (vg > 0.5) O.push([A.X(q), A.Y(d.F(q)), 1.2]); }
+      O.push([A.L, A.ay - 1, A.R + 12, A.ay + 1, 2.5], [A.ax - 1, A.T - 12, A.ax + 1, A.B, 2.5], [X - 2, Math.min(Yg, Yf), X + 2, Math.max(Yg, Yf), 9], [X - 1, Math.min(Y, A.ay), X + 1, Math.max(Y, A.ay), 1.5], [Math.min(X, A.ax), Y - 1, Math.max(X, A.ax), Y + 1, 4], [X - 10, Y - 10, X + 10, Y + 10, 9]); d.xt.forEach(function(z){ O.push([A.X(z) - 9, A.ay + 8, A.X(z) + 9, A.ay + 22, 4]); }); d.yt.forEach(function(z){ O.push([A.ax - 26, A.Y(z) - 7, A.ax - 8, A.Y(z) + 7, 4]); });
+      var tr = on && t >= 7.1 && t < 11.1; if (tr) O.push([X + 10, A.Y(1.62) - 9, X + 100, A.Y(1.62) + 9, 9]);
+      place(ctx, "*A*(" + D.nz(x0, 1) + " ; " + D.nz(y0, 1) + ")", ts, "OR", on && !bouge ? [[X + 14, x0 < 0 ? Y - 17 : Y + 7]] : [[X + 14, Y + 7], [X + 14, Y - 17], [X - 14, Y - 17, 1], [X - 14, Y + 7, 1], [X + 14, Y + 18], [X - 14, Y + 18, 1], [X + 14, Y - 30], [X - 14, Y - 30, 1]]);
+      if (fC){ var ym = (Yg + Yf) / 2, hb = Yf > Yg ? -1 : 1, LC = []; [[Yg + hb * 15, 6], [ym, 11], [Yg * 0.75 + Yf * 0.25, 11], [Yg * 0.3 + Yf * 0.7, 11], [Yg + hb * 32, 6], [Yf - hb * 24, 11]].forEach(function(z){ LC.push([X + (hb < 0 ? z[1] === 6 ? 6 : -z[1] : -z[1]), z[0], 1], [X + (hb < 0 && z[1] === 6 ? -6 : z[1]), z[0]]); }); place(ctx, "*C*" + (bouge || on && !ok ? "" : ap + fd(C)), ts, "VE", LC); }
+      M.leg(ctx, W, H - 24, [["*F* : primitive cherchée", "BL"], ["*C* : décalage vertical", "VE"], ["*A* : point imposé", "OR"]], mob ? 14 : 14.8); V.end();
+      /* cases et note */
+      ro.set(0, "(" + D.nz(x0, 1) + " ; " + D.nz(y0, 1) + ")"); ro.set(1, d.ep); ro.set(2, ok && !bouge ? D.nz(Math.abs(C) < 0.0005 ? 0 : C, 3) : "?"); ro.set(3, ok && !bouge ? "F(x) = " + d.ep + (nul ? "" : plus(C)) : "F(x) = " + d.ep + " + C");
+      nt(ok && !bouge ? "Vérification : F(" + D.nz(x0, 1) + ") = G(" + D.nz(x0, 1) + ") + C" + ap + fd(g0) + plus(C) + " = " + fd(Math.round(g0 * 100) / 100 + Math.round(C * 100) / 100) + ". Toute autre valeur de C donne une courbe décalée, qui rate A." : "Toutes ces courbes ont la même dérivée, " + d.fp + ". Elles ne se croisent jamais : au plus une passe par A.", ok && !bouge ? "ok" : ""); }
+    k.draw(function(){ wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c03-condition-initiale> */
 
 /* <v8 m6-c03-vitesse-trajet> */
 (function(){

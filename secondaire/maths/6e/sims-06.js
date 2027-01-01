@@ -475,51 +475,84 @@ SFA.sim({
 })();
 /* </v8 m6-c06-gauss> */
 
+/* <v8 m6-c06-parametre> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : les trois plans en grand, que l'on tourne ; m se règle sur sa droite graduée, où les deux valeurs critiques sont marquées */
+var M = D.M, H = 630;
 SFA.sim({
-  id:"m6-c06-parametre", ch:"c06", tag:"Paramètre · 6 h",
+  id:"m6-c06-parametre", ch:"c06", tag:"Paramètre · 3D",
   titre:"Un paramètre m : quand le système change de nature",
-  resume:"Fais glisser m : déterminant, solution unique, droite de solutions ou système impossible, avec les trois plans dans l'espace.",
-  but:"Système : x + y + z = 1 ; x + m·y + z = 2 ; x + y + m²·z = 1. Fais glisser m (curseur, ou point sur la courbe de D(m)) et repère les valeurs critiques où le déterminant s'annule : les trois plans changent de position.",
-  aRetenir:"Le déterminant des coefficients vaut D(m) = (m − 1)²(m + 1). Si D(m) ≠ 0 : une seule solution, ici ((m − 2)/(m − 1) ; 1/(m − 1) ; 0). Aux valeurs critiques m = 1 et m = −1, il faut <i>étudier</i> le système : pour m = 1 il est impossible, pour m = −1 il est indéterminé (une droite de solutions). Discussion à paramètre : extension 6 h.",
-  piege:"D(m) = 0 ne veut pas dire « pas de solution » : cela veut dire « pas de solution <i>unique</i> ». Il faut vérifier chaque valeur critique séparément, avec le second membre.",
-  build:function(k,S){
-    var c=M6.canvas(k,1.1,440), P=S.draw.palette;
-    var top={ctx:c.ctx,get W(){return c.W;},get H(){return Math.round(c.H*0.62);}}, v=M6.cam3(top,S,{L:4,yaw:-0.7,pitch:0.4,dist:8});
-    var m=k.slider("Paramètre m",-3,3,0.25,0,"",null);
-    var ro=k.readouts(["Déterminant D","Nature","Solution (x ; y ; z)"]);
-    var nt=k.note("","ok"), g=null;
-    function D(x){return (x-1)*(x-1)*(x+1);}
-    k.draw(function(){
-      c.clear(); var M=m.value, ctx=c.ctx, W=c.W, H=c.H, fs=M6.fs(c,12), h1=top.H;
-      v.box({ticks:false});
-      var cols=[P.mat,P.red,P.green], eqs=[[[1,1,1],1],[[1,M,1],2],[[1,1,M*M],1]];
-      eqs.forEach(function(e,i){ v.plane(e[0],e[1],cols[i],{alpha:0.16,lw:1.6}); });
-      if(Math.abs(M-1)<1e-9) { /* P1 et P3 confondus, P2 parallèle */ }
-      if(Math.abs(M+1)<1e-9){ v.seg([1.5,-0.5,0],[-1,0,1],"#13233a",4.2); }
-      else if(Math.abs(M-1)>1e-9){ var y=1/(M-1), x=(M-2)/(M-1), X=[x,y,0]; if(v.inBox(X)){ var q=v.dot(X,8,"#13233a"); S.draw.label(c,"solution",q.x+12,q.y+16,{color:P.ink,align:"left",size:fs}); } }
-      S.draw.legend(c,[[P.mat,"x + y + z = 1"],[P.red,"x + m·y + z = 2"],[P.green,"x + y + m²·z = 1"]],8,8);
-      v.hint("Glisse pour tourner");
-      ctx.save(); ctx.translate(0,h1+4); var sub={W:W,H:H-h1-4,ctx:ctx,clear:c.clear};
-      var ax=S.draw.axes(sub,{x0:-3,x1:3,y0:-35,y1:20,xl:"m",yl:"D(m)",stepX:1,stepY:10,b:26});
-      S.draw.fn(sub,ax,D,P.mat,3);
-      [-1,1].forEach(function(r){ S.draw.dot(sub,ax.X(r),ax.Y(0),5.5,P.amber); S.draw.label(sub,"m = "+S.fmt(r,0),ax.X(r),ax.Y(0)+(r<0?-16:18),{size:fs,color:P.amber}); });
-      S.draw.line(sub,ax.X(M),ax.Y(0),ax.X(M),ax.Y(D(M)),P.red,1.4,[4,4]); M6.handle(S,sub,ax.X(M),ax.Y(D(M)),P.red,false,8);
-      ctx.restore(); g={ax:ax,y0:h1+4};
-      ro.set(0,S.fmt(D(M),3));
-      if(Math.abs(M-1)<1e-9){ ro.set(1,"impossible"); ro.set(2,"aucune"); nt.set("m = 1 : les trois plans sont parallèles (même normale) : x + y + z = 1 (deux fois) et x + y + z = 2. Contradiction, aucun point commun.","warn"); }
-      else if(Math.abs(M+1)<1e-9){ ro.set(1,"indéterminé (droite)"); ro.set(2,"(3/2 − t ; −1/2 ; t)"); nt.set("m = −1 : les plans 1 et 3 sont confondus (x + y + z = 1) ; avec le 2e on trouve y = −1/2 et x + z = 3/2 : les trois plans se coupent suivant une droite.","ok"); }
-      else { var y2=1/(M-1), x2=(M-2)/(M-1); ro.set(1,"solution unique"); ro.set(2,"("+S.fmt(x2,3)+" ; "+S.fmt(y2,3)+" ; 0)"); nt.set("D(m) ≠ 0 : une seule solution, point d'intersection des trois plans. Vérifie avec la 2e équation : x + m·y + z = "+S.fmt(x2+M*y2,3)+"."+(v.inBox([x2,y2,0])?"":" Le point est hors du cube dessiné."),"ok"); }
-    });
-    var last=null, mdrag=false;
-    c.pointer(function(type,p){
-      if(!g) return;
-      if(type==="down"){ mdrag=p.y>top.H; last=p; }
-      if((type==="down"||type==="drag")&&mdrag){ var mv=M6.clamp(g.ax.ix(p.x),-3,3), sn=Math.round(mv*4)/4; if(Math.abs(mv-sn)<0.07) mv=sn; else mv=Math.round(mv*20)/20; m.set(mv); k.redraw(); }
-      else if(type==="drag"&&last){ v.yaw+=(p.x-last.x)*0.011; v.pitch=M6.clamp(v.pitch+(p.y-last.y)*0.011,-1.2,1.45); last=p; k.redraw(); }
-      if(type==="up") last=null;
-    });
+  resume:"Fais glisser m : trois plans qui se coupent en un point, en une droite, ou jamais, selon que le déterminant est nul ou non.",
+  but:"Système : x + y + z = 1 ; x + m·y + z = 2 ; x + y + m²·z = 1. Chaque équation est un plan. Glisse le point m sur sa droite graduée et cherche les deux valeurs où les plans n'ont plus un seul point commun. Glisse le dessin pour tourner autour.",
+  aRetenir:"Le déterminant des coefficients vaut D(m) = (m − 1)²(m + 1). Si D(m) ≠ 0 : une seule solution, ici ((m − 2)/(m − 1) ; 1/(m − 1) ; 0). Aux valeurs critiques m = 1 et m = −1, il faut <i>étudier</i> le système : pour m = 1 il n'a aucune solution, pour m = −1 il en a une infinité (une droite). Discussion selon un paramètre : pour aller plus loin que le programme.",
+  piege:"D(m) = 0 ne veut pas dire « pas de solution » : cela veut dire « pas une solution <i>unique</i> ». Il faut vérifier chaque valeur critique séparément, avec le second membre.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, lx = 0, ly = 0, CO = ["BL", "OR", "VE"], BX = [2.6, 2.6, 1.75];
+    var ms = k.slider("Paramètre m", -3, 3, 0.25, 0, "", function(){ stop(1); });
+    var demo = D.demo(k, function(){ orb = [0, 0]; drive(0); }), ro = k.readouts(["Déterminant D", "Nature", "Solution (x ; y ; z)"]), nt = D.note(k), m = 0, psi = 0.16, orb = [0, 0];
+    function stop(q){ if (demo.on && !q){ m = Math.round(m * 20) / 20; ms.set(m); } demo.stop(); if (q) m = +ms.value; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ m = va(t, [[0.3, 0], [2.9, 2], [6.9, 2], [9.5, 1], [13.9, 1], [16.9, -1], [21.3, -1], [22.8, 0]]); psi = va(t, [[0, 0.16], [6.9, 0.06], [9.5, 0.27], [13.9, 0.35], [16.9, -0.10], [21.3, -0.22], [27, 0.16]]); ms.set(Math.round(m * 4) / 4); }
+    var TI = [[0, "Toujours une seule solution ?"],
+      [3.2, [["*m* = 2 : "], ["une solution", "RO"]], ["les trois plans se coupent en un seul point : (0 ; 1 ; 0)", "les trois plans se coupent en un point"]],
+      [6.9, "On baisse *m* vers 1"],
+      [9.6, [["*m* = 1 : "], ["aucune solution", "RO"]], ["deux plans parallèles : *x* + *y* + *z* ne vaut pas à la fois 1 et 2", "deux plans parallèles, jamais de point commun"]],
+      [13.9, "On continue jusqu'à *m* = −1"],
+      [17, [["*m* = −1 : "], ["une infinité", "RO"]], ["deux plans sont confondus : toute la droite rouge convient", "toute la droite rouge convient"]],
+      [21.3, [["Oui, sauf pour "], ["*m* = 1 et *m* = −1", "RO"]], ["là, le déterminant *D* est nul : on étudie ces deux cas à part", "là, *D* = 0 : deux cas à étudier à part"]]];
+    var det = function(x){ return (x - 1) * (x - 1) * (x + 1); };
+    /* ---- gestes : la droite graduée de m en bas, le dessin qui tourne ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, bas = A && p.y > A.y - 46; if (!A) return; if (type === "move"){ c.cv.style.cursor = bas ? "ew-resize" : p.y > 200 ? "grab" : "default"; return; }
+      if (type === "down"){ drag = bas ? "m" : p.y > 200 ? "vue" : null; lx = p.x; ly = p.y; if (bas) stop(); } if (!drag) return;
+      if (drag === "m" && type !== "up"){ var v = D.clamp(A.iv(p.x), -3, 3), s = Math.round(v); m = Math.abs(v - s) < 0.06 ? s : Math.round(v * 20) / 20; ms.set(m); }
+      if (drag === "vue" && type === "drag"){ orb[0] += (p.x - lx) * 0.009; orb[1] = D.clamp(orb[1] + (p.y - ly) * 0.006, -0.34, 0.75); lx = p.x; ly = p.y; } if (type === "up") drag = null; });
+    /* ---- géométrie : plan n·X = d coupé par la boîte, puis découpé par les deux autres plans pour que l'avant cache l'arrière ---- */
+    function dot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function plan(n, d){ var P = [], i, j, s, t, e, u; [0, 1, 2].forEach(function(ax){ var o = [0, 1, 2].filter(function(q){ return q !== ax; }); [-1, 1].forEach(function(s1){ [-1, 1].forEach(function(s2){ var X = [0, 0, 0]; X[o[0]] = s1 * BX[o[0]]; X[o[1]] = s2 * BX[o[1]]; if (Math.abs(n[ax]) < 1e-9) return; var v = (d - dot(n, X)) / n[ax]; if (Math.abs(v) <= BX[ax] + 1e-9){ X[ax] = v; P.push(X); } }); }); });
+      if (P.length < 3) return []; var g = [0, 0, 0]; P.forEach(function(p){ for (i = 0; i < 3; i++) g[i] += p[i] / P.length; }); e = P[0].map(function(z, i){ return z - g[i]; }); s = Math.hypot(e[0], e[1], e[2]); e = e.map(function(z){ return z / s; }); t = Math.hypot(n[0], n[1], n[2]); u = [(n[1] * e[2] - n[2] * e[1]) / t, (n[2] * e[0] - n[0] * e[2]) / t, (n[0] * e[1] - n[1] * e[0]) / t];
+      P.sort(function(a, b){ function an(p){ var q = p.map(function(z, i){ return z - g[i]; }); return Math.atan2(dot(q, u), dot(q, e)); } return an(a) - an(b); }); return P.filter(function(p, i){ var r = P[(i + 1) % P.length]; return Math.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2]) > 1e-6; }); }
+    function coupe(P, n, d, sg){ var R = [], i; for (i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length], fa = (dot(n, a) - d) * sg, fb = (dot(n, b) - d) * sg; if (fa >= 0) R.push(a); if (fa * fb < 0){ var u = fa / (fa - fb); R.push(a.map(function(z, j){ return z + (b[j] - z) * u; })); } } return R; }
+    /* segment commun à deux plans, dans la boîte */
+    function trace(P, n, d){ var R = []; P.forEach(function(a, i){ var b = P[(i + 1) % P.length], fa = dot(n, a) - d, fb = dot(n, b) - d; if (fa * fb < 0){ var u = fa / (fa - fb); R.push(a.map(function(z, j){ return z + (b[j] - z) * u; })); } }); return R.length === 2 ? R : null; }
+    function accolade(ctx, x, y0, y1){ var y = (y0 + y1) / 2; D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + 11, y0); ctx.bezierCurveTo(x + 1, y0, x + 9, y - 6, x, y); ctx.bezierCurveTo(x + 9, y + 6, x + 1, y1, x + 11, y1); ctx.stroke(); ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, f2 = function(v){ return D.nz(v, 2); }, f3 = function(v){ return D.nz(v, 3); }, un = Math.abs(m - 1) < 1e-6, mu = Math.abs(m + 1) < 1e-6, X = un || mu ? null : [(m - 2) / (m - 1), 1 / (m - 1), 0], dedans = X && X.every(function(v, i){ return Math.abs(v) <= BX[i]; }), d = det(m);
+      var calme = !on || t >= 3.2 && t < 6.9 || t >= 9.6 && t < 13.9 || t >= 17 && t < 21.3 || t >= 23, su = !on || t >= 3.2; M.page(ctx, W, H); var sx = X ? "(" + f2(X[0]) + " ; " + f2(X[1]) + " ; 0)" : "";
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["*m* = " + f2(m) + " : "], [un ? "aucune solution" : mu ? "une infinité" : "une solution", "RO"]], un ? TI[3][2] : mu ? TI[5][2] : dedans ? ["les trois plans se coupent en un seul point", "les trois plans se coupent en un point"] : ["un seul point commun, mais il sort du dessin", "le point commun sort du dessin"]);
+      /* le système et son déterminant */
+      var s = mob ? 20.5 : 25, y1 = 104, dy = mob ? 30 : 32, xs = mob ? 22 : 34, L = [["*x* + *y* + *z* = 1", 0], ["*x* + *m* *y* + *z* = 2", 1], ["*x* + *y* + *m*^{2}*z* = 1", 2]]; accolade(ctx, xs, y1 - 15, y1 + 2 * dy + 15); L.forEach(function(q, i){ M.T(ctx, q[0], xs + 19, y1 + i * dy, {s:s, c:CO[i]}); });
+      var xd = mob ? 190 : 282, sd = mob ? 18.5 : 23; M.T(ctx, "*D* = (*m* − 1)^{2}(*m* + 1)", xd, y1, {s:sd, mx:W - xd - 12}); M.T(ctx, "*D*" + (Math.abs(d - +d.toFixed(2)) < 1e-9 ? " = " : " ≈ ") + D.nz(d, 2), xd, y1 + dy, {s:sd * 1.06, c:Math.abs(d) < 1e-9 ? "RO" : "EN", st:Math.abs(d) < 1e-9 ? "b" : ""});
+      M.T(ctx, !su ? "solution : ?" : !calme ? "" : un ? "aucun point commun" : mu ? "(3/2 − *t* ; −1/2 ; *t*)" : sx, xd, y1 + 2 * dy, {s:sd, c:su ? "RO" : "GR", mx:W - xd - 12});
+      /* les trois plans */
+      var ya = 200, yb = H - 96, ps = psi + orb[0] + (on ? 0 : 0.10 * Math.sin(T0 * 0.5)), th = D.clamp(0.36 + orb[1], 0.02, 1.2), cp = Math.cos(ps), sp = Math.sin(ps), ct = Math.cos(th), st = Math.sin(th), dia = Math.hypot(BX[0], BX[1]), S0 = Math.min((W - 30) / (2 * dia), (yb - ya) / (2 * (BX[2] * ct + dia * st))), CX = W / 2, CY = (ya + yb) / 2;
+      function P2(p){ return [CX + S0 * (p[0] * cp + p[1] * sp), CY - S0 * (p[2] * ct + (-p[0] * sp + p[1] * cp) * st)]; } function prof(p){ return (-p[0] * sp + p[1] * cp) * ct - p[2] * st; }
+      var K = []; [-1, 1].forEach(function(a){ [-1, 1].forEach(function(b){ [-1, 1].forEach(function(e){ K.push([a * BX[0], b * BX[1], e * BX[2]]); }); }); });
+      function aretes(avant){ for (var i = 0; i < 8; i++) for (var j = i + 1; j < 8; j++){ var n = 0, q, z; for (q = 0; q < 3; q++) if (K[i][q] !== K[j][q]) n++; if (n !== 1) continue; z = K.filter(function(p){ return prof(p) < prof(K[i]) - 1e-9 || prof(p) < prof(K[j]) - 1e-9; }); var loin = Math.max.apply(null, K.map(prof)), der = Math.abs(prof(K[i]) - loin) < 1e-9 || Math.abs(prof(K[j]) - loin) < 1e-9; if (der === !avant) M.line(ctx, [P2(K[i]), P2(K[j])], M.pale(ctx, "GR", 0.72), 1, der ? [4, 4] : null); } }
+      aretes(false);
+      var E = [[[1, 1, 1], 1], [[1, m, 1], 2], [[1, 1, m * m], 1]], col = Math.exp(-Math.pow((Math.abs(m) - 1) / 0.035, 2)), PP = E.map(function(e){ return plan(e[0], e[1]); });
+      if (col > 0.01 && PP[2].length){ var g = [0, 0, 0]; PP[2].forEach(function(p){ for (var i = 0; i < 3; i++) g[i] += p[i] / PP[2].length; }); PP[2] = PP[2].map(function(p){ return p.map(function(z, i){ return g[i] + (z - g[i]) * (1 - 0.24 * col); }); }); }
+      var F = []; PP.forEach(function(P, i){ var Z = [P]; E.forEach(function(e, j){ if (j === i || (i !== 1 && j !== 1 && col > 0.5)) return; var R = []; Z.forEach(function(q){ [1, -1].forEach(function(sg){ var r = coupe(q, e[0], e[1], sg); if (r.length > 2) R.push(r); }); }); if (R.length) Z = R; }); Z.forEach(function(q){ if (q.length < 3) return; var g = [0, 0, 0]; q.forEach(function(p){ for (var j = 0; j < 3; j++) g[j] += p[j] / q.length; }); F.push([prof(g) - i * 1e-4 - (i === 2 ? 0.02 * col : 0), q, i]); }); });
+      /* axes, sous les plans */
+      var noms = []; [["*x*", [3.2, 0, 0]], ["*y*", [0, 3.2, 0]], ["*z*", [0, 0, 2.35]]].forEach(function(q){ var o = P2([0, 0, 0]), e = P2(q[1]), l = Math.hypot(e[0] - o[0], e[1] - o[1]); if (l < 12) return; M.fl(ctx, o[0], o[1], e[0], e[1], "GR", 1.3, 8); noms.push([q[0], e[0] + (e[0] - o[0]) / l * 11, e[1] + (e[1] - o[1]) / l * 11]); });
+      F.sort(function(a, b){ return b[0] - a[0]; }); D.raw(ctx, function(){ F.forEach(function(f){ ctx.beginPath(); f[1].forEach(function(p, i){ var q = P2(p); ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.save(); ctx.globalAlpha *= 0.86; ctx.fillStyle = M.pale(ctx, CO[f[2]], D.dk(ctx) ? 0.5 : 0.6).slice(1); ctx.fill(); ctx.restore(); }); });
+      PP.forEach(function(P, i){ if (P.length > 2) M.line(ctx, P.concat([P[0]]).map(P2), CO[i], 1.9); });
+      [[0, 1], [1, 2], [0, 2]].forEach(function(z){ if (z[0] === 0 && z[1] === 2 && col > 0.3) return; var r = PP[z[0]].length ? trace(PP[z[0]], E[z[1]][0], E[z[1]][1]) : null; if (r && !mu) M.line(ctx, r.map(P2), M.pale(ctx, "EN", 0.35), 1.3); });
+      aretes(true); noms.forEach(function(q){ M.T(ctx, q[0], q[1], q[2], {s:17, c:"GR", a:"center"}); });
+      /* la solution, en rouge */
+      if (mu){ var r = [[1.5 + BX[2], -0.5, -BX[2]], [1.5 - BX[2], -0.5, BX[2]]]; r[0] = [BX[0], -0.5, 1.5 - BX[0]]; var A1 = P2(r[0]), B1 = P2(r[1]); M.line(ctx, [A1, B1], "RO", 4.6); var uu = (T0 * 0.22) % 1, q1 = P2([D.lerp(r[0][0], r[1][0], uu), -0.5, D.lerp(r[0][2], r[1][2], uu)]); M.pt(ctx, q1[0], q1[1], "RO", 6); }
+      else if (dedans){ var q0 = P2(X); M.cercle(ctx, q0[0], q0[1], 11 + 3 * Math.sin(T0 * 3), "RO", 1.4); M.pt(ctx, q0[0], q0[1], "RO", 6.5); }
+      /* droite graduée de m */
+      var yA = H - 50, xa = mob ? 34 : 60, xb = W - xa, xm = function(v){ return D.lerp(xa, xb, (v + 3) / 6); }; G.A = {y:yA, iv:function(x){ return (x - xa) / (xb - xa) * 6 - 3; }}; M.fl(ctx, xa - 12, yA, xb + 18, yA, "EN", 1.5, 9); [-3, -2, -1, 0, 1, 2, 3].forEach(function(v){ var cr = Math.abs(v) === 1; M.line(ctx, [[xm(v), yA - 5], [xm(v), yA + 5]], cr ? "RO" : "EN", cr ? 2.6 : 1.3); M.T(ctx, D.fx(v, 0), xm(v), yA + 23, {s:16, c:cr ? "RO" : "GR", a:"center", st:cr ? "b" : ""}); });
+      M.line(ctx, [[xm(0), yA], [xm(m), yA]], "EN", 3.4); var px = xm(m); if (on) M.pt(ctx, px, yA, "EN", 8); else M.poi(ctx, px, yA, "EN", 8, T0); M.T(ctx, "*m* = " + f2(Math.round(m * 20) / 20), D.clamp(px, 52, W - 52), yA - 25, {s:21, a:"center", st:""});
+      V.end();
+      ro.set(0, D.nz(d, 3)); ro.set(1, !su ? "?" : un ? "aucune solution" : mu ? "une infinité (droite)" : "une seule solution"); ro.set(2, !su ? "?" : un ? "aucune" : mu ? "(3/2 − t ; −1/2 ; t)" : "(" + f3(X[0]) + " ; " + f3(X[1]) + " ; 0)");
+      nt(!su ? "Chaque équation est un plan : le bleu ne bouge pas, l'orange et le vert pivotent quand m change." : un ? "m = 1 : les trois plans sont parallèles. x + y + z = 1 (deux fois) et x + y + z = 2 se contredisent : aucun point commun." : mu ? "m = −1 : les plans 1 et 3 sont confondus ; avec le 2e on trouve y = −1/2 et x + z = 3/2, toute une droite de solutions." : "D ≠ 0 : une seule solution. Vérifie dans la 2e équation : x + m·y + z = " + (on && !calme ? "2" : f3(X[0]) + (m * X[1] < 0 ? " − " : " + ") + f3(Math.abs(m * X[1])) + " + 0" + (Math.abs(+X[0].toFixed(3) + +(m * X[1]).toFixed(3) - 2) < 1e-9 && Math.abs(X[0] - +X[0].toFixed(3)) < 1e-9 ? " = " : " ≈ ") + "2") + ".", un ? "warn" : ""); }
+    k.draw(function(){ render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else psi += ((Math.abs(m - 1) < 0.02 ? 0.29 : m < -0.7 ? -0.1 : 0.16) - psi) * Math.min(1, dt * 3); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c06-parametre> */
 
 /* <v8 m6-c06-melange> */
 (function(){

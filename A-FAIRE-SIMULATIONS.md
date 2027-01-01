@@ -544,3 +544,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : m5-c04-prolongement, m6-c03-famille (maquettes), m5-c07-famille (manuel), m5-c10-projection ; retouche p6-c08-young-reseau. Relecture scientifique de 64 pages de maths : 42 corrections, 29 pages. Lots W58, W60, T17 finis.
 - Vague 11 : m4-c10-histogramme, m5-c09-cube-droites, m5-c09-gauches (maquette), m6-c03-reconstruire, m6-c04-aire-entre-courbes ; retouche m6-c03-famille.
 - Vague 11 : m6-c04-revolution, m6-c06-melange (maquettes), m5-c05-vitesse, m5-c07-plan, m5-c10-distance, m6-c01-reciproque, m6-c09-grands-nombres. Lots W61, W62, W63 finis.
+- Vague 11 : m6-c03-condition-initiale, m6-c05-droite-deux-points, m6-c06-parametre (manuel), m6-c09-test-medical (maquette), b3-c01-regimes (manuel).

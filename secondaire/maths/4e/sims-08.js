@@ -529,55 +529,70 @@ SFA.sim({
 /* </v8 m4-c08-chasles> */
 
 /* ---------- colinéarité ---------- */
+/* <v8 m4-c08-colinearite> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 3 « schéma plat animé » : un cadre articulé bâti sur u et v ; il se replie quand les deux vecteurs ont la même direction, et le déterminant tombe à 0 */
+var H = 620, F = function(z){ return D.fx(z, 0); }, br = function(z){ return z < 0 ? "(" + F(z) + ")" : F(z); }, CO = function(a, b){ return "(" + F(a) + " ; " + F(b) + ")"; }, BL = "#1f5fbf", OR = "#c2570a", VE = "#0f7a5c";
 SFA.sim({
-  id:"m4-c08-colinearite", ch:"c08", tag:"Défi",
+  id:"m4-c08-colinearite", ch:"c08", tag:"Manipuler",
   titre:"Vecteurs colinéaires : le déterminant s'annule",
-  resume:"Deux vecteurs sont colinéaires quand a·d − b·c = 0 : le parallélogramme devient plat.",
-  but:"Fais glisser les pointes de u (rouge) et de v (vert). Observe l'aire du parallélogramme construit sur u et v. Défi : trouve 3 vecteurs v colinéaires à u, tous différents, sans que v soit égal à u.",
-  aRetenir:"u(a ; b) et v(c ; d) sont colinéaires ⇔ a·d − b·c = 0 ⇔ v = k·u (ou u = 0). L'aire du parallélogramme vaut |a·d − b·c| : elle est nulle quand les vecteurs sont sur la même droite.",
+  resume:"Un cadre articulé bâti sur deux vecteurs se replie quand ils ont la même direction : son aire, a·d − b·c, tombe à 0.",
+  but:"Glisse la pointe de u (bleu) ou de v (orange). Le cadre a une aire, et le calcul du bas la donne. Cherche plusieurs vecteurs v qui replient complètement le cadre : plus longs, plus courts, de sens contraire.",
+  aRetenir:"u(a ; b) et v(c ; d) sont colinéaires ⇔ a·d − b·c = 0 ⇔ leurs coordonnées sont proportionnelles (v = k·u, ou u = 0). L'aire du parallélogramme vaut |a·d − b·c| : elle est nulle quand les deux vecteurs ont la même direction.",
   piege:"Colinéaires ne veut pas dire égaux : v = 2u ou v = −u sont colinéaires à u mais différents. Le sens peut même être opposé (k < 0).",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt;
-    var c=k.canvas(0,{ratio:.92});
-    var a=k.slider("a (composante x de u)",-5,5,1,2,"");
-    var b=k.slider("b (composante y de u)",-5,5,1,1,"");
-    var cx=k.slider("c (composante x de v)",-5,5,1,-1,"");
-    var d=k.slider("d (composante y de v)",-5,5,1,3,"");
-    var found={}, nfound=0, ax=null;
-    k.button("Recommencer le défi",function(){ found={}; nfound=0; });
-    var ro=k.readouts(["u","v","Déterminant a·d − b·c","Colinéaires ?"]);
-    var nt=k.note("","");
-    M.grab(c,function(){ return ax?[{id:"u",x:ax.X(a.value),y:ax.Y(b.value)},{id:"v",x:ax.X(cx.value),y:ax.Y(d.value)}]:[]; },
-      function(id,px,py){ var X=M.snap(ax.ix(px),-5,5), Y=M.snap(ax.iy(py),-5,5); if(id==="u"){ a.set(X); b.set(Y); } else { cx.set(X); d.set(Y); } k.redraw(); });
-    function br(n){ return n<0?"("+F(n,0)+")":F(n,0); }
-    k.draw(function(){
-      var A=a.value,B=b.value,C=cx.value,D=d.value, det=A*D-B*C; c.clear();
-      ax=M.plane(c,6,{b:10,fit:[[A+C,B+D]],pad:1.4});
-      var X=ax.X,Y=ax.Y,O=[X(0),Y(0)],U=[X(A),Y(B)],V=[X(C),Y(D)],W=[X(A+C),Y(B+D)];
-      var uz=(A===0&&B===0), vz=(C===0&&D===0);
-      /* droite portée par u */
-      if(!uz){ var L=40; S.draw.line(c,O[0]-(U[0]-O[0])*L,O[1]-(U[1]-O[1])*L,O[0]+(U[0]-O[0])*L,O[1]+(U[1]-O[1])*L,S.draw.tint(P.red,.28),1.5,[6,5]); }
-      var colour=det===0?P.red:P.acc;
-      M.poly(c,[O,U,W,V],S.draw.tint(colour,det===0?.25:.12),det===0?P.red:null,det===0?1.2:0);
-      if(!uz) S.draw.arrow(c,O[0],O[1],U[0],U[1],P.red,3.4);
-      if(!vz) S.draw.arrow(c,O[0],O[1],V[0],V[1],P.green,3.4);
-      S.draw.dot(c,O[0],O[1],4,P.ink);
-      if(det!==0){ var mx=(O[0]+U[0]+V[0]+W[0])/4, my=(O[1]+U[1]+V[1]+W[1])/4; M.lab(c,"aire = "+F(Math.abs(det),0),mx,my,P.acc,{size:12}); }
-      else if(!uz&&!vz) M.lab(c,"aire = 0 : parallélogramme plat",O[0]+(U[0]-O[0])*.5,O[1]+(U[1]-O[1])*.5+(U[1]<O[1]?22:-22),P.red,{size:11});
-      M.lab(c,"u",U[0]+(A>=0?15:-15),U[1]+(B>=0?-14:14),P.red,{size:12}); M.lab(c,"v",V[0]+(C>=0?15:-15),V[1]+(D>=0?-14:14),P.green,{size:12});
-      M.handle(c,U[0],U[1],P.red,7); M.handle(c,V[0],V[1],P.green,7);
-      ro.set(0,M.comp(A,B)); ro.set(1,M.comp(C,D)); ro.set(2,F(A,0)+"×"+br(D)+" − "+br(B)+"×"+br(C)+" = "+F(det,0)); ro.set(3,det===0?"oui":"non");
-      var msg,kind="";
-      if(det===0){
-        if(uz||vz) msg="Le vecteur nul est colinéaire à tout vecteur (mais il ne compte pas pour le défi).";
-        else { var kk=A!==0?C/A:D/B;
-          if(kk===1){ msg="Colinéaires : v = 1·u. Ils sont égaux : essaie un autre v !"; kind="warn"; }
-          else { if(!found[F(kk,3)]){ found[F(kk,3)]=1; nfound++; } msg="Colinéaires : v = "+F(kk,2)+"·u"+(kk<0?" (sens opposé)":"")+". Défi : "+Math.min(nfound,3)+" / 3 valeurs de k trouvées"+(nfound>=3?" — réussi !":"."); kind="ok"; } }
-      } else msg="Déterminant ≠ 0 : u et v ne sont pas colinéaires, le parallélogramme a une aire de "+F(Math.abs(det),0)+". Défi : "+Math.min(nfound,3)+" / 3.";
-      nt.set(msg,kind);
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, G = {}, drag = null, vue = null, u = {x:2, y:1}, v = {x:1, y:2.6}, ki = 0;
+    var a = k.slider("a (1re coordonnée de u)", -5, 5, 1, 2, "", stop), b = k.slider("b (2e coordonnée de u)", -5, 5, 1, 1, "", stop), cx = k.slider("c (1re coordonnée de v)", -5, 5, 1, -1, "", stop), d = k.slider("d (2e coordonnée de v)", -5, 5, 1, 3, "", stop);
+    k.button("Replier le cadre", function(){ stop(); var L = [2, -1, 3, -2, 0.5, 1], i, z, x, y; if (!+a.value && !+b.value) return; for (i = 0; i < L.length; i++){ z = L[ki++ % L.length]; x = z * a.value; y = z * b.value; if (x % 1 === 0 && y % 1 === 0 && Math.abs(x) <= 5 && Math.abs(y) <= 5 && !(x === +cx.value && y === +d.value)){ cx.set(x); d.set(y); break; } } }, true);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["u", "v", "a·d − b·c", "Colinéaires ?"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function drive(t){ var e = function(p, q){ return D.ease(D.u(t, p, q)); }, w; u = {x:2, y:1}; vue = null; if (t < 7.4){ w = e(0.2, 2.5); v = {x:D.lerp(1, -1, w), y:D.lerp(2.6, 3, w)}; } else if (t < 15){ w = e(7.4, 10.2); v = {x:D.lerp(-1, 4, w), y:D.lerp(3, 2, w)}; } else { w = e(15.2, 17.9); var g = 0.4636476 + Math.PI * w, r = D.lerp(4.472136, 2.236068, w); v = {x:r * Math.cos(g), y:r * Math.sin(g)}; }
+      a.set(2); b.set(1); cx.set(Math.round(v.x)); d.set(Math.round(v.y)); }
+    /* repos : quand le cadre est immobile, les nombres s'affichent */
+    var TI = [[0, "Même direction ou pas ?", ""], [3.1, [["Le cadre a une aire de "], ["7", VE]], "2 × 3 − 1 × (−1) = 7"], [7.3, "On referme le cadre", ""], [10.4, [["Aire 0 : "], ["même direction", VE]], "ici, le vecteur orange est le double du bleu"], [15, "On retourne le vecteur orange", ""], [18.1, [["Sens contraire : "], ["encore 0", VE]], "2 × (−1) − 1 × (−2) = 0"], [21.6, [["Même direction : "], ["on trouve 0", VE]], ["ces vecteurs sont colinéaires, leur déterminant est nul", "vecteurs colinéaires : déterminant nul"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; (G.h || []).forEach(function(h){ var e = Math.hypot(p.x - h[1], p.y - h[2]); if (e < bd){ bd = e; best = h[0]; } }); if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; } if (type === "drag" && drag){ var x = D.clamp(Math.round(G.ix(p.x)), -5, 5), y = D.clamp(Math.round(G.iy(p.y)), -5, 5); if (drag === "u"){ a.set(x); b.set(y); } else { cx.set(x); d.set(y); } } if (type === "up") drag = null; });
+    function cadre(pw, ph){ if (demo.on){ var t = demo.t, B3 = [[-2, 3.3, -0.9, 4.7], [-0.9, 6.5, -1.3, 4.2], [-2.8, 2.9, -1.6, 4.6]], w = D.ease(D.u(t, 7.4, 10)), r = D.ease(D.u(t, 15.1, 16.4)), q = B3[0].map(function(z, i){ return D.lerp(D.lerp(z, B3[1][i], w), B3[2][i], r); }); return {x:(q[0] + q[1]) / 2, y:(q[2] + q[3]) / 2, U:Math.min(pw / (q[1] - q[0]), ph / (q[3] - q[2]), 60)}; } var A = +a.value, B = +b.value, C = +cx.value, E = +d.value, X = [Math.min(0, A, C, A + C) - 1, Math.max(0, A, C, A + C) + 1], Y = [Math.min(0, B, E, B + E) - 1, Math.max(0, B, E, B + E) + 1]; return {x:(X[0] + X[1]) / 2, y:(Y[0] + Y[1]) / 2, U:Math.min(pw / (X[1] - X[0]), ph / (Y[1] - Y[0]), 60)}; }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), A = +a.value, B = +b.value, C = +cx.value, E = +d.value, det = A * E - B * C, z, i;
+      if (!on){ z = Math.min(1, (dt || 0.016) * 13); u = {x:D.lerp(u.x, A, z), y:D.lerp(u.y, B, z)}; v = {x:D.lerp(v.x, C, z), y:D.lerp(v.y, E, z)}; if (Math.abs(u.x - A) + Math.abs(u.y - B) < 0.01) u = {x:A, y:B}; if (Math.abs(v.x - C) + Math.abs(v.y - E) < 0.01) v = {x:C, y:E}; }
+      var fixe = !on || t >= 2.7 && t < 7.3 || t >= 10.3 && t < 15 || t >= 18, su = !on || t >= 3.1 && fixe, uz = !A && !B, vz = !C && !E, kk = uz || vz ? null : A ? C / A : E / B, kt = kk === null ? "" : Math.abs(kk * 100 - Math.round(kk * 100)) < 1e-9 ? D.nz(kk, 2) : C * (A ? 1 : 0) + E * (A ? 0 : 1) + "/" + (A || B);
+      if (kt.indexOf("/") > 0){ var nu = A ? C : E, de = A || B; if (de < 0){ nu = -nu; de = -de; } for (i = Math.min(Math.abs(nu), de); i > 1; i--) if (nu % i === 0 && de % i === 0){ nu /= i; de /= i; } kt = (nu < 0 ? "−" : "") + Math.abs(nu) + "/" + de; }
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else if (det) D.head(ctx, W, [["Non colinéaires : "], ["aire " + F(Math.abs(det)), VE]], ["déterminant " + F(det) + " : le cadre reste ouvert"]); else D.head(ctx, W, [["Colinéaires : "], ["déterminant 0", VE]], uz || vz ? "un vecteur nul est colinéaire à tous les vecteurs" : kk === 1 ? "les deux vecteurs sont égaux" : "l'orange vaut " + kt + " fois le bleu" + (kk < 0 ? " : sens contraire" : ""));
+      /* repère */
+      var x0 = 10, y0 = 90, pw = W - 20, ph = 346; D.card(ctx, x0, y0, pw, ph, 14); var Cd = cadre(pw - 24, ph - 24); if (!vue) vue = Cd; else if (!drag){ z = Math.min(1, (dt || 0.016) * 7); vue = {x:D.lerp(vue.x, Cd.x, z), y:D.lerp(vue.y, Cd.y, z), U:D.lerp(vue.U, Cd.U, z)}; }
+      var U = vue.U, mx = x0 + pw / 2, my = y0 + ph / 2, X = function(q){ return mx + (q - vue.x) * U; }, Y = function(q){ return my - (q - vue.y) * U; }; G.ix = function(q){ return vue.x + (q - mx) / U; }; G.iy = function(q){ return vue.y - (q - my) / U; };
+      ctx.save(); D.rr(ctx, x0 + 1, y0 + 1, pw - 2, ph - 2, 13); ctx.clip();
+      D.raw(ctx, function(){ for (i = Math.ceil(G.ix(x0)); i <= G.ix(x0 + pw); i++) D.line(ctx, [[X(i), y0], [X(i), y0 + ph]], i ? (dk ? "rgba(150,180,230,.11)" : "rgba(40,70,120,.10)") : (dk ? "#5d7196" : "#a9b4c3"), i ? 1 : 1.5); for (i = Math.ceil(G.iy(y0 + ph)); i <= G.iy(y0); i++) D.line(ctx, [[x0, Y(i)], [x0 + pw, Y(i)]], i ? (dk ? "rgba(150,180,230,.11)" : "rgba(40,70,120,.10)") : (dk ? "#5d7196" : "#a9b4c3"), i ? 1 : 1.5); });
+      var O = [X(0), Y(0)], PU = [X(u.x), Y(u.y)], PV = [X(v.x), Y(v.y)], PS = [X(u.x + v.x), Y(u.y + v.y)], ar = Math.abs(u.x * v.y - u.y * v.x), plat = ar < 0.06, mi = [(O[0] + PS[0]) / 2, (O[1] + PS[1]) / 2], nuU = Math.hypot(u.x, u.y), nuV = Math.hypot(v.x, v.y), P = function(s, r){ return [O[0] + (PU[0] - O[0]) * s + (PV[0] - O[0]) * r, O[1] + (PU[1] - O[1]) * s + (PV[1] - O[1]) * r]; };
+      /* droite qui porte u */
+      if (nuU > 0.1){ var l = 30 / nuU; ctx.save(); ctx.setLineDash([8, 7]); var nulle = su && !det; if (nulle) ctx.lineDashOffset = -T0 * 22; ctx.lineWidth = nulle ? 2.6 : 1.6; D.raw(ctx, function(){ ctx.strokeStyle = nulle ? D.rgba(D.nt(ctx, VE), 0.75) : D.rgba(D.nt(ctx, BL), 0.35); ctx.beginPath(); ctx.moveTo(O[0] - (PU[0] - O[0]) * l, O[1] - (PU[1] - O[1]) * l); ctx.lineTo(O[0] + (PU[0] - O[0]) * l, O[1] + (PU[1] - O[1]) * l); ctx.stroke(); }); ctx.restore(); }
+      /* toile tendue dans le cadre, avec son maillage */
+      var ve = D.nt(ctx, VE); D.raw(ctx, function(){ ctx.beginPath(); [O, PU, PS, PV].forEach(function(q, j){ ctx[j ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = D.rgba(ve, dk ? 0.26 : 0.18); ctx.fill(); for (i = 1; i < 6; i++){ D.line(ctx, [P(i / 6, 0), P(i / 6, 1)], D.rgba(ve, 0.34), 1.1); D.line(ctx, [P(0, i / 6), P(1, i / 6)], D.rgba(ve, 0.34), 1.1); } });
+      /* barres opposées, puis les deux vecteurs */
+      if (!(plat && u.x * v.x + u.y * v.y < 0)){ D.line(ctx, [PU, PS], dk ? "#8a5a33" : "#edbd94", plat ? 9 : 5); D.line(ctx, [PV, PS], dk ? "#41639a" : "#a9c4ea", plat ? 3 : 5); }
+      var gV = plat ? 10 : 5.5; if (nuV > 0.1) D.arrow(ctx, O[0], O[1], PV[0], PV[1], OR, gV, plat ? 22 : 17); if (nuU > 0.1){ if (plat) D.raw(ctx, function(){ D.line(ctx, [O, P(0.97, 0)], dk ? "#0c1830" : "#ffffff", 7.5); }); D.arrow(ctx, O[0], O[1], PU[0], PU[1], BL, plat ? 4.4 : 5.5, plat ? 15 : 17); }
+      [PS, O].forEach(function(q){ D.raw(ctx, function(){ D.disc(ctx, q[0], q[1], 7, dk ? "#cfe0f6" : "#2b3950"); D.disc(ctx, q[0], q[1], 2.6, dk ? "#22324c" : "#dfe6ef"); }); });
+      if (!on){ G.h = [["u", PU[0], PU[1]], ["v", PV[0], PV[1]]]; D.appel(ctx, PV[0], PV[1], 11, OR, drag ? 0 : T0); D.dot(ctx, PV[0], PV[1], OR, 8); D.appel(ctx, PU[0], PU[1], 10, BL, drag ? 0 : T0 + 0.5); D.dot(ctx, PU[0], PU[1], BL, 7); } else G.h = [["u", PU[0], PU[1]], ["v", PV[0], PV[1]]];
+      /* noms */
+      function nom(Q1, f, n, col, sens){ var ex = Q1[0] - O[0], ey = Q1[1] - O[1], l = Math.hypot(ex, ey); if (l < 24) return; var nx = -ey / l, ny = ex / l, px = O[0] + ex * f, py = O[1] + ey * f; if (sens ? ny * sens < 0 : (px - mi[0]) * nx + (py - mi[1]) * ny < 0){ nx = -nx; ny = -ny; } D.M.nomvec(ctx, n, "", px + nx * 23, py + ny * 24 + 3, 25, col, "center"); }
+      var serre = ar / Math.max(0.1, nuU * nuV) < 0.35; nom(PU, serre ? 0.62 : 0.6, "u", BL, serre ? -1 : 0); nom(PV, serre ? (kk !== null && kk < 0 ? 0.62 : 0.86) : 0.6, "v", OR, serre ? 1 : 0);
+      if (su && det && !plat && ar * U * U > 2600) D.T(ctx, "aire " + F(Math.abs(det)), mi[0], mi[1], {s:mob ? 17 : 20, w:800, c:VE, halo:true, hw:6}); ctx.restore();
+      /* calcul : tableau à deux colonnes, produits en croix */
+      var y1 = y0 + ph + 10, hc = H - y1 - 10, lx = x0 + (mob ? 62 : 92), ly = y1 + 64, ec = mob ? 27 : 32, el = mob ? 25 : 27, s = mob ? 21 : 24, pa = on && t >= 3.1 && t < 7.3 ? D.u(t, 3.3, 4) : 1; D.card(ctx, x0, y1, pw, hc, 12);
+      D.M.nomvec(ctx, "u", "", lx - ec, y1 + 25, 21, "#1f5fbf", "center"); D.M.nomvec(ctx, "v", "", lx + ec, y1 + 25, 21, "#c2570a", "center");
+      D.line(ctx, [[lx - ec - 22, ly - 21], [lx - ec - 22, ly + 2 * el + 15]], D.INK, 2); D.line(ctx, [[lx + ec + 22, ly - 21], [lx + ec + 22, ly + 2 * el + 15]], D.INK, 2);
+      if (fixe){ ctx.save(); ctx.globalAlpha *= pa; D.line(ctx, [[lx - ec + 13, ly + 9], [lx + ec - 13, ly + 2 * el - 9]], VE, 2.4); D.line(ctx, [[lx - ec + 13, ly + 2 * el - 9], [lx + ec - 13, ly + 9]], D.MUT, 2.4, [5, 4]); ctx.restore(); }
+      var q = function(n){ return fixe ? F(n) : "?"; }; D.T(ctx, F(A), lx - ec, ly, {s:s, w:800, c:BL}); D.T(ctx, F(B), lx - ec, ly + 2 * el, {s:s, w:800, c:BL}); D.T(ctx, q(C), lx + ec, ly, {s:s, w:800, c:OR}); D.T(ctx, q(E), lx + ec, ly + 2 * el, {s:s, w:800, c:OR});
+      var rx = x0 + pw * (mob ? 0.43 : 0.45), s2 = mob ? 15.5 : 18, yy = [y1 + 35, y1 + 72, y1 + 119]; D.line(ctx, [[rx, yy[0]], [rx + 16, yy[0]]], VE, 3); D.T(ctx, fixe ? F(A) + " × " + br(E) + " = " + F(A * E) : "a × d = ?", rx + 26, yy[0], {s:s2, w:800, a:"left"}); D.line(ctx, [[rx, yy[1]], [rx + 16, yy[1]]], D.MUT, 3, [5, 4]); D.T(ctx, fixe ? F(B) + " × " + br(C) + " = " + F(B * C) : "b × c = ?", rx + 26, yy[1], {s:s2, w:800, a:"left"});
+      D.raw(ctx, function(){ D.line(ctx, [[rx, y1 + 94], [x0 + pw - 16, y1 + 94]], dk ? "rgba(150,180,230,.3)" : "rgba(19,35,58,.18)", 1.2); }); D.T(ctx, su ? F(A * E) + " − " + br(B * C) + " = " : "différence = ", rx, yy[2], {s:s2, w:800, a:"left"}); D.T(ctx, su ? F(det) : "?", rx + D.tw(ctx, su ? F(A * E) + " − " + br(B * C) + " =" : "différence =", s2, 800) + 9, yy[2] - 0.5, {s:mob ? 23 : 28, w:900, a:"left", c:VE});
+      V.end();
+      ro.set(0, CO(A, B)); ro.set(1, fixe ? CO(C, E) : "?"); ro.set(2, su ? F(A) + "×" + br(E) + " − " + br(B) + "×" + br(C) + " = " + F(det) : "?"); ro.set(3, su ? (det ? "non" : "oui") : "?");
+      nt(!su ? "On multiplie en croix les coordonnées des deux vecteurs, puis on soustrait : c'est le déterminant." : det ? "Déterminant non nul : les vecteurs ne sont pas colinéaires, le parallélogramme a une aire de " + F(Math.abs(det)) + "." : uz || vz ? "Le vecteur nul est colinéaire à tous les vecteurs." : kk === 1 ? "Les deux vecteurs sont égaux, donc colinéaires. Cherche un vecteur v colinéaire à u mais différent." : "Colinéaires : v = " + kt + "·u. Les coordonnées sont proportionnelles" + (kk < 0 ? ", le sens est opposé." : "."), su && !det ? "ok" : ""); }
+    k.draw(function(){ render(); }); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c08-colinearite> */
 
 /* ---------- navigation : traversée d'un large fleuve ---------- */
 SFA.sim({

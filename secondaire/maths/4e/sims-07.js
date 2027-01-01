@@ -311,208 +311,236 @@ function radStr(d){
 function arcAt(c,cx,cy,r,a0,a1,col,w){ var ctx=c.ctx; ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=w||2; ctx.beginPath(); ctx.arc(cx,cy,r,-a0,-a1,a1>a0); ctx.stroke(); ctx.restore(); }
 
 /* ---------- triangle quelconque ---------- */
+/* <v8 m4-c07-triangle> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : deux côtés fixes, l'angle s'ouvre, le troisième côté suit ; Pythagore corrigé par le terme 2bc·cos A, montré en barres. Deuxième page : loi des sinus et cercle circonscrit */
+var M = D.M, H = 620, PI = Math.PI, RD = PI / 180, n2 = function(v){ return D.nz(v, 2); };
 SFA.sim({
   id:"m4-c07-triangle", ch:"c07", tag:"Classique",
   titre:"Un triangle quelconque : lois des sinus et des cosinus",
-  resume:"Déplace les sommets : côtés, angles, aire et vérification numérique des deux lois.",
-  but:"Fais glisser A, B ou C. Observe que a/sin A = b/sin B = c/sin C reste constant (loi des sinus) et que a² = b² + c² − 2bc·cos A (loi des cosinus) est toujours vraie. Quand A = 90°, retrouves-tu Pythagore ?",
-  aRetenir:"Loi des sinus : a/sin A = b/sin B = c/sin C. Loi des cosinus : a² = b² + c² − 2bc·cos A. Aire = ½·b·c·sin A. Pour A = 90°, cos A = 0 et la loi des cosinus devient a² = b² + c².",
-  piege:"Dans la loi des sinus, chaque côté est divisé par le sinus de l'angle OPPOSÉ (a ↔ A). Et un angle obtus a un sinus positif : sin(180° − A) = sin A.",
-  build:function(k,S){
-    var M=window.M4, c=k.canvas(0,{ratio:.9});
-    var pts=[{x:1,y:1.5},{x:10,y:2},{x:4,y:7.5}], ax=null, geo={};
-    k.button("Triangle rectangle en A",function(){ pts=[{x:2,y:1.5},{x:9,y:1.5},{x:2,y:6}]; });
-    k.button("Triangle équilatéral",function(){ pts=[{x:2,y:1.5},{x:10,y:1.5},{x:6,y:1.5+4*Math.sqrt(3)}]; });
-    k.button("Remettre",function(){ pts=[{x:1,y:1.5},{x:10,y:2},{x:4,y:7.5}]; });
-    var ro=k.readouts(["Côtés a ; b ; c","Angles A ; B ; C","Aire","a/sin A ; b/sin B ; c/sin C","a² et b² + c² − 2bc·cos A"]);
-    var nt=k.note("","");
-    M.grab(c,function(){ return ax?pts.map(function(q,i){ return {id:i,x:ax.X(q.x),y:ax.Y(q.y),r:32}; }):[]; },
-      function(i,px,py){ pts[i].x=M.clamp(Math.round(ax.ix(px)*2)/2,0.5,11.5); pts[i].y=M.clamp(Math.round(ax.iy(py)*2)/2,0.5,9); k.redraw(); });
-    k.draw(function(){
-      c.clear();
-      ax=S.draw.axes(c,{x0:0,x1:12,y0:0,y1:10.8,stepX:2,stepY:2,equal:true});
-      var A=pts[0],B=pts[1],C=pts[2], X=ax.X, Y=ax.Y, ctx=c.ctx;
-      var a=Math.hypot(B.x-C.x,B.y-C.y), b=Math.hypot(A.x-C.x,A.y-C.y), cc=Math.hypot(A.x-B.x,A.y-B.y);
-      M.poly(c,[[X(A.x),Y(A.y)],[X(B.x),Y(B.y)],[X(C.x),Y(C.y)]],S.draw.tint(P.acc,.1));
-      S.draw.line(c,X(B.x),Y(B.y),X(C.x),Y(C.y),P.red,3); S.draw.line(c,X(A.x),Y(A.y),X(C.x),Y(C.y),P.green,3); S.draw.line(c,X(A.x),Y(A.y),X(B.x),Y(B.y),P.amber,3);
-      var degen = a<1e-9||b<1e-9||cc<1e-9;
-      var area2=Math.abs((B.x-A.x)*(C.y-A.y)-(C.x-A.x)*(B.y-A.y));
-      var cen={x:(A.x+B.x+C.x)/3,y:(A.y+B.y+C.y)/3};
-      function out(P0,k0){ var dx=P0.x-cen.x, dy=P0.y-cen.y, n=Math.hypot(dx,dy)||1; return [X(P0.x)+dx/n*k0, Y(P0.y)-dy/n*k0]; }
-      if(degen||area2<1e-9){ pts.forEach(function(q,i){ M.handle(c,X(q.x),Y(q.y),P.acc,7.5); }); ro.set(0,F(a,2)+" ; "+F(b,2)+" ; "+F(cc,2)); ro.set(1,"—"); ro.set(2,"0 (sommets alignés)"); ro.set(3,"—"); ro.set(4,"—"); nt.set("Les trois points sont alignés : le triangle est aplati (aire nulle).","warn"); return; }
-      var cosA=(b*b+cc*cc-a*a)/(2*b*cc), cosB=(a*a+cc*cc-b*b)/(2*a*cc), Ar=Math.acos(cosA), Br=Math.acos(cosB), Cr=PI-Ar-Br;
-      /* arcs d'angle aux sommets */
-      [[A,B,C,Ar],[B,C,A,Br],[C,A,B,Cr]].forEach(function(t,i){
-        var P0=t[0],Q=t[1],R=t[2], a1=Math.atan2(Q.y-P0.y,Q.x-P0.x), a2=Math.atan2(R.y-P0.y,R.x-P0.x), d=a2-a1; while(d>PI)d-=2*PI; while(d<-PI)d+=2*PI;
-        var lo=d>0?a1:a2, hi=lo+Math.abs(d), rr=22;
-        if(Math.abs(t[3]-PI/2)<0.012){ var u=[Math.cos(a1),-Math.sin(a1)], v=[Math.cos(a2),-Math.sin(a2)], px=X(P0.x), py=Y(P0.y), s=13;
-          ctx.save(); ctx.strokeStyle=P.ink; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(px+u[0]*s,py+u[1]*s); ctx.lineTo(px+(u[0]+v[0])*s,py+(u[1]+v[1])*s); ctx.lineTo(px+v[0]*s,py+v[1]*s); ctx.stroke(); ctx.restore(); }
-        else { M.sector(c,X(P0.x),Y(P0.y),rr,lo,hi,P.violet,.25); M.arc(c,X(P0.x),Y(P0.y),rr,lo,hi,P.violet,2); }
-        var mid=lo+(hi-lo)/2; S.draw.text(c,F(t[3]/D2R,1)+"°",X(P0.x)+Math.cos(mid)*40,Y(P0.y)-Math.sin(mid)*40,{size:11,weight:800,color:P.violet,halo:true}); });
-      /* noms des côtés (à l'opposé du sommet) */
-      var mids=[[B,C,"a = "+F(a,2),P.red,A],[A,C,"b = "+F(b,2),P.green,B],[A,B,"c = "+F(cc,2),P.amber,C]];
-      mids.forEach(function(m){ var mx=(m[0].x+m[1].x)/2, my=(m[0].y+m[1].y)/2, dx=mx-m[4].x, dy=my-m[4].y, n=Math.hypot(dx,dy)||1; M.lab(c,m[2],X(mx)+dx/n*26,Y(my)-dy/n*26,m[3],{size:11}); });
-      pts.forEach(function(q,i){ var o=out(q,24); M.handle(c,X(q.x),Y(q.y),P.acc,7.5); S.draw.text(c,["A","B","C"][i],o[0],o[1],{size:14,weight:800,color:P.acc}); });
-      var area=0.5*b*cc*Math.sin(Ar), kk=a/Math.sin(Ar);
-      S.draw.panel(c,8,8,c.W<420?150:176,56,{shadow:false});
-      S.draw.text(c,"a/sin A = "+F(a/Math.sin(Ar),2),16,22,{size:11,weight:700,color:P.red,align:"left"});
-      S.draw.text(c,"b/sin B = "+F(b/Math.sin(Br),2),16,36,{size:11,weight:700,color:P.green,align:"left"});
-      S.draw.text(c,"c/sin C = "+F(cc/Math.sin(Cr),2),16,50,{size:11,weight:700,color:P.amber,align:"left"});
-      ro.set(0,F(a,2)+" ; "+F(b,2)+" ; "+F(cc,2));
-      ro.set(1,F(Ar/D2R,1)+"° ; "+F(Br/D2R,1)+"° ; "+F(Cr/D2R,1)+"°");
-      ro.set(2,F(area,2)+" u²");
-      ro.set(3,F(a/Math.sin(Ar),3)+" ; "+F(b/Math.sin(Br),3)+" ; "+F(cc/Math.sin(Cr),3));
-      ro.set(4,F(a*a,2)+" et "+F(b*b+cc*cc-2*b*cc*cosA,2));
-      var rect=Math.abs(Ar/D2R-90)<0.05||Math.abs(Br/D2R-90)<0.05||Math.abs(Cr/D2R-90)<0.05;
-      nt.set(rect ? "Triangle rectangle : la loi des cosinus se réduit au théorème de Pythagore." : (Math.max(Ar,Br,Cr)>PI/2+1e-6 ? "Un angle est obtus (> 90°) : cos négatif, donc le terme −2bc·cos A est positif." : "Les trois angles sont aigus. Les trois rapports a/sin A, b/sin B, c/sin C sont égaux : c'est le diamètre du cercle circonscrit."), rect?"ok":"");
-    });
+  resume:"Ouvre l'angle A : le côté opposé s'allonge, et la loi des cosinus donne sa longueur.",
+  but:"Attrape un sommet et déplace-le. Compare a² avec b² + c² : que se passe-t-il quand l'angle A est droit, aigu, obtus ? Passe ensuite à la loi des sinus : les trois rapports restent égaux.",
+  aRetenir:"Loi des cosinus (ou d'Al-Kashi) : a² = b² + c² − 2bc·cos A. Pour A = 90°, cos A = 0 et on retrouve Pythagore. Loi des sinus : a/sin A = b/sin B = c/sin C, le diamètre du cercle circonscrit. Aire = ½·b·c·sin A.",
+  piege:"Si A est obtus, cos A est négatif : « − 2bc·cos A » s'ajoute au lieu de se retrancher. Dans la loi des sinus, chaque côté est divisé par le sinus de l'angle OPPOSÉ (a avec A).",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {h:[]}, drag = null, wake = 5;
+    var loi = k.seg("Loi à regarder", [["cos", "Loi des cosinus"], ["sin", "Loi des sinus"]], "cos", function(){ stop(); });
+    function dep(a){ return [{x:3, y:0.5}, {x:11, y:0.5}, {x:3 + 5 * Math.cos(a * RD), y:0.5 + 5 * Math.sin(a * RD)}]; }
+    var P = dep(60), ang = 60;
+    k.button("Angle droit en A", function(){ stop(); P = [{x:2, y:0.5}, {x:10, y:0.5}, {x:2, y:5.5}]; wake = 2; }); k.button("Triangle équilatéral", function(){ stop(); P = [{x:2.5, y:0.5}, {x:8.5, y:0.5}, {x:5.5, y:0.5 + 3 * Math.sqrt(3)}]; wake = 2; }); k.button("Remettre a = 7, b = 5, c = 8", function(){ stop(); P = dep(60); wake = 2; });
+    var demo = D.demo(k, function(){ loi.set("cos"); drive(0); }), ro = k.readouts(["Côtés a ; b ; c", "Angles A ; B ; C", "a² et b² + c² − 2bc·cos A", "a/sin A ; b/sin B ; c/sin C", "Aire ½·b·c·sin A"]), nt = D.note(k);
+    function stop(){ if (demo.on){ ang = ang < 75 ? 60 : ang < 105 ? 90 : 120; P = dep(ang); } demo.stop(); wake = 2; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ ang = va(t, [[0, 60], [2.6, 90], [6.6, 90], [8.4, 60], [13, 60], [15.2, 120], [19.4, 120], [21, 60]]); P = dep(ang); }
+    var TI = [[0, "Deux côtés, un angle : et le troisième ?"],
+      [3, [["Angle droit : "], ["Pythagore", "RO"]], ["*a*^{2} = 25 + 64 = 89, donc *a* ≈ 9,43"]],
+      [6.5, "On ferme l'angle"],
+      [8.6, [["À 60° : "], ["*a* = 7", "RO"]], ["on retire 2*bc*·cos *A* = 40 : il reste *a*^{2} = 49", "on retire 40 : il reste *a*^{2} = 49"]],
+      [13, "On ouvre l'angle"],
+      [15.3, [["À 120° : "], ["*a* ≈ 11,36", "RO"]], ["cos 120° est négatif : on ajoute 40, *a*^{2} = 129", "cos *A* < 0 : on ajoute 40, *a*^{2} = 129"]],
+      [19.3, [["Deux côtés et l'angle "], ["suffisent", "RO"]], ["c'est la loi des cosinus, ou loi d'Al-Kashi", "loi des cosinus, ou d'Al-Kashi"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; wake = 6; G.h.forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best != null ? "grab" : "default"; return; } if (type === "down" && best != null){ stop(); drag = best; }
+      if (type === "drag" && drag != null){ var x = D.clamp(Math.round((p.x - G.ox) / G.U * 2) / 2, 0.5, 11), y = D.clamp(Math.round((G.oy - p.y) / G.U * 2) / 2, 0.5, 6), o = [0, 1, 2].filter(function(i){ return i !== drag; }).map(function(i){ return P[i]; }), ar = Math.abs((o[1].x - o[0].x) * (y - o[0].y) - (x - o[0].x) * (o[1].y - o[0].y)); if (ar >= 2) P[drag] = {x:x, y:y}; }
+      if (type === "up") drag = null; render(); });
+    function bloc(ctx, x, y, w, h, col, t, mob){ if (w < 1) return; M.zone(ctx, function(g){ g.rect(x, y, w, h); }, col, 0.20); M.line(ctx, [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], col, 1.5); if (t && M.w(ctx, t, mob ? 15 : 17) < w - 8) M.T(ctx, t, x + w / 2, y + h / 2, {s:mob ? 15 : 17, c:col, a:"center"}); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, sin = loi.value === "sin", A = P[0], B = P[1], C = P[2], ds = function(p, q){ return Math.hypot(p.x - q.x, p.y - q.y); }, a = ds(B, C), b = ds(A, C), cc = ds(A, B), cA = (b * b + cc * cc - a * a) / (2 * b * cc), cB = (a * a + cc * cc - b * b) / (2 * a * cc), Ar = Math.acos(D.clamp(cA, -1, 1)), Br = Math.acos(D.clamp(cB, -1, 1)), Cr = PI - Ar - Br, cor = 2 * b * cc * cA, K = a / Math.sin(Ar), dr = Math.abs(cA) < 1e-6, eg = function(v){ return D.sg(v, 2) + n2(v); };
+      var fixe = !on || (t >= 3 && t < 6.5) || (t >= 8.5 && t < 13) || (t >= 15.3 && t < 19.3) || t >= 21;
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (sin) M.head(ctx, W, [["Trois rapports égaux : "], [n2(K), "RO"]], ["c'est le diamètre du cercle qui passe par *A*, *B* et *C*", "le diamètre du cercle circonscrit"]); else M.head(ctx, W, [["*A*" + eg(Ar / RD) + "° : "], ["*a*" + eg(a), "RO"]], dr ? ["angle droit en *A* : c'est le théorème de Pythagore"] : cA > 0 ? ["*A* est aigu : on retire 2*bc*·cos *A*"] : ["*A* est obtus : cos *A* est négatif, on ajoute", "*A* est obtus : on ajoute"]);
+      /* l'égalité, puis les nombres */
+      if (sin) M.eq(ctx, [{f:["*a*", "sin *A*"], c:"RO"}, " = ", {f:["*b*", "sin *B*"], c:"VE"}, " = ", {f:["*c*", "sin *C*"], c:"BL"}], W / 2, 122, {s:mob ? 30 : 34, mx:W - 36});
+      else { M.eq(ctx, [["*a*^{2}", "RO"], " = ", ["*b*^{2}", "VE"], " + ", ["*c*^{2}", "BL"], [" − 2*bc*·cos *A*", "OR"]], W / 2, 112, {s:mob ? 32 : 38, mx:W - 32}); var vn = function(v){ return fixe ? n2(Math.round(v * 100) / 100) : "?"; }; M.eq(ctx, [[vn(a * a), "RO"], " = ", [n2(b * b), "VE"], " + ", [n2(cc * cc), "BL"], [!fixe ? " − ?" : dr ? " − 0" : cor > 0 ? " − " + vn(cor) : " + " + vn(-cor), "OR"]], W / 2, 154, {s:mob ? 20 : 23, mx:W - 32}); }
+      /* figure */
+      var U = Math.min((W - 66) / 10.8, 42.5), y0 = 178, y1 = 460, oh = Math.max(0, (y1 - y0 - 38 - 6 * U) / 2), ox = G.ox = W / 2 - 5.75 * U, oy = G.oy = y1 - 28 - oh + 0.5 * U; G.U = U; var X = function(p){ return ox + p.x * U; }, Y = function(p){ return oy - p.y * U; }, cen = {x:(A.x + B.x + C.x) / 3, y:(A.y + B.y + C.y) / 3};
+      function tri(p, q, r){ return function(g){ g.moveTo(X(p), Y(p)); g.lineTo(X(q), Y(q)); g.lineTo(X(r), Y(r)); g.closePath(); }; }
+      if (on){ var L = [], i; for (i = 57; i <= 123; i += 3) L.push([X(A) + b * U * Math.cos(i * RD), Y(A) - b * U * Math.sin(i * RD)]); M.line(ctx, L, M.pale(ctx, "VE", 0.45), 1.3, [3, 5]); }
+      if (sin){ var dd = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y)), s2 = function(p){ return p.x * p.x + p.y * p.y; }, O = {x:(s2(A) * (B.y - C.y) + s2(B) * (C.y - A.y) + s2(C) * (A.y - B.y)) / dd, y:(s2(A) * (C.x - B.x) + s2(B) * (A.x - C.x) + s2(C) * (B.x - A.x)) / dd}; ctx.save(); ctx.beginPath(); ctx.rect(0, y0 - 4, W, y1 - y0 + 8); ctx.clip(); M.cercle(ctx, X(O), Y(O), K / 2 * U, M.pale(ctx, "EN", 0.45), 1.5); ctx.restore(); }
+      M.zone(ctx, tri(A, B, C), "EN", 0.045);
+      /* angles */
+      [[A, B, C, Ar, "OR", "*A*"], [B, C, A, Br, "VE", "*B*"], [C, A, B, Cr, "BL", "*C*"]].forEach(function(z, i){ if (i && !sin) return; var p = z[0], a1 = Math.atan2(Y(z[1]) - Y(p), X(z[1]) - X(p)), a2 = Math.atan2(Y(z[2]) - Y(p), X(z[2]) - X(p)), d = a2 - a1, r = sin ? 24 : mob ? 30 : 38, col = sin && !i ? "RO" : z[4]; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI;
+        if (Math.abs(z[3] - PI / 2) < 1e-3){ var s = 15, u = [Math.cos(a1) * s, Math.sin(a1) * s], v = [Math.cos(a2) * s, Math.sin(a2) * s]; M.line(ctx, [[X(p) + u[0], Y(p) + u[1]], [X(p) + u[0] + v[0], Y(p) + u[1] + v[1]], [X(p) + v[0], Y(p) + v[1]]], col, 1.8); } else { M.zone(ctx, function(g){ g.moveTo(X(p), Y(p)); g.arc(X(p), Y(p), r, a1, a1 + d, d < 0); g.closePath(); }, col, 0.22); M.angle(ctx, X(p), Y(p), r, a1, a1 + d, col); }
+        var m = a1 + d / 2, rt = r + (sin ? 21 : 24) + Math.max(0, 14 - z[3] * 14), tx = (on && !fixe ? "" : D.nz(z[3] / RD, 1) + "°"); if (tx) M.T(ctx, tx, X(p) + Math.cos(m) * rt, Y(p) + Math.sin(m) * rt * 0.92, {s:sin ? 15 : 18, c:col, a:"center"}); });
+      /* côtés */
+      [[B, C, "*a*", a, "RO", A], [A, C, "*b*", b, "VE", B], [A, B, "*c*", cc, "BL", C]].forEach(function(z, i){ var p = z[0], q = z[1], mx = (X(p) + X(q)) / 2, my = (Y(p) + Y(q)) / 2, nx = Y(q) - Y(p), ny = X(p) - X(q), l = Math.hypot(nx, ny); nx /= l; ny /= l; if ((X(z[5]) - mx) * nx + (Y(z[5]) - my) * ny > 0){ nx = -nx; ny = -ny; } if (sin){ nx = -nx; ny = -ny; } M.line(ctx, [[X(p), Y(p)], [X(q), Y(q)]], z[4], i ? 3.2 : 4);
+        var s = (mob ? 18 : 21) - (sin ? 3 : 0), tt = z[2] + (sin && mob ? "" : i || fixe ? eg(z[3]) : " = ?"), w = M.w(ctx, tt, s), of = 7 + Math.abs(nx) * w / 2 + Math.abs(ny) * s * 0.62, px = D.clamp(mx + nx * of, w / 2 + 6, W - w / 2 - 6); M.T(ctx, tt, px, my + ny * of, {s:s, c:z[4], a:"center"}); });
+      G.h = []; P.forEach(function(p, i){ var dx = X(p) - X(cen), dy = Y(p) - Y(cen), l = Math.hypot(dx, dy) || 1; if (on) M.pt(ctx, X(p), Y(p), "EN", 4.5); else M.poi(ctx, X(p), Y(p), "EN", 7.5, i === 2 && !drag ? T0 : null); G.h.push([i, X(p), Y(p)]); M.T(ctx, "*" + "ABC"[i] + "*", X(p) + dx / l * 19, Y(p) + dy / l * 19, {s:20, a:"center"}); });
+      /* barres, ou les trois rapports */
+      var bx = 20, bw = W - 40, hb = 30, r1 = 482, r2 = 530;
+      if (sin) [["*a*", "*A*", a, Ar, "RO"], ["*b*", "*B*", b, Br, "VE"], ["*c*", "*C*", cc, Cr, "BL"]].forEach(function(z, i){ M.T(ctx, z[0] + "/sin " + z[1] + " ≈ " + n2(z[2]) + "/" + D.fx(Math.sin(z[3]), 3) + " ≈ " + D.fx(K, 2), W / 2, 486 + i * 32, {s:mob ? 19 : 21, c:z[4], a:"center"}); });
+      else { var mxx = on ? 131 : Math.max(b * b + cc * cc, a * a) * 1.02, u = bw / mxx, e = (b * b + cc * cc) * u, fin = a * a * u; bloc(ctx, bx, r1, b * b * u, hb, "VE", ["*b*^{2} = " + n2(b * b)][0], mob); var vc = cc * cc * u - Math.max(0, cor * u), tc = "*c*^{2} = " + n2(cc * cc), sv = mob ? 15 : 17; bloc(ctx, bx + b * b * u, r1, cc * cc * u, hb, "BL", "", mob); if (M.w(ctx, tc, sv) < vc - 6) M.T(ctx, tc, bx + b * b * u + vc / 2, r1 + hb / 2, {s:sv, c:"BL", a:"center"});
+        if (Math.abs(cor) > 0.02){ var ox0 = cor > 0 ? bx + e - cor * u : bx + e, ow = Math.abs(cor) * u, path = function(g){ g.rect(ox0, r1, ow, hb); }; M.hach(ctx, path, "OR", 7, [ox0 - 2, r1, ox0 + ow + 2, r1 + hb]); M.line(ctx, [[ox0, r1], [ox0 + ow, r1], [ox0 + ow, r1 + hb], [ox0, r1 + hb], [ox0, r1]], "OR", 1.5); if (fixe){ var to = (cor > 0 ? "on retire " : "on ajoute ") + n2(Math.round(Math.abs(cor) * 100) / 100), wo = M.w(ctx, to, 16); M.T(ctx, to, D.clamp(ox0 + ow / 2, bx + wo / 2, bx + bw - wo / 2), r1 - 12, {s:16, c:"OR", a:"center"}); } }
+        M.line(ctx, [[bx + fin, r1 + hb + 1], [bx + fin, r2]], "RO", 1.4, [4, 3]); bloc(ctx, bx, r2, fin, hb, "RO", fixe ? "*a*^{2} = " + n2(Math.round(a * a * 100) / 100) : "*a*^{2} = ?", mob); }
+      M.leg(ctx, W, H - 26, sin ? [["*a* face à *A*", "RO"], ["*b* face à *B*", "VE"], ["*c* face à *C*", "BL"]] : [["*b* et *c* : côtés de l'angle *A*", "VE"], ["*a* : côté opposé", "RO"]], mob ? 14.5 : 16); V.end();
+      var d1 = function(v){ return D.nz(v / RD, 1) + "°"; }, q = fixe ? null : "?"; ro.set(0, (q || n2(a)) + " ; " + n2(b) + " ; " + n2(cc)); ro.set(1, q || d1(Ar) + " ; " + d1(Br) + " ; " + d1(Cr)); ro.set(2, q || n2(a * a) + " et " + n2(b * b + cc * cc - cor)); ro.set(3, q || D.fx(a / Math.sin(Ar), 2) + " ; " + D.fx(b / Math.sin(Br), 2) + " ; " + D.fx(cc / Math.sin(Cr), 2)); ro.set(4, q || n2(0.5 * b * cc * Math.sin(Ar)));
+      nt(on ? "b = 5 et c = 8 ne changent pas : seul l'angle A s'ouvre et se ferme. Longueurs dans la même unité." : dr ? "A = 90° : cos A = 0, la loi des cosinus redonne le théorème de Pythagore." : cA > 0 ? "A est aigu : cos A > 0, donc a² est plus petit que b² + c²." : "A est obtus : cos A < 0, donc a² est plus grand que b² + c².", !on && dr ? "ok" : ""); }
+    k.draw(function(){ wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || drag != null) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c07-triangle> */
 
 /* ---------- équations trigonométriques ---------- */
+/* <v8 m4-c07-equation-trigo> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : l'équation en grand, le cercle et la courbe coupés par la même droite ; un point fait le tour et trouve les solutions */
+var M = D.M, H = 620, PI = Math.PI;
 SFA.sim({
   id:"m4-c07-equation-trigo", ch:"c07", tag:"Manipuler",
   titre:"Résoudre sin x = a, cos x = a ou tan x = a",
-  resume:"Une droite horizontale coupe la courbe : les abscisses des intersections sont les solutions.",
-  but:"Choisis la fonction, puis fais glisser la droite rouge (ou le curseur a). Les solutions dans [0 ; 2π[ sont les points rouges sur la courbe et sur le cercle. Combien y en a-t-il ? Quand n'y en a-t-il qu'une ? Aucune ?",
-  aRetenir:"sin x = a : deux solutions x₁ et π − x₁ dans [0 ; 2π[ (une seule pour a = ±1, aucune si |a| > 1). cos x = a : x₁ et 2π − x₁. tan x = a : x₁ et x₁ + π. Avec la période, on ajoute 2kπ (ou kπ pour tan).",
-  piege:"La calculatrice (arcsin) ne donne qu'UNE solution, l'angle aigu ou négatif. Il faut chercher l'autre sur le cercle. Et mets la calculatrice en radians ou en degrés selon l'unité voulue !",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt, PI=Math.PI, D2R=PI/180;
-    function gcd(a,b){ return b?gcd(b,a%b):a; }
-    function radStr(d){ var n=Math.round(d/15); if(Math.abs(d-n*15)<1e-7){ var neg=n<0; n=Math.abs(n); if(n===0) return "0"; var g=gcd(n,12), num=n/g, den=12/g; return (neg?"−":"")+(num===1?"":num)+"π"+(den===1?"":"/"+den); } return F(d*D2R,3)+" rad"; }
-    var c=k.canvas(0,{ratio:.62});
-    var fn=k.seg("Équation",[["sin","sin x = a"],["cos","cos x = a"],["tan","tan x = a"]],"sin");
-    var a=k.slider("Valeur a",-1.5,1.5,0.05,0.5,"");
-    var ro=k.readouts(["Équation","Solution x₁","Solution x₂","Solutions dans ℝ"]);
-    var nt=k.note("","");
-    var geo={};
-    M.grab(c,function(){ if(!geo.Y) return []; return [{id:"g",x:geo.gx1-14,y:geo.Y(Math.max(-1.5,Math.min(1.5,a.value))),r:28}]; },
-      function(id,px,py){ var v=geo.iy(py); a.set(M.clamp(Math.round(v*20)/20,-1.5,1.5)); k.redraw(); });
-    k.draw(function(){
-      M.adapt(c,1.22,.62,560);
-      var A=Math.round(a.value*100)/100, f=fn.value, W=c.W,H=c.H, narrow=W<560, ctx=c.ctx; c.clear();
-      var r,cx,cy,gx0,gx1,gy0,gy1;
-      if(!narrow){ r=Math.min(W*.14,H*.32); cx=r+26; cy=H/2; gx0=cx+r*1.6+26; gx1=W-12; gy0=12; gy1=H-30; }
-      else { r=Math.min(W*.2,H*.17); cx=W/2; cy=r+16; gx0=40; gx1=W-12; gy0=cy+r+30; gy1=H-26; }
-      var gcy=(gy0+gy1)/2, yR=f==="tan"?3:1.5, ys=(gy1-gy0)/2/yR, gs=(gx1-gx0)/(2*PI);
-      var Y=function(v){return gcy-v*ys;}, G=function(u){return gx0+u*gs;};
-      geo={Y:Y,cx:cx,cy:cy,r:r,gx1:gx1,iy:function(py){return (gcy-py)/ys;}};
-      /* cercle */
-      ctx.save(); ctx.fillStyle="rgba(30,63,143,.05)"; ctx.beginPath(); ctx.arc(cx,cy,r,0,2*PI); ctx.fill(); ctx.strokeStyle=P.acc; ctx.lineWidth=2.2; ctx.stroke(); ctx.restore();
-      S.draw.line(c,cx-r*1.3,cy,cx+r*1.3,cy,P.axis,1.2); S.draw.line(c,cx,cy-r*1.3,cx,cy+r*1.3,P.axis,1.2);
-      /* graphe */
-      for(var v=-Math.floor(yR);v<=Math.floor(yR);v+=(f==="tan"?1:0.5)) S.draw.line(c,gx0,Y(v),gx1,Y(v),v===0?P.axis:P.grid,v===0?1.3:1);
-      for(var m=1;m<=4;m++) S.draw.line(c,G(m*PI/2),gy0,G(m*PI/2),gy1,P.grid,1);
-      S.draw.line(c,gx0,gy0,gx0,gy1,P.axis,1.3);
-      var labs=["0","π/2","π","3π/2","2π"]; for(var m2=0;m2<=4;m2++) S.draw.text(c,labs[m2],G(m2*PI/2),gy1+13,{size:11,color:P.grey,math:true});
-      var ticks=f==="tan"?[-3,-2,-1,1,2,3]:[-1,1]; ticks.forEach(function(v){ S.draw.text(c,F(v,0),gx0-9,Y(v),{size:11,color:P.grey}); });
-      var fx=function(u){ return f==="sin"?Math.sin(u):(f==="cos"?Math.cos(u):Math.tan(u)); };
-      ctx.save(); ctx.beginPath(); ctx.rect(gx0,gy0,gx1-gx0,gy1-gy0); ctx.clip(); ctx.strokeStyle=P.acc; ctx.lineWidth=2.8; ctx.lineJoin="round"; ctx.beginPath(); var st=false;
-      for(var u=0;u<=2*PI+1e-9;u+=0.01){ if(f==="tan"&&Math.abs(Math.cos(u))<0.02){ st=false; continue; } var vv=fx(u); if(!st){ctx.moveTo(G(u),Y(vv));st=true;} else ctx.lineTo(G(u),Y(vv)); } ctx.stroke(); ctx.restore();
-      var yl=Math.max(-yR*1.02,Math.min(yR*1.02,A));
-      S.draw.line(c,gx0,Y(yl),gx1,Y(yl),P.red,2,[6,4]);
-      M.handle(c,gx1-14,Y(yl),P.red,7); M.lab(c,"a = "+F(A,2),gx1-52,Y(yl)+(A>=0?15:-15),P.red,{size:11});
-      /* solutions */
-      var sols=[], x1;
-      if(f==="sin"){ if(Math.abs(A)<=1){ x1=Math.asin(A); sols=[x1,PI-x1]; } }
-      else if(f==="cos"){ if(Math.abs(A)<=1){ x1=Math.acos(A); sols=[x1,2*PI-x1]; } }
-      else { x1=Math.atan(A); sols=[x1,x1+PI]; }
-      sols=sols.map(function(s){ return ((s%(2*PI))+2*PI)%(2*PI); }).sort(function(p,q){return p-q;});
-      var uniq=[]; sols.forEach(function(s){ if(!uniq.length||Math.abs(s-uniq[uniq.length-1])>1e-7) uniq.push(s); });
-      if(uniq.length>1&&Math.abs(uniq[0]+2*PI-uniq[uniq.length-1])<1e-7) uniq.pop();
-      /* repères sur le cercle */
-      if(f==="sin") S.draw.line(c,cx-r*1.15,cy-A*r,cx+r*1.15,cy-A*r,S.draw.tint(P.red,.6),1.5,[4,3]);
-      else if(f==="cos") S.draw.line(c,cx+A*r,cy-r*1.15,cx+A*r,cy+r*1.15,S.draw.tint(P.red,.6),1.5,[4,3]);
-      else { S.draw.line(c,cx+r,cy-r*1.3,cx+r,cy+r*1.3,P.violet,1.3,[4,3]); if(Math.abs(A)<1.3) S.draw.dot(c,cx+r,cy-A*r,4.5,P.violet); }
-      uniq.forEach(function(s,i){ var px=cx+r*Math.cos(s), py=cy-r*Math.sin(s);
-        S.draw.line(c,cx,cy,px,py,P.red,1.6,[3,3]); S.draw.dot(c,px,py,6,P.red); M.arc(c,cx,cy,r*.3+i*7,0,s,P.amber,1.8);
-        S.draw.dot(c,G(s),Y(fx(s)),7,P.red); S.draw.line(c,G(s),Y(fx(s)),G(s),gcy,S.draw.tint(P.red,.5),1.3,[3,3]);
-        M.lab(c,"x"+(i?"₂":"₁")+" = "+radStr(s/D2R),G(s),Y(fx(s))+(fx(s)>=0?-17:17),P.red,{size:11}); });
-      ro.set(0,f+" x = "+F(A,2));
-      ro.set(1,uniq.length?F(uniq[0]/D2R,1)+"° = "+radStr(uniq[0]/D2R):"aucune");
-      ro.set(2,uniq.length>1?F(uniq[1]/D2R,1)+"° = "+radStr(uniq[1]/D2R):(uniq.length?"(identique)":"aucune"));
-      var per=f==="tan"?"kπ":"2kπ";
-      ro.set(3,uniq.length?(uniq.length>1?"x₁ + "+per+" ou x₂ + "+per:"x₁ + "+per):"aucune");
-      nt.set(uniq.length===0?"|a| > 1 : la droite ne coupe jamais la courbe, aucune solution réelle.":("Dans [0 ; 2π[ : "+uniq.length+" solution"+(uniq.length>1?"s":"")+(uniq.length===1&&f!=="tan"?" (a = ±1 : le point est tangent à la droite)":"")+"."),uniq.length?"":"warn");
-    });
+  resume:"La même droite coupe le cercle et la courbe : chaque point d'intersection donne une solution.",
+  but:"Attrape la poignée orange et monte ou descends la droite. Combien de points rouges sur un tour ? Trouve la hauteur qui n'en laisse qu'un, puis celle qui n'en laisse aucun. Essaie aussi cos x = a et tan x = a.",
+  aRetenir:"Sur un tour : sin x = a a deux solutions, x₁ et π − x₁ (une seule pour a = ±1, aucune si |a| > 1). cos x = a : x₁ et 2π − x₁. tan x = a : x₁ et x₁ + π. On ajoute ensuite 2kπ (ou kπ pour tan), avec k entier.",
+  piege:"La calculatrice ne donne qu'UNE solution. Il faut chercher l'autre sur le cercle. Et mets la calculatrice en radians ou en degrés selon l'unité voulue !",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {h:[]}, drag = null, a = 0.5, xm = 0;
+    var fn = k.seg("Équation", [["sin", "sin x = a"], ["cos", "cos x = a"], ["tan", "tan x = a"]], "sin", stop), as = k.slider("Valeur a", -1.5, 1.5, 0.05, 0.5, "", function(){ stop(); a = +as.value; });
+    function exact(v){ return function(){ stop(); if (fn.value === "tan") fn.set("sin"); as.set(Math.round(v * 20) / 20); a = v; }; }
+    k.button("a = √2/2", exact(Math.SQRT1_2)); k.button("a = √3/2", exact(Math.sqrt(3) / 2));
+    var demo = D.demo(k, function(){ fn.set("sin"); drive(0); }), ro = k.readouts(["Équation", "Solution x₁", "Solution x₂", "Solutions dans ℝ"]), nt = D.note(k);
+    function stop(){ if (demo.on){ a = Math.round(a * 20) / 20; as.set(a); } demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ a = va(t, [[0, 0.5], [12.7, 0.5], [14.5, 1], [17.6, 1], [18.8, 1.3], [20.2, 1.3], [22, 0.5]]); as.set(Math.round(a * 20) / 20);
+      xm = t < 2.5 ? 2 * PI * t / 2.5 : t < 12.6 ? va(t, [[2.5, 0], [3.5, PI / 6], [7.4, PI / 6], [9.1, 5 * PI / 6]]) : t < 19 ? PI - Math.asin(Math.min(1, a)) : t < 22 ? Math.asin(Math.min(1, a)) : va(t, [[22.2, PI / 6], [23.8, 0]]); }
+    var TI = [[0, "Combien d'angles ont 0,5 pour sinus ?"],
+      [3.5, [["Premier angle : "], ["*x* = π/6", "RO"]], ["la hauteur du point vaut 0,5 ; la calculatrice donne celui-là", "c'est celui de la calculatrice"]],
+      [7.4, "On continue le tour"],
+      [9.2, [["Deuxième angle : "], ["*x* = 5π/6", "RO"]], ["même hauteur, de l'autre côté : π − π/6 = 5π/6", "de l'autre côté : π − π/6 = 5π/6"]],
+      [12.5, "On monte la droite"],
+      [14.6, [["Hauteur 1 : "], ["un seul angle", "RO"]], ["*x* = π/2, tout en haut du cercle"]],
+      [17.5, [["Deux angles", "RO"], [", un seul ou aucun"]], ["sur un tour, tout dépend de la hauteur de la droite", "tout dépend de la hauteur"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), b = null, bd = 30; G.h.forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; b = h[0]; } }); if (!b && G.A && p.x > G.A.L && Math.abs(p.y - G.A.Y(a)) < 14 && p.y > G.A.T - 14) b = "g";
+      if (type === "move"){ c.cv.style.cursor = b ? "grab" : "default"; return; } if (type === "down" && b){ stop(); drag = b; }
+      if (type === "drag" && drag){ var v = drag === "g" ? G.A.iy(p.y) : drag === "v" ? (p.x - G.cx) / G.r : (G.cy - p.y) / G.r; a = D.clamp(Math.round(v * 20) / 20, -1.5, 1.5); as.set(a); } if (type === "up") drag = null; });
+    function pgcd(x, y){ return y ? pgcd(y, x % y) : x; }
+    function rad(x, mode){ var n = Math.round(x / PI * 12); if (Math.abs(x - n * PI / 12) < 1e-6){ if (!n) return "0"; var g = pgcd(n, 12), u = (n / g === 1 ? "" : n / g) + "π", d = 12 / g; return d === 1 ? u : mode ? {f:[u, String(d)]} : u + "/" + d; } return D.fx(x, 3); }
+    function exa(x){ return Math.abs(x / PI * 12 - Math.round(x / PI * 12)) < 1e-6; }
+    function sols(f){ var L = [], x; if (f === "tan"){ x = Math.atan(a); L = [x, x + PI]; } else if (Math.abs(a) <= 1 + 1e-12){ x = f === "sin" ? Math.asin(D.clamp(a, -1, 1)) : Math.acos(D.clamp(a, -1, 1)); L = f === "sin" ? [x, PI - x] : [x, 2 * PI - x]; }
+      L = L.map(function(s){ s = (s % (2 * PI) + 2 * PI) % (2 * PI); return 2 * PI - s < 1e-9 ? 0 : s; }).sort(function(p, q){ return p - q; }); return L.length === 2 && Math.abs(L[0] - L[1]) < 1e-9 ? [L[0]] : L; }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, hd = D.titre(t, TI), mob = W < 420, f = fn.value, tan = f === "tan", L = sols(f), nb = L.length, F = function(x){ return f === "sin" ? Math.sin(x) : f === "cos" ? Math.cos(x) : Math.tan(x); }, r2 = Math.abs(Math.abs(a) - Math.SQRT1_2) < 1e-9 ? "2" : Math.abs(Math.abs(a) - Math.sqrt(3) / 2) < 1e-9 ? "3" : null, sa = r2 ? (a < 0 ? "−" : "") + "√" + r2 + "/2" : D.nz(a, 2), mv = on && ((t > 12.6 && t < 14.55) || (t > 17.55 && t < 18.85) || (t > 20.2 && t < 22));
+      M.page(ctx, W, H); var sy = f === "sin" ? ["même hauteur : *x*_{1} et π − *x*_{1}"] : f === "cos" ? ["même abscisse : *x*_{1} et 2π − *x*_{1}"] : ["face à face sur le cercle : *x*_{1} et *x*_{1} + π", "*x*_{1} et *x*_{1} + π"];
+      if (on) M.head(ctx, W, hd[1], hd[2], D.u(t, hd[0], hd[0] + 0.3)); else M.head(ctx, W, [[nb === 2 ? "Deux solutions" : nb ? "Une seule solution" : "Aucune solution", "RO"], [" sur un tour"]], nb === 2 ? sy : nb ? ["la droite touche le cercle en un seul point"] : [(f === "sin" ? "un sinus" : "un cosinus") + " reste toujours entre −1 et 1"]);
+      M.eq(ctx, [f + " ", ["*x*", "BL"], " = ", r2 ? {f:[[(a < 0 ? "−" : ""), {q:[r2]}], "2"], c:"OR"} : [sa, "OR"]], W / 2, 108, {s:mob ? 36 : 42});
+      /* cercle trigonométrique */
+      var r = G.r = Math.min(W * 0.25, 94), cx = G.cx = mob ? r + 34 : r + 52, cy = G.cy = mob ? 268 : 273, px = function(x, k){ return cx + r * (k || 1) * Math.cos(x); }, py = function(x, k){ return cy - r * (k || 1) * Math.sin(x); }, vu = [!on || t >= 3.5, !on || t >= 9.15]; G.h = [];
+      M.fl(ctx, cx - r - 18, cy, cx + r + 24, cy, "EN", 1.2, 8); M.fl(ctx, cx, cy + r + 14, cx, cy - r - 24, "EN", 1.2, 8); M.cercle(ctx, cx, cy, r, "EN", 1.8);
+      var ya = cy - a * r, xa = cx + a * r;
+      if (f === "sin"){ M.line(ctx, [[cx - r - 22, ya], [cx + r + 22, ya]], "OR", 2.2); } else if (f === "cos") M.line(ctx, [[xa, cy - r - 18], [xa, cy + r + 18]], "OR", 2.2); else { M.line(ctx, [[cx + r, cy - r * 1.5 - 4], [cx + r, cy + r * 1.5 + 4]], "GR", 1.3, [5, 4]); var q = Math.atan(a); M.line(ctx, [[px(q + PI, 1.15), py(q + PI, 1.15)], [cx + r, ya]], "GR", 1.3, [5, 4]); M.line(ctx, [[cx + r, cy], [cx + r, ya]], "OR", 3); }
+      /* point qui fait le tour */
+      var pm = on ? xm : (T0 * 0.8) % (2 * PI), sm = !on || t < 9.15 || t > 22; if (sm){ M.line(ctx, [[cx, cy], [px(pm), py(pm)]], "GR", 1.3); M.pt(ctx, px(pm), py(pm), "EN", 5); }
+      /* solutions : rayons, angles, points */
+      var CO = ["BL", "VE"]; L.forEach(function(x, i){ if (!vu[i]) return; var ra = r * (i ? 0.44 : 0.28); M.line(ctx, [[cx, cy], [px(x), py(x)]], CO[i], 1.8); if (x > 0.02){ M.angle(ctx, cx, cy, ra, 0, -x, CO[i]); var e = -x, m = 7; M.fl(ctx, cx + ra * Math.cos(-x + 0.16), cy + ra * Math.sin(-x + 0.16), cx + ra * Math.cos(e), cy + ra * Math.sin(e), CO[i], 1.6, m); } });
+      L.forEach(function(x, i){ if (!vu[i]) return; M.pt(ctx, px(x), py(x), "RO", 6.5); var kx = 1.20, xd = tan ? x + 0.27 : x, xx = px(xd, kx) + (f === "cos" ? (a >= 0 ? 15 : -15) : Math.abs(Math.cos(x)) < 0.12 ? 17 : 0), yy = py(xd, kx); if (!tan && Math.abs(Math.sin(x)) < 0.12) yy += (x > 6 || x < 0.2 ? -14 : 14); M.T(ctx, "*x*" + (nb > 1 ? "_{" + (i + 1) + "}" : ""), xx, yy + (f === "sin" && Math.abs(Math.abs(a) - Math.abs(Math.sin(x)) ) < 1e-6 && Math.abs(Math.sin(x)) >= 0.12 ? (a >= 0 ? -9 : 9) : 0), {s:19, c:nb > 1 ? CO[i] : "BL", a:"center"}); });
+      if (!on){ var hp = f === "sin" ? ["h", cx + r + 22, ya] : f === "cos" ? ["v", xa, cy + r + 18] : ["h", cx + r, ya]; M.poi(ctx, hp[1], hp[2], "OR", 7); G.h.push(hp); }
+      /* les solutions écrites */
+      var X0 = mob ? cx + r + 42 : cx + r + 66, s = mob ? 24 : 31, dy = mob ? 62 : 70, yy0 = cy - dy / 2; if (!nb) M.T(ctx, mob ? "aucune" : "aucune solution", X0, cy, {s:mob ? 20 : 22, c:"RO", mx:W - X0 - 14}); else for (var i = 0; i < (on && t < 12.6 ? 2 : nb); i++){ var x = L[i], known = vu[i] && !mv, nom = "*x*" + (nb > 1 ? "_{" + (i + 1) + "}" : ""); M.eq(ctx, [[nom, nb > 1 ? CO[i] : "BL"], known && !exa(x) ? " ≈ " : " = ", known ? (function(z){ return typeof z === "string" ? [z, "RO"] : {f:z.f, c:"RO"}; })(rad(x, 1)) : ["?", "GR"]], X0, nb > 1 ? yy0 + i * dy : cy, {s:s, a:"left", mx:W - X0 - 10}); }
+      if (nb){ var kp = tan ? "+ *k*π" : "+ 2*k*π", ss = mob ? 17 : 18; M.T(ctx, M.pick(ctx, [(tan ? "et tous les demi-tours : " : "et tous les tours : ") + kp, kp + " (*k* entier)", kp], ss, "", W - X0 - 14), X0, cy + dy + (mob ? 8 : 8), {s:ss, c:"GR"}); }
+      /* courbe, coupée par la même droite */
+      var yM = tan ? 3 : 1.5, A = G.A = M.axes(ctx, {L:44, R:W - 40, T:426, B:560, x0:0, x1:2 * PI, y0:-yM, y1:yM, xt:[[PI / 2, "π/2"], [PI, "π"], [3 * PI / 2, "3π/2"], [2 * PI, "2π"]].map(function(z){ return [z[0], a < 0 || L.some(function(x, i){ return vu[i] && Math.abs(x - z[0]) <= 0.6; }) ? null : z[1]]; }), yt:tan ? [[-2, "−2"], [2, "2"]] : [[-1, "−1"], [1, "1"]], nx:null}), np = on && t < 2.5 ? xm : 2 * PI;
+      M.T(ctx, "*x*", A.R + 21, A.ay, {s:17, a:"center"});
+      if (tan) [PI / 2, 3 * PI / 2].forEach(function(z){ M.line(ctx, [[A.X(z), A.T], [A.X(z), A.B]], "CL", 1.3, [4, 4]); }); if (tan) [[0, 1.55], [1.59, 4.69], [4.735, 2 * PI]].forEach(function(z){ M.courbe(ctx, F, A, z[0], z[1], "EN", 2.6); }); else { if (np < 2 * PI) M.courbe(ctx, F, A, 0, 2 * PI, "CL", 2); M.courbe(ctx, F, A, 0, np, "EN", 2.6); }
+      M.T(ctx, "*y* = " + f + " *x*", tan ? A.X(PI / 2) + 8 : f === "sin" ? A.X(PI * 1.5) : A.X(PI) , tan ? A.T + 4 : a < -0.9 ? A.Y(0.8) : A.Y(-1) + 15, {s:16, c:"EN", a:tan ? "left" : "center"});
+      if (a < 0) [[PI / 2, "π/2"], [PI, "π"], [3 * PI / 2, "3π/2"], [2 * PI, "2π"]].forEach(function(z){ if (!L.some(function(x){ return Math.abs(x - z[0]) <= 0.6; })) M.T(ctx, z[1], A.X(z[0]), A.ay - 14, {s:14.5, c:"GR", a:"center"}); });
+      M.line(ctx, [[A.L, A.Y(a)], [A.R, A.Y(a)]], "OR", 2.2); var lx = f === "sin" ? (a >= 0 ? 1.56 : 0.42) : f === "cos" ? (a >= 0 ? 1 : 0.2) : a >= 0 ? 0.76 : 0.26; M.T(ctx, "*a* = " + (mv ? D.nz(a, 1) : sa), A.X(lx * PI), A.Y(a) + ((a >= 0 && !(tan && a > 1)) || (!tan && a < -1.15) ? -13 : 14), {s:17, c:"OR", a:"center"});
+      if (sm && (!tan || Math.abs(Math.tan(pm)) < 3)) M.pt(ctx, A.X(pm), A.Y(F(pm)), "EN", 5);
+      L.forEach(function(x, i){ if (!vu[i]) return; var X = A.X(x), Y = A.Y(tan ? a : F(x)), co = nb > 1 ? CO[i] : "BL"; if (Math.abs(Y - A.ay) > 3) M.line(ctx, [[X, Y], [X, A.ay]], co, 1.8, [4, 3]); M.pt(ctx, X, Y, "RO", 6.5); if (!mv) M.T(ctx, rad(x), D.clamp(X, 30, W - 30), A.ay + (a >= 0 ? 17 : -16), {s:16, c:co, a:"center"}); });
+      if (!on){ M.poi(ctx, A.R, A.Y(a), "OR", 8, drag ? null : T0); G.h.push(["g", A.R, A.Y(a)]); }
+      M.leg(ctx, W, H - 24, [["*x* : angle, en radians", "BL"], [tan ? "*a* : valeur cherchée" : f === "sin" ? "*a* : hauteur de la droite" : "*a* : abscisse cherchée", "OR"]], mob ? 14.5 : 16); V.end();
+      var tx = function(i){ var x = L[i]; if (!vu[i] && nb > i) return "?"; if (x == null) return nb ? "(la même)" : "aucune"; var d = x * 180 / PI; return rad(x) + (exa(x) ? "" : " rad") + " = " + D.nz(d, 1) + "°"; }; var ap = function(s){ return s.indexOf(",") >= 0 ? "≈ " + s.replace(" = ", " ≈ ") : s; };
+      ro.set(0, f + " x = " + (mv ? D.nz(a, 1) : sa)); ro.set(1, ap(tx(0))); ro.set(2, ap(tx(1))); var per = tan ? "kπ" : "2kπ"; ro.set(3, on && t < 9.15 ? "?" : !nb ? "aucune" : tan ? "x₁ + kπ" : nb > 1 ? "x₁ + 2kπ ou x₂ + 2kπ" : "x₁ + 2kπ");
+      nt(on && t < 9.15 ? "Le point noir fait un tour : on note chaque passage sur la droite orange." : !nb ? "|a| > 1 : la droite ne touche ni le cercle ni la courbe. Aucune solution." : nb === 1 ? "a = " + sa + " : la droite touche le cercle en un seul point." : "Sur un tour, [0 ; 2π[, deux points sont à la bonne " + (f === "sin" ? "hauteur." : f === "cos" ? "abscisse." : "pente.") + " Ajouter " + (tan ? "un demi-tour" : "un tour complet") + " redonne une solution.", nb ? "" : "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c07-equation-trigo> */
 
 /* ---------- cas ambigu ---------- */
+/* <v8 m4-c07-cas-ambigu> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 3 « schéma plat animé » : un panneau solaire incliné et sa béquille ; selon sa longueur, le pied se pose à zéro, un ou deux endroits. Construction au compas, sans loi des sinus */
+var H = 620, RD = Math.PI / 180;
 SFA.sim({
   id:"m4-c07-cas-ambigu", ch:"c07", tag:"Piège",
   titre:"Le cas ambigu CCA : 0, 1 ou 2 triangles ?",
-  resume:"On connaît b, l'angle A et le côté a : combien de triangles existent ?",
-  but:"Fixe l'angle A et le côté b, puis fais varier le côté a (curseur, ou glisse le point du cercle, ou le repère sur la règle du bas). Le côté a est un « balancier » centré en C : il coupe la droite de base 0, 1 ou 2 fois. Trouve la valeur de a qui donne exactement un triangle rectangle.",
-  aRetenir:"Avec A aigu et h = b·sin A : a < h → aucun triangle ; a = h → un triangle rectangle ; h < a < b → DEUX triangles ; a ≥ b → un seul triangle. Avec A obtus ou droit : un triangle si a > b, sinon aucun.",
-  piege:"Sans l'angle compris entre les deux côtés connus, la loi des sinus donne sin B, donc B ou 180° − B : il faut tester si 180° − B est aussi possible.",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt, D2R=Math.PI/180;
-    var c=k.canvas(0,{ratio:.8});
-    var Aa=k.slider("Angle A",20,150,1,30,"°");
-    var b=k.slider("Côté b = AC",3,8,0.5,5,"");
-    var a=k.slider("Côté a = BC",1,10,0.1,3.5,"");
-    var ro=k.readouts(["Hauteur h = b·sin A","Nombre de triangles","Angle(s) B possible(s)"]);
-    var nt=k.note("","");
-    var geo={};
-    M.grab(c,function(){ if(!geo.sc) return []; var Av=Aa.value*D2R, Cx=b.value*Math.cos(Av), Cy=b.value*Math.sin(Av);
-        return [{id:"C",x:geo.X(Cx),y:geo.Y(Cy),r:24},{id:"a",x:geo.X(Cx+a.value*Math.cos(-.5)),y:geo.Y(Cy+a.value*Math.sin(-.5)),r:22},{id:"r",x:geo.RX(a.value),y:geo.ry,r:24}]; },
-      function(id,px,py){
-        if(id==="C"){ var x=geo.ix(px), y=geo.iy(py); var ang=Math.atan2(y,x)/D2R; Aa.set(M.clamp(Math.round(ang),20,150)); b.set(M.clamp(Math.round(Math.hypot(x,y)*2)/2,3,8)); }
-        else if(id==="a"){ var Av=Aa.value*D2R, Cx=b.value*Math.cos(Av), Cy=b.value*Math.sin(Av); a.set(M.clamp(Math.round(Math.hypot(geo.ix(px)-Cx,geo.iy(py)-Cy)*10)/10,1,10)); }
-        else a.set(M.clamp(Math.round((px-geo.rx0)/geo.rs*10*10)/10,1,10));
-        k.redraw(); });
-    k.draw(function(){
-      M.adapt(c,.95,.78,520);
-      var Av=Aa.value*D2R, bv=b.value, av=Math.round(a.value*10)/10, W=c.W,H=c.H, ctx=c.ctx; c.clear();
-      var stripH=54, top=8, sc=Math.min((W-24)/13,(H-stripH-top-8)/9.6);
-      var ox=12+1.5*sc, oy=H-stripH-14-1.2*sc;
-      geo.sc=sc; geo.X=function(x){return ox+x*sc;}; geo.Y=function(y){return oy-y*sc;}; geo.ix=function(px){return (px-ox)/sc;}; geo.iy=function(py){return (oy-py)/sc;};
-      var X=geo.X,Y=geo.Y, Cx=bv*Math.cos(Av), Cy=bv*Math.sin(Av), h=bv*Math.sin(Av);
-      /* fond léger */
-      S.draw.line(c,X(-1.4),Y(0),X(11.2),Y(0),P.axis,1.6);
-      var sols=[], disc=av*av-h*h; if(Math.abs(disc)<1e-9) disc=0;
-      if(disc>=0){ var rt=Math.sqrt(disc); [Cx-rt,Cx+rt].forEach(function(x,i){ if(x>1e-9 && !(i===1&&rt<1e-9)) sols.push(x); }); }
-      var cols=[P.red,P.teal];
-      /* triangles solutions */
-      sols.forEach(function(x,i){ M.poly(c,[[X(0),Y(0)],[X(Cx),Y(Cy)],[X(x),Y(0)]],S.draw.tint(cols[i],.10)); });
-      /* cercle de rayon a (balancier) */
-      ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,Y(0)+10); ctx.clip(); ctx.strokeStyle=P.violet; ctx.lineWidth=1.6; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.arc(X(Cx),Y(Cy),av*sc,0,2*Math.PI); ctx.stroke(); ctx.restore();
+  resume:"Un panneau solaire incliné, une béquille de longueur connue : son pied peut se poser à zéro, un ou deux endroits.",
+  but:"Le panneau (côté b) fait l'angle A avec le sol ; la béquille (côté a) pend de son sommet C. Glisse le pied de la béquille, ou le curseur de la règle, pour changer sa longueur. Pour quelle longueur la béquille est-elle perpendiculaire au sol ?",
+  aRetenir:"Avec A aigu et h = b·sin A, la hauteur de C : a < h → aucun triangle ; a = h → un triangle rectangle ; h < a < b → DEUX triangles ; a ≥ b → un seul triangle. Avec A obtus ou droit : un triangle si a > b, sinon aucun.",
+  piege:"Deux côtés et un angle ne suffisent pas toujours : si l'angle connu n'est pas entre les deux côtés, il peut y avoir deux triangles différents. Leurs angles en B s'ajoutent pour faire 180°. Trace l'arc de cercle de centre C avant de répondre.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, a = 2;
+    var As = k.slider("Angle A", 20, 150, 1, 30, "°", stop), bs = k.slider("Côté b = AC (panneau)", 3, 8, 0.5, 5, "m", stop), al = k.slider("Côté a = BC (béquille)", 1, 10, 0.1, 3.5, "m", function(){ stop(); });
+    var demo = D.demo(k, function(){ As.set(30); bs.set(5); drive(0); }), ro = k.readouts(["Hauteur h = b·sin A", "Nombre de triangles", "Angle(s) B possible(s)"]), nt = D.note(k);
+    function stop(){ demo.stop(); a = +al.value; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ a = va(t, [[0, 2], [6.2, 2], [7.4, 2.5], [10.5, 2.5], [12, 3.5], [17.2, 3.5], [19.2, 6], [21.4, 6], [24, 2]]); al.set(Math.round(a * 10) / 10); }
+    var BL = D.BLUE, VE = D.GREEN, OR = D.OTX;
+    var TI = [[0, "Combien de places pour la béquille ?", ""],
+      [3, [["2 m : "], ["trop courte", D.RED]], ["le sommet du panneau est à 2,5 m du sol", "le sommet est à 2,5 m du sol"]],
+      [6.1, "On l'allonge", ""],
+      [7.5, [["2,5 m : "], ["une seule place", BL]], ["juste sous le sommet, à angle droit avec le sol", "juste sous le sommet, à angle droit"]],
+      [10.5, "On l'allonge encore", ""],
+      [12.1, [["3,5 m : "], ["deux places", BL]], ["même panneau, même béquille, deux triangles différents", "même béquille, deux triangles différents"]],
+      [17.2, [["Aucune, une ou deux places", BL]], ["tout dépend de sa longueur ; dès 5 m, il n'en reste qu'une", "selon sa longueur ; dès 5 m, une seule"]]];
+    function geo(){ var A = +As.value * RD, b = +bs.value, cx = b * Math.cos(A), hh = b * Math.sin(A), q = a * a - hh * hh, L = []; if (Math.abs(q) < 1e-7) q = 0; if (q === 0){ if (cx > 1e-9) L.push([cx, 0]); } else if (q > 0){ var r = Math.sqrt(q); if (cx - r > 1e-7) L.push([cx - r, -1]); if (cx + r > 1e-7) L.push([cx + r, 1]); }
+      return {A:A, b:b, cx:cx, h:hh, L:L}; }
+    function angB(x, g){ return Math.atan2(g.h, g.cx - x); }
+    c.pointer(function(type, q){ var p = V.pt(q), w = null, d; if (!G.C) return; if (Math.hypot(p.x - G.C[0], p.y - G.C[1]) < 24) w = "C"; (G.F || []).forEach(function(f){ if (Math.hypot(p.x - f[0], p.y - f[1]) < 30) w = "F"; }); if (p.y > G.ry - 36 && p.y < G.ry + 30) w = "r";
+      if (type === "move"){ c.cv.style.cursor = w ? "grab" : "default"; return; } if (type === "down" && w){ stop(); drag = w; if (w !== "r") G.gel = G.U; }
+      if (drag && type !== "up"){ if (drag === "r") al.set(D.clamp(Math.round((p.x - G.rx) / G.ru * 10) / 10, 1, 10)); else if (type === "drag"){ var x = (p.x - G.ox) / G.U, y = (G.yG - p.y) / G.U; if (drag === "F"){ var g = geo(); al.set(D.clamp(Math.round(Math.hypot(x - g.cx, y - g.h) * 10) / 10, 1, 10)); } else { As.set(D.clamp(Math.round(Math.atan2(y, x) / RD), 20, 150)); bs.set(D.clamp(Math.round(Math.hypot(x, y) * 2) / 2, 3, 8)); } } a = +al.value; }
+      if (type === "up"){ drag = null; G.gel = 0; } });
+    /* béquille télescopique de C vers un point F */
+    function bequille(ctx, C, F, mob, pose, dk){ var L = Math.hypot(F[0] - C[0], F[1] - C[1]), u = Math.min(1, 78 / L), m = [D.lerp(C[0], F[0], u), D.lerp(C[1], F[1], u)], n = [-(F[1] - C[1]) / L, (F[0] - C[0]) / L], w = mob ? 9 : 11; D.raw(ctx, function(){ function tube(p, q, e, k0, k1){ D.line(ctx, [p, q], k0, e); D.line(ctx, [[p[0] - n[0] * e * 0.2, p[1] - n[1] * e * 0.2], [q[0] - n[0] * e * 0.2, q[1] - n[1] * e * 0.2]], k1, e * 0.3); } tube(C, F, w * 0.6, dk ? "#8fb6e8" : "#5b93cf", dk ? "#d5e6fb" : "#b9d6f2"); tube(C, m, w, dk ? "#4f8fdb" : BL, dk ? "#a9cdf7" : "#6fa8de");
+        if (pose){ ctx.fillStyle = dk ? "#4f8fdb" : "#164f8c"; D.rr(ctx, F[0] - 13, F[1] - 5, 26, 6, 2); ctx.fill(); } D.disc(ctx, F[0], F[1] - (pose ? 4 : 0), w * 0.56, dk ? "#4f8fdb" : "#164f8c"); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, hd = D.titre(t, TI), mob = W < 420, dk = D.dk(ctx), g = geo(), nb = g.L.length, obt = g.A >= Math.PI / 2 - 1e-9, eq = nb === 1 && g.L[0][1] === 0, n2 = function(v){ return D.nz(v, 2); };
+      var nbm = ["Aucune place", "Une seule place", "Deux places"][nb]; if (on) D.head(ctx, W, hd[1], hd[2], null, D.u(t, hd[0], hd[0] + 0.3)); else D.head(ctx, W, [[D.nz(a, 1) + " m : "], [nbm.toLowerCase(), nb ? BL : D.RED]], obt ? (nb ? ["la béquille est plus longue que le panneau : un triangle", "plus longue que le panneau : un triangle"] : a >= g.h ? ["le pied tomberait de l'autre côté de A : ce n'est plus l'angle A", "le pied tomberait de l'autre côté de A"] : ["trop courte : elle ne touche pas le sol"]) : eq ? ["pile la hauteur du sommet : triangle rectangle"] : !nb ? ["il faut au moins h" + D.sg(g.h, 2) + n2(g.h) + " m"] : nb === 2 ? ["plus que la hauteur, moins que le panneau : deux triangles", "deux triangles différents"] : ["aussi longue que le panneau ou plus : à droite seulement", "à droite seulement"]);
+      /* cadre de la scène : l'échelle suit les points extrêmes */
+      var y0 = 92, yG = mob ? 312 : 342, ys = yG + 30, xr = g.cx + Math.sqrt(Math.max(0, a * a - g.h * g.h)), xa = Math.min(-0.75, g.cx - 0.8, g.cx - (obt && !nb ? 2.2 : 0.55 * Math.min(a, g.h))), xb = Math.max(on ? 7.35 : 0, xr + 0.75, g.cx + (nb || obt ? 1.3 : 3.1), 1.3), U = Math.min((W - 44) / (xb - xa), (yG - y0 - 44) / g.h); if (drag && G.gel) U = G.gel; var ox = drag && G.gel ? G.ox : W / 2 - (xa + xb) / 2 * U, X = function(x){ return ox + x * U; }, Y = function(y){ return yG - y * U; }, C = [X(g.cx), Y(g.h)], A = [X(0), yG]; G.U = U; G.ox = ox; G.yG = yG; G.C = C;
+      D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "transparent" : "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; D.rr(ctx, 10, y0, W - 20, ys - y0, 12); ctx.fillStyle = D.lin(ctx, 0, y0, 0, yG, dk ? [[0, "#13243d"], [1, "#1b3350"]] : [[0, "#dcebf8"], [1, "#f6fafd"]]); ctx.fill(); ctx.restore(); ctx.save(); D.rr(ctx, 10, y0, W - 20, ys - y0, 12); ctx.clip();
+        /* soleil, sol */
+        var sg = obt ? -1 : 1, nX = -Math.sin(g.A) * sg, nY = -Math.cos(g.A) * sg, pm = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2], sy = y0 + 36, sx = D.clamp(pm[0] + nX * (pm[1] - sy) / Math.max(0.2, -nY), 48, W - 48), jr = dk ? "rgba(255,214,110,.55)" : "rgba(236,160,20,.75)"; for (var j = 1; j < 9; j++){ if (Math.abs(j - 4.5) < 1.6 || (j < 4 && j > 1 && g.b * U < 235)) continue; var f0 = j / 9, q0 = [D.lerp(A[0], C[0], f0), D.lerp(A[1], C[1], f0)], ph = (T0 * 0.5 + j * 0.37) % 1, lo = 74, a0 = 20 + lo * (1 - ph) * 0.35; D.arrow(ctx, q0[0] + nX * (a0 + 34), q0[1] + nY * (a0 + 34), q0[0] + nX * a0, q0[1] + nY * a0, jr, 1.8, 7); } D.disc(ctx, sx, sy, 27, dk ? "rgba(255,214,110,.16)" : "rgba(255,205,80,.30)"); D.disc(ctx, sx, sy, 17, dk ? "#e9c463" : "#fbc83f"); ctx.fillStyle = dk ? "#3b5a3d" : "#a5c98b"; ctx.fillRect(10, yG, W - 20, 9); ctx.fillStyle = dk ? "#3b3227" : "#cdb596"; ctx.fillRect(10, yG + 9, W - 20, 30); });
+      /* arc de compas : tous les points à la distance a de C */
+      if (!on || t > 2.6){ ctx.save(); ctx.globalAlpha = on ? D.u(t, 2.6, 3) : 1; D.raw(ctx, function(){ ctx.strokeStyle = D.nt(ctx, BL); ctx.globalAlpha *= 0.7; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(C[0], C[1], a * U, 0.02 * Math.PI, 0.98 * Math.PI); ctx.stroke(); }); ctx.restore(); }
+      /* triangles possibles */
+      g.L.forEach(function(z){ ctx.fillStyle = D.rgba(BL, z[1] < 0 ? 0.20 : 0.10); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(C[0], C[1]); ctx.lineTo(X(z[0]), yG); ctx.closePath(); ctx.fill(); });
       /* hauteur */
-      S.draw.line(c,X(Cx),Y(Cy),X(Cx),Y(0),P.grey,1.3,[3,3]); if(h>.6) M.lab(c,"h = "+F(h,2),X(Cx)+(Cx>10?-36:34),Y(h/2),P.grey,{size:11});
-      S.draw.line(c,X(0),Y(0),X(Cx),Y(Cy),P.green,3.4);
-      M.arc(c,X(0),Y(0),26,0,Av,P.amber,2.6); S.draw.text(c,"A = "+F(Aa.value,0)+"°",X(0)+(Aa.value>100?-4:50),Y(0)-(Aa.value>100?36:12),{size:11.5,color:P.amber});
-      M.lab(c,"b = "+F(bv,1),(X(0)+X(Cx))/2-(Aa.value<60?18:-0)-14,(Y(0)+Y(Cy))/2-12,P.green,{size:11});
-      sols.forEach(function(x,i){ S.draw.line(c,X(Cx),Y(Cy),X(x),Y(0),cols[i],2.8); S.draw.line(c,X(0),Y(0),X(x),Y(0),cols[i],4); S.draw.dot(c,X(x),Y(0),6.5,cols[i]); });
-      var Bs=sols.map(function(x){ var cosB=(av*av+x*x-bv*bv)/(2*av*x); return Math.acos(Math.max(-1,Math.min(1,cosB)))/D2R; });
-      sols.forEach(function(x,i){ M.lab(c,"B"+(sols.length>1?(i?"₂":"₁"):"")+" "+F(Bs[i],1)+"°",X(x),Y(0)+(i?30:17),cols[i],{size:11}); });
-      S.draw.dot(c,X(0),Y(0),6,P.ink); S.draw.text(c,"A",X(0)-12,Y(0)+13,{size:13,color:P.ink});
-      M.handle(c,X(Cx),Y(Cy),P.green,8); S.draw.text(c,"C",X(Cx)+(Cx<5?-13:13),Y(Cy)-11,{size:13,color:P.ink});
-      M.handle(c,X(Cx+av*Math.cos(-.5)),Y(Cy+av*Math.sin(-.5)),P.violet,6.5);
-      M.lab(c,"a = "+F(av,1),X(Cx+av*Math.cos(-.5))+22,Y(Cy+av*Math.sin(-.5))+2,P.violet,{size:11});
-      /* règle des régimes */
-      var rx0=16, rs=(W-32)/10, ry=H-24, RX=function(v){return rx0+v*rs;}; geo.rx0=rx0-rs*0; geo.rs=rs; geo.RX=function(v){return rx0+v*rs;}; geo.ry=ry;
-      geo.rx0=rx0; var obtus=Aa.value>=90;
-      var zones=obtus?[[0,bv,P.red,"aucun"],[bv,10,P.blue,"1"]]:[[0,h,P.red,"aucun"],[h,bv,P.green,"2"],[bv,10,P.blue,"1"]];
-      zones.forEach(function(z){ var x0=RX(Math.max(0,z[0])),x1=RX(Math.min(10,z[1])); if(x1>x0){ ctx.fillStyle=S.draw.tint(z[2],.28); ctx.fillRect(x0,ry-7,x1-x0,14); S.draw.text(c,z[3],(x0+x1)/2,ry,{size:10.5,color:z[2]}); } });
-      S.draw.text(c,"a  →  nombre de triangles",rx0,ry-19,{size:10.5,color:P.grey,align:"left"});
-      for(var v=0;v<=10;v+=2) S.draw.text(c,String(v),RX(v),ry+15,{size:10,color:P.grey});
-      if(!obtus&&Math.abs(av-h)<.05) { S.draw.dot(c,RX(h),ry,3.5,P.ink); }
-      M.handle(c,RX(av),ry,P.violet,7);
-      ro.set(0,F(h,3)); ro.set(1,String(sols.length));
-      ro.set(2,Bs.length?Bs.map(function(v,i){return "B"+(Bs.length>1?(i?"₂":"₁"):"")+" ≈ "+F(v,1)+"°";}).join(" ; "):"—");
-      var msg,kind="";
-      if(Aa.value<90){
-        if(Math.abs(av-h)<1e-9){ msg="a = h : un seul triangle, rectangle en B (le cercle est tangent à la base)."; kind="ok"; }
-        else if(av<h){ msg="a < h : le cercle de rayon a ne touche pas la base : aucun triangle."; kind="warn"; }
-        else if(av<bv){ msg="h < a < b : le cercle coupe la base en deux points : DEUX triangles (cas ambigu). Les angles B valent B et 180° − B."; kind="ok"; }
-        else { msg="a ≥ b : un seul triangle (l'autre point serait derrière A)."; kind="ok"; }
-      } else { msg = av>bv ? "A obtus : un seul triangle est possible (a > b)." : "A obtus et a ≤ b : aucun triangle (le plus grand côté est opposé au plus grand angle)."; kind=av>bv?"ok":"warn"; }
-      nt.set(msg,kind);
-    });
+      var vh = on ? D.u(t, 3, 3.4) * (1 - D.u(t, 17.2, 17.6)) : 1; if (vh > 0 && !eq){ ctx.save(); ctx.globalAlpha = vh; D.line(ctx, [C, [C[0], yG]], VE, 1.8, [5, 4]); var th = "h" + D.sg(g.h, 2) + n2(g.h) + " m", wh = D.tw(ctx, th, 15, 800), hl = nb > 0 || obt || a >= g.h, hx = hl ? C[0] : obt ? Math.max(24 + wh, C[0] - 20 - 0.62 * Math.min(a, 2) * U) : Math.min(W - 30 - wh, C[0] + 24 + 0.24 * a * U + D.tw(ctx, "a = 2,2 m", 17, 800)), hv = !hl || obt || Math.abs(xr - g.cx) * U * 0.84 > wh + 22; if (!hl){ D.arrow(ctx, hx, (C[1] + yG) / 2, hx, C[1], VE, 2, 8); D.arrow(ctx, hx, (C[1] + yG) / 2, hx, yG, VE, 2, 8); } if (hv) D.T(ctx, th, hx + (obt ? -8 : 8), yG - 20, {s:15, w:800, c:VE, a:obt ? "right" : "left", halo:dk ? "#1b3350" : "#eef5fb"}); ctx.restore(); }
+      /* béquille(s) */
+      G.F = []; if (nb){ g.L.forEach(function(z){ ctx.save(); if (z[1] < 0) ctx.globalAlpha = D.clamp(z[0] / 0.35, 0, 1); var F = [X(z[0]), yG]; bequille(ctx, C, F, mob, 1, dk); ctx.restore(); G.F.push(F); }); }
+      else { var amp = 0.5 * D.clamp(Math.abs(g.h - a) / 0.45, 0, 1), f = obt && a >= g.h ? Math.acos(D.clamp(g.h / a, -1, 1)) : amp * Math.sin((on ? t : T0) * 2 * Math.PI * 9 / 25); var F0 = [C[0] + a * U * Math.sin(f) , C[1] + a * U * Math.cos(f)]; ctx.save(); if (obt && a >= g.h) ctx.globalAlpha = 0.5; bequille(ctx, C, F0, mob, obt && a >= g.h ? 1 : 0, dk); ctx.restore(); G.F.push(F0); }
+      /* panneau vu par la tranche */
+      D.raw(ctx, function(){ var L = Math.hypot(C[0] - A[0], C[1] - A[1]), i, e = mob ? 11 : 14; ctx.save(); ctx.translate(A[0], A[1]); ctx.rotate(Math.atan2(C[1] - A[1], C[0] - A[0])); var s = obt ? 1 : -1; D.rr(ctx, -4, -e / 2, L + 12, e, 3); ctx.fillStyle = D.lin(ctx, 0, -e / 2, 0, e / 2, dk ? [[0, "#c9d6e6"], [1, "#7f92ab"]] : [[0, "#eef2f7"], [1, "#9aabc0"]]); ctx.fill(); ctx.strokeStyle = dk ? "#5d7390" : "#7d8fa6"; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = D.lin(ctx, 0, 0, L, 0, [[0, "#173a6d"], [0.5, "#2b5b9c"], [1, "#173a6d"]]); ctx.fillRect(0, s < 0 ? -e / 2 - 4 : e / 2 - 3, L + 4, 7); ctx.fillStyle = "rgba(255,255,255,.55)"; for (i = 1; i < g.b * 2; i++) ctx.fillRect(i * U / 2, s < 0 ? -e / 2 - 4 : e / 2 - 3, 1.2, 7); ctx.restore();
+        ctx.fillStyle = dk ? "#8a99ad" : "#8c9aac"; ctx.beginPath(); ctx.moveTo(A[0] - 17, yG + 1); ctx.lineTo(A[0] - 9, yG - 14); ctx.lineTo(A[0] + 9, yG - 14); ctx.lineTo(A[0] + 17, yG + 1); ctx.closePath(); ctx.fill(); D.disc(ctx, A[0], A[1] - 7, 5, "#ffffff"); D.disc(ctx, A[0], A[1] - 7, 2.6, "#33475f"); });
+      /* angle A */
+      var ra = mob ? 44 : 56; D.raw(ctx, function(){ ctx.strokeStyle = D.nt(ctx, D.ORANGE); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(A[0], A[1], ra, 0, -g.A, true); ctx.stroke(); }); var Cb = {halo:dk ? "#1b3350" : "#eef5fb"}, tl = function(s, x, y, col, an){ D.T(ctx, s, x, y, {s:mob ? 15 : 17, w:800, c:col, a:an || "center", halo:Cb.halo}); }; tl(D.nz(+As.value, 0) + "°", A[0] + Math.cos(g.A / 2) * (ra + 22), yG - Math.max(13, Math.sin(g.A / 2) * (ra + 17)), OR);
+      var nx = Math.sin(g.A), ny = Math.cos(g.A), bg = nb && -g.cx * 0.7 * U > 80, lb = D.tw(ctx, "b = " + D.nz(g.b, 1) + " m", mob ? 15 : 17, 800); tl("b = " + D.nz(g.b, 1) + " m", obt ? (bg ? D.lerp(A[0], C[0], 0.3) - 16 : Math.max((A[0] + C[0]) / 2 + nx * 26, nb ? 0 : C[0] + 0.5 * a * U + 14)) : Math.max(20 + lb, (A[0] + C[0]) / 2 - nx * 30 - 6), obt && bg ? D.lerp(A[1], C[1], 0.3) : (A[1] + C[1]) / 2 - ny * 30, D.INK, obt && !bg ? "left" : "right");
+      var fl = G.F[G.F.length - 1], ma = [(C[0] + fl[0]) / 2, (C[1] + fl[1]) / 2]; var wa = D.tw(ctx, "a = " + D.nz(a, 1) + " m", mob ? 15 : 17, 800); if (obt && !nb && C[0] - 14 - wa > 20) tl("a = " + D.nz(a, 1) + " m", C[0] - 14, ma[1], BL, "right"); else tl("a = " + D.nz(a, 1) + " m", D.clamp(ma[0] + 16, 20, W - (mob ? 92 : 104)), ma[1] - (nb ? 12 : -2), BL, "left");
+      tl("C", C[0] + (obt ? -4 : 2), C[1] - 24, D.INK); D.raw(ctx, function(){ var o = {s:15, w:800, c:dk ? "#e9f0fa" : "#3a2b19"}; D.T(ctx, "A", A[0], yG + 20, o); g.L.forEach(function(z){ if (z[0] * U > 24) D.T(ctx, "B", X(z[0]), yG + 20, o); }); });
+      if (!on){ D.dot(ctx, C[0], C[1], D.INK, 7); G.F.forEach(function(f){ D.dot(ctx, f[0], f[1] - (nb ? 4 : 0), BL, 7.5); }); var ff = G.F[G.F.length - 1]; if (!drag) D.appel(ctx, ff[0], ff[1] - 4, 9, BL, T0); } else if (nb) G.F.forEach(function(f){ D.disc(ctx, f[0], f[1] - 4, 4, "#ffffff"); });
+      ctx.restore();
+      /* carte : la règle des longueurs */
+      var cy = ys + 12, ry = G.ry = cy + 60, rx = G.rx = 30, ru = G.ru = (W - 60) / 10, RX = function(v){ return rx + v * ru; }; D.card(ctx, 10, cy, W - 20, H - cy - 10); D.fit(ctx, ["longueur de la béquille (m) et nombre de places", "longueur (m) et nombre de places"], 24, cy + 16, W - 48, {s:14, w:700, c:D.MUT, a:"left"});
+      var Z = obt ? [[0, g.b, D.RED, "aucune"], [g.b, 10, BL, "une"]] : [[0, Math.min(10, g.h), D.RED, "aucune"], [g.h, g.b, VE, "deux"], [g.b, 10, BL, "une"]], vu = [!on || t >= 3, !on || t >= 12.1, !on || t >= 18.9]; if (obt) vu[1] = true;
+      Z.forEach(function(z, i){ var u = RX(z[0]), v = RX(Math.min(10, z[1])); if (v - u < 1) return; D.raw(ctx, function(){ ctx.fillStyle = vu[i] ? D.rgba(D.nt(ctx, z[2]), dk ? 0.34 : 0.22) : dk ? "#24344d" : "#e9edf2"; ctx.fillRect(u, ry - 13, v - u, 26); }); var tx = vu[i] ? z[3] : "?"; if (v - u > D.tw(ctx, tx, 14, 800) + 4) D.T(ctx, tx, (u + v) / 2, ry, {s:14, w:800, c:vu[i] ? z[2] : D.MUT}); });
+      [0, 2, 4, 6, 8, 10].forEach(function(v){ D.T(ctx, String(v), RX(v), ry + 24, {s:12.5, w:600, c:D.MUT}); }); (obt ? [g.b] : [g.h, g.b]).forEach(function(v, i){ if ((!on || t >= (i ? 18.9 : 7.5)) && v < 10) D.line(ctx, [[RX(v), ry - 15], [RX(v), ry + 15]], D.INK, 2); });
+      D.raw(ctx, function(){ var x = RX(a), z = ry - 23; ctx.fillStyle = dk ? "#4f8fdb" : BL; ctx.beginPath(); ctx.moveTo(x, ry - 11); ctx.lineTo(x - 6.5, z + 3); ctx.lineTo(x + 6.5, z + 3); ctx.closePath(); ctx.fill(); D.disc(ctx, x, z, 8, dk ? "#4f8fdb" : BL); D.disc(ctx, x, z, 3, "#ffffff"); }); if (!on && !drag) D.appel(ctx, RX(a), ry - 23, 9, BL, T0);
+      /* carte : le ou les triangles obtenus, mis à part */
+      var ty = ry + 40, by = H - 42, cw = (W - 20) / (nb === 2 ? 2 : 1), vr = !on || (t >= 7.5 && t < 10.5) || t >= 12.1; D.line(ctx, [[24, ty - 6], [W - 24, ty - 6]], dk ? "#2b3d59" : "#e3e8ee", 1);
+      if (!nb || !vr) D.T(ctx, !vr ? (t < 3 ? "?" : nb ? "…" : "aucun triangle") : "aucun triangle", W / 2, (ty + H - 12) / 2, {s:vr || (t >= 3 && !nb) ? 17 : 24, w:800, c:!vr && t < 3 || nb ? D.MUT : D.RED});
+      else { var q = Math.min((by - ty - 22) / g.h, (cw - 48) / (Math.max(xr, g.cx, 0) - Math.min(0, g.cx))); g.L.forEach(function(z, i){ var w0 = Math.min(0, g.cx), w1 = Math.max(z[0], g.cx, 0), mx = 10 + cw * (i + 0.5), px = function(x){ return mx + (x - (w0 + w1) / 2) * q; }, p = [px(0), by - 8], r = [px(g.cx), by - 8 - g.h * q], s = [px(z[0]), by - 8], an = angB(z[0], g), ai = Math.PI - an; an = ai; ctx.fillStyle = D.rgba(BL, 0.14); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(r[0], r[1]); ctx.lineTo(s[0], s[1]); ctx.closePath(); ctx.fill(); D.line(ctx, [s, p], D.INK, 2); D.line(ctx, [p, r], D.INK, 2.6); D.line(ctx, [r, s], BL, 3.2);
+          D.raw(ctx, function(){ ctx.strokeStyle = D.nt(ctx, D.ORANGE); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, -g.A, true); ctx.stroke(); ctx.strokeStyle = D.nt(ctx, BL); ctx.beginPath(); ctx.arc(s[0], s[1], 12, -Math.PI, -Math.PI + an); ctx.stroke(); });
+          var bd = an / RD, at = "angle B" + D.sg(bd, 1) + D.nz(bd, 1) + "°"; D.fit(ctx, [at + " ; AB" + D.sg(z[0], 2) + n2(z[0]) + " m", at], mx, by + 14, cw - 14, {s:mob ? 14 : 15, w:800, c:BL}); }); }
+      V.end();
+      var Bs = g.L.map(function(z){ var v = (Math.PI - angB(z[0], g)) / RD; return (Math.abs(v - Math.round(v * 10) / 10) < 1e-9 ? "" : "≈ ") + D.nz(v, 1) + "°"; }), m = on && !vr; ro.set(0, on && t < 3 ? "?" : D.nz(g.h, 3) + " m"); ro.set(1, m && t < 3 ? "?" : String(nb)); ro.set(2, m ? (nb ? "?" : "aucun") : Bs.length ? Bs.join(" ou ") : "aucun");
+      nt(on && t < 3 ? "La béquille est accrochée au sommet C du panneau ; son pied doit toucher le sol." : obt ? (nb ? "A est obtus ou droit et a > b : un seul triangle." : "A est obtus ou droit et a ≤ b : aucun triangle, car le plus grand côté fait toujours face au plus grand angle.") : eq ? "a = h : un seul triangle, rectangle en B. Le cercle de centre C touche le sol en un seul point." : !nb ? "a < h : le cercle de centre C et de rayon a ne touche pas le sol." : nb === 2 ? "h < a < b : le cercle coupe le sol en deux points. Les deux angles B s'ajoutent pour faire 180°." : "a ≥ b : à gauche, le pied tomberait en A ou derrière A ; il reste un seul triangle.", nb ? "" : "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c07-cas-ambigu> */
 
 /* ---------- triangulation ---------- */
 /* <v8 m4-c07-triangulation> */
@@ -600,75 +628,94 @@ SFA.sim({
 /* </v8 m4-c07-triangulation> */
 
 /* ---------- forces concourantes ---------- */
+/* <v8 m4-c07-forces> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : deux personnes tirent une caisse avec deux cordes ; les forces, le parallélogramme et la résultante sont peints au sol, R(φ) se trace dans la carte */
+var Q = D.Q, H = 620, PI = Math.PI, RD = PI / 180, R2 = Math.SQRT1_2;
 SFA.sim({
   id:"m4-c07-forces", ch:"c07", tag:"Manipuler",
   titre:"Deux forces, une résultante : tir à la corde",
-  resume:"Deux forces F₁ et F₂ avec un angle φ entre elles : la résultante se calcule avec la loi des cosinus.",
-  but:"Glisse la pointe de F₂ pour changer l'angle φ (et sa force), la pointe de F₁ pour changer F₁. Observe la résultante R (diagonale du parallélogramme) et la courbe R(φ) à côté. Pour quel angle R est-elle maximale ? Minimale ? Nulle ?",
-  aRetenir:"R² = F₁² + F₂² + 2·F₁·F₂·cos φ (loi des cosinus dans le triangle des forces, où l'angle opposé à R vaut 180° − φ). R est maximale (F₁ + F₂) pour φ = 0° et minimale (|F₁ − F₂|) pour φ = 180°. Pour φ = 90°, c'est Pythagore.",
-  piege:"R n'est pas F₁ + F₂ sauf si les forces sont alignées (φ = 0°). On additionne des vecteurs, pas des normes.",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt, D2R=Math.PI/180;
-    var c=k.canvas(0,{ratio:.62});
-    var f1=k.slider("Force F₁",50,500,10,300,"N");
-    var f2=k.slider("Force F₂",50,500,10,400,"N");
-    var ph=k.slider("Angle φ entre F₁ et F₂",0,180,1,60,"°");
-    var ro=k.readouts(["R = √(F₁² + F₂² + 2F₁F₂cos φ)","Angle de R avec F₁","F₁ + F₂ (somme des normes)"]);
-    var nt=k.note("","");
-    var geo={};
-    function Rf(A,B,p){ return Math.sqrt(Math.max(0,A*A+B*B+2*A*B*Math.cos(p*D2R))); }
-    M.grab(c,function(){ if(!geo.sc) return []; var A=f1.value,B=f2.value,p=ph.value*D2R;
-        return [{id:"f1",x:geo.ox+A*geo.sc,y:geo.oy,r:26},{id:"f2",x:geo.ox+B*geo.sc*Math.cos(p),y:geo.oy-B*geo.sc*Math.sin(p),r:26},{id:"g",x:geo.G(ph.value),y:geo.Y(Rf(f1.value,f2.value,ph.value)),r:24}]; },
-      function(id,px,py){
-        if(id==="f1") f1.set(M.clamp(Math.round((px-geo.ox)/geo.sc/10)*10,50,500));
-        else if(id==="f2"){ var dx=px-geo.ox, dy=geo.oy-py; var ang=Math.atan2(dy,dx)/D2R; ph.set(M.clamp(Math.round(ang),0,180)); f2.set(M.clamp(Math.round(Math.hypot(dx,dy)/geo.sc/10)*10,50,500)); }
-        else ph.set(M.clamp(Math.round((px-geo.gx0)/geo.gs),0,180));
-        k.redraw(); });
-    k.draw(function(){
-      M.adapt(c,1.25,.62,560);
-      var A=f1.value,B=f2.value,p=ph.value*D2R, W=c.W,H=c.H, narrow=W<560, ctx=c.ctx; c.clear();
-      var dx0=0, dw=narrow?W:W*.6, dy0=0, dh=narrow?H*.56:H;
-      var Rx=A+B*Math.cos(p), Ry=B*Math.sin(p), R=Math.hypot(Rx,Ry);
-      var xmin=Math.min(0,B*Math.cos(p)), xmax=Math.max(A,Rx), ymax=Math.max(Ry,40);
-      var sc=Math.min((dw-70)/(xmax-xmin),(dh-86)/ymax); sc=Math.min(sc,0.5);
-      var ox=34-xmin*sc, oy=dh-34;
-      geo.sc=sc; geo.ox=ox; geo.oy=oy;
-      /* parallélogramme */
-      var f1p=[ox+A*sc,oy], f2p=[ox+B*sc*Math.cos(p),oy-B*sc*Math.sin(p)], rp=[ox+Rx*sc,oy-Ry*sc];
-      M.poly(c,[[ox,oy],f1p,rp,f2p],S.draw.tint(P.acc,.07));
-      S.draw.line(c,f1p[0],f1p[1],rp[0],rp[1],P.grey,1.3,[4,4]); S.draw.line(c,f2p[0],f2p[1],rp[0],rp[1],P.grey,1.3,[4,4]);
-      S.draw.arrow(c,ox,oy,f1p[0],f1p[1],P.red,3.4); S.draw.arrow(c,ox,oy,f2p[0],f2p[1],P.green,3.4);
-      if(R>1e-6) S.draw.arrow(c,ox,oy,rp[0],rp[1],P.acc,4.8);
-      S.draw.dot(c,ox,oy,4.5,P.ink);
-      M.arc(c,ox,oy,30,0,p,P.amber,2.2); S.draw.text(c,"φ",ox+44*Math.cos(p/2),oy-44*Math.sin(p/2)-2,{size:13,color:P.amber});
-      M.handle(c,f1p[0],f1p[1],P.red,7); M.handle(c,f2p[0],f2p[1],P.green,7);
-      M.lab(c,"F₁ = "+F(A,0)+" N",f1p[0]-8,f1p[1]+22,P.red,{size:11.5}); M.lab(c,"F₂ = "+F(B,0)+" N",f2p[0]-(Math.cos(p)<0.2?0:0),f2p[1]-20,P.green,{size:11.5});
-      if(R>1e-6) M.lab(c,"R",rp[0]+14,rp[1]-14,P.acc,{size:13});
-      /* dynamomètre */
-      S.draw.display(c,F(R,0),dw-62,dh-48,{w:104,h:50,caption:"R (newtons)"});
-      /* courbe R(φ) */
-      var gx0,gx1,gy0,gy1;
-      if(!narrow){ gx0=dw+36; gx1=W-14; gy0=26; gy1=H-44; } else { gx0=44; gx1=W-14; gy0=dh+22; gy1=H-36; }
-      var ymaxG=A+B, Y=function(v){return gy1-(v/ymaxG)*(gy1-gy0);}, gs=(gx1-gx0)/180, G=function(d){return gx0+d*gs;};
-      geo.G=G; geo.Y=Y; geo.gx0=gx0; geo.gs=gs;
-      S.draw.panel(c,gx0-34,gy0-22,gx1-gx0+46,gy1-gy0+58,{shadow:false});
-      S.draw.text(c,"R en fonction de φ",gx0-26,gy0-10,{size:11,color:P.grey,align:"left"});
-      S.draw.line(c,gx0,gy1,gx1,gy1,P.axis,1.3); S.draw.line(c,gx0,gy0,gx0,gy1,P.axis,1.3);
-      [0,45,90,135,180].forEach(function(d){ S.draw.line(c,G(d),gy1-3,G(d),gy1+3,P.axis,1); S.draw.text(c,d+"°",G(d),gy1+14,{size:10.5,color:P.grey}); });
-      S.draw.text(c,F(A+B,0),gx0-6,Y(A+B),{size:10.5,color:P.grey,align:"right"}); S.draw.text(c,F(Math.abs(A-B),0),gx0-6,Y(Math.abs(A-B)),{size:10.5,color:P.grey,align:"right"});
-      S.draw.line(c,gx0,Y(A+B),gx1,Y(A+B),P.grid,1,[3,3]); S.draw.line(c,gx0,Y(Math.abs(A-B)),gx1,Y(Math.abs(A-B)),P.grid,1,[3,3]);
-      ctx.save(); ctx.strokeStyle=P.acc; ctx.lineWidth=2.6; ctx.beginPath(); for(var d=0;d<=180;d+=2){ var yy=Y(Rf(A,B,d)); d?ctx.lineTo(G(d),yy):ctx.moveTo(G(d),yy); } ctx.stroke(); ctx.restore();
-      S.draw.line(c,G(ph.value),Y(R),G(ph.value),gy1,S.draw.tint(P.amber,.7),1.3,[3,3]);
-      M.handle(c,G(ph.value),Y(R),P.red,7);
-      var ang=Math.atan2(Ry,Rx)/D2R;
-      ro.set(0,F(R,1)+" N"); ro.set(1,R<1e-6?"—":F(ang,1)+"°"); ro.set(2,F(A+B,0)+" N");
-      var msg;
-      if(ph.value===0) msg="φ = 0° : forces alignées dans le même sens. R = F₁ + F₂, c'est le tir à la corde d'une même équipe.";
-      else if(ph.value===180) msg="φ = 180° : forces opposées. R = |F₁ − F₂| = "+F(Math.abs(A-B),0)+" N"+(A===B?" : équilibre, R = 0.":" : l'équipe la plus forte l'emporte.");
-      else if(ph.value===90) msg="φ = 90° : R² = F₁² + F₂² (théorème de Pythagore).";
-      else msg="R < F₁ + F₂ : les forces « se gênent » dès qu'elles ne sont pas alignées.";
-      nt.set(msg,ph.value===0?"ok":"");
-    });
+  resume:"Deux personnes tirent la même caisse : plus leurs cordes s'écartent, plus la force totale diminue.",
+  but:"Attrape une personne et écarte les deux cordes, ou tire sur la pointe d'une flèche pour changer une force. Glisse à côté pour tourner la maquette. Pour quel angle φ la résultante R est-elle maximale ? Minimale ? Nulle ?",
+  aRetenir:"On additionne les forces comme des vecteurs : R est la diagonale du parallélogramme, R² = F₁² + F₂² + 2·F₁·F₂·cos φ. R est maximale (F₁ + F₂) pour φ = 0° et minimale (|F₁ − F₂|) pour φ = 180°. Pour φ = 90°, c'est Pythagore.",
+  piege:"R n'est pas F₁ + F₂, sauf si les deux forces ont la même direction et le même sens (φ = 0°). On additionne des vecteurs, pas leurs valeurs.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 20, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), fi = 60;
+    var f1 = k.slider("Force F₁", 50, 500, 10, 300, "N", stop), f2 = k.slider("Force F₂", 50, 500, 10, 400, "N", stop), ph = k.slider("Angle φ entre F₁ et F₂", 0, 180, 1, 60, "°", function(){ stop(); fi = +ph.value; });
+    var demo = D.demo(k, function(){ f1.set(300); f2.set(400); orb.remet(); drive(0); }), ro = k.readouts(["R = √(F₁² + F₂² + 2F₁F₂cos φ)", "Angle de R avec F₁", "F₁ + F₂ (somme des valeurs)"]), nt = D.note(k);
+    function stop(){ if (demo.on){ fi = Math.round(fi); ph.set(fi); } demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ fi = va(t, [[0.1, 0], [2.4, 60], [7, 60], [8.6, 90], [12.4, 90], [14.7, 0]]); ph.set(Math.round(fi)); }
+    var B1 = "#1a5fa8", O2 = "#c65a0c", RG = "#c8372d", VE = "#0f7a5c";
+    var TI = [[0, "300 N et 400 N : toujours 700 N ?"],
+      [3.1, [["À 60° : "], ["608 N", RG]], ["les deux cordes ne tirent pas dans le même sens", "ils ne tirent pas dans le même sens"]],
+      [6.9, "Ils s'écartent"],
+      [8.7, [["À angle droit : "], ["500 N", RG]], ["Pythagore : 300² + 400² = 500²"]],
+      [12.3, "Ils se rapprochent"],
+      [14.8, [["700 N : "], ["seulement côte à côte", RG]], ["dès que les cordes s'écartent, la force totale diminue", "cordes écartées : la force totale diminue"]]];
+    var E0 = -0.74, DP = 1.14;   /* anneau de la caisse ; distance des personnes */
+    function Rf(A, B, d){ return Math.sqrt(Math.max(0, A * A + B * B + 2 * A * B * Math.cos(d * RD))); }
+    c.pointer(function(type, q){ var p = V.pt(q), w = null, bd = 30, Y = G.Y; if (!Y) return; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; w = h[0]; } }); if (!w && p.y > G.cy + 8) w = "g"; if (orb.geste(type, p, !!w)) return;
+      if (type === "move"){ c.cv.style.cursor = w === "g" ? "ew-resize" : "grab"; return; } if (type === "down" && w){ stop(); drag = w; G.gel = G.sc; }
+      if (drag && type !== "up"){ if (drag === "g") ph.set(D.clamp(Math.round(G.A.ix(p.x)), 0, 180)); else if (type === "drag"){ var v = Y.inv(p.x, p.y + (drag[0] === "p" ? 0.2 * Y.vz : 0), 0), e = (v[0] - v[1]) * R2 - E0, n = (v[0] + v[1]) * R2, an = Math.atan2(drag[1] === "1" ? n : -n, e) / RD; if (an < -90) an = 180; ph.set(D.clamp(Math.round(2 * an), 0, 180)); if (drag[0] === "f") (drag[1] === "1" ? f1 : f2).set(D.clamp(Math.round(Math.hypot(e, n) / G.gel / 10) * 10, 50, 500)); } fi = +ph.value; }
+      if (type === "up"){ drag = null; G.gel = 0; } });
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, hd = D.titre(t, TI), dk = D.dk(ctx), F1 = +f1.value, F2 = +f2.value, p = fi * RD, Rx = (F1 + F2) * Math.cos(p / 2), Rn = (F1 - F2) * Math.sin(p / 2), R = Math.hypot(Rx, Rn), som = F1 + F2, rs = D.fx(R, 0), sR = D.sg(R, 0), vu = !on || t >= 3.05, fixe = !on || (t >= 3.05 && t < 6.9) || (t >= 8.65 && t < 12.35) || t >= 14.75;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, hd[1], hd[2], D.u(t, hd[0], hd[0] + 0.3)); else Q.head(ctx, W, [["À " + D.nz(fi, 0) + "° : "], ["R" + sR + rs + " N", RG]], fi === 0 ? ["même direction, même sens : les valeurs s'ajoutent", "même sens : les valeurs s'ajoutent"] : fi === 180 ? (F1 === F2 ? ["deux forces opposées de même valeur : elles s'annulent", "forces opposées : elles s'annulent"] : ["sens opposés : " + Math.max(F1, F2) + " − " + Math.min(F1, F2) + " = " + D.fx(R, 0) + " N"]) : fi === 90 ? ["angle droit : R² = " + F1 + "² + " + F2 + "²"] : ["moins que " + F1 + " + " + F2 + " = " + som + " N : des vecteurs, pas des nombres", "moins que " + F1 + " + " + F2 + " = " + som + " N"]);
+      var B0 = 1.5, cy = G.cy = mob ? 398 : 440, pts = [], i; for (i = 0; i < 12; i++){ pts.push([B0 * Math.cos(i * PI / 6), B0 * Math.sin(i * PI / 6), -0.15]); pts.push([1.1 * Math.cos(i * PI / 6), 1.1 * Math.sin(i * PI / 6), 0.62]); }
+      var SS = Math.min((W - 22) / 3.674, 126), Y = G.Y = Q.cadre(SS, W / 2, mob ? 262 : 286, dk, orb, pts, W, 82, cy - 4), sc = G.sc = drag && G.gel ? G.gel : 1.16 / som;
+      function P(e, n, z){ return Y.I((e + n) * R2, (n - e) * R2, z || 0); } function AB(e, n){ return [(e + n) * R2, (n - e) * R2]; }
+      function poly(x, L, col, al){ x.save(); if (al != null) x.globalAlpha *= al; x.beginPath(); L.forEach(function(v, j){ x[j ? "lineTo" : "moveTo"](v[0], v[1]); }); x.closePath(); x.fillStyle = col; x.fill(); x.restore(); }
+      function bx(x, e, n, z, E, N, C, col){ var g = orb.a > 0 ? e + E : e; poly(x, [P(g, n, z), P(g, n + N, z), P(g, n + N, z + C), P(g, n, z + C)], D.shade(col, orb.a > 0 ? -0.28 : -0.16)); poly(x, [P(e, n + N, z), P(e + E, n + N, z), P(e + E, n + N, z + C), P(e, n + N, z + C)], D.shade(col, -0.08)); poly(x, [P(e, n, z + C), P(e + E, n, z + C), P(e + E, n + N, z + C), P(e, n + N, z + C)], D.shade(col, 0.2)); }
+      function li(x, a, b, wd, col){ D.line(x, [a, b], col, Math.max(1, wd * Y.S)); }
+      /* flèche peinte au sol : d = direction (radians, vers toi si > 0), décalage latéral o */
+      function fleche(x, d, L, wd, col, o){ if (L < 0.02) return; var cs = Math.cos(d), sn = Math.sin(d), hL = Math.min(L * 0.5, wd * 3.1), hw = wd * 1.35, w = wd / 2, ce = E0 - sn * (o || 0), cn = cs * (o || 0), T = function(u, v){ return P(ce + u * cs - v * sn, cn + u * sn + v * cs, 0.004); }; var K = [T(0, -w), T(L - hL, -w), T(L - hL, -hw), T(L, 0), T(L - hL, hw), T(L - hL, w), T(0, w)]; poly(x, K.map(function(z){ return [z[0] + 1, z[1] + 2.5]; }), "#0c1c30", 0.22); poly(x, K, col); return T(L, 0); }
+      var d1 = p / 2, d2 = -p / 2, of = 0.085 * (1 - D.clamp(fi / 26, 0, 1)), L1 = F1 * sc, L2 = F2 * sc, dR = Math.atan2(Rn, Rx), LR = R * sc, t1, t2, tR;
+      var c1 = dk ? "#5b9be6" : B1, c2 = dk ? "#f0944a" : O2, cR = dk ? "#f0655a" : RG;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "s", function(x){ var o = Y.I(0, 0, 0), b = Y.I(0, 0, -0.14), rx = B0 * Y.rx, ry = B0 * Y.ry, j;
+          x.save(); x.filter = "blur(14px)"; x.fillStyle = dk ? "rgba(0,8,20,.6)" : "rgba(28,66,110,.38)"; x.beginPath(); x.ellipse(b[0] + 8, b[1] + 15, rx, ry, 0, 0, 6.2832); x.fill(); x.restore();
+          x.fillStyle = D.lin(x, o[0] - rx, 0, o[0] + rx, 0, dk ? [[0, "#1b3558"], [0.35, "#31598c"], [1, "#16294a"]] : [[0, "#2c5d96"], [0.32, "#5b94d0"], [0.62, "#3a72b0"], [1, "#24508a"]]); x.beginPath(); x.ellipse(b[0], b[1], rx, ry, 0, 0, PI); x.lineTo(o[0] - rx, o[1]); x.ellipse(o[0], o[1], rx, ry, 0, PI, 0, true); x.closePath(); x.fill();
+          [[1, dk ? "#4d6a93" : "#f4f8fc"], [0.98, dk ? "#33475f" : "#dfe5ec"]].forEach(function(z){ x.beginPath(); x.ellipse(o[0], o[1], rx * z[0], ry * z[0], 0, 0, 6.2832); x.fillStyle = z[1]; x.fill(); });
+          /* rapporteur peint au sol, centré sur l'anneau : un rayon tous les 15° */
+          x.save(); x.beginPath(); x.ellipse(o[0], o[1], rx * 0.98, ry * 0.98, 0, 0, 6.2832); x.clip(); var tr = dk ? "#4a617f" : "#c3ccd8"; for (j = -6; j <= 6; j++){ var g = j * 15 * RD, f = j % 2 ? 0.93 : 0.30; D.line(x, [P(E0 + f * Math.cos(g), f * Math.sin(g)), P(E0 + 1.0 * Math.cos(g), 1.0 * Math.sin(g))], tr, j % 2 ? 1.1 : 1.3); } [0.93, 1.0].forEach(function(r){ var L = []; for (j = -90; j <= 90; j += 3) L.push(P(E0 + r * Math.cos(j * RD), r * Math.sin(j * RD))); D.line(x, L, tr, 1.3); }); x.restore(); });
+        /* parallélogramme et flèches */
+        var u1 = [E0 + L1 * Math.cos(d1), L1 * Math.sin(d1)], u2 = [E0 + L2 * Math.cos(d2), L2 * Math.sin(d2)], ur = [E0 + LR * Math.cos(dR), LR * Math.sin(dR)], av = on ? D.u(t, 2.5, 3) : 1;
+        if (av > 0){ ctx.save(); ctx.globalAlpha = av; if (fi > 3 && fi < 177){ poly(ctx, [P(E0, 0), P(u1[0], u1[1]), P(ur[0], ur[1]), P(u2[0], u2[1])], dk ? "#f0655a" : "#e8796f", 0.16); D.line(ctx, [P(u1[0], u1[1]), P(ur[0], ur[1])], c2, 1.8, [6, 5]); D.line(ctx, [P(u2[0], u2[1]), P(ur[0], ur[1])], c1, 1.8, [6, 5]); } if (fi <= 150) tR = fleche(ctx, dR, LR, 0.072, cR, 0); ctx.restore(); }
+        t1 = fleche(ctx, d1, L1, 0.050, c1, of); t2 = fleche(ctx, d2, L2, 0.050, c2, -of); var oR = (Rn > 0 ? -1 : 1) * 0.085 * D.u(fi, 150, 172); if (fi > 150 && av > 0) tR = fleche(ctx, dR, LR, 0.072, cR, oR);
+        if (fi > 14){ var LA = [], ra = 0.24; for (i = 0; i <= 24; i++){ var g = D.lerp(d2, d1, i / 24); LA.push(P(E0 + ra * Math.cos(g), ra * Math.sin(g), 0.004)); } D.line(ctx, LA, dk ? "#3fc79b" : VE, 2.6); }
+        /* caisse, cordes, personnes : rangées du fond vers l'avant */
+        function tireur(d, lat, col, k){ var cs = Math.cos(d), sn = Math.sin(d), sw = 0.014 * Math.sin(T0 * 3.1 + k * 1.7), T = function(u, v, z){ return P(E0 + u * cs - (v + lat) * sn, u * sn + (v + lat) * cs, z); }, J = dk ? "#3a4f70" : "#2b3f5c", pe = dk ? "#c99a72" : "#e6ba94", b = AB(E0 + (DP + 0.07) * cs - lat * sn, (DP + 0.07) * sn + lat * cs), q = DP; Y.ombre(ctx, b[0], b[1], 0.13, 0.28); var hip = T(q + 0.10 + sw, 0, 0.215), sh = T(q + 0.19 + sw * 2, 0, 0.385), ma = T(q - 0.03, 0, 0.285);
+          [[-0.045, -0.04], [0.045, 0.03]].forEach(function(f){ var ge = T(q + 0.045, f[0], 0.115), fo = T(q - 0.02 + f[1], f[0], 0.012); li(ctx, hip, ge, 0.056, J); li(ctx, ge, fo, 0.048, J); li(ctx, fo, T(q - 0.06 + f[1], f[0], 0.012), 0.04, dk ? "#1f2c42" : "#1d2b40"); });
+          li(ctx, hip, sh, 0.108, D.shade(col, -0.16)); li(ctx, [hip[0] - 1, hip[1] - 1], [sh[0] - 1, sh[1] - 1], 0.07, col); [-0.05, 0.05].forEach(function(f){ var s2 = T(q + 0.18 + sw * 2, f, 0.37), co = T(q + 0.06, f * 1.1, 0.30); li(ctx, s2, co, 0.036, D.shade(col, -0.22)); li(ctx, co, ma, 0.032, pe); });
+          var tt = T(q + 0.235 + sw * 2.4, 0, 0.475), g = 0.054 * Y.S; D.disc(ctx, tt[0], tt[1], g, pe); ctx.fillStyle = dk ? "#2b2018" : "#4a3626"; ctx.beginPath(); ctx.arc(tt[0], tt[1] - g * 0.1, g * 1.05, PI * 1.0, 0); ctx.fill(); return [ma, tt, T(q + 0.05, 0, 0)]; }
+        function corde(ma){ var a = P(E0 - 0.02, 0, 0.17); D.line(ctx, [a, ma], dk ? "#8b6a3c" : "#8a6434", 3.2); D.line(ctx, [[a[0], a[1] - 0.7], [ma[0], ma[1] - 0.7]], dk ? "#d9b57c" : "#d8b37a", 1.3); }
+        var q1, q2, lat = 0.15 * (1 - D.clamp(fi / 40, 0, 1)), a1 = AB(E0 + DP * Math.cos(d1), DP * Math.sin(d1) + lat), a2 = AB(E0 + DP * Math.cos(d2), DP * Math.sin(d2) - lat), ac = AB(E0 - 0.26, 0);
+        Y.trie(ctx, [[ac[0], ac[1], function(){ var w = dk ? "#9a7443" : "#cf9d61", v = dk ? "#7d5c34" : "#b17f45", e0 = E0 - 0.48, j; Y.ombre(ctx, ac[0], ac[1], 0.26, 0.3); bx(ctx, e0, -0.24, 0, 0.44, 0.48, 0.34, w);
+            for (j = 1; j < 4; j++) D.line(ctx, [P(e0, 0.24, 0.085 * j), P(e0 + 0.44, 0.24, 0.085 * j)], v, 1.1); for (j = 1; j < 4; j++) D.line(ctx, [P(e0, -0.24 + 0.12 * j, 0.34), P(e0 + 0.44, -0.24 + 0.12 * j, 0.34)], v, 1.1); [0, 0.39].forEach(function(u){ poly(ctx, [P(e0 + u, 0.243, 0), P(e0 + u + 0.05, 0.243, 0), P(e0 + u + 0.05, 0.243, 0.34), P(e0 + u, 0.243, 0.34)], D.shade(w, -0.22)); }); D.line(ctx, [P(e0 + 0.05, 0.243, 0.03), P(e0 + 0.39, 0.243, 0.31)], D.shade(w, -0.22), 0.035 * Y.S);
+            var an = P(E0 - 0.035, 0, 0.17); ctx.strokeStyle = dk ? "#b9c7da" : "#5f6f86"; ctx.lineWidth = Math.max(2, 0.022 * Y.S); ctx.beginPath(); ctx.arc(an[0], an[1], 0.045 * Y.S, 0, 6.2832); ctx.stroke(); }],
+          [a2[0], a2[1], function(){ q2 = tireur(d2, -lat, c2, 2); corde(q2[0]); }], [a1[0], a1[1], function(){ q1 = tireur(d1, lat, c1, 1); corde(q1[0]); }]]);
+        G.q = [q1, q2]; });
+      /* étiquettes : les deux forces, l'angle, la résultante */
+      var q1 = G.q[0], q2 = G.q[1], sT = mob ? 14 : 15; Q.tag(ctx, q2[1][0], Math.max(92, q2[1][1] - 34), [["F₂ = " + F2 + " N", O2, sT]], q2[1][0], q2[1][1] - 9, W); var uT = D.ease(D.u(fi, 12, 42)), dx = mob ? 74 : 84; Q.tag(ctx, D.lerp(q1[2][0] + dx, q1[2][0] + 20, uT), Math.min(cy - 18, D.lerp(q1[2][1] - 18, q1[2][1] + 32, uT)), [["F₁ = " + F1 + " N", B1, sT]], q1[2][0] + D.lerp(22, 4, uT), q1[2][1] + D.lerp(-20, 6, uT), W);
+      if (fi > 14){ var mi = d1 + 0.52, pa = P(E0 + 0.42 * Math.cos(mi), 0.42 * Math.sin(mi)); D.T(ctx, D.nz(fi, 0) + "°", pa[0], pa[1], {s:15, w:800, c:VE, halo:dk ? "#33475f" : "#e9eef4"}); }
+      if (vu && tR && R > 0.5){ var mR = P(E0 + LR * Math.cos(dR) + (fi > 150 ? 0.085 * D.u(fi, 150, 172) : 0), LR * Math.sin(dR)), uR = D.ease(D.u(fi, 8, 26)), tx = fi > 150 ? mR[0] + 84 : mR[0] + D.lerp(-34, mob ? 80 : 96, uR), ty = fi > 150 ? mR[1] : mR[1] + D.lerp(50, mob ? -20 : -25, uR); Q.tag(ctx, tx, ty, [[fixe ? "R" + sR + rs + " N" : "R = ?", RG, mob ? 15 : 17]], mR[0] + 4 * uR, mR[1] + 4 * (1 - uR), W); }
+      if (!on){ G.h = [["p1", q1[1][0], q1[1][1] + 30], ["p2", q2[1][0], q2[1][1] + 30], ["f1", t1[0], t1[1]], ["f2", t2[0], t2[1]]]; D.dot(ctx, t1[0], t1[1], c1, 6); D.dot(ctx, t2[0], t2[1], c2, 6); if (!drag) D.appel(ctx, q1[1][0], q1[1][1] + 24, 30, B1, T0); } else G.h = [["p1", q1[1][0], q1[1][1] + 30], ["p2", q2[1][0], q2[1][1] + 30]];
+      if (!SFA.studio) orb.conseil(ctx, W - 92, cy - 15, T0);
+      /* carte : R en fonction de l'angle */
+      Q.carte(ctx, 14, cy, W - 28, H - cy - 12); var pas = D.nice(som / 4), yt = [], y; for (y = 0; y <= som; y += pas) yt.push([y, y ? D.fx(y, 0) : "0"]); var A = G.A = D.plot(ctx, {L:62, R:W - 36, T:cy + 46, B:H - 40, x0:0, x1:180, y0:0, y1:som, xt:(mob ? [0, 60, 120, 180] : [0, 30, 60, 90, 120, 150, 180]).map(function(z){ return [z, z + "°"]; }), yt:yt});
+      D.T(ctx, mob ? "R (N)" : "force totale R (N)", 28, cy + 16, {s:14, w:800, c:RG, a:"left"}); D.T(ctx, mob ? "angle entre les cordes" : "angle φ entre les deux cordes", W - 28, cy + 16, {s:14, w:700, c:D.MUT, a:"right"});
+      D.line(ctx, [[A.L, A.Y(som)], [A.R, A.Y(som)]], D.MUT, 1.5, [5, 4]); D.T(ctx, F1 + " + " + F2 + " = " + som + " N", A.R, A.Y(som) - 11, {s:13.5, w:800, c:D.MUT, a:"right", halo:true});
+      function cv(a, b){ var K = [], m = Math.max(2, Math.ceil((b - a) / 2)), j; for (j = 0; j <= m; j++){ var d = D.lerp(a, b, j / m); K.push([A.X(d), A.Y(Rf(F1, F2, d))]); } return K; }
+      if (!on) D.line(ctx, cv(0, 180), RG, 3); else if (t > 3.05){ var lo = t < 12.3 ? 60 : Math.min(60, fi), hi = t < 12.3 ? Math.max(60, fi) : 90; if (hi - lo > 0.5) D.line(ctx, cv(lo, hi), RG, 3); }
+      if (on) [[60, 3.05, 608], [90, 8.65, 500], [0, 14.75, 700]].forEach(function(z){ if (t < z[1] || Math.abs(fi - z[0]) < 0.5) return; D.disc(ctx, A.X(z[0]), A.Y(Rf(F1, F2, z[0])), 4.5, RG); });
+      if (vu){ var X = A.X(fi), yy = A.Y(R); D.line(ctx, [[X, A.B], [X, yy]], VE, 1.6, [4, 4]); if (!on && !drag) D.appel(ctx, X, yy, 9, RG, T0); D.dot(ctx, X, yy, RG, 7); if (fixe) D.T(ctx, rs + " N", X + (fi <= 140 ? 12 : A.B - yy < 36 ? 8 : -12), yy + (fi > 140 ? (A.B - yy < 36 ? -21 : 17) : R > som * 0.6 && (fi <= 92 || R > som * 0.8) ? 19 : -11), {s:15, w:800, c:RG, a:fi > 140 ? "right" : "left", halo:true}); } else D.T(ctx, "?", (A.L + A.R) / 2, (A.T + A.B) / 2 + 8, {s:24, w:800, c:D.MUT});
+      V.end(); var an = Math.atan2(F2 * Math.sin(p), F1 + F2 * Math.cos(p)) / RD, iR = Math.abs(R - Math.round(R * 10) / 10) < 1e-6;
+      ro.set(0, fixe ? (iR ? "" : "≈ ") + D.nz(R, 1) + " N" : "?"); ro.set(1, !fixe ? "?" : R < 1e-6 ? "aucun" : D.nz(an, 1) + "°"); ro.set(2, som + " N");
+      nt(!fixe ? "Le frottement retient la caisse : elle ne bouge pas pendant la mesure." : fi === 0 ? "φ = 0° : les deux forces ont le même sens, R = F₁ + F₂ = " + som + " N, le maximum." : fi === 180 ? "φ = 180° : sens opposés, R = |F₁ − F₂| = " + D.fx(R, 0) + " N, le minimum." + (F1 === F2 ? " Les deux forces se compensent." : "") : fi === 90 ? "φ = 90° : cos φ = 0, R² = F₁² + F₂² (Pythagore)." : "R² = " + F1 + "² + " + F2 + "² + 2 × " + F1 + " × " + F2 + " × cos " + D.nz(fi, 0) + "°, donc R" + (iR ? " = " : " ≈ ") + D.nz(R, 1) + " N.", fixe && (fi === 0 || fi === 90) ? "ok" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c07-forces> */
 })();

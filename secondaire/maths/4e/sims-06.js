@@ -495,69 +495,84 @@ SFA.sim({
 /* </v8 m4-c06-enroulement> */
 
 /* ---------- angles associés ---------- */
+/* <v8 m4-c06-angles-associes> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : une symétrie à la fois ; le triangle (cos x en bleu, sin x en orange) se replie et donne l'angle associé ; le signe moins est en rouge */
+var M = D.M, H = 620, PI = Math.PI, RC = Math.SQRT1_2;
+/* angle, nom, cos et sin en fonction de x, phrase */
+var AS = {
+  pm:{n:"π − *x*", s:"π − x", d:function(x){ return 180 - x; }, c:["−", "cos"], i:["", "sin"], p:["symétrie d'axe vertical : même sinus, cosinus opposés", "même sinus, cosinus opposés"]},
+  pp:{n:"π + *x*", s:"π + x", d:function(x){ return 180 + x; }, c:["−", "cos"], i:["−", "sin"], p:["demi-tour autour du centre : cosinus et sinus opposés", "demi-tour : cosinus et sinus opposés"]},
+  mm:{n:"−*x*", s:"−x", d:function(x){ return -x; }, c:["", "cos"], i:["−", "sin"], p:["symétrie d'axe horizontal : même cosinus, sinus opposés", "même cosinus, sinus opposés"]},
+  co:{n:"π/2 − *x*", s:"π/2 − x", d:function(x){ return 90 - x; }, c:["", "sin"], i:["", "cos"], p:["symétrie d'axe *y* = *x* : cosinus et sinus s'échangent", "cosinus et sinus s'échangent"]}};
 SFA.sim({
   id:"m4-c06-angles-associes", ch:"c06", tag:"Symétries",
   titre:"Angles associés : π − x, π + x, −x, π/2 − x",
-  resume:"Glisse le point x : ses quatre symétriques suivent, avec leurs cos et sin. Puis réponds au quiz.",
-  but:"Fais glisser le point rouge x (entre 5° et 85°). Les points orange, violet, vert et turquoise sont ses images par des symétries : compare leurs coordonnées à celles de x. Ensuite, teste-toi avec le quiz : à quoi est égal cos ou sin de l'angle associé ?",
+  resume:"Un triangle se replie sur le cercle : à partir de cos x et sin x, on lit ceux de π − x, π + x, −x et π/2 − x, sans calculatrice.",
+  but:"Choisis un angle associé : le triangle de x se replie et donne son cosinus et son sinus. Glisse le point x (entre 5° et 85°) : la relation reste vraie. Pour t'entraîner, active « Cacher les réponses », réponds, puis vérifie.",
   aRetenir:"cos(π − x) = −cos x et sin(π − x) = sin x ; cos(π + x) = −cos x et sin(π + x) = −sin x ; cos(−x) = cos x et sin(−x) = −sin x ; cos(π/2 − x) = sin x et sin(π/2 − x) = cos x.",
   piege:"sin(π − x) = + sin x (et pas −sin x) : les deux angles ont la même ordonnée. Et sin(π + x) = −sin x. Dessine toujours le point avant d'écrire le signe.",
-  build:function(k,S){
-    var M=window.M4, P=S.draw.palette, F=S.fmt, PI=Math.PI;
-    var c=k.canvas(0,{ratio:.95});
-    var x=k.slider("Angle x",5,85,1,30,"°");
-    var sy=k.toggle("Montrer les symétries",true);
-    var NAMES=["x","π − x","π + x","−x","π/2 − x"], COLS=[P.red,P.amber,P.violet,P.green,P.teal];
-    var REL=[["cos x","sin x"],["−cos x","sin x"],["−cos x","−sin x"],["cos x","−sin x"],["sin x","cos x"]];
-    var OPT=["cos x","−cos x","sin x","−sin x"];
-    var q=null, score=0, tries=0, geo={};
-    var nt=k.note("","");
-    var qn=k.note("","");
-    function newQ(){ q={i:1+Math.floor(Math.random()*4),f:Math.random()<.5?0:1,done:false}; }
-    function ans(label){ if(!q||q.done) return; tries++; var good=REL[q.i][q.f]===label; if(good){ score++; q.done=true; } else q.wrong=label; }
-    OPT.forEach(function(o){ k.button(o,function(){ ans(o); }); });
-    k.button("Question suivante",function(){ newQ(); },true);
-    newQ();
-    M.grab(c,function(){ return geo.r?[{id:"x",x:geo.cx+geo.r*Math.cos(x.value*PI/180),y:geo.cy-geo.r*Math.sin(x.value*PI/180)}]:[]; },
-      function(id,px,py){ var a=Math.atan2(-(py-geo.cy),px-geo.cx)*180/PI; if(a<0) a+=360; if(a>180) a=a>270?5:85; x.set(M.clamp(Math.round(a),5,85)); k.redraw(); });
-    k.draw(function(){
-      M.adapt(c,1.02,.82,520);
-      var X=x.value*PI/180, W=c.W,H=c.H, r=Math.min(W*.36,H*.38), cx=W/2, cy=H/2+2; geo={cx:cx,cy:cy,r:r};
-      c.clear(); var ctx=c.ctx;
-      var ang=[X,PI-X,PI+X,-X,PI/2-X];
-      var pt=function(a){ return [cx+r*Math.cos(a),cy-r*Math.sin(a)]; };
-      /* axes et cercle */
-      S.draw.line(c,cx-r*1.22,cy,cx+r*1.22,cy,P.axis,1.3); S.draw.line(c,cx,cy-r*1.22,cx,cy+r*1.22,P.axis,1.3);
-      ctx.save(); ctx.fillStyle="rgba(30,63,143,.04)"; ctx.beginPath(); ctx.arc(cx,cy,r,0,2*PI); ctx.fill(); ctx.strokeStyle=P.acc; ctx.lineWidth=2.4; ctx.stroke(); ctx.restore();
-      S.draw.text(c,"1",cx+r+8,cy+11,{size:11,color:P.grey}); S.draw.text(c,"−1",cx-r-10,cy+11,{size:11,color:P.grey}); S.draw.text(c,"1",cx-9,cy-r-3,{size:11,color:P.grey}); S.draw.text(c,"−1",cx-12,cy+r+4,{size:11,color:P.grey});
-      /* symétries */
-      if(sy.value){ var a0=pt(ang[0]);
-        [[1,"axe des y"],[3,"axe des x"],[2,"centre O"]].forEach(function(m){ var b=pt(ang[m[0]]); S.draw.line(c,a0[0],a0[1],b[0],b[1],S.draw.tint(COLS[m[0]],.45),1.4,[4,4]); });
-        var b4=pt(ang[4]); S.draw.line(c,a0[0],a0[1],b4[0],b4[1],S.draw.tint(COLS[4],.45),1.4,[4,4]); S.draw.line(c,cx-r*1.05,cy+r*1.05,cx+r*1.05,cy-r*1.05,"rgba(14,127,150,.35)",1,[2,4]);
-        S.draw.text(c,"y = x",cx+r*1.05+2,cy-r*1.05-2,{size:10.5,color:P.teal,align:"left"}); }
-      /* point mis en évidence (quiz) : projections */
-      var hi=q?q.i:0, hp=pt(ang[hi]);
-      var hc=COLS[hi], co=Math.cos(ang[hi]), si=Math.sin(ang[hi]);
-      S.draw.line(c,hp[0],hp[1],hp[0],cy,hc,2,[5,3]); S.draw.line(c,hp[0],hp[1],cx,hp[1],hc,2,[5,3]);
-      S.draw.line(c,cx,cy,hp[0],cy,P.green,4.5); S.draw.line(c,cx,cy,cx,hp[1],P.red,4.5);
-      M.lab(c,"cos = "+F(co,3),(cx+hp[0])/2,cy+(si>=0?17:-17),P.green,{size:11}); M.lab(c,"sin = "+F(si,3),cx+(co>=0?-8:8)+(co>=0?-34:34),(cy+hp[1])/2,P.red,{size:11});
-      /* rayons et points */
-      ang.forEach(function(a,i){ var p=pt(a); S.draw.line(c,cx,cy,p[0],p[1],COLS[i],i?1.5:2.4,i?[4,3]:null); });
-      ang.forEach(function(a,i){ var p=pt(a); if(i===0) M.handle(c,p[0],p[1],COLS[0],8); else S.draw.dot(c,p[0],p[1],6.5,COLS[i]);
-        var dx=Math.cos(a)>=0?1:-1, dy=Math.sin(a)>=0?-1:1; M.lab(c,NAMES[i],p[0]+dx*26,p[1]+dy*14,COLS[i],{size:11.5}); });
-      S.draw.dot(c,cx,cy,3.5,P.ink);
-      /* tableau */
-      var rows="<table style='width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.5'><tr style='text-align:left;color:#5f6b7a'><th>Angle</th><th>cos</th><th>sin</th><th>cos =</th><th>sin =</th></tr>";
-      ang.forEach(function(a,i){ rows+="<tr><td style='color:"+COLS[i]+";font-weight:800'>"+NAMES[i]+"</td><td>"+F(Math.cos(a),3)+"</td><td>"+F(Math.sin(a),3)+"</td><td><b>"+REL[i][0]+"</b></td><td><b>"+REL[i][1]+"</b></td></tr>"; });
-      nt.set(rows+"</table>","");
-      /* quiz */
-      var f=q.f?"sin":"cos", html="<b>Quiz ("+score+" bonne"+(score>1?"s":"")+" / "+tries+")</b> — le point "+"<b style='color:"+COLS[q.i]+"'>"+NAMES[q.i]+"</b> : "+f+"("+NAMES[q.i]+") = ?";
-      if(q.done) qn.set(html+"<br>✅ Oui : "+f+"("+NAMES[q.i]+") = "+REL[q.i][q.f]+". Regarde la longueur colorée sur l'axe, elle l'illustre.","ok");
-      else if(q.wrong) qn.set(html+"<br>❌ Pas "+q.wrong+". Regarde le signe de la coordonnée du point "+NAMES[q.i]+" sur le cercle, puis réessaie.","bad");
-      else qn.set(html,"");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 21.2, T0 = 0, G = {}, drag = null, wake = 5, f = 1;
+    var xs = k.slider("Angle x", 5, 85, 1, 30, "°", stop), md = k.seg("Angle associé", [["pm", "π − x"], ["pp", "π + x"], ["mm", "−x"], ["co", "π/2 − x"]], "pm", function(){ stop(); f = 0; }), to = k.toggle("Montrer les quatre images à la fois", false, stop), ca = k.toggle("Cacher les réponses pour t'entraîner", false, stop);
+    k.button("Revoir le pliage", function(){ stop(); f = 0; }, true);
+    var demo = D.demo(k, function(){ md.set("pm"); to.set(false); ca.set(false); drive(0); }), ro = k.readouts(["cos x", "sin x", "cos de l'angle associé", "sin de l'angle associé"]), nt = D.note(k);
+    function stop(){ if (demo.on){ xs.set(Math.round(xs.value)); f = 1; } demo.stop(); wake = 3; }
+    function drive(t){ f = D.ease(D.u(t, 6.1, 7.6)); xs.set(t < 11.7 ? 30 : t < 13.7 ? D.lerp(30, 68, D.ease(D.u(t, 11.7, 13.5))) : D.lerp(68, 30, D.ease(D.u(t, 13.8, 15.6)))); }
+    var TI = [[0, "cos 150° sans calculatrice ?", ""],
+      [3.2, "On connaît déjà 30°", ""],
+      [6, "On replie le cercle en deux", ""],
+      [7.8, [["Le cosinus "], ["change de signe", "RO"]], "le sinus reste le même"],
+      [11.5, "C'est vrai pour tout angle *x*", "l'angle associé est π − *x*"],
+      [15.8, [["cos 150° ≈ "], ["−0,866", "RO"]], "l'opposé de cos 30°, sans calculatrice"]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G, sur = null, a; if (!g.r) return; if (g.P && Math.hypot(p.x - g.P[0], p.y - g.P[1]) < 28) sur = "M"; else if (g.Q && Math.hypot(p.x - g.Q[0], p.y - g.Q[1]) < 28) sur = "I";
+      if (type === "move"){ c.cv.style.cursor = sur ? "grab" : "default"; return; } if (type === "down" && sur){ stop(); drag = sur; }
+      if (type === "drag" && drag){ a = Math.atan2(g.cy - p.y, p.x - g.cx) * 180 / PI; if (drag === "I"){ var m = md.value; a = m === "pm" ? 180 - a : m === "pp" ? a - 180 : m === "mm" ? -a : 90 - a; } a = ((a + 180) % 360 + 360) % 360 - 180; if (a < -90) a = 85; xs.set(D.clamp(Math.round(a), 5, 85)); } if (type === "up") drag = null; render(); });
+    function ap(v){ return (D.sg(v, 3) === " = " ? " = " : " ≈ ") + D.nz(v, 3); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, x = +xs.value, m = md.value, A = AS[m], a = x * PI / 180, cs = Math.cos(a), sn = Math.sin(a), ang = A.d(x), b = ang * PI / 180, C = Math.cos(b), I = Math.sin(b), r = G.r = Math.min(W / 2 - 52, 146), cx = G.cx = W / 2, cy = G.cy = 378 + 0.1 * r, fin = f > 0.97, cache = !on && ca.value;
+      M.page(ctx, W, H); var dr = function(d){ return d === 180 ? "π" : D.nz(d, 0) + "°"; };
+      if (on) M.head(ctx, W, h[1], h[2], h[0] ? D.u(t, h[0], h[0] + 0.25) : 1); else M.head(ctx, W, cache ? [[A.n + " = " + dr(ang) + " : à toi !"]] : [[A.n + " = "], [dr(ang), "RO"]], cache ? "trouve les signes, puis décoche pour vérifier" : A.p);
+      /* les deux égalités */
+      var gen = !on || (t >= 11.5 && t < 15.8), fl = Math.abs(x - Math.round(x)) < 1e-9, res = !cache && (on ? t >= 7.8 : fin), nx = gen ? "*x*" : "30°", nA = gen ? A.n : "150°", lg = function(nom, col, R, val){ var par = gen && m !== "xx"; var L = [[nom + (par ? "(" + nA + ")" : " " + nA), "EN"]]; if (!res) return L.concat([" = ?"]); L.push(" = "); if (R[0]) L.push(["−", "RO"]); L.push([R[1] + " " + nx, R[1] === "cos" ? "BL" : "OR"]); if (val) L.push([val, "EN"]); return L; };
+      var E1, E2; if (on && t >= 3.2 && t < 7.8){ E1 = [["cos 30° ≈ 0,866", "BL"]]; E2 = [["sin 30° = 0,5", "OR"]]; } else { var v = !on || t >= 15.8; E1 = lg("cos", "BL", A.c, v ? ap(C) : ""); E2 = lg("sin", "OR", A.i, v ? ap(I) : ""); }
+      var s = mob ? 29 : 32; while (s > 16 && Math.max(M.eqb(ctx, E1, s).w, M.eqb(ctx, E2, s).w) > W - 36) s -= 0.5; M.eq(ctx, E1, W / 2, 106, {s:s}); M.eq(ctx, E2, W / 2, 150, {s:s});
+      /* cercle et axes */
+      var PX = function(u, w){ return [cx + r * u, cy - r * w]; }; M.fl(ctx, cx - r * 1.16, cy, cx + r * 1.28, cy, "EN", 1.3, 9); M.fl(ctx, cx, cy + r * 1.16, cx, cy - r * 1.36, "EN", 1.3, 9); M.cercle(ctx, cx, cy, r, "EN", 2); M.T(ctx, "cos", cx + r * 1.28 - 8, cy + 13, {s:14.5, c:"GR", st:"i", a:"center"}); M.T(ctx, "sin", cx - 8, cy - r * 1.36 + 4, {s:14.5, c:"GR", st:"i", a:"right"});
+      /* symétrie : le point (u ; w) se déplace avec f de 0 à 1 */
+      function tr(u, w, g){ var z = 1 - 2 * g, p, q; if (m === "pm") return PX(u * z, w); if (m === "mm") return PX(u, w * z); if (m === "pp"){ q = PI * g; return PX(u * Math.cos(q) - w * Math.sin(q), u * Math.sin(q) + w * Math.cos(q)); } p = (u + w) * RC; q = (u - w) * RC * z; return PX((p + q) * RC, (p - q) * RC); }
+      function tri(g, al){ var O = PX(0, 0), F = tr(cs, 0, g), P = tr(cs, sn, g), L = [], i; ctx.save(); ctx.globalAlpha *= al; M.zone(ctx, function(q){ q.moveTo(O[0], O[1]); q.lineTo(F[0], F[1]); q.lineTo(P[0], P[1]); q.closePath(); }, "VE", 0.09); for (i = 0; i <= 14; i++){ var e = a * i / 14, rr = 34 / r; L.push(tr(rr * Math.cos(e), rr * Math.sin(e), g)); } M.line(ctx, L, "VE", 2); M.line(ctx, [O, P], "EN", 1.8); M.line(ctx, [O, F], "BL", 4.2); M.line(ctx, [F, P], "OR", 4.2); ctx.restore(); return P; }
+      var va = on ? D.u(t, 3.2, 3.6) : 1, vi = on ? (t >= 6.05 ? 1 : 0) : 1, anim = f > 0.01 && f < 0.99;
+      /* axe de symétrie */
+      if ((on ? t >= 6 && t < 11.5 : true) && !cache){ if (m === "pm") M.line(ctx, [[cx, cy - r * 1.24], [cx, cy + r * 1.1]], "RO", anim ? 2.6 : 1.6, [7, 5]); else if (m === "mm") M.line(ctx, [[cx - r * 1.1, cy], [cx + r * 1.14, cy]], "RO", anim ? 2.6 : 1.6, [7, 5]); else if (m === "co"){ if (anim) M.line(ctx, [PX(-0.78, -0.78), PX(0.86, 0.86)], "RO", 2.6, [7, 5]); else { M.line(ctx, [PX(-0.78, -0.78), PX(-0.05, -0.05)], "RO", 1.6, [7, 5]); if (x < 32) M.line(ctx, [PX(0.66, 0.66), PX(0.84, 0.84)], "RO", 1.6, [7, 5]); } } else if (anim){ var K = [], j; for (j = 0; j <= 30; j++){ var e = a + PI * f * j / 30; K.push(PX(0.5 * Math.cos(e), 0.5 * Math.sin(e))); } M.line(ctx, K, "RO", 2, [7, 5]); } }
+      if (va > 0) tri(0, va); if (vi && f > 0.001) tri(f, 1); if (m === "pp" && !cache) M.pt(ctx, cx, cy, "RO", 4.5);
+      /* les autres images, discrètes */
+      if (!on && to.value) ["pm", "pp", "mm", "co"].forEach(function(z){ if (z === m) return; var d = AS[z].d(x), q = d * PI / 180; if (Math.abs(d - x) < 13 || Math.abs(d - ang) < 13) return; var p = PX(Math.cos(q), Math.sin(q)); M.line(ctx, [[cx, cy], p], "GR", 1, [3, 4]); M.pt(ctx, p[0], p[1], "GR", 5); nom(AS[z].n, d, "GR", 0); });
+      /* nom d'un point, à l'extérieur du cercle, loin des axes et de l'autre nom */
+      function nom(tx, d, col, ec){ var z = mob ? 18 : 20, e = ((d % 360) + 360) % 360, sh = Math.abs(Math.sin(e * PI / 180)) < 0.27 ? (Math.sin(e * PI / 180) >= 0 ? 1 : -1) * (Math.cos(e * PI / 180) >= 0 ? 1 : -1) * 12 : 0, q = e + sh + ec, w = M.w(ctx, tx, z), X, Y, dx, n = 0; while (1){ X = cx + (r + 11) * Math.cos(q * PI / 180); Y = cy - (r + 15) * Math.sin(q * PI / 180); dx = Math.cos(q * PI / 180) >= 0; if (++n > 20 || (dx ? X + w <= W - 12 : X - w >= 12)) break; q += (Math.sin(q * PI / 180) >= 0) === dx ? 2 : -2; } M.T(ctx, tx, X, Y, {s:z, c:col, a:dx ? "left" : "right"}); }
+      var P0 = PX(cs, sn), P1 = tr(cs, sn, f), pr = m === "co" && Math.abs(2 * x - 90) < 26 ? (x <= 45 ? 1 : -1) * 13 : 0;
+      /* longueurs : nombre contre son côté, hors du cercle si la place manque */
+      function val(u, w, tu, tw, vert){ var z = mob ? 16 : 18, su = u < 0 ? -1 : 1, sw = w < 0 ? -1 : 1, aw = Math.abs(w), ww = M.w(ctx, tw, z), cob0 = m === "co" && u > 0, px = Math.abs(u) * r, rc = Math.sqrt(Math.max(0, r * r - w * w * r * r / 4)), X = cx + su * (cob0 && x < 27 ? 0.29 * r : Math.max(px / 2, 31)), Y = cy + (w < 0 ? -14 : 15), cob = m === "co" && u > 0;
+        if (vert){ if (px < 60){ X = cx + Math.max(px + 8, 40) + M.w(ctx, tu, z) / 2; Y = cy - 14; } else if (aw < 0.37){ X = cx + 0.29 * r; Y = cy - (0.29 * r + 20) * aw / Math.abs(u) - 11; } else { Y = cy - 14; X = cx + Math.max(27, Math.min(px - 24, Math.max(px / 2, 24 * Math.abs(u) / aw + 22))); } } M.T(ctx, tu, X, Y, {s:z, c:"BL", a:"center"});
+        if (cob && x < 27){ M.T(ctx, tw, cx + px - 5, cy + 15, {s:z, c:"OR", a:"right"}); return; } if (cob && x > 57){ M.T(ctx, tw, cx + px + 7, cy - w * r * 0.74, {s:z, c:"OR", a:"left"}); return; }
+        if (rc - px > M.w(ctx, "−0,999", z) + 15 && !cob) M.T(ctx, tw, cx + su * (px + 7), cy - w * r / 2, {s:z, c:"OR", a:su > 0 ? "left" : "right"}); else if (aw >= 0.45 && cx + rc + 8 + ww < W - 8) M.T(ctx, tw, cx + su * (rc + 8), cy - w * r / 2, {s:z, c:"OR", a:su > 0 ? "left" : "right"}); else M.T(ctx, tw, cx + su * (px - 13 - aw * 34), cy - w * r - sw * (17 - 8 * aw), {s:z, c:"OR", a:su > 0 ? "right" : "left"}); }
+      var nb = function(v){ return fl ? D.nz(v, 3) : ""; }, chif = on ? (t >= 3.5 && t < 11.5) || t >= 15.8 : true;
+      if (chif) val(cs, sn, nb(cs), nb(sn), m === "mm" && fin);
+      if (chif && !cache && (on ? t >= 7.8 : fin)){ if (m === "co"){ var z = mob ? 16.5 : 18; M.T(ctx, nb(cs), cx - 9, cy - Math.max(cs * r / 2, 22), {s:z, c:"BL", a:"right"}); if (x < 60) { var lo = sn * r > M.w(ctx, nb(sn), z) + 16; M.T(ctx, nb(sn), lo ? cx + sn * r * 0.42 : cx - 9, cy - cs * r + (x > 45 ? -12 : lo ? 14 : 20), {s:z, c:"OR", a:lo ? "center" : "right"}); } } else if (m === "mm") val(cs, -sn, "", nb(-sn)); else val(C, I, nb(C), nb(I)); }
+      /* question du début : le point file jusqu'à 150° */
+      if (on && t < 6.05){ var q0 = D.lerp(4, 150, D.ease(D.u(t, 0.3, 2.3))) * PI / 180, Z = []; for (var i = 0; i <= 40; i++) Z.push(PX(Math.cos(q0 * i / 40), Math.sin(q0 * i / 40))); ctx.save(); ctx.globalAlpha *= 1 - 0.75 * va; M.line(ctx, Z, "VE", 5); M.line(ctx, [[cx, cy], Z[40]], "EN", 1.8); ctx.restore(); M.poi(ctx, Z[40][0], Z[40][1], "RO", 8, t > 2.3 ? T0 : null); if (t > 2.3) nom("150° ?", 150, "RO", 0); }
+      if (va > 0){ if (on) M.pt(ctx, P0[0], P0[1], "EN", 6.5); else M.poi(ctx, P0[0], P0[1], "VE", 8.5, drag ? null : T0); ctx.save(); ctx.globalAlpha *= va; nom(on && !gen ? "30°" : "*x*", x, "VE", -pr); ctx.restore(); }
+      if (vi){ M.pt(ctx, P1[0], P1[1], "RO", 7); if (fin) nom(on && !gen ? "150°" : A.n, ang, "RO", pr); }
+      G.P = on ? null : P0; G.Q = on || !fin ? null : P1;
+      M.leg(ctx, W, H - 22, [["longueur cos *x*", "BL"], ["longueur sin *x*", "OR"], ["angle *x*", "VE"]], mob ? 15 : 16); V.end();
+      var e = function(v){ return ap(v).replace(" = ", "").replace(" ≈ ", "≈ "); }, q9 = on && t < 3.2 || on && !fl; ro.set(0, q9 ? "?" : e(cs)); ro.set(1, q9 ? "?" : e(sn)); ro.set(2, !res || !fl ? "?" : A.s.length ? e(C) : ""); ro.set(3, !res || !fl ? "?" : e(I));
+      if (on) nt("x = 30°, et π − x = 180° − 30° = 150°."); else { var T = "<table style='width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.55'><tr style='text-align:left'><th>Angle</th><th>cosinus</th><th>sinus</th></tr>"; ["pm", "pp", "mm", "co"].forEach(function(z){ var B = AS[z], d = B.d(x) * PI / 180, g = z === m; T += "<tr" + (g ? " style='font-weight:800'" : "") + "><td>" + B.s + " = " + D.nz(B.d(x), 0) + "°</td><td>" + (cache ? "?" : B.c.join("") + " x" + ap(Math.cos(d))) + "</td><td>" + (cache ? "?" : B.i.join("") + " x" + ap(Math.sin(d))) + "</td></tr>"; }); nt(T + "</table>"); } }
+    k.draw(function(){ wake = Math.max(wake, 2); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); return; } if (f < 1){ f = Math.min(1, f + dt / 1.1); wake = Math.max(wake, 0.3); } if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m4-c06-angles-associes> */
 
 /* ---------- sinusoïde ---------- */
 SFA.sim({

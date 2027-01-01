@@ -535,3 +535,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : m3-c03-ab, m3-c10-clinometre ; retouches p3-c09-atmosphere, p4-c07-eclipses, p5-c01-remorqueurs, p5-c07-terre-lune, p5-c08-millikan, p5-c09-rc, m4-c08-somme, m4-c08-translation. Lot W50 fini.
 - Vague 11 : m3-c10-rapports, m4-c04-delta, m4-c06-enroulement, m4-c08-chasles (maquette), m4-c09-angle-inscrit (manuel) ; retouche p6-c02-rail-laplace. Lot W54 fini.
 - Vague 11 : m5-c01-composee ; retouches p3-c10-ludion, p5-c03-fusee, p5-c04-airbag, p5-c04-patineurs, p6-c03-aimant-bobine, p6-c03-alternateur, m3-c09-echelle. Lots W53, W56, W57 finis.
+- Vague 11 : m4-c06-angles-associes, m4-c07-triangle, m4-c07-equation-trigo (manuel), m4-c07-forces (maquette), m4-c07-cas-ambigu, m4-c08-colinearite ; retouche p6-c03-lenz.

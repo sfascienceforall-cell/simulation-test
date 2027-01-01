@@ -527,14 +527,14 @@ SFA.sim({
   id: "p6-c03-lenz", ch: "c03", tag: "Sens du courant",
   titre: "La loi de Lenz : le courant induit s'oppose à la cause",
   resume: "Une bobine suspendue repousse l'aimant qui arrive et retient celui qui part : regarde quelle face devient Nord.",
-  but: "Attrape l'aimant et fais-le glisser sur son rail, ou lance « Il arrive » et « Il part ». La lettre dans la bobine dit quel pôle elle devient face à l'aimant, les grains jaunes montrent le sens du courant, la flèche verte la force sur l'aimant. Glisse à côté pour tourner la maquette.",
+  but: "Attrape l'aimant et fais-le glisser sur son rail, ou lance « Il arrive » et « Il part ». La lettre dans la bobine dit quel pôle elle devient face à l'aimant, les grains jaunes montrent le sens du courant, la flèche verte la force que l'aimant exerce sur la bobine, et le pointillé sa position de repos. Glisse à côté pour tourner la maquette.",
   aRetenir: "Le courant induit a un sens tel que ses effets s'opposent à la variation de flux qui lui donne naissance. Si on approche un pôle Nord, la face de la bobine qui lui fait face devient Nord (répulsion) ; si on l'éloigne, elle devient Sud (attraction). Dans les deux cas, il faut fournir un travail : c'est l'énergie qui devient électrique.",
   piege: "« S'opposer » ne signifie pas « s'opposer au champ de l'aimant » : la bobine s'oppose à la VARIATION du flux. Si on éloigne l'aimant, le courant crée un champ de même sens que celui de l'aimant (il cherche à maintenir le flux). Sans mouvement, pas de courant.",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25.6, T0 = 0, mem = {}, orb = Q.orbite(c), G = {}, TAU = 2 * Math.PI, NEAR = 0.32, FAR = 0.96, RB = 0.42, C0 = 0.62, AC = -0.62;
     var pole = k.seg("Pôle de l'aimant tourné vers la bobine", [["N", "Nord"], ["S", "Sud"]], "N", stop), vit = k.slider("Durée du geste", 0.4, 2, 0.2, 1.6, "s", stop), fer = k.toggle("Circuit fermé", true, stop);
     k.button("Il arrive", function(){ geste(NEAR); }, true); k.button("Il part", function(){ geste(FAR); });
-    var demo = D.demo(k, function(){ pole.set("N"); vit.set(1.6); fer.set(true); orb.remet(); drive(0); }), ro = k.readouts(["Face de la bobine tournée vers l'aimant", "Courant (vu de l'aimant)", "Force sur l'aimant"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ pole.set("N"); vit.set(1.6); fer.set(true); orb.remet(); drive(0); }), ro = k.readouts(["Face de la bobine tournée vers l'aimant", "Courant (vu de l'aimant)", "Force entre l'aimant et la bobine"]), nt = D.note(k);
     /* manuel : position g de l'aimant gardée en mémoire ; cible ou geste minuté */
     var tau = 0, hist = [], g = FAR, cible = null, mv = null, drag = null, arret = false, YI = 1.2;
     function stop(){ if (demo.on){ demo.stop(); hist = []; for (var i = 0; i <= 130; i++) hist.push([tau - 6.5 + i * 0.05, gd(tau - 6.5 + i * 0.05)]); g = gd(tau); cible = null; mv = null; arret = false; } }
@@ -549,9 +549,11 @@ SFA.sim({
     function flux(x){ return phi(gAt(x)) * (pole.value === "N" ? 1 : -1); }
     var I0 = 1.1366; function cour(x){ var h = 0.03; return fer.value ? (flux(x) - flux(x - h)) / h / I0 : 0; }   /* > 0 : la face tournée vers l'aimant devient Nord */
     function force(x){ var s = 0, i, z, d; for (i = 0; i < 7; i++){ z = x - i * 0.045; d = gAt(z); s += cour(z) * (pole.value === "N" ? 1 : -1) * 3 * d / RB * Math.pow(1 + d * d / (RB * RB), -2.5) / 0.571; } return s / 7; }   /* > 0 : répulsion */
-    var TI = [[0, "La bobine recule : pourquoi ?", ""], [3.4, "Aimant arrêté : plus de courant", ["le flux ne change plus, la lampe s'éteint", "le flux ne change plus"]],
-      [6.4, [["Il part : elle le "], ["retient", "#1f4b9e"]], "face Sud devant le pôle Nord : ils s'attirent"], [10.2, [["Il arrive : elle le "], ["repousse", "#c8372d"]], "face Nord devant le pôle Nord : ils se repoussent"],
-      [14, "Et deux fois plus vite ?", ""], [15.6, "Courant deux fois plus fort", ""], [19, "Elle s'oppose au changement", ["c'est la loi de Lenz : il arrive, il part, elle résiste", "il arrive ou il part : elle résiste"]]];
+    var TI = [[0, "La bobine recule : pourquoi ?", "Q"], [3.4, "Aimant arrêté : plus de courant", ""],
+      [6.4, [["L'aimant part : elle le "], ["retient", "#1f4b9e"]], ""], [10.2, [["L'aimant arrive : elle le "], ["repousse", "#c8372d"]], ""],
+      [14, "Et deux fois plus vite ?", ""], [15.6, "Courant deux fois plus fort", ""], [19, "La bobine s'oppose au changement", "c'est la loi de Lenz"]];
+    /* question d'ouverture en grand : sur deux lignes au téléphone */
+    function q2(ctx, W){ ["La bobine recule :", "pourquoi ?"].forEach(function(z, i){ ctx.save(); ctx.translate(0, i * 31 - 3); Q.head(ctx, W, z, null, 1); ctx.restore(); }); }
     c.pointer(function(type, q){ var p = V.pt(q), m = G.m, h = m && p.x > m[0] - 12 && p.x < m[2] + 12 && p.y > m[1] - 14 && p.y < m[3] + 18, a;
       if (orb.geste(type, p, h || p.y > 404 || drag != null)) return; if (type === "move"){ c.cv.style.cursor = h ? "grab" : p.y < 404 ? "move" : "default"; return; }
       if (type === "down" && h){ stop(); a = G.Y.inv(p.x, p.y, C0)[0]; drag = g - a; mv = null; cible = g; } else if (type === "drag" && drag != null){ cible = D.clamp(G.Y.inv(p.x, p.y, C0)[0] + drag, NEAR, FAR); } else if (type === "up") drag = null; });
@@ -561,11 +563,11 @@ SFA.sim({
       ctx.fillStyle = D.rad(ctx, x - r * 0.3, y - r * 0.35, r * 0.1, r * 1.5, [[0, D.mix(dk ? "#35507a" : "#ffffff", "#fffbe2", l)], [1, D.mix(dk ? "#1c2f4d" : "#cfdbe8", "#ffc93c", l)]]); ctx.fill(); ctx.strokeStyle = dk ? "#9db7d3" : "#5f6b7a"; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.strokeStyle = l > 0.05 ? D.mix("#8a5a1f", "#ff8a00", l) : dk ? "#9db7d3" : "#5f6b7a"; ctx.lineWidth = 1.7; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x - r * 0.24, y + r * 0.9); ctx.lineTo(x - r * 0.4, y); [-0.2, 0, 0.2, 0.4].forEach(function(u, i){ ctx.lineTo(x + r * u, y + (i % 2 ? 0 : -r * 0.28)); }); ctx.lineTo(x + r * 0.24, y + r * 0.9); ctx.stroke(); }
     function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), gg = on ? gd(tau) : g, i0 = cour(tau), fo = force(tau), sens = Math.abs(i0) < 0.03 ? 0 : i0 > 0 ? 1 : -1, nord = pole.value === "N", ap = sens === 0 ? 0 : sens * (nord ? 1 : -1), ro0 = "#c8372d", bl = "#1f4b9e";
-      Q.fond(ctx, c.W, c.H); if (on){ var h = D.titre(t, TI); Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.25)); }
+      Q.fond(ctx, c.W, c.H); if (on){ var h = D.titre(t, TI); if (h[2] === "Q" && mob) q2(ctx, W); else Q.head(ctx, W, h[1], h[2] === "Q" ? "" : h[2], h[2] === "Q" ? 1 : 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25)); }
       else if (!fer.value) Q.head(ctx, W, "Circuit ouvert : rien ne résiste", ["une tension apparaît, mais aucun courant ne circule", "pas de courant, pas de force"]);
       else if (!sens) Q.head(ctx, W, "Aimant immobile : pas de courant", ["fais glisser l'aimant vers la bobine", "fais glisser l'aimant"]);
-      else Q.head(ctx, W, ap > 0 ? [["Il arrive : elle le "], ["repousse", ro0]] : [["Il part : elle le "], ["retient", bl]], "face " + (sens > 0 ? "Nord" : "Sud") + " devant le pôle " + (nord ? "Nord" : "Sud") + " : ils s" + (ap > 0 ? "e repoussent" : "'attirent"));
-      var SS = Math.min((W - 10) / 3.36, 108), Y = Q.cadre(SS, W * 0.5 - SS * 0.03, 274, dk, orb, [[-1.2, -0.62, -0.16], [1.28, -0.62, -0.16], [1.28, 0.70, -0.16], [-1.2, 0.70, -0.16], [AC, -0.52, 1.26], [AC, 0.52, 1.26]], W, 78, 398), I3 = Y.I, de = D.clamp(-0.24 * fo, -0.26, 0.11), ac = AC + de, zc = C0 + de * de * 0.8, am = AC + gg;
+      else Q.head(ctx, W, ap > 0 ? [["L'aimant arrive : elle le "], ["repousse", ro0]] : [["L'aimant part : elle le "], ["retient", bl]], "face " + (sens > 0 ? "Nord" : "Sud") + " devant le pôle " + (nord ? "Nord" : "Sud") + " : ils s" + (ap > 0 ? "e repoussent" : "'attirent"));
+      var SS = Math.min((W - 10) / 3.36, 108), Y = Q.cadre(SS, W * 0.5 - SS * 0.03, 281, dk, orb, [[-1.2, -0.62, -0.16], [1.28, -0.62, -0.16], [1.28, 0.70, -0.16], [-1.2, 0.70, -0.16], [AC, -0.52, 1.26], [AC, 0.52, 1.26]], W, 78, 398), I3 = Y.I, de = D.clamp(-0.8 * fo, -0.40, D.clamp(gg - 0.20, 0, 0.30)), ac = AC + de, zc = 1.18 - Math.sqrt(0.3136 - de * de), am = AC + gg;
       G.Y = Y;
       function cercle(x, a, r, c1, e){ x.beginPath(); for (var i = 0; i <= 44; i++){ var z = i / 44 * TAU, p = I3(a, -r * Math.cos(z), zc + r * Math.sin(z)); x[i ? "lineTo" : "moveTo"](p[0], p[1]); } if (c1){ x.strokeStyle = c1; x.lineWidth = e; x.stroke(); } }
       Q.scene(ctx, function(){
@@ -575,21 +577,24 @@ SFA.sim({
         Y.trie(ctx, [poteau(-0.52), [AC, 0, function(x){
             var e = Y.S * 0.034, nb = 10, i, p, q; Y.disque(x, ac + 0.1, 0.06, 0.001, 0.30, "#3b2a17", 0.14);
             /* fils de suspension, puis spires du fond vers l'avant ; la lettre du pôle est peinte dans l'ouverture */
-            [-0.24, 0.24].forEach(function(b){ p = I3(AC, b, 1.18); q = I3(ac, b, zc + Math.sqrt(RB * RB - b * b)); D.line(x, [p, q], dk ? "#c3d2e8" : "#5f6b7a", 1.3); });
+            [-RB - 0.02, RB + 0.02].forEach(function(b){ p = I3(AC, b, 1.18); q = I3(ac, b, zc); D.line(x, [p, q], dk ? "#c3d2e8" : "#5f6b7a", 1.6); });
+            /* position de repos en pointillé : derrière la bobine si elle avance, devant si elle recule */
+            function repos(){ if (Math.abs(de) < 0.015) return; x.save(); x.globalAlpha *= D.clamp((Math.abs(de) - 0.015) * 14, 0, 1); x.setLineDash([6, 5]); var j, z, u; x.beginPath(); for (j = 0; j <= 44; j++){ z = j / 44 * TAU; u = I3(AC + 0.126, -RB * Math.cos(z), C0 + RB * Math.sin(z)); x[j ? "lineTo" : "moveTo"](u[0], u[1]); } x.strokeStyle = dk ? "#dbe7f7" : "#24384f"; x.lineWidth = 2; x.stroke(); x.restore(); }
+            if (de > 0) repos();
             for (i = 0; i < nb; i++){ var aa = ac - 0.14 + i * 0.028; cercle(x, aa, RB, "#7a4210", e * 1.9); cercle(x, aa, RB, i % 2 ? "#e39a4c" : "#cf8034", e * 1.15); }
             if (sens){ var al = D.clamp(Math.abs(i0) * 2.4, 0, 1), co = sens > 0 ? "#d23b2d" : "#2a62b5"; x.save(); x.globalAlpha = 0.85 * al; cercle(x, ac + 0.125, RB * 0.93); x.fillStyle = co; x.fill(); x.globalAlpha = al; Y.plan(x, [ac + 0.126, 0.5, zc + 0.5], [0, -1, 0], [0, 0, -1], function(z){ z.font = "900 0.46px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillStyle = "#ffffff"; z.scale(1, 1); z.fillText(sens > 0 ? "N" : "S", 0.40, 0.44); }); x.restore(); }
             cercle(x, ac + 0.126, RB, "#7a4210", e * 2.2); cercle(x, ac + 0.126, RB, "#f2b063", e * 1.5);
             /* grains de courant : sens inverse des aiguilles d'une montre vu de l'aimant si la face est Nord */
             var ph = flux(tau) * 1.4 * (fer.value ? 1 : 0); for (i = 0; i < 12; i++){ var z = (i / 12 + ph) * TAU, u = I3(ac + 0.135, -RB * Math.cos(z), zc + RB * Math.sin(z)); D.disc(x, u[0], u[1], Y.S * 0.030, sens ? "#fff27a" : "#d8a860"); }
-            if (sens) [0.16, 0.50].forEach(function(o){ var P = [], j, z1; for (j = 0; j <= 12; j++){ z1 = o * TAU + sens * (j / 12 - 0.5) * 1.0; P.push(I3(ac + 0.13, -(RB + 0.10) * Math.cos(z1), zc + (RB + 0.10) * Math.sin(z1))); } var co = dk ? "#ffe27a" : "#b85c00"; D.line(x, P.slice(0, 11), co, 3.4); D.arrow(x, P[9][0], P[9][1], P[12][0], P[12][1], co, 3.4, 13); }); }],
+            if (sens) [0.16, 0.50].forEach(function(o){ var P = [], j, z1; for (j = 0; j <= 12; j++){ z1 = o * TAU + sens * (j / 12 - 0.5) * 1.0; P.push(I3(ac + 0.13, -(RB + 0.10) * Math.cos(z1), zc + (RB + 0.10) * Math.sin(z1))); } var co = dk ? "#ffe27a" : "#b85c00"; D.line(x, P.slice(0, 11), co, 3.4); D.arrow(x, P[9][0], P[9][1], P[12][0], P[12][1], co, 3.4, 13); }); if (de < 0) repos(); }],
           poteau(0.52), [AC + 0.001, 0.53, function(x){ Y.boite(x, AC - 0.035, -0.60, 1.18, 0.07, 1.20, 0.06, bois); }],
           [am + 0.36, 0, function(x){ var nn = nord ? "#cf3a2c" : "#2a62b5", ss = nord ? "#2a62b5" : "#cf3a2c"; if (dk){ nn = D.shade(nn, -0.1); ss = D.shade(ss, -0.1); }
             Y.boite(x, am + 0.12, -0.11, 0.05, 0.48, 0.22, 0.10, bois); Y.boite(x, am + 0.28, -0.06, 0.15, 0.16, 0.12, C0 - 0.28, D.shade(bois, 0.05)); Y.boite(x, am, -0.13, C0 - 0.13, 0.36, 0.26, 0.26, nn); Y.boite(x, am + 0.36, -0.13, C0 - 0.13, 0.36, 0.26, 0.26, ss);
             [[am, nord ? "N" : "S"], [am + 0.36, nord ? "S" : "N"]].forEach(function(q){ Y.plan(x, [q[0], 0.1305, C0 + 0.13], [0.36, 0, 0], [0, 0, -0.36], function(z){ z.font = "900 0.60px Mulish, system-ui, sans-serif"; z.textAlign = "center"; z.textBaseline = "middle"; z.fillStyle = "#ffffff"; z.fillText(q[1], 0.5, 0.39); }); }); }],
           [LA[0], LA[1], function(x){ var p = I3(LA[0], LA[1], 0.07), r = Y.S * 0.15; Y.ombre(x, LA[0], LA[1], 0.14, 0.22); var w0 = I3(ac - 0.12, 0.04, zc - RB), w1 = I3(ac + 0.12, -0.04, zc - RB); x.strokeStyle = dk ? "#c3d2e8" : "#39424f"; x.lineWidth = 2; x.lineCap = "round"; [[w0, -0.07], [w1, 0.07]].forEach(function(w){ x.beginPath(); x.moveTo(w[0][0], w[0][1]); x.bezierCurveTo(w[0][0], w[0][1] + Y.S * 0.30, p[0] + w[1] * Y.S * 2, p[1] - Y.S * 0.10, p[0] + w[1] * Y.S, p[1]); if (fer.value || w[1] > 0) x.stroke(); else { x.setLineDash([3, 7]); x.stroke(); x.setLineDash([]); } });
             Y.cyl(x, LA[0], LA[1], 0, 0.12, 0.07, dk ? "#22324c" : "#39424f"); lampe(x, p[0], p[1] - r * 1.45, r, Math.pow(D.clamp(Math.abs(i0), 0, 1), 0.9), dk); }]]);
-        /* force de la bobine sur l'aimant, à l'échelle de l'effort */
-        if (Math.abs(fo) > 0.04){ var L = D.clamp(Math.abs(fo) * 1.1, 0, 1) * (fo > 0 ? 1 : -1), m = am + (fo > 0 ? 0.08 : 0.66); Y.fleche(ctx, [m, 0, C0 + 0.24], [m + L, 0, C0 + 0.24], 6, dk ? "#5fd39a" : "#0f7a5c"); var fp = I3(m + L / 2, 0, C0 + 0.24); D.T(ctx, "force", fp[0] + 10, fp[1] - 20, {s: 14.5, w: 800, c: dk ? "#5fd39a" : "#0b6a4f", halo: dk ? "#16243a" : "#dbeaf9", a: "left"}); }
+        /* force de l'aimant sur la bobine : posée en haut de la bobine, à l'échelle de l'effort */
+        if (Math.abs(fo) > 0.08){ ctx.save(); ctx.globalAlpha *= D.clamp((Math.abs(fo) - 0.08) * 9, 0, 1); var L = D.clamp(Math.abs(fo) * 1.1, 0.16, 0.55) * (fo > 0 ? -1 : 1), m = ac + (fo > 0 ? -0.10 : 0.10), zf = zc + RB + (fo > 0 ? 0.06 : 0.17); Y.fleche(ctx, [m, 0, zf], [m + L, 0, zf], 6.5, dk ? "#5fd39a" : "#0f7a5c"); var fp = I3(m + L, 0, zf); D.T(ctx, "force", fo > 0 ? Math.max(32, fp[0] - 4) : fp[0] + 10, fo > 0 ? fp[1] + 21 : fp[1] - 6, {s: 15, w: 800, c: dk ? "#5fd39a" : "#0b6a4f", halo: dk ? "#16243a" : "#dbeaf9", a: fo > 0 ? "center" : "left"}); ctx.restore(); }
       });
       var a0 = I3(am, 0.13, C0 - 0.13), a1 = I3(am + 0.72, 0.13, C0 - 0.13), a2 = I3(am, -0.13, C0 + 0.13), a3 = I3(am + 0.72, -0.13, C0 + 0.13); G.m = [Math.min(a0[0], a1[0], a2[0]), Math.min(a0[1], a1[1], a2[1], a3[1]), Math.max(a1[0], a3[0]), Math.max(a0[1], a1[1])];
       if (!on && !sens && cible == null){ var q = I3(am + 0.72, 0, C0); D.raw(ctx, function(){ D.appel(ctx, q[0], q[1], 13, "#c8372d", T0); }); }

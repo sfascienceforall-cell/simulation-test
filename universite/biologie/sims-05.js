@@ -657,70 +657,81 @@ SFA.sim({
 });
 })();
 
+/* <v8 ub-c05-allosterie> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : deux hémoglobines (poumons, muscle) qui prennent et lâchent leurs O2, l'équation de Hill et la courbe en S ; une couleur par grandeur */
+var M = D.M, H = 620, TAU = 6.283185307;
 SFA.sim({
   id:"ub-c05-allosterie", ch:"c05", tag:"Régulation · sigmoïde",
   titre:"Allostérie : sigmoïde de Hill, effecteurs et rétro-inhibition",
-  resume:"Des globules rouges chargés d'O₂ dans les poumons le déchargent dans les tissus : la coopérativité (n) et les effecteurs (effet Bohr, BPG) décident de la quantité livrée.",
-  but:"Choisis le système, règle n, K₀,₅ et l'effecteur, puis glisse le repère du graphique (pO₂ des tissus ou [S]). Les tétramères dessinés montrent la coopérativité : avec n élevé, ils sont pleins ou vides, rarement à moitié.",
+  resume:"Une hémoglobine pleine dans les poumons, la même dans un muscle : quand un O₂ part, les autres suivent. La coopérativité (n) et les effecteurs (effet Bohr, BPG) décident de la quantité livrée.",
+  but:"Glisse le point rouge sur la courbe : la pO₂ du muscle baisse et les sites se vident. Ramène n à 1 pour supprimer l'entraide entre les sites, puis change le P₅₀ avec l'effecteur. En mode enzyme, compare le tétramère sans et avec effecteur.",
   aRetenir:"Hill : Y = [S]ⁿ / (K₀,₅ⁿ + [S]ⁿ). n > 1 : coopérativité positive, courbe sigmoïde ; le passage de 10 % à 90 % de saturation demande un rapport [S]₉₀/[S]₁₀ = 81^(1/n) (81 pour n = 1, ≈ 5 pour n = 2,7). Hémoglobine : n ≈ 2,7 et P₅₀ ≈ 26 mmHg ; augmenter le P₅₀ (H⁺, CO₂, BPG : effet Bohr) libère plus d'O₂ aux tissus. Rétro-inhibition : le produit final se lie à l'enzyme de tête de voie et augmente son K₀,₅.",
   piege:"La coopérativité ne rend pas l'enzyme « plus rapide » : elle la rend plus SENSIBLE à de petites variations de substrat autour de K₀,₅. Un effecteur allostérique ne se fixe pas au site actif.",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(610);
-    var pr=k.seg("Système",[["hb","Hémoglobine / O₂"],["enz","Enzyme allostérique"],["mic","Michaélien (n = 1)"]],"hb");
-    var n=k.slider("Coefficient de Hill n",1,4,0.1,2.7,"");
-    var K=k.slider("K₀,₅ (P₅₀ pour l'hémoglobine)",1,50,0.5,26,"");
-    var f=k.slider("Effecteur : facteur sur K₀,₅ (< 1 activateur, > 1 inhibiteur)",0.25,4,0.05,1,"×");
-    var tis=k.slider("Repère : pO₂ des tissus (Hb) ou [S]",1,100,1,40,"");
-    var ro=k.readouts(["K₀,₅ effectif","Saturation / activité au repère","[S]₉₀ / [S]₁₀ = 81^(1/n)","O₂ livré poumons (100) → repère"]);
-    var nt=k.note("","");
-    var t=0, ax=null, drag=false, rbc=[], o2=[], rnd=B.rng(91); for(var q=0;q<7;q++) rbc.push({u:q/7});
-    function Yf(x,nn,Ke){ return Math.pow(x,nn)/(Math.pow(Ke,nn)+Math.pow(x,nn)); }
-    var df=B.defi(k,function(i){ var id=i%3; if(id===0){ var X=[30,35,40][Math.floor(rnd()*3)]; return {id:0,X:X,txt:"effort musculaire : livre au moins "+X+" points de saturation entre 100 et 40 mmHg en réglant l'effecteur (effet Bohr)"}; }
-        if(id===1) return {id:1,txt:"trouve n pour que passer de 10 % à 90 % de saturation demande un facteur 9 sur [S] (± 0,5)"};
-        return {id:2,txt:"rétro-inhibition (enzyme allostérique) : règle l'inhibiteur pour diviser par 4 l'activité au K₀,₅ de départ (± 3 %)"}; },
-      function(d){ var nn=pr.value==="mic"?1:n.value, Ke=K.value*f.value;
-        if(d.id===0) return {ok:pr.value==="hb"&&tis.value===40&&(Yf(100,nn,Ke)-Yf(40,nn,Ke))*100>=d.X};
-        if(d.id===1) return {ok:pr.value!=="mic"&&Math.abs(Math.pow(81,1/nn)-9)<=0.5};
-        return {ok:pr.value==="enz"&&Math.abs(Yf(K.value,nn,Ke)/0.5-0.25)<=0.03}; });
-    c.pointer(function(tp,p){ if(!ax) return; if(tp==="down") drag=ax.has(p,8); if((tp==="down"||tp==="drag")&&drag){ tis.set(Math.round(Math.max(1,Math.min(100,ax.ix(p.x))))); k.redraw(); } if(tp==="up") drag=false; });
-    function tetra(x,y,s,nb,coop){ var ctx=c.ctx, R=coop&&nb>=3; /* état R (relâché) quand ≥ 3 sites occupés */
-      for(var i=0;i<4;i++){ var dx=(i%2?1:-1)*s*.55, dy=(i<2?-1:1)*s*.55, full=i<nb; ctx.save(); ctx.fillStyle=full?"#d94a52":"#8a6fbf"; ctx.strokeStyle=full?"#8e1f28":"#4b3585"; ctx.lineWidth=1;
-        if(R||!coop){ ctx.beginPath(); ctx.arc(x+dx,y+dy,s*.5,0,6.2832); } else S.draw.rrect(c,x+dx-s*.45,y+dy-s*.45,s*.9,s*.9,s*.12); ctx.fill(); ctx.stroke(); ctx.restore();
-        if(full) B.ball(c,x+dx,y+dy,s*.18,"#ffb3b3"); } }
-    function fill(Y,nn,N){ /* répartition des sites liés : coopérative (tout ou rien) ou au hasard */
-      var tot=Math.round(Y*N*4), w=Math.max(0,Math.min(1,(nn-1)/2)), full=Math.floor(tot*w/4), rest=tot-full*4, out=[]; for(var i=0;i<N;i++) out.push(i<full?4:0);
-      for(var j=0;j<rest;j++){ var idx=full+(j%Math.max(1,N-full)); if(idx<N&&out[idx]<4) out[idx]++; } return out; }
-    function frame(dt){
-      t+=dt; var ctx=c.ctx, W=c.W, L=B.split(c,.5), D=L.d, m=pr.value, hb=m==="hb", nn=m==="mic"?1:n.value, Ke=K.value*f.value, xs=tis.value, Yt=Yf(xs,nn,Ke), Y100=Yf(100,nn,Ke);
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+44;
-      if(hb){ /* capillaire poumon → tissu */
-        var cy=top+38, x0=D.x+14, x1=D.x+D.w-14;
-        ctx.save(); var gl=ctx.createLinearGradient(x0,0,x1,0); gl.addColorStop(0,"#f6b3bb"); gl.addColorStop(1,"#c7a3d6"); ctx.fillStyle=gl; S.draw.rrect(c,x0,cy-22,x1-x0,44,22); ctx.fill(); ctx.strokeStyle="#b56d84"; ctx.lineWidth=1.5; ctx.stroke(); ctx.restore();
-        S.draw.text(c,"poumons · pO₂ 100 mmHg",x0+6,cy-32,{size:10,color:"#b85462",align:"left"}); S.draw.text(c,"tissus · pO₂ "+xs+" mmHg",x1-6,cy-32,{size:10,color:P.violet,align:"right"});
-        rbc.forEach(function(r){ r.u=(r.u+dt*.09)%1; var x=x0+18+r.u*(x1-x0-36), po=100+(xs-100)*Math.min(1,r.u*1.6), Y=Yf(po,nn,Ke); B.rbc(c,x,cy,15,{col:B.mix("#d94a52",-.35+.5*(Y-.3))}); tetra(x,cy,7,Math.round(Y*4),nn>1.3);
-          if(r.u>.35&&r.u<.62&&rnd()<dt*(Y100-Yt)*6) o2.push({x:x,y:cy+18,vy:20+rnd()*15,vx:(rnd()-.5)*10,a:1}); });
-        o2.forEach(function(o){ o.x+=o.vx*dt; o.y+=o.vy*dt; o.a-=dt*.6; ctx.save(); ctx.globalAlpha=Math.max(0,o.a); B.ball(c,o.x,o.y,3.4,P.blue); ctx.restore(); }); o2=o2.filter(function(o){ return o.a>0; });
-        S.draw.text(c,"O₂ cédé aux tissus",x0+(x1-x0)*.48,cy+44,{size:9.5,color:P.blue,halo:true});
-      } else S.draw.text(c,m==="enz"?"enzyme allostérique tétramérique (ex. aspartate transcarbamylase, PFK-1)":"enzyme michaélienne : 4 sites indépendants",D.x+D.w/2,top+8,{size:10.5,color:P.ink});
-      /* population de tétramères au repère */
-      var NT=8, occ=fill(Yt,nn,NT), gy=hb?top+108:top+52, sp=Math.min(56,(D.w-30)/NT), s=Math.min(16,sp*.3);
-      occ.forEach(function(o,i){ tetra(D.x+(D.w-NT*sp)/2+sp*(i+.5),gy+s*1.2,s,o,nn>1.3); });
-      S.draw.text(c,"au repère : "+S.fmt(Yt*100,0)+" % des sites occupés · "+(nn>1.3?"carrés = état T (tendu), ronds = état R (relâché)":"sites indépendants"),D.x+D.w/2,gy+s*2.9,{size:9.5,color:P.ink,halo:true});
-      if(Math.abs(f.value-1)>0.02){ var ex=D.x+D.w/2, ey=D.y+D.h-20; B.ball(c,ex-60,ey,6,f.value>1?P.red:P.green); S.draw.text(c,(f.value>1?(hb?"H⁺, CO₂, BPG : P₅₀ ×":"inhibiteur : K₀,₅ ×"):"activateur : K₀,₅ ×")+S.fmt(f.value,2),ex-50,ey,{size:10,color:f.value>1?P.red:P.green,align:"left"}); }
-      /* graphique */
-      var xmax=hb?120:100;
-      ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:44,x0:0,x1:xmax,y0:0,y1:1.05,stepX:20,stepY:.25,xl:hb?"pO₂ (mmHg)":"[S] (unités arbitraires)",yl:hb?"saturation Y":"v / Vmax"});
-      S.draw.fn(c,ax,function(x){ return Yf(x,nn,K.value); },P.grey,1.6,[5,4]); S.draw.fn(c,ax,function(x){ return Yf(x,nn,Ke); },P.acc,2.8);
-      if(Ke<=xmax){ S.draw.line(c,ax.L,ax.Y(.5),ax.X(Ke),ax.Y(.5),P.amber,1.2,[4,4]); S.draw.line(c,ax.X(Ke),ax.Y(.5),ax.X(Ke),ax.B,P.amber,1.2,[4,4]); S.draw.text(c,"K₀,₅",ax.X(Ke),ax.B-9,{size:9.5,color:P.amber,halo:true}); }
-      if(hb){ S.draw.dot(c,ax.X(100),ax.Y(Y100),6,"#b85462"); S.draw.line(c,ax.X(100),ax.Y(Y100),ax.X(xs),ax.Y(Y100),P.blue,1.2,[3,3]); S.draw.arrow(c,ax.X(xs)-6,ax.Y(Y100),ax.X(xs)-6,ax.Y(Yt),P.blue,2); }
-      S.draw.line(c,ax.X(xs),ax.T,ax.X(xs),ax.B,P.violet,1.2,[2,3]); S.draw.dot(c,ax.X(xs),ax.Y(Yt),8,P.red); if(!drag) S.draw.text(c,"glisse le repère",ax.X(xs)+8,ax.Y(Yt)+14,{size:9,color:P.grey,align:"left",halo:true});
-      S.draw.text(c,"tirets gris : sans effecteur",ax.R-4,ax.B-12,{size:9.5,color:P.grey,align:"right",halo:true});
-      var d=df.banner(c,13);
-      ro.set(0,S.fmt(Ke,1)); ro.set(1,S.fmt(Yt*100,0)+" %"); ro.set(2,S.fmt(Math.pow(81,1/nn),1)); ro.set(3,hb?S.fmt((Y100-Yt)*100,0)+" points de saturation":"—");
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+(hb?"Hémoglobine : le décalage vers la droite (effet Bohr, BPG) fait libérer plus d'O₂ aux tissus à pO₂ égale. n = 1 (myoglobine) donnerait une hyperbole.":"Enzyme allostérique : un activateur (facteur < 1) rapproche K₀,₅ de 0 ; un inhibiteur final (facteur > 1) étire la sigmoïde vers la droite : à faible [S] la voie s'éteint.")+" Le dessin des tétramères est schématique (répartition tout ou rien d'autant plus marquée que n est grand).",d&&d.ok?"ok":"ok");
-    }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = false, v = {x:100, n:2.7}, A1 = [1, 1, 1, 1], A2 = [1, 1, 1, 1], q1 = 0, q2 = 0, sep = 0;
+    var pr = k.seg("Système", [["hb", "Hémoglobine / O₂"], ["enz", "Enzyme allostérique"], ["mic", "Michaélien (n = 1)"]], "hb", stop);
+    var n = k.slider("Coefficient de Hill n", 1, 4, 0.1, 2.7, "", stop), K = k.slider("K₀,₅ (P₅₀ pour l'hémoglobine)", 1, 50, 0.5, 26, "", stop);
+    var f = k.slider("Effecteur : facteur sur K₀,₅ (< 1 activateur, > 1 inhibiteur)", 0.25, 4, 0.05, 1, "×", stop), tis = k.slider("Repère : pO₂ des tissus (Hb) ou [S]", 1, 100, 1, 40, "", stop);
+    var demo = D.demo(k, function(){ pr.set("hb"); K.set(26); f.set(1); drive(0); }), ro = k.readouts(["K₀,₅ effectif", "Saturation / activité au repère", "[S]₉₀ / [S]₁₀ = 81^(1/n)", "O₂ livré poumons (100) → repère"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function Yf(x, m, Ke){ return 1 / (1 + Math.pow(Ke / Math.max(x, 1e-9), m)); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v.x = va(t, [[2, 100], [4.4, 40], [8.9, 40], [10.9, 20], [26.2, 20], [26.9, 100]]); v.n = va(t, [[15.4, 2.7], [16.8, 1], [20.4, 1], [21.3, 2.7]]); tis.set(Math.round(v.x)); n.set(Math.round(v.n * 10) / 10); }
+    var TI = [[0, "Comment le sang lâche-t-il son O_{2} ?", null],
+      [4.6, [["Au repos, "], ["21 % des sites", "OR"], [" se vident"]], ["pO_{2} de 100 à 40 mmHg : de 97 % à 76 % de sites pleins", "de 97 % à 76 % de sites pleins"]],
+      [8.8, "Pendant l'effort, l'O_{2} chute encore", null],
+      [11.1, [["À l'effort, "], ["64 % des sites", "OR"], [" se vident"]], ["pO_{2} = 20 mmHg : il ne reste que 33 % de sites pleins", "il ne reste que 33 % de sites pleins"]],
+      [15.2, "Et si les sites s'ignoraient ?", null],
+      [17, [["Sans entraide : "], ["36 % seulement", "OR"]], ["la courbe n'est plus en S : elle descend trop doucement", "la courbe n'est plus en S"]],
+      [21.3, "Un O_{2} part, les autres suivent", ["cette entraide s'appelle la coopérativité : 64 % au lieu de 36 %", "c'est la coopérativité : 64 % livrés"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = A && p.x > A.L - 12 && p.x < A.R + 16 && p.y > A.T - 14 && p.y < A.B + 26; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; }
+      if (type === "down" && h){ drag = true; stop(); } if (drag && (type === "down" || type === "drag")) tis.set(D.clamp(Math.round(A.ix(p.x)), 1, 100)); if (type === "up") drag = false; });
+    function disque(ctx, x, y, r, col){ D.raw(ctx, function(){ D.disc(ctx, x, y, r, M.col(ctx, col)); }); }
+    /* ligand : O2 (deux atomes accolés) ou substrat (un disque) */
+    function lig(ctx, x, y, r, hb, a, al){ if (al <= 0.01) return; ctx.save(); ctx.globalAlpha *= al; if (hb){ var e = r * 0.62; disque(ctx, x - Math.cos(a) * e, y - Math.sin(a) * e, r * 0.8, "BL"); disque(ctx, x + Math.cos(a) * e, y + Math.sin(a) * e, r * 0.8, "BL"); } else disque(ctx, x, y, r, "BL"); ctx.restore(); }
+    var SG = [[-1, -1], [1, 1], [1, -1], [-1, 1]];
+    /* tétramère : deux dimères αβ ; q = 1 forme tendue (les dimères pivotent, la cavité s'ouvre, les sites se ferment) ; z = écartement des sous-unités indépendantes */
+    function tetra(ctx, cx, cy, R, occ, q, z, hb){ var i, j, N = 50; for (i = 0; i < 4; i++){ var s = SG[i], al = s[0] * (0.15 * q), d = R * (0.475 + 0.045 * q + 0.14 * z) * (1 + 0.012 * Math.sin(T0 * 1.3 + i)), X0 = s[0] * d, Y0 = s[1] * d, x = cx + X0 * Math.cos(al) - Y0 * Math.sin(al), y = cy + X0 * Math.sin(al) + Y0 * Math.cos(al), r = R * (0.5 - 0.05 * z), a0 = Math.atan2(s[1], s[0]) + al;
+        D.raw(ctx, function(){ ctx.beginPath(); for (j = 0; j <= N; j++){ var g = TAU * j / N, rr = r * (1 + 0.045 * Math.cos(3 * (g - a0)) + 0.03 * Math.cos(2 * (g - a0) + 1)); ctx[j ? "lineTo" : "moveTo"](x + rr * Math.cos(g), y + rr * Math.sin(g)); } ctx.closePath(); ctx.fillStyle = M.col(ctx, M.pale(ctx, "EN", i % 2 === 0 ? 0.90 : 0.80)); ctx.fill(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.8; ctx.stroke(); });
+        /* site : poche, étroite dans la forme tendue */
+        var px = x + Math.cos(a0) * r * 0.30, py = y + Math.sin(a0) * r * 0.30, rp = R * (0.215 - 0.045 * q); M.cercle(ctx, px, py, rp, "EN", 1.3, true); var o = occ[i], e = 1 - o, w = D.ease(e); lig(ctx, px + Math.cos(a0) * R * 1.0 * w, py + Math.sin(a0) * R * 1.0 * w, R * 0.105, hb, 0.6 + T0 * 0.5 + i * 1.6, 1 - D.u(e, 0.55, 1)); } }
+    /* ligands libres : nombre proportionnel à la concentration, toujours hors du tétramère */
+    function libres(ctx, x0, x1, y0, y1, nb, cx, cy, R, hb, g){ var i = 0, j = 0, w = x1 - x0 - 22, hh = y1 - y0 - 22, L = R * 1.12 + 5; for (; i < nb && j < 400; j++){ var x = x0 + 11 + w * ((j * 0.618034 + 0.17 + g * 0.37) % 1), y = y0 + 11 + hh * ((j * 0.754878 + 0.29 + g * 0.23) % 1), dx = x - cx, dy = y - cy; if (Math.pow(Math.abs(dx), 4) + Math.pow(Math.abs(dy), 4) < Math.pow(L, 4)) continue; i++; lig(ctx, D.clamp(x + 4 * Math.sin(T0 * 0.9 + j * 1.9), x0 + 8, x1 - 8), D.clamp(y + 4 * Math.sin(T0 * 0.8 + j * 2.7), y0 + 8, y1 - 8), 3.3, hb, T0 * 0.8 + j * 2, D.clamp(nb - i + 1, 0, 1) * 0.85); } }
+    function pas(A, nb, dt){ for (var i = 0; i < 4; i++){ var g = i < nb ? 1 : 0; A[i] += D.clamp(g - A[i], -dt * 1.5, dt * 1.5); } }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, m = pr.value, hb = m === "hb", nn = on ? v.n : m === "mic" ? 1 : +n.value, x = on ? v.x : +tis.value, K0 = +K.value, fe = +f.value, Ke = K0 * fe, eff = Math.abs(fe - 1) > 0.02, Yx = Yf(x, nn, Ke), Y1 = hb ? Yf(100, nn, Ke) : Yf(x, nn, K0), pc = function(z){ return Math.round(z * 100); }, liv = pc(Y1) - pc(Yx), nK = D.nz(Ke, 2), nX = D.nz(x, 0), nN = D.nz(nn, 1);
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      else if (hb) M.head(ctx, W, liv > 0 ? [[liv + " % des sites", "OR"], [" se vident dans le muscle"]] : "Aucun O_{2} n'est livré", ["de " + pc(Y1) + " % de sites pleins dans les poumons à " + pc(Yx) + " %", "de " + pc(Y1) + " % à " + pc(Yx) + " % de sites pleins"]);
+      else M.head(ctx, W, [["*v*", "RO"], [D.sg(Yx * 100, 0)], [pc(Yx) + " %", "RO"], [" de *V*_{max}"]], !eff ? (nn > 1.05 ? ["les quatre sites s'entraident : courbe en S"] : ["les quatre sites sont indépendants : pas de S"]) : fe > 1 ? ["l'inhibiteur freine : " + pc(Y1) + " % sans lui, à la même [S]", "l'inhibiteur freine : " + pc(Y1) + " % sans lui"] : ["l'activateur aide : " + pc(Y1) + " % sans lui, à la même [S]", "l'activateur aide : " + pc(Y1) + " % sans lui"]);
+      /* ---- équation de Hill ---- */
+      var Xs = hb ? "pO_{2}" : "[S]", Ks = hb ? "P_{50}" : nn > 1.001 ? "K_{0,5}" : "K_{m}", en = "^{*n*}", L = [hb ? ["*Y*", "RO"] : {f:[["*v*", "RO"], "*V*_{max}"]}, " = ", {f:[[Xs + en, "BL"], [[Ks + en, "VE"], " + ", [Xs + en, "BL"]]]}], ex = "^{" + nN + "}";
+      if (!mob) L = L.concat([" = ", {f:[[nX + ex, "BL"], [[nK + ex, "VE"], " + ", [nX + ex, "BL"]]]}]); L = L.concat([" ≈ ", [D.fx(Yx, 2), "RO"]]); M.eq(ctx, L, W / 2, 106, {s:mob ? 29 : 31, mx:W - (mob ? 40 : 60)});
+      /* ---- deux milieux, le même tétramère ---- */
+      var gap = mob ? 26 : 44, pw = (W - 40 - gap) / 2, y0 = 176, y1 = 312, R = Math.min(56, pw * 0.335), cy = (y0 + y1) / 2, xa = 20 + pw / 2, xb = W - 20 - pw / 2;
+      pas(A1, Math.round(4 * Y1), dt); pas(A2, Math.round(4 * Yx), dt); var co = nn > 1.3, tq = function(Y){ return co && Math.round(4 * Y) < 2 ? 1 : 0; }; q1 += (tq(Y1) - q1) * Math.min(1, dt * 4); q2 += (tq(Yx) - q2) * Math.min(1, dt * 4); sep += ((nn < 1.05 ? 1 : 0) - sep) * Math.min(1, dt * 4);
+      [[20, xa, A1, q1, hb ? 100 : x, 0, Y1], [W - 20 - pw, xb, A2, q2, x, 1, Yx]].forEach(function(z){ D.raw(ctx, function(){ D.rr(ctx, z[0], y0, pw, y1 - y0, 10); ctx.strokeStyle = M.col(ctx, "GR"); ctx.lineWidth = 1.2; ctx.stroke(); }); libres(ctx, z[0], z[0] + pw, y0, y1, z[4] / 4, z[1], cy, R, hb, z[5]); tetra(ctx, z[1], cy, R, z[2], z[3], sep, hb);
+        /* effecteur : un triangle fixé loin des sites, entre les deux dimères */
+        if (eff && (hb || z[5])) D.raw(ctx, function(){ ctx.fillStyle = M.col(ctx, "OR"); var e = R * 0.15; ctx.beginPath(); ctx.moveTo(z[1], cy - e * 1.15); ctx.lineTo(z[1] + e, cy + e * 0.7); ctx.lineTo(z[1] - e, cy + e * 0.7); ctx.closePath(); ctx.fill(); });
+        M.T(ctx, M.pick(ctx, ["en moyenne " + D.fx(4 * z[6], 1) + (hb ? " O_{2}" : " S") + " pour 4 sites", D.fx(4 * z[6], 1) + (hb ? " O_{2}" : " S") + " pour 4 sites"], 16, "i", pw + 10), z[1], y1 + 16, {s:16, st:"i", a:"center"}); });
+      var la = hb ? ["poumons", "pO_{2} = 100 mmHg", "100 mmHg"] : ["sans effecteur", "[S] = " + nX, "[S] = " + nX], lb = hb ? ["muscle", "pO_{2} = " + nX + " mmHg", nX + " mmHg"] : [eff ? "avec effecteur" : "sans effecteur", "[S] = " + nX, "[S] = " + nX]; G.P = [la, lb];
+      M.fl(ctx, W / 2 - gap / 2 + 4, cy, W / 2 + gap / 2 - 3, cy, "EN", 2);
+      /* ---- courbe ---- */
+      var A = M.axes(ctx, {L:mob ? 54 : 62, R:W - 36, T:372, B:530, x0:0, x1:hb ? 110 : 105, y0:0, y1:1.2, quad:true, xt:[20, 40, 60, 80, 100].map(function(z){ return [z, String(z)]; }), yt:[[0.25, "25"], [0.5, "50"], [0.75, "75"], [1, "100"]], ny:hb ? "*Y*, sites pleins (%)" : "*v* (% de *V*_{max})"}), X = A.X(x), Y = A.Y(Yx), cr = function(mm, kk){ return function(z){ return z <= 0 ? 0 : Yf(z, mm, kk); }; }; G.A = A;
+      if (on && v.n < 2.65) M.courbe(ctx, cr(2.7, Ke), A, 0, 110, M.pale(ctx, "EN", 0.5), 1.6, [4, 4]); if (!on && eff) M.courbe(ctx, cr(nn, K0), A, 0, 110, M.pale(ctx, "EN", 0.5), 1.6, [4, 4]);
+      if (Ke <= 104){ var xk = A.X(Ke), yk = A.Y(0.5); M.line(ctx, [[A.L, yk], [xk, yk], [xk, A.B]], "VE", 1.6, [4, 4]); M.pt(ctx, xk, yk, "VE", 4); var dK = xk > A.R - 40; M.T(ctx, Ks, dK ? xk - 7 : xk + 7, A.B - 14, {s:17, c:"VE", a:dK ? "right" : "left"}); }
+      M.courbe(ctx, cr(nn, Ke), A, 0, hb ? 110 : 105, "EN", 3);
+      if (hb){ var yh = A.Y(Y1), xh = A.X(100); M.line(ctx, [[xh, yh], [X, yh]], "OR", 1.5, [4, 4]); if (Y - yh > 16){ M.fl(ctx, X, yh, X, Y - 9, "OR", 3, 11); M.T(ctx, liv + (on && v.n < 2.65 ? " %" : " % livrés"), X > xh - 92 ? xh : X - 2, yh - 14, {s:18, c:"OR", st:"b", a:X > xh - 92 ? "right" : "left"}); } M.pt(ctx, xh, yh, "BL", 6); M.T(ctx, "poumons", xh + 8, yh + 20, {s:16, c:"BL", a:"right"}); }
+      M.line(ctx, [[A.L, A.B], [X, A.B]], "BL", 4); M.T(ctx, hb ? "pO_{2} (mmHg)" : "[S] (unités arbitraires)", A.R + 12, A.B + 34, {s:16, a:"right"}); M.poi(ctx, X, Y, "RO", 8, T0);
+      M.leg(ctx, W, H - 25, hb ? [["pO_{2} : pression d'oxygène", "BL"], ["P_{50} : moitié des sites pleins", "VE"], ["*Y* : sites pleins", "RO"]] : [["[S] : substrat", "BL"], [Ks + " : [S] qui donne *V*_{max}/2", "VE"], ["*v* : vitesse", "RO"]], mob ? 14.5 : 15.5);
+      [[xa, la], [xb, lb]].forEach(function(z){ M.T(ctx, M.pick(ctx, [z[1][0] + " : " + z[1][1], z[1][0] + " : " + z[1][2]], 16, "", pw + gap * 0.5), z[0], y0 - 13, {s:16, a:"center", mx:pw + gap * 0.5}); });
+      V.end();
+      ro.set(0, D.nz(Ke, 2) + (hb ? " mmHg" : "")); ro.set(1, pc(Yx) + " %"); ro.set(2, D.fx(Math.pow(81, 1 / nn), 1)); ro.set(3, hb ? liv + " points de saturation" : "—");
+      nt(hb ? (eff ? (fe > 1 ? "H⁺, CO₂ ou BPG : P₅₀ passe de " + D.nz(K0, 1) + " à " + D.nz(Ke, 2) + " mmHg, la courbe glisse à droite (tirets : sans effecteur). " : "P₅₀ plus bas : l'hémoglobine retient davantage son O₂, comme l'hémoglobine fœtale. ") : nn < 1.05 ? "n = 1 : chaque site travaille seul, comme dans la myoglobine ; la courbe est une hyperbole. " : "Forme relâchée (R) : sites ouverts, O₂ bien tenu. Forme tendue (T) : les deux moitiés pivotent et les sites se ferment. ") + "Dessin schématique : on arrondit au nombre entier d'O₂ le plus proche ; la moyenne est écrite dessous." : (eff ? (fe > 1 ? "Rétro-inhibition : le produit final (triangle) se fixe loin des sites actifs et K₀,₅ passe de " + D.nz(K0, 1) + " à " + D.nz(Ke, 2) + ". À faible [S], la voie s'éteint." : "Activateur (triangle) : K₀,₅ passe de " + D.nz(K0, 1) + " à " + D.nz(Ke, 2) + ", l'enzyme travaille dès les faibles [S].") : "Bouge l'effecteur : il se fixe entre les sous-unités, pas dans un site actif, et déplace K₀,₅.") + " Tirets : sans effecteur.", ""); }
+    k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c05-allosterie> */

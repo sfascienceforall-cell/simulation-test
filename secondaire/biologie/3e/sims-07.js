@@ -551,63 +551,98 @@ SFA.sim({
 /* </v8 b3-c07-stomates> */
 
 /* ===== 3 · Transpiration ===== */
+/* <v8 b3-c07-transpiration> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un potomètre complet sur sa paillasse ; le rameau transpire, la bulle avance dans le tube gradué, le ventilateur souffle ; la courbe suit dans la carte du bas */
+var Q = D.Q, H = 620, VT = "#0f7a5c", RG = "#c8372d", BL = "#1a5fa8", OG = "#b4530a";
 SFA.sim({
   id:"b3-c07-transpiration", ch:"c07", tag:"Modèle chiffré · potomètre",
   titre:"Transpiration : chaleur, air sec, vent et stomates",
-  resume:"Température, humidité, vent, stomates : de combien l'eau perdue par la feuille change-t-elle ? La sève monte, la bulle du potomètre avance.",
-  but:"Règle la température, l'humidité, le vent et l'ouverture des stomates. Regarde l'eau monter dans la plante (xylème) et la bulle du potomètre avancer. Choisis le facteur à faire varier sur le graphe.",
-  aRetenir:"La transpiration est l'évaporation de l'eau par les stomates. Elle augmente avec la température, quand l'air est sec et quand il y a du vent (qui emporte la vapeur) ; fermer les stomates la réduit fortement. Elle aspire l'eau depuis les racines par le xylème : c'est le moteur de la montée de sève.",
-  piege:"La plante ne « boit » pas par choix : l'eau est aspirée parce qu'elle s'évapore. Presque toute l'eau absorbée (plus de 95 %) est rejetée par transpiration ; une toute petite part sert à la photosynthèse et à la croissance. (Modèle simplifié.)",
-  build:function(k,S){
-    var c0 = k.canvas(0,{ratio:.62}), c1 = k.canvas(190), c2 = k.canvas(70);
-    var fa = k.seg("Facteur sur le graphe", [["T","Température"],["v","Vent"],["h","Humidité"],["o","Stomates"]], "T");
-    var T1 = k.slider("Température", 5, 40, 1, 22, "°C");
-    var H1 = k.slider("Humidité de l'air", 10, 100, 5, 55, "%");
-    var V1 = k.slider("Vitesse du vent", 0, 10, .5, 1, "m/s");
-    var O1 = k.slider("Ouverture des stomates", 0, 100, 5, 100, "%");
-    var ro = k.readouts(["Eau perdue (par m² de feuille)","Une feuille de 100 cm²","Un arbre (200 m² de feuilles, 10 h)"]);
-    var nt = k.note("","");
-    function E(T,h,v,o){ var gs = .35*o/100, gb = .5+.9*Math.sqrt(v), gt = (gs>0) ? 1/(1/gs+1/gb) : 0, vpd = es(T)*(1-h/100); return gt*vpd/101.3*1000; }   /* mmol/m²/s */
-    var pos = 0, flow = 0, vap = [], seed = 5;
-    function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
-    var lp = k.loop(function(dt){
-      var e = E(T1.value,H1.value,V1.value,O1.value), ref = E(22,55,1,100);
-      pos += e*dt*.012; flow += e/ref*dt*1.2;
-      if (rnd() < e/ref*dt*10) vap.push({x:.5+(rnd()-.3)*.22,y:.3+rnd()*.08,a:0});
-      vap.forEach(function(p){ p.a+=dt; p.y -= dt*.08; p.x += dt*(.03+V1.value*.05); }); vap = vap.filter(function(p){ return p.a<3 && p.x<1.02; });
-      k.redraw();
-    }); lp.play();
-    k.draw(function(){
-      var e = E(T1.value,H1.value,V1.value,O1.value), by = fa.value, ref=E(22,55,1,100), g=c0.ctx, W=c0.W, H=c0.H, i;
-      /* scène */
-      c0.clear(); var sk=g.createLinearGradient(0,0,0,H*.8); sk.addColorStop(0,T1.value>28?"#fbe3c4":"#d8ebf8"); sk.addColorStop(1,"#eef7ee"); g.fillStyle=sk; g.fillRect(0,0,W,H);
-      g.fillStyle="#7a5232"; g.fillRect(0,H*.82,W,H*.18); g.fillStyle="#5fae4a"; g.fillRect(0,H*.8,W,H*.03);
-      var px=W*.42, top=H*.2;
-      g.strokeStyle="#c9a27a"; g.lineWidth=2; for (i=0;i<5;i++){ g.beginPath(); g.moveTo(px,H*.82); g.quadraticCurveTo(px+(i-2)*W*.05,H*.9,px+(i-2)*W*.12,H*.97); g.stroke(); }
-      g.strokeStyle="#3f8f4a"; g.lineWidth=12; g.lineCap="round"; g.beginPath(); g.moveTo(px,H*.82); g.lineTo(px,top+10); g.stroke();
-      g.strokeStyle="#b6e0f2"; g.lineWidth=5; g.beginPath(); g.moveTo(px,H*.82); g.lineTo(px,top+10); g.stroke();
-      var spd=e/ref; for (i=0;i<9;i++){ var yy=H*.82-((i/9+flow*.12)%1)*(H*.82-top-10); D.dot(c0,px,yy,2.6,"#2f7fd1"); }
-      [[-1,.3],[1,.42],[-1,.54],[1,.64]].forEach(function(q,j){ g.strokeStyle="#3f8f4a"; g.lineWidth=3; g.beginPath(); g.moveTo(px,H*(q[1]+.2)); g.lineTo(px+q[0]*W*.1,H*(q[1]+.13)); g.stroke(); g.fillStyle=j%2?"#4ea65b":"#3a8f4f"; g.beginPath(); g.ellipse(px+q[0]*W*.17,H*(q[1]+.12),W*.085,H*.045,q[0]*-.45,0,6.3); g.fill(); });
-      g.fillStyle="#3a8f4f"; g.beginPath(); g.ellipse(px,top-2,W*.12,H*.1,0,0,6.3); g.fill();
-      vap.forEach(function(p){ g.globalAlpha=Math.max(0,1-p.a/3); D.dot(c0,p.x*W,p.y*H,3,"#7cc3e8"); g.globalAlpha=1; });
-      /* vent */
-      if (V1.value>0){ g.strokeStyle="rgba(90,110,140,.6)"; g.lineWidth=2; g.lineCap="round"; for (i=0;i<3;i++){ var wy=H*(.15+i*.14), wx=((Date.now()/(1200-V1.value*90))%1)*W*.35; g.beginPath(); g.moveTo(W*.02+wx,wy); g.lineTo(W*.02+wx+14+V1.value*3,wy); g.stroke(); } D.text(c0,"vent "+S.fmt(V1.value,1)+" m/s",8,H*.05,{size:11,color:P.grey,align:"left"}); }
-      D.label(c0,"vapeur d'eau",W*.78,H*.18,{size:11,color:"#0b6a7a"}); D.label(c0,"xylème : eau aspirée",px+16,H*.74,{size:11,color:"#1f5f8f",align:"left"});
-      D.label(c0,S.fmt(T1.value,0)+" °C · "+H1.value+" % d'humidité",W-8,H*.93,{size:11,color:P.ink,align:"right"});
-      /* graphe */
-      c1.clear(); var rng_ = {T:[5,40,"température (°C)",T1.value],v:[0,10,"vent (m/s)",V1.value],h:[10,100,"humidité (%)",H1.value],o:[0,100,"ouverture (%)",O1.value]}[by];
-      var fv = function(x){ return E(by==="T"?x:T1.value,by==="h"?x:H1.value,by==="v"?x:V1.value,by==="o"?x:O1.value); };
-      var ymax = Math.max(4,Math.ceil(Math.max(fv(rng_[0]),fv(rng_[1]),e)/2)*2+1);
-      var ax = D.axes(c1,{x0:rng_[0],x1:rng_[1],y0:0,y1:ymax,xl:rng_[2],yl:"mmol/m²/s",l:50,t:26});
-      D.fn(c1,ax,fv,P.teal,3.2); D.dot(c1,ax.X(rng_[3]),ax.Y(e),6,P.violet);
-      c2.clear(); var g2 = c2.ctx, x0 = 24, x1 = c2.W-24, yy2 = 40;
-      rect(c2,x0,yy2-9,x1-x0,18,"rgba(180,215,240,.5)",P.ink,2,9); T(c2,"potomètre : la bulle avance quand la plante absorbe",c2.W/2,13,{size:11.5,color:P.grey});
-      var bx = x1 - 20 - ((pos*40) % (x1-x0-40)); rect(c2,bx-10,yy2-6,20,12,"#fff",P.ink,1.5,6);
-      ro.set(0,S.fmt(e,1)+" mmol/m²/s ≈ "+S.fmt(e*64.8,0)+" g/h"); ro.set(1,S.fmt(e*.648,1)+" g/h"); ro.set(2,S.fmt(e*129.6,0)+" L");
-      nt.set(O1.value===0 ? "Stomates fermés : la perte d'eau est presque nulle (il reste un peu de perte par la cuticule, ignorée ici)." : e>ref*1.5 ? "Transpiration forte : "+S.fmt(e/ref,1)+" fois la valeur de référence (22 °C, 55 %, 1 m/s). La plante doit trouver beaucoup d'eau dans le sol." : e<ref*.6 ? "Transpiration faible ("+S.fmt(e/ref,1)+" fois la référence) : air frais, humide, calme ou stomates presque fermés." : "Transpiration proche de la valeur de référence.","ok");
-    });
+  resume:"Température, humidité, vent, stomates : de combien l'eau perdue par les feuilles change-t-elle ? La sève monte, la bulle du potomètre avance.",
+  but:"Règle la température, l'humidité, le vent et l'ouverture des stomates. Regarde l'eau monter dans la tige et la bulle du potomètre avancer. Choisis le facteur à faire varier sur le graphe, et glisse le point. Glisse la maquette pour la tourner.",
+  aRetenir:"La transpiration est l'évaporation de l'eau par les stomates. Elle augmente avec la température, quand l'air est sec et quand il y a du vent (qui emporte la vapeur) ; fermer les stomates la réduit fortement. Elle aspire l'eau depuis les racines par les vaisseaux de la tige (xylème) : c'est le moteur de la montée de la sève brute.",
+  piege:"La plante ne « boit » pas par choix : l'eau est aspirée parce qu'elle s'évapore. Presque toute l'eau absorbée (plus de 95 %) est rejetée par transpiration ; une toute petite part sert à la photosynthèse et à la croissance. (Modèle simplifié : rameau de 200 cm² de feuilles, tube de 1 mm² de section ; valeurs d'exemple.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.6, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c);
+    var fa = k.seg("Facteur sur le graphe", [["T", "Température"], ["v", "Vent"], ["h", "Humidité"], ["o", "Stomates"]], "T", stop);
+    var T1 = k.slider("Température", 5, 40, 1, 22, "°C", stop), H1 = k.slider("Humidité de l'air", 10, 100, 5, 55, "%", stop), V1 = k.slider("Vitesse du vent", 0, 10, .5, 1, "m/s", stop), O1 = k.slider("Ouverture des stomates", 0, 100, 5, 100, "%", stop);
+    var demo = D.demo(k, function(){ orb.remet(); bu = 12; vap = []; drive(0); }), ro = k.readouts(["Potomètre (200 cm² de feuilles)", "Eau perdue par m² de feuille", "Une feuille de 100 cm²", "Un arbre (200 m² de feuilles, 10 h)"]), nt = D.note(k);
+    var t1 = 22, h1 = 55, v1 = 1, o1 = 100, sait = true, bu = 12, rot = 0, sev = 0, vap = [], gr = 7, acc = 0, ym = 20;
+    function stop(){ if (demo.on) demo.stop(); sait = true; lis(); } function lis(){ t1 = +T1.value; h1 = +H1.value; v1 = +V1.value; o1 = +O1.value; }
+    /* modèle : vapeur saturante, puis deux « résistances » en série, les stomates et l'air calme contre la feuille ; mmol/m²/s */
+    function es(t){ return 0.6108 * Math.exp(17.27 * t / (t + 237.3)); } function E(t, h, v, o){ var gs = 0.35 * o / 100, gb = 0.5 + 0.9 * Math.sqrt(v); return gs > 0 ? 1 / (1 / gs + 1 / gb) * es(t) * (1 - h / 100) / 101.3 * 1000 : 0; } function mL(e){ return e * 64.8 * 0.02; }      /* mL par heure pour 200 cm² */
+    /* ---- démo ---- */
+    function drive(t){ var f = t < 13 ? "T" : "h", w = D.ease(D.u(t, 13.4, 15.4)), z = D.ease(D.u(t, TF - 0.9, TF - 0.1)); t1 = D.lerp(D.lerp(22, 35, D.ease(D.u(t, 7.8, 9.8))), 22, z); h1 = D.lerp(D.lerp(55, 20, w), 55, z); v1 = D.lerp(D.lerp(1, 6, w), 1, z); o1 = 100; if (fa.value !== f) fa.set(f); T1.set(Math.round(t1)); H1.set(Math.round(h1 / 5) * 5); V1.set(Math.round(v1 * 2) / 2); O1.set(100); sait = t >= 3.4 && t < 7.7 || t >= 10 && t < 13.2 || t >= 15.6 && t < TF - 0.9; }
+    var va = [[22, 55, 1], [35, 55, 1], [35, 20, 6]].map(function(q){ return mL(E(q[0], q[1], q[2], 100)); }), VA = va.map(function(z){ return D.fx(z, 1); });
+    var TI = [[0, "Quand une plante boit-elle le plus ?"],
+      [3.4, [["À 22 °C : "], [VA[0] + " mL d'eau par heure", BL]], "la bulle avance quand la plante aspire l'eau"],
+      [7.6, [["On chauffe à "], ["35 °C", OG]]],
+      [10, [["Il fait chaud : "], [VA[1] + " mL par heure", BL]], "2 fois plus : l'eau s'évapore plus vite"],
+      [13.2, [["Puis de l'"], ["air sec", OG], [" et du "], ["vent", OG]]],
+      [15.6, [[VA[2] + " mL par heure", BL], [" : " + D.fx(va[2] / va[0], 0) + " fois plus"]], "le vent et l'air sec emportent la vapeur"],
+      [19.8, [["Quand l'air est "], ["chaud, sec et venteux", OG]], ["l'eau s'évapore des feuilles et aspire celle du tube", "l'eau s'évapore et aspire celle du tube"]]];
+    /* ---- paillasse : a de −0,99 à 0,98 ; 100 mm de tube = 0,80 ---- */
+    var a0 = -0.99, a1 = 0.98, b0 = -0.44, b1 = 0.44, AP = 0.50, CT = 0.27, Z0 = -0.63, KM = 0.0080, FA = -0.55, FB = -0.27, FC = 0.86;
+    var FE = [[0.62, 2.5, 0.38, 0.5], [0.66, -0.5, 0.40, 0.4], [0.76, 1.2, 0.38, 0.5], [0.80, -2.2, 0.36, 0.5], [0.89, 0.3, 0.40, 0.6], [0.94, 3.3, 0.36, 0.6], [1.02, 1.9, 0.33, 0.75], [1.06, -1.2, 0.32, 0.75], [1.14, 0.9, 0.26, 1.0], [1.16, -2.8, 0.26, 1.1]];
+    function rng(){ gr = (gr * 16807) % 2147483647; return gr / 2147483647; }
+    function trace(x, L, col){ x.beginPath(); L.forEach(function(p, i){ x[i ? "lineTo" : "moveTo"](p[0], p[1]); }); x.closePath(); x.fillStyle = col; x.fill(); }
+    function rond(Y, a, b, cz, r, m){ var L = [], i; for (i = 0; i < (m || 28); i++){ var g = i / (m || 28) * 6.2832; L.push(Y.I(a, b + r * Math.cos(g), cz + r * Math.sin(g))); } return L; }
+    function cadre(W, dk){ var ob = {a:-0.50 + orb.a * (orb.a < 0 ? 0.36 : 1.05), e:orb.e}, Y = Q.vue(1, 0, 0, dk, ob), X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9, f, h0 = 84, h2 = 402; [[a0, b0, 0], [a1, b0, 0], [a0, b1, 0], [a1, b1, 0], [a0, b0, -0.14], [a1, b0, -0.14], [a0, b1, -0.14], [a1, b1, -0.14], [AP, 0, 1.36], [FA, FB - 0.24, FC + 0.22], [AP + 0.45, 0, 0.9], [AP - 0.4, 0, 1.1]].forEach(function(p){ var q = Y.I(p[0], p[1], p[2]); X0 = Math.min(X0, q[0]); X1 = Math.max(X1, q[0]); Y0 = Math.min(Y0, q[1]); Y1 = Math.max(Y1, q[1]); }); f = Math.min((W - 18) / (X1 - X0), (h2 - h0) / (Y1 - Y0)); return Q.vue(f, W / 2 - f * (X0 + X1) / 2, (h0 + h2) / 2 - f * (Y0 + Y1) / 2, dk, ob); }
+    /* feuille : deux moitiés de teintes différentes le long de la nervure */
+    function feuille(x, Y, z, i, n){ var az = z[1] + 0.05 * v1 * 0.35 * Math.sin(T0 * (3 + v1 * 0.7) + i * 1.7), L = z[2], up = z[3] - 0.03 * v1 * Math.sin(T0 * (4 + v1 * 0.8) + i * 2.3) * 0.5, ca = Math.cos(az), sa = Math.sin(az), N = 10, mid = [], g = [], d = [], j; for (j = 0; j <= N; j++){ var u = j / N, l = L * (0.14 + 0.86 * u), cz = z[0] + L * (up * u - 0.62 * u * u), w = L * 0.27 * Math.sin(Math.PI * Math.pow(u, 0.78)), p = [AP + ca * l, sa * l, cz]; mid.push(Y.I(p[0], p[1], p[2])); g.push(Y.I(p[0] - sa * w, p[1] + ca * w, p[2] + w * 0.30)); d.push(Y.I(p[0] + sa * w, p[1] - ca * w, p[2] + w * 0.30)); }
+      var s0 = Y.I(AP, 0, z[0] - 0.02); x.strokeStyle = n ? "#3c7a45" : "#4f9a4a"; x.lineWidth = Math.max(1.6, Y.S * 0.018); x.lineCap = "round"; x.beginPath(); x.moveTo(s0[0], s0[1]); x.lineTo(mid[0][0], mid[0][1]); x.stroke(); var k1 = n ? ["#2f7a45", "#3f9455"] : ["#3f9a50", "#5cb862"], sec = o1 < 30 ? 0.18 : 0; trace(x, mid.concat(g.slice().reverse()), D.mix(k1[0], "#a8a050", sec)); trace(x, mid.concat(d.slice().reverse()), D.mix(k1[1], "#b8b060", sec)); x.strokeStyle = n ? "rgba(200,240,190,.55)" : "rgba(235,255,220,.85)"; x.lineWidth = Math.max(1, Y.S * 0.010); x.beginPath(); mid.forEach(function(p, j){ x[j ? "lineTo" : "moveTo"](p[0], p[1]); }); x.stroke(); x.lineWidth = Math.max(0.6, Y.S * 0.005); [3, 5, 7].forEach(function(j){ x.beginPath(); [g, d].forEach(function(B){ x.moveTo(mid[j][0], mid[j][1]); x.lineTo(D.lerp(mid[j + 1][0], B[j + 1][0], 0.85), D.lerp(mid[j + 1][1], B[j + 1][1], 0.85)); }); x.stroke(); }); }
+    function tige(x, Y, c0, c1, n){ var i, m = 9; Y.tige(x, [AP, 0, c0], [AP, 0, c1], 0.055, n ? "#3c7a45" : "#58a552"); Y.tige(x, [AP, 0, c0], [AP, 0, c1], 0.022, n ? "#7fc3ec" : "#bfe6fb"); for (i = 0; i < m; i++){ var u = ((i + sev) / m) % 1, p = Y.I(AP, 0, c0 + (c1 - c0) * u); D.disc(x, p[0], p[1], Math.max(1.7, Y.S * 0.016), "#1f6fc4"); } }
+    /* tube gradué, réglette, petit bécher au bout, entonnoir à robinet */
+    function decor(x, Y, n){ Y.socle(x, a0, a1, b0, b1, {sol:"parquet", ep:0.14}); }
+    function tube(x, Y, n){ var aF = AP - 0.17, aE = -0.85, gl = n ? "#6f93bd" : "#cfe4f3", ea = n ? "#3f8cc8" : "#7cc4ee", i, p, q; [-0.50, 0.10].forEach(function(a){ Y.ombre(x, a, 0, 0.06, 0.2); Y.boite(x, a - 0.035, -0.05, 0, 0.07, 0.10, 0.03, n ? "#50678a" : "#8497b0"); Y.tige(x, [a, 0, 0.03], [a, 0, CT - 0.03], 0.03, n ? "#8ba0c0" : "#9fb0c6"); });
+      Y.boite(x, Z0 - 0.05, 0.02, CT - 0.235, 100 * KM + 0.10, 0.012, 0.17, n ? ["#9fb0c8", "#b9c7db", "#8c9db8"] : ["#ffffff", "#fdfefe", "#dbe5ef"]); x.strokeStyle = n ? "#0f1c31" : "#2f4a6b"; for (i = 0; i <= 100; i += 10){ p = Y.I(Z0 + i * KM, 0.035, CT - 0.065); q = Y.I(Z0 + i * KM, 0.035, CT - (i % 50 ? 0.100 : 0.125)); x.lineWidth = i % 50 ? 1.1 : 1.8; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); }
+      Y.tige(x, [aE, 0, CT], [aE, 0, 0.06], 0.062, gl); Y.tige(x, [aE, 0, CT], [aE, 0, 0.06], 0.036, ea); Y.verre(x, aE, 0, 0, 0.12, 0.20, 0.13, "#7cc4ee");
+      /* réserve d'eau au-dessus du tube */
+      var ar = 0.235; Y.tige(x, [ar, 0, CT], [ar, 0, 0.50], 0.05, gl); Y.tige(x, [ar, 0, CT], [ar, 0, 0.50], 0.028, ea); var b = Y.I(ar, 0, 0.50), h = Y.I(ar, 0, 0.66), w0 = 0.02 * Y.rx, w1 = 0.085 * Y.rx, r1 = 0.085 * Y.ry; x.beginPath(); x.moveTo(b[0] - w0, b[1]); x.lineTo(h[0] - w1, h[1]); x.ellipse(h[0], h[1], w1, r1, 0, Math.PI, 0, true); x.lineTo(b[0] + w0, b[1]); x.closePath(); x.fillStyle = n ? "rgba(90,160,210,.55)" : "rgba(140,205,240,.75)"; x.fill(); x.strokeStyle = n ? "#a8c4e6" : "#5f86ab"; x.lineWidth = 1.4; x.stroke(); x.beginPath(); x.ellipse(h[0], h[1], w1, r1, 0, 0, 6.2832); x.fillStyle = n ? "#5aa0d2" : "#a9dcf6"; x.fill(); x.stroke(); Y.tige(x, [ar, -0.05, 0.40], [ar, 0.07, 0.40], 0.03, "#c8372d");
+      Y.tige(x, [aE, 0, CT], [aF, 0, CT], 0.066, gl); Y.tige(x, [aE, 0, CT], [aF, 0, CT], 0.038, ea); var za = Z0 + bu * KM, al = D.clamp(Math.min((bu + 8) / 6, (101 - bu) / 5), 0, 1); x.save(); x.globalAlpha *= al; p = Y.I(za - 0.042, 0, CT); q = Y.I(za + 0.042, 0, CT); x.lineCap = "round"; x.strokeStyle = n ? "#0c1b33" : "#1a4f86"; x.lineWidth = Y.S * 0.088; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); x.strokeStyle = "#ffffff"; x.lineWidth = Y.S * 0.064; x.stroke(); x.restore(); G.b = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; }
+    function flacon(x, Y, n){ Y.ombre(x, AP, 0, 0.19, 0.24); Y.verre(x, AP, 0, 0, 0.18, 0.44, 0.38, n ? "#3f8cc8" : "#7cc4ee", function(z){ tige(z, Y, 0.08, 0.45, n); }); Y.cyl(x, AP, 0, 0.42, 0.155, 0.075, n ? "#8a5a33" : "#c98a52"); }
+    function ventilo(x, Y, n){ var c0 = n ? "#8ba0c0" : "#dfe7f0", i, j; Y.ombre(x, FA, FB, 0.15, 0.24); Y.cyl(x, FA, FB, 0, 0.14, 0.04, n ? "#50678a" : "#5b6f8c"); Y.tige(x, [FA, FB, 0.04], [FA, FB, FC - 0.20], 0.04, n ? "#8ba0c0" : "#8497b0"); Y.tige(x, [FA - 0.09, FB, FC], [FA, FB, FC], 0.13, n ? "#50678a" : "#5b6f8c"); trace(x, rond(Y, FA + 0.02, FB, FC, 0.235), n ? "rgba(120,150,190,.16)" : "rgba(255,255,255,.35)");
+      for (i = 0; i < 3; i++){ var L = [], g0 = rot + i * 2.0944; for (j = 0; j <= 12; j++){ var u = j / 12, r = 0.205 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.5 + (u > 0.5 ? 0 : 0))), 0.6), g = g0 + (u < 0.5 ? -0.42 : 0.42) * Math.sin(u * Math.PI * 2) * (u < 0.5 ? 1 : -1); r = 0.205 * Math.sin(Math.PI * u); L.push(Y.I(FA + 0.03, FB + r * Math.cos(g0 + (u - 0.5) * 1.15), FC + r * Math.sin(g0 + (u - 0.5) * 1.15))); } trace(x, L, n ? "rgba(125,178,255,.80)" : "rgba(47,110,178,.85)"); }
+      [0.235, 0.16, 0.08].forEach(function(r, m){ var P = rond(Y, FA + 0.045, FB, FC, r, 36); x.strokeStyle = n ? "#a8c4e6" : "#6f86a3"; x.lineWidth = m ? 1 : 2.6; x.beginPath(); P.concat([P[0]]).forEach(function(p, q){ x[q ? "lineTo" : "moveTo"](p[0], p[1]); }); x.stroke(); }); trace(x, rond(Y, FA + 0.05, FB, FC, 0.045), n ? "#a8c4e6" : "#2c5d96"); G.f = Y.I(FA, FB, FC); }
+    function souffle(x, Y, n){ if (v1 < 0.3) return; var i; x.save(); x.lineCap = "round"; x.strokeStyle = n ? "#cfe4ff" : "#ffffff"; for (i = 0; i < 9; i++){ var u = (T0 * (0.22 + v1 * 0.13) + i * 0.377) % 1, a = FA + 0.1 + u * 0.95, b = FB + 0.30 * u + 0.16 * Math.sin(i * 2.4), cz = FC + 0.17 * Math.cos(i * 2.4) + 0.02 * Math.sin(u * 9 + i), l = 0.05 + 0.018 * v1, p = Y.I(a, b, cz), q = Y.I(a + l, b + 0.3 * l, cz); x.globalAlpha = Math.min(0.95, 0.35 + v1 * 0.1) * Math.min(1, u * 5, (1 - u) * 4); x.lineWidth = Math.max(1.4, Y.S * 0.014); x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.stroke(); } x.restore(); }
+    /* petite station : thermomètre et hygromètre */
+    function station(x, Y, n){ Y.ombre(x, 0.84, -0.26, 0.10, 0.2); Y.boite(x, 0.70, -0.34, 0, 0.26, 0.06, 0.22, n ? "#31496d" : "#f1f5f9"); Y.plan(x, [0.72, -0.278, 0.20], [0.22, 0, 0], [0, 0, -0.18], function(z){ z.fillStyle = "#0e1f38"; z.fillRect(0, 0, 1, 1); z.fillStyle = "#ff9a5a"; z.fillRect(0.1, 0.16, 0.8 * D.clamp(t1 / 42, 0.05, 1), 0.24); z.fillStyle = "#6fb7ff"; z.fillRect(0.1, 0.58, 0.8 * h1 / 100, 0.24); }); G.s = Y.I(0.90, -0.27, 0.02); }
+    /* ---- gestes ---- */
+    var RNG = {T:[5, 40, [[10, "10"], [20, "20"], [30, "30"], [40, "40"]], "température (°C)", 1], v:[0, 10, [[0, "0"], [2, "2"], [4, "4"], [6, "6"], [8, "8"], [10, "10"]], "vent (m/s)", 0.5], h:[10, 100, [[25, "25"], [50, "50"], [75, "75"], [100, "100"]], "humidité de l'air (%)", 5], o:[0, 100, [[0, "0"], [25, "25"], [50, "50"], [75, "75"], [100, "100"]], "ouverture des stomates (%)", 5]};
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var hg = p.x > A.L - 14 && p.x < A.R + 14 && p.y > A.T - 20 && p.y < A.B + 24, hf = G.f && Math.hypot(p.x - G.f[0], p.y - G.f[1]) < 30; if (orb.geste(type, p, hg || hf || p.y > 404)) return;
+      if (type === "move"){ c.cv.style.cursor = hg ? "ew-resize" : hf ? "pointer" : p.y < 404 ? "grab" : "default"; return; } if (type === "down"){ drag = hg ? "g" : null; if (hf){ stop(); V1.set(v1 > 0.3 ? 0 : 6); fa.set("v"); lis(); } }
+      if (drag && (type === "down" || type === "drag")){ stop(); var r = RNG[fa.value], z = D.clamp(Math.round(A.ix(p.x) / r[4]) * r[4], r[0], r[1]); ({T:T1, v:V1, h:H1, o:O1})[fa.value].set(z); lis(); } if (type === "up") drag = null; });
+    function graphe(ctx, o){ var q = {}, i, A; for (i in o) q[i] = o[i]; q.xt = o.xt.map(function(z){ return [z[0], null]; }); q.yt = o.yt.map(function(z){ return [z[0], null]; }); A = D.plot(ctx, q); o.xt.forEach(function(z){ D.T(ctx, z[1], A.X(z[0]), A.B + 13, {s:14, w:600, c:D.MUT}); }); o.yt.forEach(function(z){ D.T(ctx, z[1], A.L - 9, A.Y(z[0]), {s:14, w:600, c:D.MUT, a:"right"}); }); return A; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), ti = D.titre(t, TI), e = E(t1, h1, v1, o1), m = mL(e), ref = mL(E(22, 55, 1, 100)), by = fa.value, tm = m < 0.05 ? "0" : D.fx(m, 1), f = m / ref;
+      Q.fond(ctx, c.W, c.H); var ch = D.clamp((t1 - 24) / 14, 0, 1); if (ch > 0) D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, 70, 0, 400, [[0, "rgba(255,170,80,0)"], [0.35, "rgba(255,160,70," + (0.42 * ch).toFixed(3) + ")"], [1, "rgba(255,170,80,0)"]]); ctx.fillRect(-400, 70, W + 800, 340); });
+      if (on) Q.head(ctx, W, ti[1], ti[2], D.u(t, ti[0], ti[0] + 0.3));
+      else Q.head(ctx, W, [[tm + " mL par heure", BL]], o1 === 0 ? ["stomates fermés : l'eau ne s'évapore plus, la bulle s'arrête", "stomates fermés : la bulle s'arrête"] : h1 >= 100 ? ["air saturé : l'eau ne s'évapore plus"] : f > 1.15 ? [D.nz(f, 1) + " fois plus qu'à 22 °C, 55 % d'humidité, vent faible", D.nz(f, 1) + " fois plus qu'au départ"] : f < 0.87 ? [D.fx(f * 100, 0) + " % de la valeur à 22 °C, 55 % d'humidité, vent faible", D.fx(f * 100, 0) + " % de la valeur de départ"] : ["eau aspirée par 200 cm² de feuilles"]);
+      var Y = G.Y = cadre(W, dk);
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d" + Y.S.toFixed(2), function(x){ decor(x, Y, dk); });
+        var L = [[-0.3, 0.0, function(){ tube(ctx, Y, dk); }], [FA, FB, function(){ ventilo(ctx, Y, dk); }], [AP - 0.01, 0, function(){ flacon(ctx, Y, dk); tige(ctx, Y, 0.49, 1.20, dk); }], [0.83, -0.31, function(){ station(ctx, Y, dk); }], [-0.1, -0.1, function(){ souffle(ctx, Y, dk); }]];
+        FE.forEach(function(z, i){ L.push([AP + Math.cos(z[1]) * z[2] * 0.5, Math.sin(z[1]) * z[2] * 0.5, function(){ feuille(ctx, Y, z, i, dk); }]); }); Y.trie(ctx, L);
+        vap.forEach(function(z){ var p = Y.I(z.a, z.b, z.c), al = Math.min(1, z.t * 4, (1.9 - z.t) * 1.4); if (al <= 0) return; ctx.save(); ctx.globalAlpha *= al; D.disc(ctx, p[0], p[1], Math.max(2.2, Y.S * 0.021), dk ? "#8fd0ff" : "#2f86d6"); D.disc(ctx, p[0] - 0.7, p[1] - 0.8, Math.max(0.8, Y.S * 0.007), "#ffffff"); ctx.restore(); }); });
+      /* graduations, étiquettes */
+      [0, 50, 100].forEach(function(z){ var p = Y.I(Z0 + z * KM, 0.035, CT - 0.18); D.raw(ctx, function(){ D.T(ctx, String(z), p[0], p[1], {s:12.5, w:800, c:"#24405f"}); }); });
+      var fs = mob ? 14 : 15, bx = Y.I(Z0 + 30 * KM, 0.035, CT - 0.235); Q.tag(ctx, mob ? 84 : 104, 364, [[sait ? tm + " mL/h" : "? mL/h", BL, mob ? 17 : 19], ["eau aspirée", "#2c5d96", 14]], bx[0], bx[1], W);
+      Q.tag(ctx, W - (mob ? 74 : 88), 364, [[D.fx(t1, 0) + " °C, air à " + D.fx(h1, 0) + " %", OG, fs], ["vent : " + D.nz(Math.round(v1 * 2) / 2, 1) + " m/s", "#2c5d96", fs]], G.s[0], G.s[1], W);
+      if (!SFA.studio) orb.conseil(ctx, 92, 92, T0);
+      /* carte du bas : eau aspirée selon le facteur choisi */
+      var y0 = 408, x0 = 14, w0 = W - 28, r = RNG[by]; Q.carte(ctx, x0, y0, w0, H - y0 - 12); function fv(x, d){ return mL(E(by === "T" ? x : t1, by === "h" ? x : h1, by === "v" ? x : v1, by === "o" ? x : o1)); }
+      var mx = Math.max(fv(r[0]), fv(r[1]), m), cib = on ? 20 : [5, 10, 20, 30, 40].filter(function(z){ return z >= mx * 1.02; })[0] || 50; ym = cib; var ps = ym / (ym === 5 ? 5 : ym === 30 ? 3 : 4), yt = [], i; for (i = 0; i <= ym + 1e-6; i += ps) yt.push([i, D.nz(i, 1)]);
+      var A = G.A = graphe(ctx, {L:x0 + 44, R:x0 + w0 - 24, T:y0 + 38, B:H - 56, x0:r[0], x1:r[1], y0:0, y1:ym * 1.06, xt:r[2], yt:yt}); D.T(ctx, "eau aspirée (mL par heure)", x0 + 16, y0 + 18, {s:14, w:800, c:BL, a:"left"}); D.T(ctx, r[3], A.R + 8, A.B + 30, {s:14, w:700, c:D.MUT, a:"right"});
+      var xv = {T:t1, v:v1, h:h1, o:o1}[by], K = [], lim = on && t < 9.9 ? t1 : r[1]; ctx.save(); ctx.beginPath(); ctx.rect(A.L - 2, A.T - 4, A.R - A.L + 8, A.B - A.T + 8); ctx.clip(); for (i = 0; i <= 80; i++){ var xx = r[0] + (Math.min(lim, r[1]) - r[0]) * (by === "v" ? i * i / 6400 : i / 80); K.push([A.X(xx), A.Y(fv(xx))]); } D.line(ctx, K, BL, 3.4); ctx.restore();
+      var px = A.X(xv), py = A.Y(m); D.line(ctx, [[px, A.B], [px, py]], D.OTX, 1.8, [4, 4]); if (!on) D.appel(ctx, px, py, 9, BL, T0); D.dot(ctx, px, py, BL, 7.5); if (sait){ var dr = px > A.L + 76 && !(px < A.R - 90 && fv(xv - (r[1] - r[0]) * 0.1) > m); D.T(ctx, tm, px + (dr ? -14 : 14), py - 13, {s:16, w:900, c:BL, a:dr ? "right" : "left", halo:true}); } V.end();
+      ro.set(0, sait ? (m ? "≈ " : "") + tm + " mL/h ; bulle : " + D.fx(m / 0.06, 0) + " mm/min" : "?"); ro.set(1, sait ? e ? D.fx(e, 1) + " mmol/m²/s ≈ " + D.fx(e * 64.8, 0) + " g/h" : "0" : "?"); ro.set(2, sait ? (e ? D.fx(e * 0.648, 1) : "0") + " g/h" : "?"); ro.set(3, sait ? (e ? "≈ " : "") + D.fx(e * 129.6, 0) + " L" : "?");
+      nt(!sait && t < 3.5 ? "Un <b>potomètre</b> mesure l'eau absorbée : le rameau est relié à un tube gradué où avance une bulle d'air. Film accéléré 10 fois." : !sait ? "On change l'air autour des feuilles : regarde la vitesse de la bulle." : o1 === 0 ? "Stomates fermés : la perte d'eau est presque nulle (il reste un peu de perte par la cuticule, ignorée ici)." : h1 >= 100 ? "Air saturé de vapeur : l'eau ne peut plus s'évaporer, la bulle s'arrête, même avec des stomates ouverts." : f > 1.5 ? "Transpiration forte : " + D.nz(f, 1) + " fois la valeur de départ (22 °C, 55 %, 1 m/s). La plante doit trouver beaucoup d'eau dans le sol." : f < 0.6 ? "Transpiration faible (" + D.fx(f * 100, 0) + " % de la valeur de départ) : air frais, humide, calme ou stomates presque fermés." : "L'eau s'évapore par les stomates des feuilles ; elle aspire l'eau de la tige, puis celle du tube : la bulle avance. Film accéléré 10 fois.", "ok"); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; bu = 12; } drive(demo.t); } else lis(); var m = mL(E(t1, h1, v1, o1)); rot += dt * v1 * 2.6; sev += dt * m * 0.16; bu += dt * m / 0.36; if (bu > 101) bu = -6;
+      acc += dt * m * 1.15; while (acc >= 1){ acc -= 1; var z = FE[Math.floor(rng() * FE.length)], u = 0.35 + 0.6 * rng(); vap.push({a:AP + Math.cos(z[1]) * z[2] * u, b:Math.sin(z[1]) * z[2] * u, c:z[0] + 0.05 * rng(), t:0, d:rng() - 0.5}); } vap.forEach(function(z){ z.t += dt; z.c += dt * (0.13 + 0.04 * z.d); z.a += dt * (0.03 + v1 * 0.055); z.b += dt * 0.05 * z.d; }); vap = vap.filter(function(z){ return z.t < 1.9 && z.a < 1.5; }); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c07-transpiration> */
 
 /* ===== 4 · Comptage de stomates ===== */
 /* <v8 b3-c07-comptage-stomates> */

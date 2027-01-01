@@ -587,41 +587,97 @@ SFA.sim({
 })();
 /* </v8 m6-c05-droite-plan> */
 
+/* <v8 m6-c05-plans-secants> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : deux équations, deux couleurs, deux plans ; leur droite commune se trace en rouge, puis le plan orange tourne jusqu'à devenir parallèle au bleu */
+var M = D.M, H = 620, AZ0 = 0.46, EL0 = 0.50, LA = 2.75, LB = 2.6;
+function dot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; } function add(a, b, k){ return [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]]; } function mul(a, k){ return [a[0] * k, a[1] * k, a[2] * k]; } function nor(a){ return Math.sqrt(dot(a, a)); } function cro(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function pg(a, b){ a = Math.abs(a); b = Math.abs(b); while (b){ var r = a % b; a = b; b = r; } return a; } function n1(v){ var z = Math.round(v * 10) / 10; return D.nz(z === 0 ? 0 : z, 1); }
+function fra(p, q){ if (q < 0){ p = -p; q = -q; } var g = pg(p, q) || 1; p /= g; q /= g; return (p < 0 ? "−" : "") + Math.abs(p) + (q === 1 ? "" : "/" + q); }
+/* droite commune à deux plans à coefficients entiers : direction réduite et point simple, en écriture exacte */
+function droite(a, da, b, db){ var w = cro(a, b), i, x, y, z, best = null, k; if (!dot(w, w)) return null; var g = pg(pg(w[0], w[1]), w[2]), s = (w[0] || w[1] || w[2]) < 0 ? -1 : 1, v = w.map(function(q){ var r = q / g * s; return r === 0 ? 0 : r; });
+  for (x = -6; x <= 6; x++) for (y = -6; y <= 6; y++) for (z = -6; z <= 6; z++) if (a[0] * x + a[1] * y + a[2] * z === da && b[0] * x + b[1] * y + b[2] * z === db){ var c = x * x + y * y + z * z - (x === 0 || y === 0 || z === 0 ? 0.5 : 0); if (!best || c < best[0]) best = [c, [x, y, z]]; }
+  if (best) return {v:v, p:best[1], t:best[1].map(function(q){ return fra(q, 1); })};
+  k = [0, 1, 2].sort(function(m, n){ return Math.abs(w[n]) - Math.abs(w[m]); })[0]; i = (k + 1) % 3; var j = (k + 2) % 3, pi = da * b[j] - db * a[j], pj = a[i] * db - b[i] * da, p = [0, 0, 0], t = ["0", "0", "0"]; p[i] = pi / w[k]; p[j] = pj / w[k]; t[i] = fra(pi, w[k]); t[j] = fra(pj, w[k]); return {v:v, p:p, t:t}; }
 SFA.sim({
   id:"m6-c05-plans-secants", ch:"c05", tag:"Intersection",
   titre:"Deux plans : la droite d'intersection",
-  resume:"Change le deuxième plan : la droite commune a pour direction n₁ × n₂, ou les plans sont parallèles.",
-  but:"Choisis le premier plan, puis règle le deuxième (a, b, c, d, ou tire le point rouge au bout de n₂). La droite noire est leur intersection. Fais apparaître les cas parallèles et confondus.",
-  aRetenir:"Deux plans non parallèles se coupent suivant une droite dont un vecteur directeur est perpendiculaire aux deux normales : n₁ × n₂ (produit vectoriel, vu comme outil ; on peut aussi résoudre le système de deux équations). Les plans sont parallèles si leurs normales sont proportionnelles ; confondus si en plus d est dans la même proportion.",
-  piege:"Deux équations de plans dont les normales sont proportionnelles ne sont pas forcément équivalentes : x + y + z = 3 et 2x + 2y + 2z = 5 sont parallèles <i>distincts</i>.",
-  build:function(k,S){
-    var c=M6.canvas(k,.9,380), P=S.draw.palette, v=M6.cam3(c,S,{L:5});
-    var p1=k.select("Plan 1",[["0","x + y + z = 3"],["1","2x − y + z = 2"],["2","x + 2y − z = 2"]],"0");
-    var a=k.slider("a₂",-3,3,1,2,"",null), b=k.slider("b₂",-3,3,1,-1,"",null), cc=k.slider("c₂",-3,3,1,3,"",null), d=k.slider("d₂",-6,6,1,5,"",null);
-    var ro=k.readouts(["Plan 2","n₁ × n₂","Position relative","Un point commun / direction"]);
-    var nt=k.note("","ok");
-    v.attach(k,function(){ return [{p:[a.value,b.value,cc.value],fix:2,set:function(g){ a.set(M6.clamp(Math.round(g[0]),-3,3)); b.set(M6.clamp(Math.round(g[1]),-3,3)); }}]; });
-    k.draw(function(){
-      c.clear(); var i=+p1.value, n1=PL[i][0], d1=PL[i][1], n2=[a.value,b.value,cc.value], d2=d.value;
-      v.box(); v.plane(n1,d1,P.mat);
-      var z2=n2[0]===0&&n2[1]===0&&n2[2]===0;
-      if(z2){ ro.set(0,"pas un plan"); ro.set(1,"—"); ro.set(2,"—"); ro.set(3,"—"); nt.set("(a₂ ; b₂ ; c₂) = (0 ; 0 ; 0) : ce n'est pas un plan. Change un coefficient.","warn"); return; }
-      v.plane(n2,d2,P.red);
-      var hp=v.P(n2); M6.handle(S,c,hp.x,hp.y,P.red,v.active===0,7); v.line([0,0,0],n2,S.draw.tint(P.red,0.5),1.3,[2,3]);
-      var w=M6.cross(n1,n2), ww=M6.dot(w,w);
-      ro.set(0,M6.eq3(S,n2[0],n2[1],n2[2],d2)); ro.set(1,M6.v3(S,w));
-      if(ww===0){
-        var lam=Math.abs(n1[0])>0?n2[0]/n1[0]:(Math.abs(n1[1])>0?n2[1]/n1[1]:n2[2]/n1[2]);
-        if(Math.abs(d2-lam*d1)<1e-9){ ro.set(2,"confondus"); ro.set(3,"tous les points"); nt.set("Les normales sont proportionnelles (facteur "+S.fmt(lam,2)+") et d₂ = "+S.fmt(lam,2)+"×d₁ : c'est le même plan.","ok"); }
-        else { ro.set(2,"parallèles distincts"); ro.set(3,"aucun"); nt.set("Les normales sont proportionnelles mais pas les seconds membres : aucun point commun.","warn"); }
-        return;
-      }
-      var c1=M6.cross(n2,w), c2=M6.cross(n1,w), X=[(d1*c1[0]-d2*c2[0])/ww,(d1*c1[1]-d2*c2[1])/ww,(d1*c1[2]-d2*c2[2])/ww];
-      var sg=v.seg(X,w,"#13233a",4); if(M6.dot(X,X)>=0&&v.inBox(X)) v.dot(X,5,P.violet);
-      v.hint("Glisse pour tourner · tire le point rouge pour incliner le plan 2");
-      M6.tag(S,c,"bleu : plan 1 · rouge : plan 2 · noir : leur droite commune",10,18,P.ink,{size:M6.fs(c,11.5)});
-      ro.set(2,"sécants suivant une droite"); ro.set(3,M6.v3(S,X,2)+" ; d = "+M6.v3(S,w));
-      nt.set("Vérification : n₁·X = "+S.fmt(M6.dot(n1,X),2)+" (= d₁ = "+S.fmt(d1,0)+") et n₂·X = "+S.fmt(M6.dot(n2,X),2)+" (= d₂ = "+S.fmt(d2,0)+").","ok");
-    });
+  resume:"Deux équations, deux plans : ils se coupent suivant une droite, sauf si leurs vecteurs normaux sont colinéaires.",
+  but:"Choisis le plan bleu, puis règle le plan orange (a₂, b₂, c₂, d₂), ou tire le bout de sa flèche pour l'incliner et l'anneau à son pied pour le déplacer. La droite rouge est leur intersection. Cherche les cas parallèles et confondus. Glisse ailleurs pour tourner la figure.",
+  aRetenir:"Deux plans non parallèles se coupent suivant une droite : ses points vérifient les deux équations à la fois. On résout le système en posant par exemple z = t, et on obtient une représentation paramétrique. Un vecteur directeur est orthogonal aux deux vecteurs normaux. Les plans sont parallèles si leurs vecteurs normaux sont colinéaires ; ils sont confondus si, en plus, les d sont dans la même proportion.",
+  piege:"Deux équations de plans dont les vecteurs normaux sont colinéaires ne sont pas forcément équivalentes : x + y + z = 3 et 2x + 2y + 2z = 5 sont deux plans parallèles <i>distincts</i>.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = null, drag = null, az = AZ0, el = EL0, az1 = null, cle = "", et = {n:[2, -1, 3], d:5}, dw = [0.784, -0.196, -0.588];
+    var p1 = k.select("Plan 1 (bleu)", [["0", "x + y + z = 3"], ["1", "2x − y + z = 2"], ["2", "x + 2y − z = 2"]], "0", stop), sn = ["a₂", "b₂", "c₂"].map(function(q, i){ return k.slider(q, -3, 3, 1, [2, -1, 3][i], "", stop); }), sd = k.slider("d₂", -6, 6, 1, 5, "", stop);
+    var demo = D.demo(k, function(){ p1.set("0"); az = AZ0; el = EL0; drive(0); }), ro = k.readouts(["Plan 2 (orange)", "Vecteur directeur de la droite", "Position relative", "Un point commun"]), nt = D.note(k);
+    function stop(){ if (demo.on){ var v = Math.abs(et.n[1] - 1) < 1 ? [1, 1, 1, 0] : [2, -1, 3, 5]; sn.forEach(function(s, i){ s.set(v[i]); }); sd.set(v[3]); } demo.stop(); }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ var u = D.ease(D.u(t, 12.3, 15.4)) * (1 - D.ease(D.u(t, 20, 22.6))); et = {n:[D.lerp(2, 1, u), D.lerp(-1, 1, u), D.lerp(3, 1, u)], d:D.lerp(5, 0, u)}; var v = u > 0.5 ? [1, 1, 1, 0] : [2, -1, 3, 5]; sn.forEach(function(s, i){ if (+s.value !== v[i]) s.set(v[i]); }); if (+sd.value !== v[3]) sd.set(v[3]); }
+    var TI = [[0, "Où se coupent deux plans ?"],
+      [3.5, [["Ils ont en commun "], ["une droite", "RO"]], ["chaque point rouge est dans les deux plans"]],
+      [7.9, [["(0 ; 1 ; 2)", "RO"], [" vérifie les deux"]], ["0 + 1 + 2 = 3 et 2 × 0 − 1 + 3 × 2 = 5"]],
+      [12.2, [["On tourne le "], ["plan orange", "OR"]]],
+      [15.5, [["Parallèles : "], ["aucun point commun", "RO"]], ["*x* + *y* + *z* ne peut pas valoir 3 et 0 à la fois", "3 et 0 à la fois : impossible"]],
+      [20, [["Deux plans sécants : "], ["une droite", "RO"]], ["ses points vérifient les deux équations à la fois", "ses points vérifient les deux équations"]]];
+    c.pointer(function(type, z){ var p = V.pt(z), m = null, bd = 30; if (!G) return; [["n", G.hn], ["d", G.hd]].forEach(function(h){ if (!h[1]) return; var d = Math.hypot(p.x - h[1][0], p.y - h[1][1]); if (d < bd){ bd = d; m = h[0]; } }); var zo = p.y > 205 && p.y < H - 40;
+      if (type === "move"){ c.cv.style.cursor = m || zo ? "grab" : "default"; return; }
+      if (type === "down"){ if (m){ stop(); drag = {k:m, g:G, x:p.x, y:p.y, d:+sd.value}; } else if (zo){ drag = {k:"v", x:p.x, y:p.y, a:az, e:el}; az1 = null; } }
+      if (type === "drag" && drag){ var g = drag.g; if (drag.k === "v"){ az = drag.a + (p.x - drag.x) * 0.009; el = D.clamp(drag.e + (p.y - drag.y) * 0.007, -0.2, 1.35); } else if (drag.k === "n"){ var q = g.sol(p.x, p.y, g.T[2]), r = g.nn / g.lg, a = D.clamp(Math.round((q[0] - g.B[0]) * r), -3, 3), b = D.clamp(Math.round((q[1] - g.B[1]) * r), -3, 3); if (a || b || +sn[2].value){ sn[0].set(a); sn[1].set(b); } } else { var w = g.dn, l = w[0] * w[0] + w[1] * w[1]; if (l > 20) sd.set(D.clamp(Math.round(drag.d + ((p.x - drag.x) * w[0] + (p.y - drag.y) * w[1]) / l * g.nn * g.nn), -6, 6)); } rendu(); }
+      if (type === "up") drag = null; });
+    function eqt(n, d){ var s = "", N = ["x", "y", "z"]; n.forEach(function(v, i){ if (Math.abs(v) < 0.05) return; var a = n1(Math.abs(v)); s += (v < 0 ? (s ? " − " : "−") : s ? " + " : "") + (a === "1" ? "" : a) + "*" + N[i] + "*"; }); return (s || "0") + " = " + n1(d); }
+    function plat(s){ return s.replace(/\*/g, ""); }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), i, P1 = PL[on ? 0 : +p1.value], na = P1[0], da = P1[1], nb = sn.map(function(s){ return +s.value; }), db = +sd.value, nul = !on && !nb[0] && !nb[1] && !nb[2], n = et.n, d = et.d, nn = nor(n) || 1;
+      M.page(ctx, W, H); var bouge = on && (t > 12.2 && t < 15.5 || t > 20 && t < 22.6), DR = nul ? null : droite(na, da, nb, db), prop = nul ? 0 : dot(nb, na) / dot(na, na), conf = !nul && !DR && Math.abs(db - prop * da) < 1e-9, dit = !on || t >= 3.5 && !bouge;
+      function part(o, fn){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); fn(); ctx.restore(); } }
+      if (on) M.head(ctx, W, h[1], h[2] || null, D.u(t, h[0], h[0] + 0.25)); else if (nul) M.head(ctx, W, "0 = " + n1(db) + " : pas de plan orange", "choisis au moins un coefficient non nul"); else if (DR) M.head(ctx, W, [["Sécants : "], ["une droite commune", "RO"]], ["dirigée par le vecteur (" + DR.v.join(" ; ").replace(/-/g, "−") + ")"]); else if (conf) M.head(ctx, W, [["Confondus : "], ["le même plan", "RO"]], ["les deux équations sont proportionnelles"]); else M.head(ctx, W, [["Parallèles : "], ["aucun point commun", "RO"]], ["vecteurs normaux colinéaires, mais plans distincts", "parallèles et distincts"]);
+      /* ---- système : une couleur par plan ---- */
+      var sz = mob ? 29 : 33, y1 = 116, y2 = mob ? 155 : 158, L1 = eqt(na, da), L2 = nul ? "0 = " + n1(db) : eqt(n, d), wm = Math.max(M.w(ctx, L1, sz), M.w(ctx, L2, sz)), x0 = (W - wm) / 2 + 8; M.T(ctx, L1, x0, y1, {s:sz, c:"BL"}); M.T(ctx, L2, x0, y2, {s:sz, c:"OR"});
+      D.raw(ctx, function(){ var a = y1 - 18, b = y2 + 18, m = (a + b) / 2, x = x0 - 16; ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + 8, a); ctx.quadraticCurveTo(x, a, x, a + 11); ctx.lineTo(x, m - 9); ctx.quadraticCurveTo(x, m, x - 8, m); ctx.quadraticCurveTo(x, m, x, m + 9); ctx.lineTo(x, b - 11); ctx.quadraticCurveTo(x, b, x + 8, b); ctx.stroke(); });
+      var oP = !on ? 1 : t > 22.6 ? D.u(t, 22.6, 23.2) : 0; if (DR) part(oP, function(){ var s = ""; ["x", "y", "z"].forEach(function(q, j){ var v = DR.v[j], b = DR.t[j], a = Math.abs(v), z = v ? (b === "0" ? (v < 0 ? "−" : "") : b + (v < 0 ? " − " : " + ")) + (a === 1 ? "" : a) + "*t*" : b; s += (j ? " ;  " : "") + "*" + q + "* = " + z; }); M.T(ctx, s, W / 2, mob ? 194 : 198, {s:mob ? 19 : 22, c:"RO", a:"center", mx:W - 30}); });
+      if (nul){ V.end(); G = null; for (i = 0; i < 4; i++) ro.set(i, "—"); ro.set(0, "pas un plan"); nt("(a₂ ; b₂ ; c₂) = (0 ; 0 ; 0) : ce n'est pas un plan. Change un coefficient.", "warn"); return; }
+      /* ---- géométrie ---- */
+      var w = cro(na, n), lw = nor(w) / (nor(na) * nn), CE = [1, 1, 1], X = null, dx = 99; if (lw > 1e-4){ var c1 = cro(n, w), c2 = cro(na, w), ww = dot(w, w), X0 = [0, 1, 2].map(function(j){ return (da * c1[j] - d * c2[j]) / ww; }); X = add(X0, w, dot(add(CE, X0, -1), w) / ww); dx = nor(add(X, CE, -1)); var wu = mul(w, 1 / nor(w)); if (lw > 0.03) dw = dot(wu, dw) < 0 ? mul(wu, -1) : wu; }
+      var C0 = on ? [1.077, 0.731, 1.192] : X ? add(CE, add(X, CE, -1), Math.min(1, 2.2 / (dx || 1))) : add(CE, na, (da - dot(na, CE)) / dot(na, na) * 0.5 + 0);
+      function patch(m, e){ var nm = nor(m), z = mul(m, 1 / nm), a = add(dw, z, -dot(dw, z)); a = nor(a) < 0.05 ? cro(z, [0.3, 0.9, 0.2]) : a; a = mul(a, 1 / nor(a)); var b = cro(z, a), o = add(C0, z, (e - dot(m, C0)) / nm); return {z:z, a:a, b:b, o:o, e:e / nm, L:[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function(q){ return add(add(o, a, q[0] * LA), b, q[1] * LB); })}; }
+      var A = patch(na, da), B = patch(n, d), aa = az + (on ? 0.13 * Math.sin(t * 6.2832 / TF * 2) : 0), ca = Math.cos(aa), sa = Math.sin(aa), ce = Math.cos(el), sf = Math.sin(el), e = [-sa * ce, -ca * ce, sf];
+      function R0(q){ return [q[0] * ca - q[1] * sa, q[2] * ce + (q[0] * sa + q[1] * ca) * sf]; } var LN = 1.55, bA = add(add(A.o, A.b, (dot(A.b, e) > 0 ? 1 : -1) * LB * 0.86), A.a, LA * 0.5), bB = add(add(B.o, B.b, (dot(B.b, e) > 0 ? 1 : -1) * LB * 0.86), B.a, -LA * 0.35), bx = [99, 99, -99, -99];
+      A.L.concat(B.L, on ? [] : [add(bB, B.z, LN), add(bA, A.z, LN)]).forEach(function(q){ var z = R0(q); bx = [Math.min(bx[0], z[0]), Math.min(bx[1], z[1]), Math.max(bx[2], z[0]), Math.max(bx[3], z[1])]; });
+      if (on){ if (!G || !G.cx || G.cw !== W) { G = {cw:W}; } var fx = 3.72, fy = 3.25, cc = R0(C0); bx = [cc[0] - fx, cc[1] - fy, cc[0] + fx, cc[1] + fy]; }
+      var yh = mob ? 214 : 220, yb = H - 44, U = Math.min((W - 30) / (bx[2] - bx[0]), (yb - yh) / (bx[3] - bx[1]), 74), ox = W / 2 - U * (bx[0] + bx[2]) / 2, oy = (yh + yb) / 2 + U * (bx[1] + bx[3]) / 2; function p(q){ var z = R0(q); return [ox + z[0] * U, oy - z[1] * U]; }
+      /* dessin d'un morceau de plan : voile, quadrillage léger, bord */
+      function coupe(L, z, k0, s){ var o = [], j, a, b, f, g; for (j = 0; j < L.length; j++){ a = L[j]; b = L[(j + 1) % L.length]; f = (dot(z, a) - k0) * s; g = (dot(z, b) - k0) * s; if (f >= 0) o.push(a); if (f * g < 0) o.push(add(a, add(b, a, -1), f / (f - g))); } return o; }
+      function chemin(x, L){ L.forEach(function(q, j){ var z = p(q); x[j ? "lineTo" : "moveTo"](z[0], z[1]); }); x.closePath(); }
+      function voile(Q, L, col){ if (L.length < 3) return; M.zone(ctx, function(x){ chemin(x, L); }, M.pale(ctx, col, 0.78), 0.80); D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); chemin(ctx, L); ctx.clip(); for (var j = -4; j <= 4; j++){ var v = j / 5; M.line(ctx, [p(add(add(Q.o, Q.a, v * LA), Q.b, -LB)), p(add(add(Q.o, Q.a, v * LA), Q.b, LB))], M.pale(ctx, col, 0.55), 0.8); if (Math.abs(j) < 4) M.line(ctx, [p(add(add(Q.o, Q.b, j / 4 * LB), Q.a, -LA)), p(add(add(Q.o, Q.b, j / 4 * LB), Q.a, LA))], M.pale(ctx, col, 0.55), 0.8); } ctx.restore(); });
+        /* bord : seulement les côtés de la feuille, pas la coupure */
+        L.forEach(function(q, j){ var r = L[(j + 1) % L.length], f = function(s){ return Math.abs(Math.abs(dot(add(s, Q.o, -1), Q.a)) - LA) < 1e-6; }, g = function(s){ return Math.abs(Math.abs(dot(add(s, Q.o, -1), Q.b)) - LB) < 1e-6; }; if (f(q) && f(r) && Math.abs(dot(add(q, r, -1), Q.a)) < 1e-6 || g(q) && g(r) && Math.abs(dot(add(q, r, -1), Q.b)) < 1e-6) M.line(ctx, [p(q), p(r)], col, 2); }); }
+      var sA = dot(A.z, e) >= 0 ? 1 : -1, oN = on ? D.u(t, 12.2, 12.7) * (1 - D.u(t, 20, 20.5)) : 1; function fle(b, z, col, nom, i2){ part(oN, function(){ var q0 = p(b), q1 = p(add(b, z, LN)); M.fl(ctx, q0[0], q0[1], q1[0], q1[1], col, 3.6, 14); var l = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1; if (l > 12) M.nomvec(ctx, "n", i2, D.clamp(q1[0] + (q1[0] - q0[0]) / l * (!on && i2 === "2" ? 30 : 20), 30, W - 30), q1[1] + (q1[1] - q0[1]) / l * (!on && i2 === "2" ? 27 : 17) + 2, 21, col, "center"); }); }
+      ctx.save(); ctx.beginPath(); ctx.rect(0, yh - 14, W, yb - yh + 26); ctx.clip();
+      /* du fond vers l'avant : moitié arrière du plan orange, plan bleu, moitié avant ; chaque flèche est rangée du bon côté des deux plans */
+      var sB = dot(B.z, e) >= 0 ? 1 : -1, m2 = add(bB, B.z, LN * 0.5), m1 = add(bA, A.z, LN * 0.5), F1 = {av:sA > 0, dv:(dot(B.z, m1) - B.e) * sB >= 0, f:function(){ fle(bA, A.z, "BL", "n", "1"); }}, F2 = {av:(dot(A.z, m2) - A.e) * sA >= 0, dv:sB > 0, f:function(){ fle(bB, B.z, "OR", "n", "2"); }};
+      function rang(av, dv){ [F1, F2].forEach(function(q){ if (q.av === av && q.dv === dv) q.f(); }); }
+      rang(false, false); voile(B, coupe(B.L, A.z, A.e, -sA), "OR"); rang(false, true); voile(A, A.L, "BL"); rang(true, false); voile(B, coupe(B.L, A.z, A.e, sA), "OR"); rang(true, true);
+      /* droite commune et point M qui la parcourt */
+      var pres = X ? 1 - D.u(nor(add(X, C0, -1)), LB * 1.05, LB * 1.5) : 0, tr = on ? (t < 3.5 ? 0 : D.ease(D.u(t, 3.5, 5))) : 1; if (X && pres > 0 && tr > 0 && lw > 0.02) part(pres, function(){ var a = add(X, dw, -LA - 0.45), b = add(X, dw, D.lerp(-LA - 0.45, LA + 0.45, tr)); M.line(ctx, [p(a), p(b)], "RO", 4.2);
+        if (on && t > 7.9 && t < 12.2){ var q = p([0, 1, 2]); M.pt(ctx, q[0], q[1], "RO", 8); M.cercle(ctx, q[0], q[1], 11 + 7 * ((T0 * 0.8) % 1), M.pale(ctx, "RO", (T0 * 0.8) % 1), 2); M.line(ctx, [[q[0], q[1] - 14], [q[0], q[1] - 1.95 * U]], "RO", 1.2); M.T(ctx, "(0 ; 1 ; 2)", q[0], q[1] - 1.95 * U - 13, {s:21, c:"RO", a:"center", st:"b"}); } else { var m = p(add(X, dw, (on ? D.lerp(-1, 1, tr) * (t < 5 ? LA : LA * Math.cos((t - 5) * 1.1)) : LA * 0.92 * Math.sin(T0 * 0.9)))); M.pt(ctx, m[0], m[1], "RO", 7.5); } });
+      ctx.restore();
+      var g0 = {cw:W}; if (!on){ var qb = p(bB), T = add(bB, B.z, LN), qt = p(T), pu = p(add(bB, B.z, nn)); M.poi(ctx, qt[0], qt[1], "OR", 8, drag ? null : T0); M.poi(ctx, qb[0], qb[1], "OR", 7, drag ? null : T0 + 0.6); var u1 = p(add(bB, B.z, 1)); g0 = {cw:W, hn:qt, hd:qb, B:bB, T:T, nn:nn, lg:LN, dn:[u1[0] - qb[0], u1[1] - qb[1]].map(function(v){ return v; }), sol:function(x, y, z){ var a = (x - ox) / U, b = ((oy - y) / U - z * ce) / (Math.abs(sf) < 0.15 ? 0.15 : sf); return [a * ca + b * sa, -a * sa + b * ca]; }}; } G = g0;
+      /* repère d'orientation */
+      var gx = 48, gy = H - 62; [[[1, 0, 0], "*x*"], [[0, 1, 0], "*y*"], [[0, 0, 1], "*z*"]].forEach(function(q){ var z = R0(q[0]), l = Math.hypot(z[0], z[1]); M.fl(ctx, gx, gy, gx + z[0] * 25, gy - z[1] * 25, "GR", 1.4, 7); if (l > 0.3) M.T(ctx, q[1], gx + z[0] * (25 + 9 / l), gy - z[1] * (25 + 9 / l), {s:15, c:"GR", a:"center"}); });
+      M.leg(ctx, W, H - 20, [["plan 1", "BL"], ["plan 2", "OR"], ["points communs", "RO"]], mob ? 15 : 16); V.end();
+      /* cases et note */
+      ro.set(0, bouge ? "?" : plat(eqt(nb, db))); ro.set(1, !dit ? "?" : DR ? "(" + DR.v.join(" ; ").replace(/-/g, "−") + ")" : "pas de droite"); ro.set(2, !dit ? "?" : DR ? "plans sécants" : conf ? "plans confondus" : "plans strictement parallèles"); ro.set(3, !dit ? "?" : DR ? "(" + DR.t.join(" ; ") + ")" : conf ? "tous les points" : "aucun");
+      if (on) nt(t < 7.9 ? "Un point commun aux deux plans vérifie les deux équations : c'est une solution du système." : t < 12.2 ? "On remplace x, y et z par 0, 1 et 2 dans chaque équation : les deux égalités sont vraies." : t < 20 ? "Quand les vecteurs normaux deviennent colinéaires, les plans sont parallèles : x + y + z = 3 et x + y + z = 0." : "On élimine une inconnue, on garde l'autre comme paramètre : x = 4t, y = 1 − t, z = 2 − 3t.");
+      else if (DR){ nt("Le vecteur (" + DR.v.join(" ; ").replace(/-/g, "−") + ") est orthogonal aux deux vecteurs normaux. Point (" + DR.t.join(" ; ") + ") : il vérifie les deux équations." + (X && pres <= 0 ? " La droite est hors du dessin : les deux plans sont presque parallèles." : "")); }
+      else nt(conf ? "Vecteurs normaux colinéaires et même proportion entre d₁ = " + n1(da) + " et d₂ = " + n1(db) + " : c'est le même plan." : "Vecteurs normaux colinéaires (facteur " + D.nz(prop, 2) + "), mais " + n1(db) + " n'est pas " + D.nz(prop, 2) + " × " + n1(da) + " : aucun point commun.", conf ? "" : "warn"); }
+    /* vue choisie pour que les deux plans se voient de côté ; l'élève peut ensuite la tourner */
+    function vise(a, b){ var A = mul(a, 1 / nor(a)), B = mul(b, 1 / nor(b)), w = cro(A, B), l = nor(w), bst = -9, r = az, i, z, x, u, v, s; w = l > 0.05 ? mul(w, 1 / l) : null; for (i = 0; i < 40; i++){ z = az + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.157; x = [-Math.sin(z) * Math.cos(el), -Math.cos(z) * Math.cos(el), Math.sin(el)]; u = Math.abs(dot(x, A)); v = Math.abs(dot(x, B)); s = Math.min(u, v, 0.36) - Math.max(0, u - 0.72) - Math.max(0, v - 0.72) - (w ? Math.max(0, Math.abs(dot(x, w)) - 0.72) : 0) - Math.abs(z - az) * 0.02; if (s > bst + 1e-6){ bst = s; r = z; } } return r; }
+    k.draw(rendu);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); cle = [0, 2, -1, 3].join(); }
+      else { var b = sn.map(function(s){ return +s.value; }), q = Math.min(1, dt * 8); if (nor(b) > 0){ var cl = [+p1.value].concat(b).join(); if (cle !== cl && !drag){ cle = cl; az1 = vise(PL[+p1.value][0], b); } if (az1 !== null){ az += (az1 - az) * Math.min(1, dt * 4); if (Math.abs(az1 - az) < 0.003) az1 = null; }
+        et = {n:et.n.map(function(v, i){ return v + (b[i] - v) * q; }), d:et.d + (+sd.value - et.d) * q}; if (nor(add(et.n, b, -1)) + Math.abs(et.d - sd.value) < 0.004 || nor(et.n) < 0.05) et = {n:b, d:+sd.value}; } }
+      rendu(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c05-plans-secants> */

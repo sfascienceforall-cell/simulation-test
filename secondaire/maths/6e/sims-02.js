@@ -363,64 +363,80 @@ SFA.sim({
 })();
 /* </v8 m6-c02-exp-derivee> */
 
+/* <v8 m6-c02-croissance> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : sept tubes d'algues, un par mesure, alignés sur le graphe ; la courbe exponentielle colle aux mesures, puis le tube plafonne (modèle logistique) */
+var H = 620, BR = [0.03, -0.04, 0.02, -0.02, 0.04, -0.03, 0.01], MES = BR.map(function(b, i){ return 3 * Math.exp(0.4 * i) * (1 + b); });
 SFA.sim({
   id:"m6-c02-croissance", ch:"c02", tag:"Modèle · Niche utile",
   titre:"y' = k·y : croissance exponentielle, puis logistique",
-  resume:"Ajuste k pour coller à des données, puis découvre la courbe en S et son point d'inflexion à K/2.",
-  but:"Mode exponentiel : tire les deux poignées de la courbe (y₀ à gauche, la valeur en t = 6 à droite) pour qu'elle passe près des 7 points mesurés. Mode logistique : règle k, y₀ et la capacité K et repère le point d'inflexion.",
+  resume:"Des algues en culture : fais coller une exponentielle aux mesures, puis découvre le plafond et le point d'inflexion à K/2.",
+  but:"Mode exponentiel : tire les deux poignées de la courbe (y₀ à gauche, k à droite) pour qu'elle passe près des 7 mesures. Mode logistique : règle k, y₀ et la capacité K et repère le point d'inflexion.",
   aRetenir:"Si la vitesse y' est proportionnelle à y, alors y(t) = y₀·e<sup>kt</sup>. Dans le modèle logistique y' = k·y·(1 − y/K) (modèle simplifié), la population tend vers K et la croissance est la plus rapide quand y = K/2 : c'est le point d'inflexion de la courbe en S.",
   piege:"Une croissance « exponentielle » ne dure jamais indéfiniment dans la réalité : les ressources sont limitées. Le modèle logistique est simplifié lui aussi (K constante, pas de variations aléatoires).",
-  build:function(k,S){
-    var c=M6.canvas(k,.72,320), P=S.draw.palette;
-    var mod=k.seg("Modèle",[["exp","Exponentiel"],["log","Logistique"]],"exp");
-    var kk=k.slider("Taux k",-0.5,1,0.01,0.2,"",null);
-    var y0=k.slider("Valeur initiale y₀",1,10,0.1,2,"",null);
-    var K=k.slider("Capacité K (logistique)",20,100,5,60,"",null);
-    var res=k.toggle("Montrer les écarts aux mesures",true);
-    var ro=k.readouts(["Somme des carrés d'écart","y(6)","Vitesse y'(6)","Inflexion"]);
-    var nt=k.note("","warn"), ax=null;
-    var noise=[0.03,-0.04,0.02,-0.02,0.04,-0.03,0.01], data=[];
-    for(var i=0;i<=6;i++) data.push(3*Math.exp(0.4*i)*(1+noise[i]));
-    function f(t){ var m=mod.value, r=kk.value, Y0=y0.value, KK=K.value; return m==="exp" ? Y0*Math.exp(r*t) : KK/(1+((KK-Y0)/Y0)*Math.exp(-r*t)); }
-    function hand(){ if(!ax) return []; var m=mod.value; if(m==="exp") return [{x:ax.X(0),y:ax.Y(y0.value),id:"y0"},{x:ax.X(6),y:ax.Y(f(6)),id:"k"}]; return [{x:ax.X(0),y:ax.Y(y0.value),id:"y0"},{x:ax.X(19),y:ax.Y(K.value),id:"K"}]; }
-    k.draw(function(){
-      c.clear(); var m=mod.value, r=kk.value, Y0=y0.value, KK=K.value, fs=M6.fs(c,12);
-      function fp(t){ return m==="exp" ? r*f(t) : r*f(t)*(1-f(t)/KK); }
-      var T1=m==="exp"?6.5:20, Ytop=m==="exp"?40:KK*1.15;
-      ax=S.draw.axes(c,{x0:0,x1:T1,y0:0,y1:Ytop,xl:"t",yl:"y"});
-      S.draw.area(c,ax,f,0,T1,P.mat,0.06);
-      S.draw.fn(c,ax,f,P.mat,3.2);
-      if(m==="exp"){
-        var sce=0; data.forEach(function(d,i){ var e=d-f(i); sce+=e*e; if(res.value) S.draw.line(c,ax.X(i),ax.Y(d),ax.X(i),ax.Y(f(i)),P.amber,2); S.draw.dot(c,ax.X(i),ax.Y(d),5,P.red); });
-        ro.set(0,S.fmt(sce,2)); ro.set(3,"—");
-        S.draw.label(c,"mesures (rouge)",ax.R-8,ax.T+12,{align:"right",color:P.red,size:fs});
-        if(sce<2) nt.set("Bravo : la courbe colle aux données (somme des carrés "+S.fmt(sce,2)+"). Les mesures viennent de y = 3·e<sup>0,4t</sup>, avec un peu de bruit.","ok");
-        else nt.set("Tire les poignées pour rapprocher la courbe des points rouges (objectif : somme des carrés &lt; 2, ici "+S.fmt(sce,1)+"). Indice : le 1er point donne y₀ ; entre deux points voisins, y est multiplié par e<sup>k</sup>.","warn");
-        hand().forEach(function(h){ M6.handle(S,c,h.x,h.y,P.violet,false,8); });
-        S.draw.label(c,"y₀",ax.X(0)+14,ax.Y(Y0)-12,{color:P.violet,size:fs,align:"left"}); S.draw.label(c,"k = "+S.fmt(r,2),ax.X(6)-12,ax.Y(f(6))-14,{color:P.violet,size:fs,align:"right"});
-      } else {
-        ro.set(0,"—");
-        S.draw.line(c,ax.X(0),ax.Y(KK),ax.X(T1),ax.Y(KK),P.grey,1.2,[5,4]);
-        S.draw.label(c,"K = "+S.fmt(KK,0),ax.X(T1)-30,ax.Y(KK)-14,{size:fs,align:"right",color:P.grey});
-        if(Y0<KK/2 && r>0){
-          var ts=Math.log((KK-Y0)/Y0)/r;
-          S.draw.line(c,ax.X(0),ax.Y(KK/2),ax.X(Math.min(ts,T1)),ax.Y(KK/2),P.red,1.4,[4,4]);
-          S.draw.line(c,ax.X(KK>0?Math.min(ts,T1):0),ax.Y(KK/2),ax.X(Math.min(ts,T1)),ax.Y(0),P.red,1.2,[4,4]);
-          if(ts<=T1){ S.draw.dot(c,ax.X(ts),ax.Y(KK/2),7,P.red); S.draw.label(c,"inflexion (t = "+S.fmt(ts,1)+" ; y = K/2)",ax.X(ts)+10,ax.Y(KK/2)+22,{size:fs,align:"left",color:P.red}); }
-          ro.set(3,"t = "+S.fmt(ts,2)+", y = "+S.fmt(KK/2,1));
-          nt.set("Au point d'inflexion, y = K/2 et la vitesse y' = kK/4 = "+S.fmt(r*KK/4,2)+" est maximale.","ok");
-        } else { ro.set(3,"hors du graphique"); nt.set(r<=0?"Avec k ≤ 0 la population ne croît pas.":"Ici y₀ ≥ K/2 : on est déjà après l'inflexion, la courbe est concave dès le départ.","warn"); }
-        hand().forEach(function(h){ M6.handle(S,c,h.x,h.y,P.violet,false,8); });
-      }
-      ro.set(1,S.fmt(f(6),2)); ro.set(2,S.fmt(fp(6),2));
-    });
-    M6.drag(c,hand,function(i,p){ var h=hand()[i], v=ax.iy(p.y);
-      if(h.id==="y0") y0.set(M6.clamp(Math.round(v*10)/10,1,10));
-      else if(h.id==="k"){ var yy=Math.max(0.5,v); kk.set(M6.clamp(Math.round(Math.log(yy/y0.value)/6*100)/100,-0.5,1)); }
-      else if(h.id==="K") K.set(M6.clamp(Math.round(v/5)*5,20,100));
-      k.redraw(); },{r:28});
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, q = 0, v = {k:0.2, y0:2, K:60};
+    var mod = k.seg("Modèle", [["exp", "Exponentiel"], ["log", "Logistique"]], "exp", function(){ stop("m"); }), ks = k.slider("Taux k", -0.5, 1, 0.01, 0.2, "", function(){ stop("k"); }), ys = k.slider("Valeur initiale y₀", 1, 10, 0.1, 2, "", function(){ stop("y"); }), Ks = k.slider("Capacité K (logistique)", 20, 100, 5, 60, "", function(){ stop("K"); }), res = k.toggle("Montrer les écarts aux mesures", true, function(){ stop("r"); });
+    var demo = D.demo(k, function(){ Ks.set(60); res.set(true); drive(0); }), ro = k.readouts(["Somme des carrés d'écart", "y(6)", "Vitesse y'(6)", "Inflexion"]), nt = D.note(k);
+    function lire(){ v = {k:+ks.value, y0:+ys.value, K:+Ks.value}; }
+    function stop(w){ if (demo.on){ if (w !== "k") ks.set(Math.round(v.k * 100) / 100); if (w !== "y") ys.set(Math.round(v.y0 * 10) / 10); } demo.stop(); lire(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ v = {y0:va(t, [[3.6, 2], [4.8, 3]]), k:va(t, [[4.8, 0.2], [6.5, 0.4]]), K:60}; q = D.ease(D.u(t, 10.6, 12)); ks.set(Math.round(v.k * 100) / 100); ys.set(Math.round(v.y0 * 10) / 10); mod.set(t < 10.6 ? "exp" : "log"); }
+    function fe(t){ return v.y0 * Math.exp(v.k * t); } function fl(t){ return v.K / (1 + (v.K - v.y0) / v.y0 * Math.exp(-v.k * t)); } function dl(t){ var y = fl(t); return v.k * y * (1 - y / v.K); }
+    var BL = D.BLUE, VE = "#1f7a3a", RO = D.RED, OR = "#b8560c", TS = Math.log(19) / 0.4, TI = [[0, "Ces algues pousseront-elles sans fin ?", ""],
+      [3.5, "On cherche la bonne courbe", ["elle doit passer par les 7 mesures"]],
+      [7, [["Chaque jour : "], ["× 1,49", BL]], ["plus il y a d'algues, plus il en naît : y′ = 0,4 × y", "plus il y en a, plus il en naît"]],
+      [10.6, "Et si la nourriture manque ?", ["même départ, même k, mais pendant 20 jours", "même départ, pendant 20 jours"]],
+      [14.2, [["On suit la "], ["vitesse", OR]], ["c'est la pente de la courbe"]],
+      [16.6, [["Vitesse maximale : "], ["jour 7,4", RO]], ["il y a 30 millions de cellules par mL ; ensuite, ça ralentit", "à 30 millions par mL ; ensuite, ça ralentit"]],
+      [19.4, [["Non : plafond à "], ["60 millions", RO]], ["de cellules par mL : le double du jour 7,4", "par mL : le double du jour 7,4"]]];
+    c.pointer(function(type, e){ var p = V.pt(e), A = G.A, best = null, bd = 28; if (!A) return; (G.h || []).forEach(function(z){ var d = Math.hypot(p.x - z[1], p.y - z[2]); if (d < bd){ bd = d; best = z[0]; } }); if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; }
+      if (type === "down" && best){ stop(); drag = best; } if (drag && type !== "up"){ var y = A.iy(p.y), t = D.clamp(A.ix(p.x), 1, 6); if (drag === "y0") ys.set(D.clamp(Math.round(y * 10) / 10, 1, 10)); if (drag === "k") ks.set(D.clamp(Math.round(Math.log(Math.max(0.3, y) / v.y0) / t * 100) / 100, -0.5, 1)); if (drag === "K") Ks.set(D.clamp(Math.round(y / 5) * 5, 20, 100)); lire(); } if (type === "up") drag = null; });
+    /* un tube de culture : verre, bouchon, algues d'autant plus foncées qu'elles sont nombreuses, bulles d'air */
+    function tube(ctx, x, T, B, w, y, lab, dk, i){ var r = w / 2, nv = T + (B - T) * 0.17, a = 1 - Math.exp(-Math.max(0, y) / 17), col = D.mix(dk ? "#3b5a4a" : "#e6f3da", dk ? "#2fa35a" : "#1d6b30", a), b, j; D.raw(ctx, function(){ ctx.save(); function forme(t, e){ ctx.beginPath(); ctx.moveTo(x - r + e, t); ctx.lineTo(x - r + e, B - r); ctx.arc(x, B - r, r - e, Math.PI, 0, true); ctx.lineTo(x + r - e, t); ctx.closePath(); }
+        ctx.fillStyle = dk ? "rgba(0,0,0,.35)" : "rgba(30,60,90,.13)"; ctx.beginPath(); ctx.ellipse(x + 3, B + 5, r * 0.95, 5, 0, 0, 6.2832); ctx.fill(); forme(T, 0); ctx.fillStyle = dk ? "rgba(170,205,240,.10)" : "rgba(255,255,255,.75)"; ctx.fill();
+        forme(nv, 2.5); ctx.fillStyle = D.lin(ctx, x - r, 0, x + r, 0, [[0, D.shade(col, -0.16)], [0.28, D.shade(col, 0.16)], [0.6, col], [1, D.shade(col, -0.26)]]); ctx.globalAlpha = 0.55 + 0.42 * a; ctx.fill(); ctx.globalAlpha = 1; ctx.save(); ctx.clip();
+        /* cellules visibles tant que le tube reste clair */
+        var n = Math.round(Math.min(90, y * 2.2)); for (j = 0; j < n; j++){ var u = ((j * 0.618 + i * 0.37) % 1), w0 = ((j * 0.7548 + i * 0.21 + T0 * (0.010 + 0.006 * (j % 3))) % 1); D.disc(ctx, x - r + 5 + u * (w - 10) + Math.sin(T0 * 0.9 + j) * 1.5, B - 4 - w0 * (B - nv - 8), 1.5, D.rgba(dk ? "#8df0b0" : "#124a20", 0.5)); }
+        for (b = 0; b < 4; b++){ var z = (T0 * 0.28 + b * 0.27 + i * 0.13) % 1; ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + Math.sin(z * 9 + b) * r * 0.22, B - 8 - z * (B - nv - 12), 1.8 + 1.4 * z, 0, 6.2832); ctx.stroke(); } ctx.restore();
+        ctx.fillStyle = D.shade(col, 0.3); ctx.beginPath(); ctx.ellipse(x, nv, r - 2.5, 3.4, 0, 0, 6.2832); ctx.fill(); forme(T, 0); ctx.strokeStyle = dk ? "rgba(190,215,245,.65)" : "rgba(70,110,145,.60)"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = Math.max(2, w * 0.07); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - r * 0.58, T + 10); ctx.lineTo(x - r * 0.58, B - r * 0.95); ctx.stroke();
+        D.rr(ctx, x - r - 3, T - 13, w + 6, 16, 4); ctx.fillStyle = D.lin(ctx, x - r, 0, x + r, 0, dk ? [[0, "#3a5580"], [0.4, "#6c8ab5"], [1, "#2c4468"]] : [[0, "#46628a"], [0.4, "#7f9cc4"], [1, "#35507a"]]); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1; for (j = 1; j < 6; j++){ ctx.beginPath(); ctx.moveTo(x - r - 3 + (w + 6) * j / 6, T - 11); ctx.lineTo(x - r - 3 + (w + 6) * j / 6, T + 1); ctx.stroke(); } ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), lg = mod.value === "log", i, pl = q > 0.97, pe = q < 0.03, K = v.K, inf = v.k > 0 && v.y0 < K / 2 ? Math.log((K - v.y0) / v.y0) / v.k : null, sce = 0, al = function(a0, a1, z0, z1){ return Math.min(D.u(t, a0, a1), 1 - D.u(t, z0, z1)); }, part = function(o, fx){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= o; fx(); ctx.restore(); } }; MES.forEach(function(m, j){ sce += Math.pow(m - fe(j), 2); });
+      if (on) D.head(ctx, W, h[1], h[2], null, h[0] ? D.u(t, h[0], h[0] + 0.3) : 1); else if (!lg) D.head(ctx, W, [["y = "], [D.nz(v.y0, 1), VE], [" e^{" + (v.k < 0 ? "−" : "") + (Math.abs(Math.abs(v.k) - 1) < 1e-9 ? "" : D.nz(Math.abs(v.k), 2) + " ") + "t}", BL]], ["somme des carrés des écarts : " + D.fx(sce, sce < 100 ? 1 : 0) + (sce < 2 ? ", la courbe colle" : " (plus petit = mieux)"), "somme des carrés des écarts : " + D.fx(sce, sce < 100 ? 1 : 0)]); else D.head(ctx, W, v.k > 0 ? [["Plafond : "], [D.nz(K, 0) + " millions/mL", RO]] : "Pas de croissance", v.k <= 0 ? (v.k < 0 ? "k < 0 : la population diminue" : "k = 0 : la population reste constante") : inf === null ? "y₀ ≥ K/2 : la croissance ralentit dès le départ" : ["vitesse maximale à " + D.nz(K / 2, 1) + ", au jour " + D.nz(inf, 1), "la plus rapide à " + D.nz(K / 2, 1) + ", au jour " + D.nz(inf, 1)]);
+      /* graphe aligné sous les tubes */
+      var gT = 306, x1 = D.lerp(6.5, 20, q), y1 = D.lerp(40, K * 1.15, q), L = mob ? 52 : 62, Rg = W - (mob ? 24 : 30), pas = D.lerp(1, 3, q), A = null; D.card(ctx, 10, 92, W - 20, 204); D.card(ctx, 10, gT, W - 20, H - gT - 10);
+      var yt = []; if (pe) yt = [0, 10, 20, 30, 40]; else if (pl) yt = K <= 30 ? [0, 10, 20, 30].filter(function(z){ return z <= y1; }) : [0, 20, 40, 60, 80, 100].filter(function(z){ return z <= y1; }); else yt = [0, 20, 40].filter(function(z){ return z <= y1; }); yt = yt.map(function(z){ return [z, D.fx(z, 0)]; });
+      A = G.A = D.plot(ctx, {L:L, R:Rg, T:gT + 52, B:H - 46, x0:0, x1:x1, y0:0, y1:y1, xt:(pe ? [0, 1, 2, 3, 4, 5, 6] : pl ? [0, 3, 6, 9, 12, 15, 18] : []).map(function(z){ return [z, D.fx(z, 0)]; }), yt:yt}); D.T(ctx, "jours", Rg + 4, H - 20, {s:13, w:700, c:D.MUT, a:"right"}); D.fit(ctx, mob ? ["millions de cellules/mL"] : ["millions de cellules par mL"], 24, gT + 22, W / 2 - 20, {s:13, w:700, c:D.MUT, a:"left"});
+      var eqx = W - 26; D.seg(ctx, lg ? [["y′", OR], [" = k y (1 − y/K)"]] : [["y′", OR], [" = k y"]], eqx, gT + 22, mob ? 16 : 18, "right");
+      /* tubes */
+      var tw = Math.min(46, (A.X(pas) - A.X(0)) * 0.72), yi; D.raw(ctx, function(){ D.rr(ctx, 22, 240, W - 44, 16, 5); ctx.fillStyle = D.lin(ctx, 0, 240, 0, 256, dk ? [[0, "#4d6a93"], [1, "#2c4468"]] : [[0, "#dfe7f0"], [1, "#b7c5d5"]]); ctx.fill(); });
+      for (i = 0; i < 7; i++){ yi = D.lerp(MES[i], lg || q > 0 ? fl(3 * i) : MES[i], q); tube(ctx, A.X(i * pas), 122, 250, tw, yi, "", dk, i); if (pe || pl) D.T(ctx, (i || mob ? (mob ? "j " : "jour ") : "jour ") + (pe ? i : 3 * i), A.X(i * pas), 274, {s:mob ? 13 : 14, w:800, c:D.INK}); }
+      /* courbes */
+      function courbe(f, t0, t1, col, w, dash, o){ var P = [], n = 140, z, y; for (i = 0; i <= n; i++){ z = D.lerp(t0, t1, i / n); y = f(z); if (y > y1 * 1.0){ var za = P.length ? D.lerp(t0, t1, (i - 1) / n) : z; if (P.length){ P.push([A.X(D.lerp(za, z, 0.5)), A.T]); } break; } P.push([A.X(z), A.Y(y)]); } if (P.length > 1) part(o == null ? 1 : o, function(){ D.line(ctx, P, col, w, dash); }); }
+      G.h = []; var te = on ? D.u(t, 3.5, 3.9) : 1;
+      if (pe || q < 0.5 && !on || on && t < 12){ courbe(fe, 0, Math.min(x1, on && t > 10.6 ? 6.5 : x1), BL, 4, null, te); }
+      if (on && t >= 12 && t < 19.4){ courbe(fe, 0, x1, dk ? "#5d7aa3" : "#9db3cf", 2.2, [6, 5], al(12, 12.4, 19, 19.4)); part(al(12, 12.4, 19, 19.4), function(){ D.T(ctx, "sans limite", A.X(7.6) + 8, A.T + 12, {s:14, w:700, c:D.MUT, a:"left"}); }); }
+      if (on ? t > 12 : q >= 0.5){ var tr = on ? 20 * D.ease(D.u(t, 12, 14)) : 20; if (on ? t > 19 : true) part(on ? D.u(t, 19, 19.5) : 1, function(){ D.line(ctx, [[A.L, A.Y(K)], [A.R, A.Y(K)]], RO, 2, [7, 5]); D.T(ctx, "K = " + D.nz(K, 0), A.L + 10, A.Y(K) - 13, {s:15, w:800, c:RO, a:"left", halo:true}); }); courbe(fl, 0, tr, BL, 4); }
+      /* écarts et mesures */
+      if (q < 0.5 || on){ var om = on ? 1 - D.u(t, 10.6, 11.2) : 1; for (i = 0; i < 7; i++){ var ap = on ? D.u(t, 0.25 + i * 0.38, 0.55 + i * 0.38) : 1, my = A.Y(MES[i]), ye = D.clamp(fe(i), 0, y1); if (ap <= 0) continue; if (res.value && (on ? t > 3.9 && t < 7 : true) && Math.abs(A.Y(ye) - my) > 2) D.line(ctx, [[A.X(i), my], [A.X(i), A.Y(ye)]], "#e08a1e", 3); part(om, function(){ var yy = D.lerp(A.T - 4, my, on ? D.ease(ap) : 1); D.disc(ctx, A.X(i), yy, 6.2, dk ? "#3fc27a" : VE); D.raw(ctx, function(){ D.disc(ctx, A.X(i) - 1.8, yy - 2, 1.9, "rgba(255,255,255,.65)"); }); }); } }
+      /* × 1,49 chaque jour */
+      if (on) part(al(7, 7.4, 10.2, 10.6), function(){ for (i = 3; i < 6; i++){ var w = D.ease(D.u(t, 7.2 + (i - 3) * 0.7, 7.8 + (i - 3) * 0.7)); if (!w) continue; D.line(ctx, [[A.X(i), A.Y(fe(i))], [A.X(i + 1), A.Y(fe(i))]], D.rgba(BL, 0.8), 1.8, [5, 4]); D.arrow(ctx, A.X(i + 1), A.Y(fe(i)), A.X(i + 1), A.Y(D.lerp(fe(i), fe(i + 1), w)) + 7, BL, 2.6, 9); if (w > 0.6) D.T(ctx, "× 1,49", A.X(i + 1) - 7, A.Y(fe(i)) + 15, {s:14, w:800, c:BL, a:"center", halo:true}); } });
+      /* vitesse = pente */
+      var tp = on ? va(t, [[14.2, 1], [16.4, TS]]) : inf, ov = on ? al(14.2, 14.5, 19.1, 19.4) : lg && pl && inf !== null && inf < 20 ? 1 : 0; if (ov) part(ov, function(){ var y = fl(tp), s = dl(tp), px = A.X(tp), py = A.Y(y), sx = A.X(1) - A.X(0), sy = A.Y(0) - A.Y(1), l = Math.hypot(sx, s * sy), e = (mob ? 62 : 84) / l; ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T, A.R - A.L, A.B - A.T); ctx.clip(); D.line(ctx, [[px - sx * e, py + s * sy * e], [px + sx * e, py - s * sy * e]], "#e08a1e", 3.4); ctx.restore(); D.line(ctx, [[A.L, py], [px, py]], RO, 1.5, [4, 4]); D.line(ctx, [[px, py], [px, A.B]], RO, 1.5, [4, 4]); D.dot(ctx, px, py, RO, 7); var dr = px + (mob ? 135 : 150) > W - 14; D.T(ctx, "+ " + D.nz(s, 1) + " millions/jour", px + (dr ? -14 : 14), py + (dr ? -16 : 16), {s:mob ? 14 : 15.5, w:800, c:OR, a:dr ? "right" : "left", halo:true}); });
+      /* plafond : bille au bout de la courbe */
+      if (on && t > 19.4){ var tz = 20 * D.ease(D.u(t, 19.4, 22)); D.dot(ctx, A.X(tz), A.Y(fl(tz)), BL, 7); }
+      /* poignées */
+      if (!on && (pe || pl)){ D.appel(ctx, A.X(0), A.Y(v.y0), 8, VE, T0); D.dot(ctx, A.X(0), A.Y(v.y0), VE, 7.5); G.h.push(["y0", A.X(0), A.Y(v.y0)]); D.T(ctx, "y₀", A.X(0) + 15, A.Y(v.y0) - 15, {s:15, w:800, c:VE, a:"left", halo:true}); if (pe){ var th = fe(6) > 38.5 ? Math.log(38.5 / v.y0) / v.k : 6, yk = fe(th); D.appel(ctx, A.X(th), A.Y(yk), 8, BL, T0 + 0.4); D.dot(ctx, A.X(th), A.Y(yk), BL, 7.5); G.h.push(["k", A.X(th), A.Y(yk)]); D.T(ctx, "k = " + D.nz(v.k, 2), A.X(th) - 13, A.Y(yk) + (yk > 34 ? 4 : -17), {s:15, w:800, c:BL, a:"right", halo:true}); } else { D.appel(ctx, A.X(19), A.Y(K), 8, RO, T0 + 0.4); D.dot(ctx, A.X(19), A.Y(K), RO, 7.5); G.h.push(["K", A.X(19), A.Y(K)]); } }
+      V.end();
+      var y6 = lg ? fl(6) : fe(6), d6 = lg ? dl(6) : v.k * y6; ro.set(0, lg ? "—" : on && t < 7 ? "?" : D.fx(sce, 2)); ro.set(1, D.fx(y6, 2)); ro.set(2, D.fx(d6, 2)); ro.set(3, !lg ? "—" : inf === null ? "aucune" : on && t < 16.6 ? "?" : "t = " + D.fx(inf, 2) + ", y = " + D.nz(K / 2, 1));
+      nt(!lg ? (sce < 2 ? "La courbe colle aux mesures : somme des carrés des écarts ≈ " + D.fx(sce, 2) + ". Mesures d'exemple, tirées de y = 3·e<sup>0,4t</sup> avec un peu de bruit." : "La somme des carrés des écarts mesure la distance entre la courbe et les points verts : ici " + D.fx(sce, sce < 100 ? 1 : 0) + ". Le 1<sup>er</sup> point donne y₀ ; d'un jour au suivant, y est multiplié par e<sup>k</sup>. Mesures d'exemple.") : v.k <= 0 ? "Avec k ≤ 0 la population ne croît pas." : inf === null ? "Ici y₀ ≥ K/2 : on est déjà après l'inflexion, la courbe est concave dès le départ." : "Au point d'inflexion, y = K/2 et la vitesse y' = kK/4 = " + D.nz(v.k * K / 4, 2) + " est maximale. Modèle simplifié, valeurs d'exemple.", lg && (v.k <= 0 || inf === null) ? "warn" : ""); }
+    k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var g = mod.value === "log" ? 1 : 0; q += D.clamp(g - q, -dt * 1.3, dt * 1.3); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c02-croissance> */
 
 SFA.sim({
   id:"m6-c02-comparees", ch:"c02", tag:"Croissances comparées",

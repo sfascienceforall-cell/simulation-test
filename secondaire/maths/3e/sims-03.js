@@ -541,8 +541,12 @@ SFA.sim({
 /* <v8 m3-c03-tarifs> */
 (function(){
 var D = SFA.LX8;
-/* refonte du 01/01/2027, style « maquette » : une ligne de tram, un repère tous les 5 trajets, et à chaque repère les deux prix en barres ; les barres se croisent à 20 trajets */
+/* refonte du 01/01/2027, style « maquette » : une ligne de tram, tous les 10 trajets, les deux prix en deux colonnes côte à côte ; elles ont la même hauteur à 20 trajets */
 var Q = D.Q, H = 620, CT = "#e08a1e", CA = "#2f74c0", CTx = "#b35c00", CAx = "#1a5fa8";
+/* titre en grand sur une ligne, ou sur deux si la largeur manque (ou si deux = vrai) ; L1, L2 = morceaux [[texte, couleur], …] */
+function grand(ctx, W, L1, L2, deux){ var n = D.dk(ctx), s = W < 420 ? 26 : 30; function f(z){ return "900 " + z + "px Mulish, system-ui, sans-serif"; } function w(L){ return L.reduce(function(a, q){ return a + ctx.measureText(q[0]).width; }, 0); }
+  function lig(L, y){ var x = (W - w(L)) / 2; L.forEach(function(q){ ctx.fillStyle = n ? (q[1] ? D.nt(ctx, q[1]) : "#ffffff") : q[1] || "#10305c"; ctx.fillText(q[0], x, y); x += ctx.measureText(q[0]).width; }); }
+  D.raw(ctx, function(){ ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = f(s); var U = L1.concat([[" "]], L2); if (!deux && w(U) <= W - 32) lig(U, 38); else { while (Math.max(w(L1), w(L2)) > W - 32 && s > 15){ s -= 0.5; ctx.font = f(s); } lig(L1, 28); lig(L2, 60); } ctx.restore(); }); }
 SFA.sim({
   id:"m3-c03-tarifs", ch:"c03", tag:"Comparer deux tarifs", titre:"Abonnement ou paiement à l'acte ?",
   resume:"Un tram, deux tarifs : à partir de combien de trajets l'abonnement devient-il avantageux ?",
@@ -550,35 +554,36 @@ SFA.sim({
   aRetenir:"Avec les tickets, le prix est p × n : une fonction linéaire. Avec l'abonnement, il vaut F + q × n : une fonction affine. Les deux prix sont égaux à l'abscisse du point d'intersection : n = F ÷ (p − q).",
   piege:"Si F ÷ (p − q) n'est pas un entier, arrondis au-dessus : 6,7 veut dire que l'abonnement gagne à partir du 7e trajet. Au seuil exact, les deux prix sont égaux. Prix d'exemple.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.4, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), N = 0;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.4, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), N = 0, tou = false;
     var p = k.slider("Prix d'un ticket p", 2, 6, 0.5, 3, "€", stop), F = k.slider("Abonnement fixe F", 10, 60, 5, 30, "€", stop), q = k.slider("Prix d'un trajet abonné q", 0, 5, 0.5, 1.5, "€", stop), n = k.slider("Nombre de trajets n", 0, 40, 1, 12, "", stop);
-    var demo = D.demo(k, function(){ p.set(3); F.set(30); q.set(1.5); orb.remet(); drive(0); }), ro = k.readouts(["Tickets : p × n", "Abonnement : F + q × n", "Même prix pour"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ p.set(3); F.set(30); q.set(1.5); orb.remet(); tou = false; drive(0); }), ro = k.readouts(["Tickets : p × n", "Abonnement : F + q × n", "Même prix pour"]), nt = D.note(k);
     function stop(){ demo.stop(); N = +n.value; }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     function drive(t){ N = va(t, [[0.5, 0], [3.3, 4], [3.5, 4], [7.3, 10], [11.2, 10], [13.5, 20], [17.2, 20], [20.2, 40]]); n.set(Math.round(N)); }
-    var TI = [[0, "Ticket ou abonnement de tram ?"], [3.5, "Le tram roule, les deux prix montent"],
-      [7.4, [["10 trajets : "], ["le ticket gagne", CTx]], ["30 € de tickets, 45 € avec l'abonnement", "30 € contre 45 €"]], [11.2, "On continue jusqu'à 20 trajets"],
-      [13.6, [["20 trajets : "], ["même prix", "#0f7a5c"]], "60 € dans les deux cas"], [17.2, "On roule jusqu'à 40 trajets"],
-      [20.4, [["Au-delà de 20 : "], ["l'abonnement", CAx]], ["40 trajets : 90 € au lieu de 120 €", "90 € au lieu de 120 €"]]];
+    var TI = [[0], [3.5],
+      [7.3, [["10 trajets : "], ["le ticket gagne", CTx]], ["30 € de tickets, 45 € avec l'abonnement", "30 € contre 45 €"]], [11.2, "On continue jusqu'à 20 trajets"],
+      [13.5, [["20 trajets : "], ["même prix", "#0f7a5c"]], "60 € dans les deux cas"], [17.2, "On roule jusqu'à 40 trajets"],
+      [20.2, [["Au-delà de 20 : "], ["l'abonnement", CAx]], ["40 trajets : 90 € au lieu de 120 €", "90 € au lieu de 120 €"]]];
     function eu(v){ v = Math.round(v * 100) / 100; return D.fx(v, Math.abs(v - Math.round(v)) < 1e-9 ? 0 : 2) + " €"; }
     function A(z){ return -1.42 + 2.84 * z / 40; }
     c.pointer(function(type, e){ var P = V.pt(e), g = G.A, h = !!g && P.x > g.L - 12 && P.x < g.R + 12 && P.y > g.T - 14 && P.y < g.B + 24, tr = G.tr && Math.abs(P.x - G.tr[0]) < 34 && Math.abs(P.y - G.tr[1]) < 28;
-      if (orb.geste(type, P, h || tr || P.y > G.y0)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : P.y < G.y0 ? "grab" : "default"; return; }
+      if (type === "down") tou = true; if (orb.geste(type, P, h || tr || P.y > G.y0)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : P.y < G.y0 ? "grab" : "default"; return; }
       if (type === "down"){ drag = h ? "g" : tr ? "t" : null; if (drag) stop(); } if (drag && (type === "drag" || (type === "down" && drag === "g"))){ var z = drag === "g" ? g.ix(P.x) : (G.Y.inv(P.x, P.y, 0.1)[0] + 1.42) / 2.84 * 40; n.set(D.clamp(Math.round(z), 0, 40)); N = +n.value; } if (type === "up") drag = null; });
-    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), P = +p.value, FF = +F.value, q0 = +q.value, nn = Math.round(N), ca = P * nn, cb = FF + q0 * nn, ym = Math.max(P * 40, FF + q0 * 40), st = P > q0 ? FF / (P - q0) : null, sv = st !== null && st <= 40, se = sv && (!on || t >= 13.6), eg = Math.abs(ca - cb) < 1e-9, pl = nn > 1 ? " trajets" : " trajet", hold = !on || (t >= 7.4 && t < 11.2) || (t >= 13.6 && t < 17.2) || t >= 20.4;
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), P = +p.value, FF = +F.value, q0 = +q.value, nn = Math.round(N), ca = P * nn, cb = FF + q0 * nn, ym = Math.max(P * 40, FF + q0 * 40), st = P > q0 ? FF / (P - q0) : null, sv = st !== null && st <= 40, se = sv && (!on || t >= 13.5), eg = Math.abs(ca - cb) < 1e-9, pl = nn > 1 ? " trajets" : " trajet", hold = !on || (t >= 7.3 && t < 11.2) || (t >= 13.5 && t < 17.2) || t >= 20.2;
       Q.fond(ctx, c.W, c.H);
-      if (on) Q.head(ctx, W, h[1], h[2], t < 0.05 ? 1 : D.u(t, h[0], h[0] + 0.3) * 0.9 + 0.1); else Q.head(ctx, W, eg ? [[nn + pl + " : "], ["même prix", "#0f7a5c"]] : ca < cb ? [[nn + pl + " : "], ["le ticket gagne", CTx]] : [[nn + pl + " : "], ["l'abonnement gagne", CAx]], eg ? eu(ca) + " dans les deux cas" : [eu(ca) + " de tickets, " + eu(cb) + " avec l'abonnement", eu(ca) + " contre " + eu(cb)]);
-      var y0 = G.y0 = mob ? 336 : 418, SS = Math.min(W / 4.0, 135), a0 = -1.66, a1 = 1.66, b0 = -0.45, b1 = 0.6, hx = Math.min(1.0 / ym, 0.33 / FF), Y = G.Y = Q.cadre(SS, W / 2 + 0.065 * SS, 84 + 1.07 * SS, dk, orb, [[a0, b0, 0], [a1, b0, 0], [a1, b1, -0.3], [a0, b1, -0.3], [a1, b0, 1.0], [a0, b0, 0.4]], W, 80, y0 - 6), I3 = Y.I;
+      if (on && !h[0]) grand(ctx, W, [["Ticket ou abonnement"]], [["de tram ?"]]); else if (on && h[0] === 3.5) grand(ctx, W, [["3 € le ticket", CTx], [","]], [["ou "], ["30 € puis 1,50 € le trajet", CAx]], true); else if (on) Q.head(ctx, W, h[1], h[2], 0.5 + 0.5 * D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, eg ? [[nn + pl + " : "], ["même prix", "#0f7a5c"]] : ca < cb ? [[nn + pl + " : "], ["le ticket gagne", CTx]] : [[nn + pl + " : "], ["l'abonnement gagne", CAx]], eg ? eu(ca) + " dans les deux cas" : [eu(ca) + " de tickets, " + eu(cb) + " avec l'abonnement", eu(ca) + " contre " + eu(cb)]);
+      var y0 = G.y0 = mob ? 336 : 418, SS = Math.min(W / 4.0, 126), a0 = -1.66, a1 = 1.66, b0 = -0.45, b1 = 0.6, hx = Math.min(1.0 / ym, 0.33 / FF), Y = G.Y = Q.cadre(SS, W / 2 + 0.065 * SS, 109 + 1.07 * SS, dk, orb, [[a0, b0, 0], [a1, b0, 0], [a1, b1, -0.3], [a0, b1, -0.3], [a1, b0, 1.0], [a0, b0, 0.4]], W, 80, y0 - 6), I3 = Y.I;
       Q.scene(ctx, function(){
         Q.calque(mem, ctx, W, H, "t", function(x){ var i; Y.socle(x, a0, a1, b0, b1, {sol:"herbe", ep:0.14});
           Y.poly(x, [[a0, 0.19, 0], [a1, 0.19, 0], [a1, 0.49, 0], [a0, 0.49, 0]], dk ? "#2b3a50" : "#cfd5dd"); for (i = 0; i < 42; i++) Y.poly(x, [[a0 + 0.02 + i * 0.079, 0.235, 0.004], [a0 + 0.05 + i * 0.079, 0.235, 0.004], [a0 + 0.05 + i * 0.079, 0.445, 0.004], [a0 + 0.02 + i * 0.079, 0.445, 0.004]], dk ? "#43556f" : "#a9a295"); [0.27, 0.41].forEach(function(b){ Y.tige(x, [a0, b, 0.02], [a1, b, 0.02], 0.016, dk ? "#8fa5c4" : "#6d7b8d"); });
           /* quai et repères : un trait par trajet, un plus long tous les 5 */
           Y.boite(x, a0 + 0.02, -0.36, 0, a1 - a0 - 0.04, 0.46, 0.03, dk ? "#3a4a63" : "#dfe4ea"); for (i = 0; i <= 40; i++){ var g = i % 5 ? 0.045 : 0.10; Y.poly(x, [[A(i) - 0.006, 0.10 - g, 0.031], [A(i) + 0.006, 0.10 - g, 0.031], [A(i) + 0.006, 0.10, 0.031], [A(i) - 0.006, 0.10, 0.031]], dk ? "#b9cdea" : "#47566b"); } });
         /* barres de prix */
-        function barre(a, v, col, al){ var hh = v * hx, i; if (al < 0.02) return; ctx.save(); ctx.globalAlpha *= al; if (hh > 0.004){ Y.boite(ctx, a, -0.27, 0.03, 0.12, 0.19, hh, dk ? D.shade(col, -0.12) : col); ctx.strokeStyle = D.shade(col, -0.45); ctx.globalAlpha *= 0.55; ctx.lineWidth = 0.9; ctx.beginPath(); for (i = 10; i < v - 0.5; i += 10){ var z = 0.03 + i * hx, u = I3(a, -0.08, z), w = I3(a + 0.12, -0.08, z), x = I3(a + 0.12, -0.27, z); ctx.moveTo(u[0], u[1]); ctx.lineTo(w[0], w[1]); ctx.lineTo(x[0], x[1]); } ctx.stroke(); } else Y.poly(ctx, [[a, -0.27, 0.032], [a + 0.12, -0.27, 0.032], [a + 0.12, -0.08, 0.032], [a, -0.08, 0.032]], D.shade(col, 0.2)); ctx.restore(); }
-        function paire(z, al){ barre(A(z) - 0.125, P * z, CT, al); barre(A(z) + 0.005, FF + q0 * z, CA, al); }
-        var L = [], i; for (i = 0; i <= 8; i++) (function(z){ var ds = Math.abs(N - z), al = z < N ? D.u(ds, 3.3, 4.7) : on ? 0 : 0.26 * D.u(ds, 3.3, 4.7); if (al > 0.02) L.push([A(z), -0.17, function(){ paire(z, al); }]); })(i * 5);
-        L.push([A(N), -0.17, function(){ paire(N, 1); }]);
+        /* les deux colonnes sont à la même distance de l'œil (tickets devant à gauche, abonnement derrière à droite) : aucune ne cache l'autre */
+        var E = 0.15, BT = [-0.155, -0.16], BA = [0.005, -0.32];
+        function barre(a, b, v, col, al){ var hh = v * hx, i; if (al < 0.02) return; ctx.save(); ctx.globalAlpha *= al; if (hh > 0.004){ Y.boite(ctx, a, b, 0.03, E, E, hh, dk ? D.shade(col, -0.12) : col); ctx.strokeStyle = D.shade(col, -0.45); ctx.globalAlpha *= 0.55; ctx.lineWidth = 0.9; ctx.beginPath(); for (i = 10; i < v - 0.5; i += 10){ var z = 0.03 + i * hx, u = I3(a, b + E, z), w = I3(a + E, b + E, z), x = I3(a + E, b, z); ctx.moveTo(u[0], u[1]); ctx.lineTo(w[0], w[1]); ctx.lineTo(x[0], x[1]); } ctx.stroke(); } else Y.poly(ctx, [[a, b, 0.032], [a + E, b, 0.032], [a + E, b + E, 0.032], [a, b + E, 0.032]], D.shade(col, 0.2)); ctx.restore(); }
+        var L = [], i; function paire(z, al){ L.push([A(z) + BA[0] + E / 2, BA[1] + E / 2, function(){ barre(A(z) + BA[0], BA[1], FF + q0 * z, CA, al); }], [A(z) + BT[0] + E / 2, BT[1] + E / 2, function(){ barre(A(z) + BT[0], BT[1], P * z, CT, al); }]); }
+        for (i = 0; i <= 4; i++){ var ds = Math.abs(N - i * 10), al = i * 10 < N ? D.u(ds, 6, 9) : on ? 0 : 0.26 * D.u(ds, 6, 9); if (al > 0.02) paire(i * 10, al); } paire(N, 1);
         /* drapeau vert au nombre de trajets où les prix sont égaux */
         if (se) L.push([A(st), 0.14, function(){ var e = I3(A(st), 0.14, 0.03), d = I3(A(st), 0.14, 0.42), r = SS * 0.17, w = Math.sin(T0 * 3) * r * 0.08; Y.tige(ctx, [A(st), 0.14, 0.03], [A(st), 0.14, 0.42], 0.022, dk ? "#c9d6ea" : "#47566b"); ctx.fillStyle = "#1c9a6c"; ctx.beginPath(); ctx.moveTo(d[0], d[1]); ctx.quadraticCurveTo(d[0] + r * 0.5, d[1] + w, d[0] + r, d[1] + r * 0.36); ctx.quadraticCurveTo(d[0] + r * 0.5, d[1] + r * 0.62 + w, d[0], d[1] + r * 0.72); ctx.closePath(); ctx.fill(); }]);
         /* le tram : sa position est le nombre de trajets */
@@ -593,18 +598,18 @@ SFA.sim({
       D.raw(ctx, function(){ for (var i = 0; i <= 40; i += mob ? 10 : 5){ var e = I3(A(i), b1, -0.02); D.T(ctx, "" + i, e[0] - 3, e[1] + 9, {s:mob ? 12.5 : 13.5, w:800, c:"#ffffff"}); } });
       if (Y.I(A(30), b1, 0)[0] - Y.I(A(15), b1, 0)[0] > 0.65 * SS) D.raw(ctx, function(){ var e = I3(A(mob ? 15 : 17.5), b1, -0.14), f = I3(A(30), b1, -0.14), an = Math.atan2(f[1] - e[1], f[0] - e[0]); ctx.save(); ctx.translate(e[0] - 9, e[1] + 22); ctx.rotate(an); D.T(ctx, "nombre de trajets", 0, 0, {s:13.5, w:800, c:dk ? "#b9cdea" : "#10305c"}); ctx.restore(); });
       var tr = I3(A(N), 0.34, 0.16); G.tr = tr; if (!on && !drag) D.appel(ctx, tr[0], tr[1], 20, "#1a5fa8", T0);
-      if (hold){ var mx = Math.max(P * N, FF + q0 * N) * hx, tp = I3(A(N) + 0.0, -0.17, 0.03 + mx), xs = N < 25 ? (mob ? 88 : 104) : 0, ty = Math.max(106, tp[1] + (xs ? 4 : -40)); Q.tag(ctx, tp[0] + xs, ty, [["tickets : " + eu(ca), dk ? D.shade(CT, 0.2) : CTx, 14], ["abonnement : " + eu(cb), dk ? "#8fc0ff" : CAx, 14]], tp[0] + (xs ? 0.14 * SS : 0), tp[1] + (xs ? 0.09 * SS : 2), W); }
-      if (!SFA.studio) orb.conseil(ctx, 92, y0 - 16, T0);
+      if (hold){ var tg = [["tickets : " + eu(ca), dk ? D.shade(CT, 0.2) : CTx, 14], ["abonnement : " + eu(cb), dk ? "#8fc0ff" : CAx, 14]], pr = I3(A(N) + 0.155, -0.32, 0.03 + (FF + q0 * N) * hx * 0.9), ph = ca > cb ? I3(A(N) - 0.08, -0.085, 0.03 + ca * hx) : I3(A(N) + 0.08, -0.245, 0.03 + cb * hx); if (pr[0] + 158 < W) Q.tag(ctx, pr[0] + 90, Math.max(108, pr[1]), tg, pr[0] - 2, pr[1], W); else Q.tag(ctx, ph[0], Math.max(106, ph[1] - 38), tg, ph[0], ph[1], W); }
+      if (!SFA.studio && (!on || tou)) orb.conseil(ctx, 92, y0 - 16, T0);
       /* carte du bas : les deux prix et les deux droites */
-      var x0 = 14, w0 = W - 28, bx = x0 + 14; Q.carte(ctx, x0, y0, w0, H - y0 - 14); var l1 = "tickets : " + D.nz(P, 2) + " × *n*", yl = y0 + 20; function leg(x, y, col, tx, cx){ D.line(ctx, [[x, y], [x + 18, y]], col, 4); D.T(ctx, tx, x + 25, y, {s:14, w:800, c:cx, a:"left"}); }
+      var x0 = 14, w0 = W - 28, bx = x0 + 14; Q.carte(ctx, x0, y0, w0, H - y0 - 14); var yl = y0 + 20; function leg(x, y, col, tx, cx){ D.line(ctx, [[x, y], [x + 18, y]], col, 4); D.T(ctx, tx, x + 25, y, {s:14, w:800, c:cx, a:"left"}); }
       leg(bx, yl, CT, "tickets : " + D.fx(P, P % 1 ? 2 : 0) + " × n", CTx); leg(mob ? bx : W / 2 - 20, mob ? yl + 21 : yl, CA, "abonnement : " + FF + " + " + D.fx(q0, q0 % 1 ? 2 : 0) + " × n", CAx);
       var pas = D.nice(ym / 3.2), yt = [], v; for (v = 0; v <= ym * 1.001; v += pas) yt.push([v, D.nz(v, 1)]); var g = G.A = D.plot(ctx, {L:bx + 34, R:W - 32, T:yl + (mob ? 58 : 34), B:H - 52, x0:0, x1:40, y0:0, y1:ym, xt:[0, 10, 20, 30, 40].map(function(z){ return [z, se && Math.abs(st - z) < 3.5 ? null : "" + z]; }), yt:yt}); D.T(ctx, "prix (€)", bx, g.T - 14, {s:13, w:700, c:D.MUT, a:"left"}); D.T(ctx, "trajets n", g.R, g.B + 25, {s:13, w:700, c:D.MUT, a:"right"});
       [[P, 0, CT], [q0, FF, CA]].forEach(function(z){ if (!on) D.line(ctx, [[g.X(0), g.Y(z[1])], [g.X(40), g.Y(z[1] + 40 * z[0])]], D.rgba(z[2], 0.32), 2.4); D.line(ctx, [[g.X(0), g.Y(z[1])], [g.X(N), g.Y(z[1] + N * z[0])]], z[2], 3.4); });
       if (se){ D.line(ctx, [[g.X(st), g.Y(P * st)], [g.X(st), g.B]], "#0f7a5c", 1.8, [4, 3]); D.dot(ctx, g.X(st), g.Y(P * st), "#0f7a5c", 6); D.T(ctx, D.nz(st, 1), g.X(st), g.B + 11, {s:13.5, w:800, c:D.GREEN}); }
       D.line(ctx, [[g.X(N), g.B], [g.X(N), g.Y(Math.max(P * N, FF + q0 * N))]], D.MUT, 1.2, [3, 3]); D.disc(ctx, g.X(N), g.Y(P * N), 5, CT); D.disc(ctx, g.X(N), g.Y(FF + q0 * N), 5, CA);
       V.end();
-      ro.set(0, hold ? eu(ca) : "…"); ro.set(1, hold ? eu(cb) : "…"); ro.set(2, on && t < 13.6 ? "?" : st === null ? "jamais" : Math.abs(st - Math.round(st)) < 1e-9 ? D.fx(st, 0) + " trajets" : "n ≈ " + D.nz(st, 1));
-      nt(on && t < 13.6 ? "Glisse le tram quand tu veux : la démo s'arrête et les prix se recalculent." : st === null ? "Un trajet abonné coûte au moins aussi cher qu'un ticket : l'abonnement n'est jamais avantageux." : D.nz(P, 2) + " × n = " + FF + " + " + D.nz(q0, 2) + " × n donne n = " + FF + " ÷ " + D.nz(P - q0, 2) + D.sg(st, 1) + D.nz(st, 1) + ". " + (st > 40 ? "Au-delà de l'échelle." : Math.abs(st - Math.round(st)) < 1e-9 ? "L'abonnement gagne au-delà." : "L'abonnement gagne à partir de " + Math.ceil(st) + " trajets."), st === null && !on ? "warn" : ""); }
+      ro.set(0, hold ? eu(ca) : "…"); ro.set(1, hold ? eu(cb) : "…"); ro.set(2, on && t < 13.5 ? "?" : st === null ? "jamais" : Math.abs(st - Math.round(st)) < 1e-9 ? D.fx(st, 0) + " trajets" : "n ≈ " + D.nz(st, 1));
+      nt(on && t < 13.5 ? "Glisse le tram quand tu veux : la démo s'arrête et les prix se recalculent." : st === null ? "Un trajet abonné coûte au moins aussi cher qu'un ticket : l'abonnement n'est jamais avantageux." : D.nz(P, 2) + " × n = " + FF + " + " + D.nz(q0, 2) + " × n donne n = " + FF + " ÷ " + D.nz(P - q0, 2) + D.sg(st, 1) + D.nz(st, 1) + ". " + (st > 40 ? "Au-delà de l'échelle." : Math.abs(st - Math.round(st)) < 1e-9 ? "L'abonnement gagne au-delà." : "L'abonnement gagne à partir de " + Math.ceil(st) + " trajets."), st === null && !on ? "warn" : ""); }
     k.draw(function(){ if (!demo.on) N = +n.value; render(); }); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });

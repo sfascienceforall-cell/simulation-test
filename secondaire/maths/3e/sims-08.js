@@ -562,7 +562,7 @@ SFA.sim({
   id:"m3-c08-encadrement", ch:"c08", tag:"Irrationnels", titre:"Encadrer une racine carrée décimale par décimale",
   resume:"À la loupe, √2 tombe toujours entre deux graduations : 1,4 et 1,5, puis 1,41 et 1,42, puis 1,414 et 1,415…",
   but:"Grossis avec + et − (ou avec le curseur) : chaque grossissement par 10 donne une décimale de plus. Glisse le repère violet pour essayer un nombre : son carré est-il plus petit ou plus grand que 2 ? Choisis ensuite √9 et regarde la différence.",
-  aRetenir:"Un encadrement donne une valeur approchée : par défaut (borne basse) et par excès (borne haute). Pour √2, aucun encadrement ne devient jamais une égalité : √2 est irrationnel, ses décimales ne s'arrêtent pas et ne se répètent pas.",
+  aRetenir:"Un encadrement donne une valeur approchée : par défaut (borne basse) et par excès (borne haute). Pour √2, aucun encadrement ne devient jamais une égalité : √2 est irrationnel, ses décimales ne s'arrêtent pas et aucun bloc de chiffres ne se répète sans fin.",
   piege:"Une calculatrice affiche 1,414213562 : c'est un arrondi. On n'écrit jamais « √2 = 1,414 ». Mais √9 = 3 est exact : 9 est un carré parfait.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = false, wake = 4, z = 0, xt = null;

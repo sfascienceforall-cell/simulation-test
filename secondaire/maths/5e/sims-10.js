@@ -387,36 +387,87 @@ SFA.sim({
 /* </v8 m5-c10-angle> */
 
 /* 2. Projection orthogonale */
+/* <v8 m5-c10-projection> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une rampe éclaire à angle droit la règle posée le long de v ; l'ombre de u se lit sur la règle */
+var M = D.M, H = 600, CU = "#1f5fbf", CV = "#d9650f", CO = "#0f7a5c", f2 = function(z){ return D.nz(z, 2); };
 SFA.sim({
   id:"m5-c10-projection", ch:"c10", tag:"Classique",
   titre:"L'ombre de u sur v : la projection orthogonale",
-  resume:"La longueur de l'ombre vaut u·v/‖v‖.",
-  but:"Glisse la pointe de u (rouge). Son ombre sur la droite de v (bleu) est le segment vert. Fais en sorte que la longueur algébrique de l'ombre vaille 3.",
-  aRetenir:"La projection orthogonale de u sur v est p = (u·v / ‖v‖²)·v. La longueur algébrique de l'ombre vaut u·v/‖v‖ : positive si l'angle est aigu, négative s'il est obtus, nulle si u ⟂ v.",
-  piege:"u·v n'est pas la longueur de l'ombre : il faut diviser par ‖v‖. Et la longueur algébrique peut être négative (ombre dans le sens opposé à v).",
+  resume:"Une lampe éclaire à angle droit la règle posée le long de v : l'ombre de u mesure u\u20D7·v\u20D7 / ‖v\u20D7‖.",
+  but:"Attrape la pointe de u\u20D7 (bleu) ou de v\u20D7 (orange). La lumière tombe toujours à angle droit sur la règle : lis l'ombre de u\u20D7. Dans quelle position l'ombre disparaît-elle ? Quand devient-elle négative ?",
+  aRetenir:"La projection orthogonale de u\u20D7 sur v\u20D7 est p\u20D7 = (u\u20D7·v\u20D7 / ‖v\u20D7‖²) v\u20D7. La longueur algébrique de l'ombre vaut u\u20D7·v\u20D7 / ‖v\u20D7‖ : positive si l'angle est aigu, négative s'il est obtus, nulle si les vecteurs sont orthogonaux.",
+  piege:"u\u20D7·v\u20D7 n'est pas la longueur de l'ombre : il faut diviser par ‖v\u20D7‖. Et la longueur algébrique peut être négative (ombre dans le sens opposé à v\u20D7).",
   build:function(k, S){
-    var c = k.canvas(420), ax;
-    var ux = k.slider("u₁", -5, 5, 0.5, 3, ""), uy = k.slider("u₂", -5, 5, 0.5, 3, ""), vx = k.slider("v₁", -5, 5, 0.5, 4, ""), vy = k.slider("v₂", -5, 5, 0.5, 1, "");
-    var ro = k.readouts(["u·v", "‖v‖", "Ombre algébrique u·v/‖v‖", "Projection p"]); var nt = k.note("", "ok");
-    dragTips(c, function(){ return ax; }, [{x:function(){ return ux.value; }, y:function(){ return uy.value; }, set:function(x, y){ ux.set(x); uy.set(y); }}], function(){ k.redraw(); });
-    k.draw(function(){
-      c.clear(); ax = sqAxes(c, 6, 1);
-      var a = ux.value, b = uy.value, d = vx.value, e = vy.value, nv2 = d * d + e * e, dp = a * d + b * e;
-      if (nv2 === 0){ nt.set("v est nul : on ne peut pas projeter sur un vecteur nul.", "warn"); ro.set(0, "—"); ro.set(1, "0"); ro.set(2, "—"); ro.set(3, "—"); return; }
-      var nv = Math.sqrt(nv2), t = dp / nv2, px = t * d, py = t * e;
-      clipAx(c, ax, function(){ S.draw.line(c, ax.X(-d * 20), ax.Y(-e * 20), ax.X(d * 20), ax.Y(e * 20), P.light, 1.4, [5, 4]); });
-      S.draw.line(c, ax.X(a), ax.Y(b), ax.X(px), ax.Y(py), P.grey, 1.6, [4, 4]);
-      S.draw.line(c, ax.X(0), ax.Y(0), ax.X(px), ax.Y(py), P.green, 6);
-      S.draw.arrow(c, ax.X(0), ax.Y(0), ax.X(d), ax.Y(e), P.acc, 2.6); S.draw.arrow(c, ax.X(0), ax.Y(0), ax.X(a), ax.Y(b), P.red, 2.6);
-      S.draw.dot(c, ax.X(a), ax.Y(b), 7, P.red); S.draw.dot(c, ax.X(px), ax.Y(py), 5, P.green);
-      S.draw.label(c, "u (glisse-moi)", ax.X(a) + 12, ax.Y(b) - 14, {color:P.red, align:"left"}); S.draw.label(c, "v", ax.X(d) + 12, ax.Y(e) - 14, {color:P.acc, align:"left"});
-      S.draw.label(c, "ombre = " + F(dp / nv, 2), ax.X(px / 2) , ax.Y(py / 2) + 18, {color:P.green, size:12});
-      var L = dp / nv; ro.set(0, F(dp, 2)); ro.set(1, F(nv, 2)); ro.set(2, F(L, 2)); ro.set(3, "(" + F(px, 2) + " ; " + F(py, 2) + ")");
-      var hit = Math.abs(L - 3) < 0.05;
-      nt.set((hit ? "<b>Bravo : l'ombre mesure 3.</b> " : "") + "p = (u·v/‖v‖²)·v = " + F(t, 3) + "·v. L'ombre a la longueur |p| = " + F(Math.abs(L), 2) + (L < -1e-9 ? ", orientée en sens contraire de v (angle obtus)." : L > 1e-9 ? ", dans le sens de v (angle aigu)." : " : u ⟂ v, l'ombre se réduit à un point."), hit ? "ok" : "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = 0, cad = null, v = [3, 3], bouge = false;
+    var ux = k.slider("x (vecteur u)", -5, 5, 0.5, 3, "", stop), uy = k.slider("y (vecteur u)", -5, 5, 0.5, 3, "", stop), vx = k.slider("x′ (vecteur v)", -5, 5, 0.5, 4, "", stop), vy = k.slider("y′ (vecteur v)", -5, 5, 0.5, 1, "", stop);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["u\u20D7·v\u20D7", "‖v\u20D7‖", "Ombre u\u20D7·v\u20D7 / ‖v\u20D7‖", "Projection p\u20D7"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    var PT = [[3, 3], [-1, 4], [-3, 3]].map(function(p){ return [Math.hypot(p[0], p[1]), Math.atan2(p[1], p[0]), p]; });
+    function entre(i, j, u){ u = D.ease(u); var r = D.lerp(PT[i][0], PT[j][0], u), a = D.lerp(PT[i][1], PT[j][1], u); bouge = u > 0 && u < 1; return u <= 0 ? PT[i][2] : u >= 1 ? PT[j][2] : [r * Math.cos(a), r * Math.sin(a)]; }
+    function drive(t){ v = t < 9.7 ? entre(0, 1, D.u(t, 7.7, 9.6)) : t < 15.3 ? entre(1, 2, D.u(t, 13.5, 15.1)) : entre(2, 0, D.u(t, 19, 21)); vx.set(4); vy.set(1); if (!bouge){ ux.set(v[0]); uy.set(v[1]); } }
+    var TI = [[0, "Comment calculer une ombre ?"],
+      [3.4, [["L'ombre mesure "], ["3,64", CO]], ["15 ÷ 4,12 : produit scalaire ÷ longueur de v", "produit scalaire ÷ longueur de v"]],
+      [7.6, "On redresse la flèche bleue"],
+      [9.6, [["À angle droit : "], ["plus d'ombre", CO]], ["le produit scalaire est nul", "produit scalaire nul"]],
+      [13.4, "On la penche de l'autre côté"],
+      [15.2, [["Ombre négative : "], ["−2,18", CO]], ["elle part dans l'autre sens que la flèche orange", "elle part à l'opposé de la flèche orange"]],
+      [18.9, [["Ombre = "], ["produit scalaire", CO], [" ÷ longueur"]], ["on divise par la longueur de la flèche orange", "la longueur de la flèche orange"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), b = 0, bd = 32; if (!G.P) return; G.P.forEach(function(z, i){ var d = Math.hypot(p.x - z[0], p.y - z[1]); if (d < bd){ bd = d; b = i + 1; } });
+      if (type === "move"){ c.cv.style.cursor = b ? "grab" : "default"; return; } if (type === "down" && b){ stop(); drag = b; }
+      if (type === "drag" && drag){ var x = D.clamp(Math.round((p.x - G.ox) / G.U * 2) / 2, -5, 5), y = D.clamp(Math.round((G.oy - p.y) / G.U * 2) / 2, -5, 5); (drag === 1 ? ux : vx).set(x); (drag === 1 ? uy : vy).set(y); } if (type === "up") drag = 0; render(); });
+    function par(z){ return z < 0 ? "(" + f2(z) + ")" : f2(z); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, h = D.titre(t, TI), a = on ? v[0] : +ux.value, b = on ? v[1] : +uy.value, d = +vx.value, e = +vy.value, qu = on && t < 3.4, mv = on && bouge, nv = Math.hypot(d, e), nul = nv === 0, dp = a * d + b * e, L = nul ? 0 : dp / nv, z0 = Math.abs(dp) < 1e-9, nu = Math.hypot(a, b);
+      /* repère de l'appareil : axe s le long de v, axe n vers la lampe (toujours du côté de u) ; la règle se lit toujours à l'endroit */
+      var ph = nul ? 0 : Math.atan2(e, d), g = 1; if (ph > Math.PI / 2 + 1e-9){ ph -= Math.PI; g = -1; } else if (ph <= -Math.PI / 2 + 1e-9){ ph += Math.PI; g = -1; } var cp = Math.cos(ph), sp = Math.sin(ph), su = a * cp + b * sp, pu = -a * sp + b * cp, sd = pu < -1e-9 ? -1 : 1;
+      var s0 = on ? (mob ? -2.55 : -3.0) : Math.min(0, su, g * nv) - 0.95, s1 = on ? (mob ? 4.5 : 4.75) : Math.max(0, su, g * nv) + 0.75, dl = on ? 4.62 : Math.max(Math.abs(pu) + 0.62, 2.6); if (s1 - s0 < 5.5){ var m = (s0 + s1) / 2; s0 = m - 2.75; s1 = m + 2.75; }
+      var yt = 94, yb = H - (mob ? 152 : 150), ht = dl + 0.35, bs = on ? 1.42 : 0.64 + (26 + 62 * Math.abs(sp)) / 40, B = [1e9, -1e9, 1e9, -1e9]; [[s0, ht * sd], [s1, ht * sd], [s0, -0.85 * sd], [s1, -0.85 * sd], [D.clamp(su / 2, s0, s1), -bs * sd]].forEach(function(p){ var x = p[0] * cp - p[1] * sp, y = p[0] * sp + p[1] * cp; B = [Math.min(B[0], x), Math.max(B[1], x), Math.min(B[2], y), Math.max(B[3], y)]; });
+      var U = Math.min((W - 26) / (B[1] - B[0]), (yb - yt) / (B[3] - B[2])), ci = [U, W / 2 - (B[0] + B[1]) / 2 * U, (yt + yb) / 2 + (B[2] + B[3]) / 2 * U, W, s0, s1, dl];
+      if (!cad || on || cad[3] !== W) cad = ci; else if (!drag) cad = cad.map(function(z, i){ return Math.abs(ci[i] - z) < 0.01 * (i < 4 ? 30 : 1) ? ci[i] : z + (ci[i] - z) * 0.22; }); U = G.U = cad[0]; var ox = G.ox = cad[1], oy = G.oy = cad[2]; s0 = cad[4]; s1 = cad[5]; dl = Math.max(cad[6], Math.abs(pu) + 0.3);
+      /* point de l'appareil (s, n) vers l'écran */
+      function I(s, n){ n *= sd; return [ox + (s * cp - n * sp) * U, oy - (s * sp + n * cp) * U]; }
+      function P(Z){ ctx.beginPath(); Z.forEach(function(p, i){ var q = I(p[0], p[1]); ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.closePath(); }
+      var q = on ? D.ease(D.u(t, 0.25, 1.5)) : 1, h0 = dl * (1 - q), hu = Math.abs(pu), i;
+      D.raw(ctx, function(){
+        /* faisceau */
+        var A = I(0, dl), Z = I(0, h0); P([[s0 + 0.15, dl], [s1 - 0.15, dl], [s1 - 0.15, h0], [s0 + 0.15, h0]]); ctx.fillStyle = D.lin(ctx, A[0], A[1], Z[0] + 0.01, Z[1] + 0.01, [[0, dk ? "rgba(255,214,110,.26)" : "rgba(255,205,70,.42)"], [1, dk ? "rgba(255,214,110,.12)" : "rgba(255,216,110,.22)"]]); ctx.fill();
+        /* zone à l'ombre, sous la flèche */
+        if (q > 0.999 && !nul && Math.abs(su) > 0.02){ P([[0, 0], [su, hu], [su, 0]]); ctx.fillStyle = dk ? "#0e1a2e" : "#eef1f5"; ctx.fill(); P([[0, 0], [su, hu], [su, 0]]); ctx.fillStyle = dk ? "rgba(6,12,24,.55)" : "rgba(40,55,80,.20)"; ctx.fill(); }
+        /* rayons : ils s'arrêtent sur la flèche */
+        ctx.save(); ctx.strokeStyle = dk ? "rgba(255,221,130,.75)" : "rgba(214,150,10,.72)"; ctx.lineWidth = 1.5; ctx.setLineDash([11, 9]); ctx.lineDashOffset = -T0 * 34; var n = Math.round((s1 - s0 - 0.3) / 0.5); for (i = 0; i <= n; i++){ var s = s0 + 0.15 + (s1 - s0 - 0.3) * (i + 0.5) / (n + 1), r = s / (su || 1e-9), bt = Math.max(h0, !nul && Math.abs(su) > 0.02 && r > 0 && r < 1 ? r * hu + 0.06 : 0.02), p0 = I(s, dl), p1 = I(s, bt); if (dl - bt < 0.05) continue; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); } ctx.restore();
+        /* rampe lumineuse */
+        var tr = function(s, n){ var z = I(s, n); ctx.translate(z[0], z[1]); ctx.rotate(-ph); }; ctx.save(); tr((s0 + s1) / 2, dl); if (sd < 0) ctx.scale(1, -1); var lw = (s1 - s0) * U, lh = Math.max(13, 0.34 * U); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(15,27,45,.25)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 3; D.rr(ctx, -lw / 2, -lh, lw, lh, 6); ctx.fillStyle = D.lin(ctx, 0, -lh, 0, 0, [[0, "#6b7d94"], [0.45, "#45566d"], [1, "#2c3a4e"]]); ctx.fill(); ctx.shadowColor = "transparent"; D.rr(ctx, -lw / 2 + 7, -4.5, lw - 14, 6, 3); ctx.fillStyle = "#ffe08a"; ctx.fill(); ctx.restore();
+        /* règle graduée, le zéro au pied des deux flèches */
+        ctx.save(); tr(0, 0); var RH = Math.max(27, 0.62 * U), yy = sd > 0 ? 0 : -RH; ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(15,27,45,.22)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; D.rr(ctx, s0 * U, yy, (s1 - s0) * U, RH, 4); ctx.fillStyle = D.lin(ctx, 0, yy, 0, yy + RH, dk ? [[0, "#dfe6ef"], [1, "#b3bfcf"]] : [[0, "#ffffff"], [1, "#e4e9f0"]]); ctx.fill(); ctx.shadowColor = "transparent"; ctx.strokeStyle = "#8d9aab"; ctx.lineWidth = 1; ctx.stroke();
+        var y0 = sd > 0 ? 0 : 0, dy = sd; for (i = Math.ceil(s0 * 10 + 1); i <= Math.floor(s1 * 10 - 1); i++){ var e1 = i % 10 === 0, e5 = i % 5 === 0; if (!e1 && !e5 && U < 34 && i % 2) continue; ctx.strokeStyle = "#33445a"; ctx.lineWidth = e1 ? 1.5 : 0.8; ctx.beginPath(); ctx.moveTo(i / 10 * U, y0); ctx.lineTo(i / 10 * U, y0 + dy * (e1 ? 13 : e5 ? 9 : 5.5)); ctx.stroke(); }
+        ctx.fillStyle = "#33445a"; ctx.font = "700 " + (mob ? 12.5 : 14) + "px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; for (i = Math.ceil(s0 + 0.2); i <= Math.floor(s1 - 0.2); i++) ctx.fillText(D.fx(i * g, 0), i * U, dy * (RH - 9)); ctx.restore();
+      });
+      /* direction de la lumière : perpendiculaire à la règle */
+      if (q > 0.999 && nu && !nul){ var T1 = I(su, hu), F1 = I(su, 0); D.line(ctx, [T1, F1], D.MUT, 1.8, [5, 4]); if (hu > 0.45){ var w = su > 0 ? 0.26 : -0.26; if (!z0) D.line(ctx, [I(su - w, 0), I(su - w, 0.26), I(su, 0.26)], D.MUT, 1.6); else D.line(ctx, [I(0.3, 0), I(0.3, 0.3), I(0, 0.3)], D.MUT, 1.8); } }
+      /* l'ombre sur la règle, puis les deux vecteurs */
+      var O = I(0, 0), X = function(x, y){ return [ox + x * U, oy - y * U]; }, Tu = X(a, b), Tv = X(d, e);
+      if (!nul) D.arrow(ctx, O[0], O[1], Tv[0], Tv[1], CV, 4.5, 15); if (q > 0.999 && !nul && Math.abs(su) > 0.01){ var n1 = 0.09; ctx.save(); ctx.globalAlpha *= 0.94; var o1 = I(0, -n1), o2 = I(su, -n1); D.line(ctx, [o1, o2], CO, Math.max(7, 0.17 * U)); ctx.restore(); }
+      if (nu) D.arrow(ctx, O[0], O[1], Tu[0], Tu[1], CU, 5.5, 18); D.disc(ctx, O[0], O[1], 6.5, D.INK); D.raw(ctx, function(){ D.disc(ctx, O[0], O[1], 2.4, "#ffffff"); });
+      G.P = [Tu, Tv]; if (!on){ D.dot(ctx, Tu[0], Tu[1], CU, 8); D.appel(ctx, Tu[0], Tu[1], 10, CU, T0); D.dot(ctx, Tv[0], Tv[1], CV, 8); D.appel(ctx, Tv[0], Tv[1], 10, CV, T0 + 0.6); }
+      var ns = mob ? 21 : 25; if (nu){ var lu = Math.hypot(a, b), nx = Tu[0] + (a < -0.01 ? -1 : 1) * 22, ny = D.clamp(Tu[1] - b / lu * 6, yt + 16, yb); if (Math.hypot(nx - Tv[0], ny - Tv[1]) < 24) ny += Tu[1] <= Tv[1] ? -14 : 14; M.nomvec(ctx, "u", "", D.clamp(nx, 20, W - 20), ny, ns, "=" + D.nt(ctx, CU), "center"); }
+      if (!nul){ var qv = I(g * nv + g * 0.28, on ? 0.36 : 0.62); M.nomvec(ctx, "v", "", D.clamp(qv[0], 20, W - 20), qv[1] + 2, ns, "=" + D.nt(ctx, CV), "center"); }
+      if (!nul && nu){ var lp = I(su / 2, on ? -bs : -(Math.max(27, 0.62 * U) + 9 + 13 * cp + 64 * Math.abs(sp)) / U); D.tag(ctx, qu || mv ? "ombre : ?" : "ombre : " + f2(L), D.clamp(lp[0], 62, W - 62), D.clamp(lp[1], yt + 10, yb + 2), {s:mob ? 15 : 17, c:CO}); }
+      /* carte : le calcul */
+      var yc = H - 134, hc = H - yc - 12; D.card(ctx, 10, yc, W - 20, hc); var rs = [qu || mv ? "?" : f2(L), "=" + D.nt(ctx, CO)], cu = "=" + D.nt(ctx, CU), cv = "=" + D.nt(ctx, CV), a1 = mv ? "*x*" : par(a), b1 = mv ? "*y*" : par(b);
+      var q1 = ["ombre = ", {f:[[{v:"u", c:cu}, " · ", {v:"v", c:cv}], ["‖", {v:"v", c:cv}, "‖"]]}, " = ", {f:[[mv ? "?" : f2(dp)], [nul ? "0" : f2(nv)]]}, mv || qu ? " = " : D.sg(L, 2), rs], l1 = [{v:"u", c:cu}, " · ", {v:"v", c:cv}, " = ", {t:1}].slice(0, 4).concat([[(mv ? "*x*" : f2(a)), cu], " × ", [par(d), cv], " + ", [b1, cu], " × ", [par(e), cv], " = " + (mv ? "?" : f2(dp))]), l2 = ["‖", {v:"v", c:cv}, "‖ = ", {q:[[par(d) + "^{2} + " + par(e) + "^{2}", cv]]}, (D.sg(nv, 2)) + f2(nv)];
+      if (nul) D.T(ctx, "Donne une longueur à v pour voir l'ombre.", W / 2, yc + hc / 2, {s:15}); else { M.eq(ctx, q1, W / 2, yc + (mob ? 38 : 40), {s:mob ? 25 : 31, mx:W - 44}); if (mob){ M.eq(ctx, l1, W / 2, yc + 80, {s:17, mx:W - 44}); M.eq(ctx, l2, W / 2, yc + 105, {s:17, mx:W - 44}); } else { var w1 = M.eqb(ctx, l1, 19).w, w2 = M.eqb(ctx, l2, 19).w, z1 = (W - w1 - w2 - 40) / 2; if (z1 < 18){ M.eq(ctx, l1, W / 2, yc + 88, {s:17, mx:W - 44}); M.eq(ctx, l2, W / 2, yc + 109, {s:17, mx:W - 44}); } else { M.eq(ctx, l1, z1, yc + 92, {s:19, a:"left"}); M.eq(ctx, l2, z1 + w1 + 40, yc + 92, {s:19, a:"left"}); } } }
+      if (on && !h[2]){ D.card(ctx, 10, 10, W - 20, 72); var bs1 = mob ? 24 : 29; while (D.tw(ctx, h[1], bs1, 800) > W - 48) bs1 -= 0.5; ctx.save(); ctx.globalAlpha *= 0.3 + 0.7 * D.u(t, h[0], h[0] + 0.3); D.T(ctx, h[1], 24, 47, {s:bs1, w:800, a:"left"}); ctx.restore(); } else if (on) D.head(ctx, W, h[1], h[2], null, 0.3 + 0.7 * D.u(t, h[0], h[0] + 0.3)); else if (nul) D.head(ctx, W, "Le vecteur v est nul", "on ne peut pas projeter sur un vecteur nul"); else if (!nu) D.head(ctx, W, "Le vecteur u est nul", "pas de flèche, pas d'ombre"); else D.head(ctx, W, z0 ? [["Pas d'ombre : "], ["0", CO]] : [["L'ombre mesure "], [f2(L), CO]], z0 ? "les deux vecteurs sont orthogonaux" : dp > 0 ? "même sens que v : l'angle est aigu" : ["sens opposé à v : l'angle est obtus, l'ombre est négative", "sens opposé à v : ombre négative"]);
+      V.end();
+      /* cases et note */
+      var ca = qu || mv; ro.set(0, mv ? "?" : f2(dp)); ro.set(1, f2(nv)); ro.set(2, nul ? "–" : ca ? "?" : f2(L)); ro.set(3, nul ? "–" : ca ? "?" : "(" + f2(dp / nv / nv * d) + " ; " + f2(dp / nv / nv * e) + ")");
+      nt(nul ? "v\u20D7 est nul : on ne peut pas projeter sur un vecteur nul." : qu ? "La lumière tombe à angle droit sur la règle, posée le long de v\u20D7. L'ombre de u\u20D7 est sa projection orthogonale." : mv ? "u\u20D7 tourne : son ombre change, v\u20D7 ne bouge pas." : "p\u20D7 = (u\u20D7·v\u20D7 / ‖v\u20D7‖²) v\u20D7" + D.sg(dp / nv / nv, 3) + D.nz(dp / nv / nv, 3) + " v\u20D7. " + (z0 ? "Les deux vecteurs sont orthogonaux : l'ombre se réduit à un point." : "L'ombre est longue de " + f2(Math.abs(L)) + (L < 0 ? ", dans le sens opposé à v\u20D7 (angle obtus) : sa mesure est négative." : ", dans le sens de v\u20D7 (angle aigu).")), nul ? "warn" : ""); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c10-projection> */
 
 /* 3. Distance d'un point à une droite */
 SFA.sim({

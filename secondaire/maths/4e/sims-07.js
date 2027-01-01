@@ -339,7 +339,7 @@ SFA.sim({
       [8.6, [["À 60° : "], ["*a* = 7", "RO"]], ["on retire 2*bc*·cos *A* = 40 : il reste *a*^{2} = 49", "on retire 40 : il reste *a*^{2} = 49"]],
       [13, "On ouvre l'angle"],
       [15.3, [["À 120° : "], ["*a* ≈ 11,36", "RO"]], ["cos 120° est négatif : on ajoute 40, *a*^{2} = 129", "cos *A* < 0 : on ajoute 40, *a*^{2} = 129"]],
-      [19.3, [["Deux côtés et l'angle "], ["suffisent", "RO"]], ["c'est la loi des cosinus, ou loi d'Al-Kashi", "loi des cosinus, ou d'Al-Kashi"]]];
+      [19.3, [["Deux côtés et l'angle "], ["suffisent", "RO"]], ["si l'angle est entre les deux côtés : loi d'Al-Kashi", "l'angle entre eux : loi d'Al-Kashi"]]];
     c.pointer(function(type, q){ var p = V.pt(q), best = null, bd = 30; wake = 6; G.h.forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
       if (type === "move"){ c.cv.style.cursor = best != null ? "grab" : "default"; return; } if (type === "down" && best != null){ stop(); drag = best; }
       if (type === "drag" && drag != null){ var x = D.clamp(Math.round((p.x - G.ox) / G.U * 2) / 2, 0.5, 11), y = D.clamp(Math.round((G.oy - p.y) / G.U * 2) / 2, 0.5, 6), o = [0, 1, 2].filter(function(i){ return i !== drag; }).map(function(i){ return P[i]; }), ar = Math.abs((o[1].x - o[0].x) * (y - o[0].y) - (x - o[0].x) * (o[1].y - o[0].y)); if (ar >= 2) P[drag] = {x:x, y:y}; }
@@ -649,7 +649,7 @@ SFA.sim({
     function drive(t){ fi = va(t, [[0.1, 0], [2.4, 60], [7, 60], [8.6, 90], [12.4, 90], [14.7, 0]]); ph.set(Math.round(fi)); }
     var B1 = "#1a5fa8", O2 = "#c65a0c", RG = "#c8372d", VE = "#0f7a5c";
     var TI = [[0, "300 N et 400 N : toujours 700 N ?"],
-      [3.1, [["À 60° : "], ["608 N", RG]], ["les deux cordes ne tirent pas dans le même sens", "ils ne tirent pas dans le même sens"]],
+      [3.1, [["À 60° : "], ["608 N", RG]], ["les deux cordes ne tirent pas dans la même direction", "ils ne tirent pas dans la même direction"]],
       [6.9, "Ils s'écartent"],
       [8.7, [["À angle droit : "], ["500 N", RG]], ["Pythagore : 300² + 400² = 500²"]],
       [12.3, "Ils se rapprochent"],

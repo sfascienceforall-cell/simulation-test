@@ -384,7 +384,7 @@ SFA.sim({
       if (mq){ var xg2 = gx(d), co = d > 0 ? VE : d === 0 ? D.INK : RO; D.raw(ctx, function(){ D.disc(ctx, xg2, yg, 12, "#ffffff"); D.disc(ctx, xg2, yg, 9, D.nt(ctx, co)); }); }
       V.end();
       var eqt = poly(A, B, cr) + " = 0"; ro.set(0, eqt); ro.set(1, lin ? "—" : cq || tr ? "?" : de); ro.set(2, lin ? "—" : cq || tr ? "?" : d > 0 ? "2 (Δ > 0)" : d === 0 ? "1, double (Δ = 0)" : "0 (Δ < 0)"); ro.set(3, cq || tr ? "?" : lin ? (B ? "x = " + no[0] + " (1er degré)" : C ? "aucune" : "tout réel") : d > 0 ? no[0] + " et " + no[1] : d === 0 ? "x = " + no[0] : "aucune dans ℝ");
-      nt(lin ? "Pour a = 0, on n'a plus une équation du second degré : bx + c = 0." : on ? "Le fil a la forme de y = x² − 2x + c ; la surface de l'eau est l'axe des x." : d > 0 ? "Δ > 0 : les deux points de contact sont les solutions, symétriques par rapport au sommet (x = " + nz(xs) + ")." : d === 0 ? "Δ = 0 : la parabole touche l'axe des x en son sommet, x = " + nz(xs) + "." : "Δ < 0 : " + (A > 0 ? "le sommet reste au-dessus de l'axe des x." : "le sommet reste sous l'axe des x."), lin ? "warn" : ""); }
+      nt(lin ? "Pour a = 0, on n'a plus une équation du second degré : bx + c = 0." : on ? "Le fil a la forme de y = x² − 2x + c ; la surface de l'eau est l'axe des x." : d > 0 ? "Δ > 0 : les abscisses des deux points de contact sont les solutions, symétriques par rapport au sommet (x = " + nz(xs) + ")." : d === 0 ? "Δ = 0 : la parabole touche l'axe des x en son sommet, x = " + nz(xs) + "." : "Δ < 0 : " + (A > 0 ? "le sommet reste au-dessus de l'axe des x." : "le sommet reste sous l'axe des x."), lin ? "warn" : ""); }
     drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
     k.loop(function(){ dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
@@ -404,12 +404,12 @@ SFA.sim({
   titre:"La formule pas à pas, avec tes valeurs",
   resume:"On remplace a, b et c, puis tout se lit sur la courbe : un milieu, un écart de chaque côté, deux solutions.",
   but:"Glisse le point bleu de la courbe (c) ou le point vert du milieu (b), ou règle a, b et c. Lis les étapes sous la figure : Δ, puis √Δ, puis les deux solutions et leur vérification.",
-  aRetenir:"x = (−b ± √Δ) / (2a) avec Δ = b² − 4ac. On calcule Δ d'abord, puis √Δ, puis les deux solutions. Sur la courbe, −b/(2a) est le milieu des deux solutions, et √Δ/(2a) l'écart entre ce milieu et chacune. On vérifie toujours en remplaçant dans l'équation.",
+  aRetenir:"x = (−b ± √Δ) / (2a) avec Δ = b² − 4ac. On calcule Δ d'abord, puis √Δ, puis les deux solutions. Sur la courbe, −b/(2a) est le milieu des deux solutions, et √Δ/(2|a|) l'écart entre ce milieu et chacune. On vérifie toujours en remplaçant dans l'équation.",
   piege:"Le dénominateur est 2a pour TOUT le numérateur, pas seulement pour √Δ. Et −b change le signe de b : si b = −3, alors −b = 3.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 19.6, T0 = 0, G = {}, drag = null, wake = 5, vx = 4, vy = 8;
     var a = k.slider("a", -4, 4, 1, 2, "", stop), b = k.slider("b", -9, 9, 1, -3, "", stop), cc = k.slider("c", -9, 9, 1, -5, "", stop);
-    var demo = D.demo(k, function(){ depart(); }), ro = k.readouts(["Δ = b² − 4ac", "Milieu −b/(2a)", "Écart √Δ/(2a)", "Solutions"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ depart(); }), ro = k.readouts(["Δ = b² − 4ac", "Milieu −b/(2a)", "Écart √Δ/(2|a|)", "Solutions"]), nt = D.note(k);
     function depart(){ a.set(2); b.set(-3); cc.set(-5); vx = 4; vy = 8; }
     function stop(){ demo.stop(); wake = 3; }
     var TI = [[0, "Où la courbe coupe-t-elle l'axe ?", ""],
@@ -437,7 +437,7 @@ SFA.sim({
       else if (nul) M.head(ctx, W, B ? "*a* = 0 : une droite" : "*a* = 0 et *b* = 0", "ce n'est plus une équation du second degré");
       else if (dl < 0) M.head(ctx, W, [["Aucun point sur l'axe", "RO"]], "Δ = " + z2(dl) + " : pas de racine carrée d'un nombre négatif");
       else if (!dl) M.head(ctx, W, [["Un seul point : "], [z2(s), "RO"]], "Δ = 0 : l'écart est nul, la courbe touche l'axe");
-      else M.head(ctx, W, [["Elle coupe l'axe en "], [z2(Math.min(x1, x2)), "RO"], [" et "], [z2(Math.max(x1, x2)), "RO"]], "milieu" + sg(s).replace(" = ", " ") + z2(s) + ", écart" + sg(e).replace(" = ", " ") + z2(e));
+      else M.head(ctx, W, [["Elle coupe l'axe en "], [ap(Math.min(x1, x2)), "RO"], [" et "], [ap(Math.max(x1, x2)), "RO"]], "milieu" + sg(s).replace(" = ", " ") + z2(s) + ", écart" + sg(e).replace(" = ", " ") + z2(e));
       /* l'équation, puis la formule qui se remplit : toujours au même endroit */
       var f1 = mob ? 24 : 27, f2 = mob ? 30 : 35, mx = W - 36, va = t >= 3.9, vb = t >= 4.4, vc = t >= 4.9, L, m2 = z2(2 * A), nb = z2(-B);
       M.eq(ctx, [trinome(A, B, C) + " = 0"], W / 2, 101, {s:f1, mx:mx});
@@ -468,7 +468,7 @@ SFA.sim({
       if (on && (t < 8.2 || t > 14)){ var ht = Math.sqrt((vy * 0.94 - ys) / A), u = ((t > 14 ? t - 14 : t) / 3.6) % 2, xb = s - ht + 2 * ht * D.ease(u > 1 ? 2 - u : u), yb = fn(xb); M.pt(ctx, P.X(xb), P.Y(yb), "BL", 6.5); }
       /* poignées */
       if (!on){ M.poi(ctx, P.X(0), P.Y(C), "BL", 8.5, T0); G.h.push(["c", P.X(0), P.Y(C)]); if (!nul && Math.abs(s) < vx){ var cl = Math.abs(Xs - P.X(0)) < 20 && Math.abs(P.Y(C) - Y0) < 20; if (!cl){ M.poi(ctx, Xs, Y0, "VE", 8); G.h.push(["b", Xs, Y0]); } } }
-      M.leg(ctx, W, H - 20, [["milieu −*b*/(2*a*)", "VE"], ["écart √Δ/(2*a*)", "OR"], ["solutions", "RO"]], mob ? 14 : 16); V.end();
+      M.leg(ctx, W, H - 20, [["milieu −*b*/(2*a*)", "VE"], ["écart √Δ/(2|*a*|)", "OR"], ["solutions", "RO"]], mob ? 14 : 16); V.end();
       /* cases et étapes : « ? » tant que la démo ne les a pas données */
       var q = function(t0, v){ return t >= t0 ? v : "?"; };
       ro.set(0, q(5.8, z2(dl))); ro.set(1, nul ? "aucun (a = 0)" : q(8.2, ap(s))); ro.set(2, nul || dl < 0 ? "aucun" : q(10.8, ap(e))); ro.set(3, nul ? (B ? ap(-C / B) : C ? "aucune" : "tout ℝ") : dl < 0 ? "aucune" : q(13.4, !dl ? ap(s) + " (double)" : ap(x1) + " et " + ap(x2)));

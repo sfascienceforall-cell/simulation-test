@@ -482,7 +482,7 @@ SFA.sim({
     var TI = [[0, [["Quelle droite passe par "], ["A"], [" et "], ["B"], [" ?"]]],
       [3.4, "On monte de A à B en escalier"],
       [7.4, [["Un pas à droite : "], ["2 vers le haut", "BL"]], ["6 de montée en 3 pas, donc la pente *a* vaut 2", "6 de montée en 3 pas : *a* = 2"]],
-      [12.4, [["La droite coupe l'axe "], ["en 1", "OR"]], ["sa hauteur en *x* = 0, c'est le nombre *b*", "hauteur en *x* = 0 : c'est *b*"]],
+      [12.4, [["Elle coupe l'axe vertical "], ["en 1", "OR"]], ["sa hauteur en *x* = 0, c'est le nombre *b*", "hauteur en *x* = 0 : c'est *b*"]],
       [17, [["C'est la droite "], ["*y* = 2*x* + 1", "RO"]], ["deux points suffisent : on trouve *a*, puis *b*", "deux points suffisent : *a*, puis *b*"]]];
     function gcd(p, q){ p = Math.abs(p); q = Math.abs(q); while (q){ var t = p % q; p = q; q = t; } return p || 1; }
     function fr(n, d){ if (d < 0){ n = -n; d = -d; } var g = gcd(n, d); return [n / g, d / g]; }

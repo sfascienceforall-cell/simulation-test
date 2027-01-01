@@ -584,7 +584,7 @@ SFA.sim({
       V.end();
       /* cases et note */
       ro.set(0, mdEur(pr) + " € → " + D.nz(q, 1) + " barquettes"); ro.set(1, D.fx(R, 0) + " €"); var reg = uni ? "unitaire" : Math.abs(e) < 1 ? "inélastique" : "élastique"; ro.set(2, D.nz(e, 3) + " (" + reg + ")"); roL[3].textContent = "Si le prix monte de " + rs.value + " %"; ro.set(3, "q\u00a0" + mdPct(dq) + ", R\u00a0" + mdPct(dR));
-      var tx = "e(" + mdEur(pr) + ") = " + D.nz(e, 3) + " : quand le prix monte de 1 %, la demande recule d'environ " + D.nz(Math.abs(e), 2) + " %. ";
+      var tx = "e(" + mdEur(pr) + ")" + D.sg(e, 3) + D.nz(e, 3) + " : quand le prix monte de 1 %, la demande recule d'environ " + D.nz(Math.abs(e), 2) + " %. ";
       if (uni && !aff) tx += "α = 1 : la recette R = p · D(p) = k = " + D.fx(M.kk, 0) + " € ne dépend pas du prix."; else if (uni) tx += "Élasticité unitaire : la recette est maximale (250 €) ; ni hausse ni baisse du prix ne l'augmente.";
       else if (reg === "inélastique") tx += "Demande inélastique : la bande gagnée (verte) pèse plus que la bande perdue (rouge), une petite hausse de prix augmente la recette" + (aff ? " (jusqu'à 2,50 €)." : ".") + (dR < 0 ? " Mais +" + rs.value + " % porte le prix à " + mdEur(p1) + " €, au-delà de 2,50 € : la recette baisse. L'élasticité ne prédit que l'effet d'une petite variation." : ""); else tx += "Demande élastique : les ventes reculent plus vite (en pourcentage) que le prix ne monte, la recette baisse. Mieux vaut baisser le prix" + (aff ? " (jusqu'à 2,50 €)." : "."); if (!aff && !uni) tx += " Demande isoélastique : e = −α = " + D.nz(-M.a, 2) + " à tous les prix.";
       nt(tx, uni ? "ok" : reg === "inélastique" ? "" : "warn"); }

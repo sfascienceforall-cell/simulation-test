@@ -300,45 +300,92 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 /* </v10 styles> */
 /* Chapitre 3 : primitives */
+/* <v8 m6-c03-famille> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : des rails montés sur un même panneau ; on soulève le rail, sa pente ne change nulle part */
+var Q = D.Q, H = 620, KA = 0.65, BL = "#1d66c4", OR = "#d9650f", VE = "#0f7a5c";
 SFA.sim({
   id:"m6-c03-famille", ch:"c03", tag:"Classique",
   titre:"Une fonction, une infinité de primitives",
-  resume:"Change la constante C : les courbes glissent verticalement, mais les tangentes restent parallèles.",
-  but:"Choisis f, puis glisse la courbe bleue vers le haut ou le bas (ou règle C). Observe que toutes les primitives ont la même pente à la même abscisse : les tangentes sont parallèles.",
-  aRetenir:"Si F est une primitive de f, alors toutes les primitives de f sont F + C (C constante réelle). Elles se déduisent l'une de l'autre par translation verticale, et leurs tangentes en une même abscisse sont parallèles, de pente f(x).",
+  resume:"Soulève le rail d'une hauteur C : il garde partout la même pente. Toutes ces courbes sont des primitives de la même fonction f.",
+  but:"Choisis f, puis tire le rail bleu vers le haut ou le bas (constante C) et déplace son chariot. Les chariots placés à la même abscisse ont toujours la même inclinaison. Glisse à côté pour tourner la maquette.",
+  aRetenir:"Si F est une primitive de f, alors toutes les primitives de f (sur un intervalle) sont F + C (C constante réelle). Elles se déduisent l'une de l'autre par translation verticale, et leurs tangentes en une même abscisse sont parallèles, de pente f(x).",
   piege:"Oublier « + C » : sans la constante, on n'écrit qu'<i>une</i> primitive et pas la famille. Pour vérifier ta primitive, dérive-la : tu dois retrouver f.",
-  build:function(k,S){
-    var c=M6.canvas(k,.78,330), P=S.draw.palette;
-    var D={
-      a:{lab:"f(x) = 2x",f:function(x){return 2*x;},F:function(x){return x*x;},ex:"x²"},
-      b:{lab:"f(x) = x² − 1",f:function(x){return x*x-1;},F:function(x){return x*x*x/3-x;},ex:"x³/3 − x"},
-      c:{lab:"f(x) = cos x",f:function(x){return Math.cos(x);},F:function(x){return Math.sin(x);},ex:"sin x"},
-      d:{lab:"f(x) = eˣ",f:function(x){return Math.exp(x);},F:function(x){return Math.exp(x);},ex:"eˣ"}
-    };
-    var sel=k.select("Fonction f",[["a","2x"],["b","x² − 1"],["c","cos x"],["d","eˣ"]],"a");
-    var C=k.slider("Constante C",-4,4,0.5,0,"",null);
-    var xt=k.slider("Abscisse des tangentes",-2,2,0.1,1,"",null);
-    var fam=k.toggle("Montrer d'autres primitives (C = −3 … 3)",true);
-    var ro=k.readouts(["Primitive","F(x) en x","Pente = f(x)","Tangentes"]);
-    var ax=null;
-    k.draw(function(){
-      c.clear(); var d=D[sel.value], cc=C.value, x0=xt.value, fs=M6.fs(c,12);
-      ax=S.draw.axes(c,{x0:-3,x1:3,y0:-6,y1:6,xl:"x",yl:"y",stepX:1,stepY:2});
-      if(fam.value){ for(var j=-3;j<=3;j++){ if(j===cc) continue; S.draw.fn(c,ax,function(x){return d.F(x)+j;},"#c3cde6",1.5); } }
-      S.draw.fn(c,ax,d.f,P.green,2,[6,4]);
-      S.draw.fn(c,ax,function(x){return d.F(x)+cc;},P.mat,3.4);
-      var m=d.f(x0), dxp=ax.X(x0+1)-ax.X(x0), dyp=-(ax.Y(m)-ax.Y(0)), nrm=Math.hypot(dxp,dyp)||1, ux=dxp/nrm*26, uy=dyp/nrm*26;
-      S.draw.line(c,ax.X(x0),ax.T,ax.X(x0),ax.B,"#9aa5b5",1,[3,4]);
-      var list=fam.value?[-3,-2,-1,0,1,2,3]:[cc]; if(list.indexOf(cc)<0) list.push(cc);
-      list.forEach(function(j){ var y=d.F(x0)+j, px=ax.X(x0), py=ax.Y(y); if(py<ax.T||py>ax.B) return; S.draw.line(c,px-ux,py-uy,px+ux,py+uy,P.red,1.8); S.draw.dot(c,px,py,j===cc?0:3,P.red); });
-      M6.handle(S,c,ax.X(x0),ax.Y(d.F(x0)+cc),P.mat,false,8);
-      S.draw.legend(c,[[P.green,"f (pointillés)",true],[P.mat,"F + C (gras)"],[P.red,"tangentes : même pente"]],ax.L+8,ax.T+6);
-      ro.set(0,"F(x) = "+d.ex+(cc===0?"":(cc>0?" + ":" − ")+S.fmt(Math.abs(cc),1)));
-      ro.set(1,S.fmt(d.F(x0)+cc,3)); ro.set(2,S.fmt(m,3)); ro.set(3,fam.value?"parallèles":"une seule");
-    });
-    M6.drag(c,function(){ if(!ax) return []; var d=D[sel.value]; return [{x:ax.X(xt.value),y:ax.Y(d.F(xt.value)+C.value)}]; },function(i,p){ var d=D[sel.value], x=M6.clamp(Math.round(ax.ix(p.x)*10)/10,-2,2); xt.set(x); C.set(M6.clamp(Math.round((ax.iy(p.y)-d.F(x))*2)/2,-4,4)); k.redraw(); },{r:30});
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), v = {C:0, x:-1.6}, ob = {get a(){ return Math.max(-0.74, orb.a - 0.62); }, get e(){ return orb.e; }};
+    var FN = {a:{n:"2x", f:function(x){ return 2 * x; }, F:function(x){ return x * x; }, ex:"x²", m:0, M:4, y0:-4, y1:4, yt:[-4, -2, 0, 2, 4]},
+      b:{n:"x² − 1", f:function(x){ return x * x - 1; }, F:function(x){ return x * x * x / 3 - x; }, ex:"x³/3 − x", m:-0.667, M:0.667, y0:-1, y1:3, yt:[-1, 0, 1, 2, 3]},
+      c:{n:"cos x", f:Math.cos, F:Math.sin, ex:"sin x", m:-1, M:1, y0:-1, y1:1, yt:[-1, 0, 1]},
+      d:{n:"eˣ", f:Math.exp, F:Math.exp, ex:"eˣ", m:0.135, M:7.389, y0:0, y1:7.4, yt:[0, 2, 4, 6]}};
+    var sel = k.select("Fonction f", [["a", "2x"], ["b", "x² − 1"], ["c", "cos x"], ["d", "eˣ"]], "a", function(){ stop(); });
+    var C = k.slider("Constante C", -4, 4, 0.5, 0, "", function(z){ stop(); v.C = z; }), xt = k.slider("Abscisse des chariots", -2, 2, 0.1, 1, "", function(z){ stop(); v.x = z; }), fam = k.toggle("Montrer d'autres primitives (C = −3, 0 et 3)", true, function(){ stop(); });
+    var demo = D.demo(k, function(){ sel.set("a"); fam.set(true); orb.remet(); drive(0); }), ro = k.readouts(["Primitive", "F(x) en x", "Pente = f(x)", "Tangentes"]), nt = D.note(k);
+    function stop(){ if (demo.on){ v.C = D.clamp(Math.round(v.C * 2) / 2, -4, 4); v.x = D.clamp(Math.round(v.x * 10) / 10, -2, 2); C.set(v.C); xt.set(v.x); } demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ v.C = va(t, [[7.2, 0], [9, 3], [17.6, 3], [19.4, -3], [19.9, -3], [21.5, 1.5]]); v.x = va(t, [[0.1, -1.6], [3.1, 1], [12.6, 1], [14.4, -1.8], [16.8, 1.8], [17.6, 1]]); C.set(v.C); xt.set(v.x); }
+    var TI = [[0, "Même pente : est-ce le même rail ?"],
+      [3.2, [["Le rail x² : ", 0], ["pente 2", OR], [" en x = 1", 0]], ["sa pente se calcule partout avec f(x) = 2x", "sa pente vaut f(x) = 2x"]],
+      [7.2, "On soulève le rail de 3"],
+      [9.1, [["Plus haut, mais ", 0], ["pente 2", OR], [" aussi", 0]], ["le rail a glissé sans tourner : les tangentes sont parallèles", "les deux tangentes sont parallèles"]],
+      [12.6, [["Les pentes restent ", 0], ["égales partout", OR]], ["les deux chariots s'inclinent toujours de la même façon", "les chariots s'inclinent pareil"]],
+      [17.6, "On le pose à d'autres hauteurs"],
+      [21.6, [["Non : x² + ", 0], ["C", VE], [", une infinité de rails", 0]], ["toutes les primitives de 2x : même pente, hauteur C au choix", "même pente 2x, hauteur C au choix"]]];
+    function nom(d, q){ return d.ex + (Math.abs(q) < 0.005 ? "" : (q > 0 ? " + " : " − ") + D.nz(Math.abs(q), 1)); }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, h = null, i, L = G.L || []; if (A && p.y > G.yc){ if (p.x < A.R + 16) h = "g"; } else if (G.ch && Math.hypot(p.x - G.ch[0], p.y - G.ch[1]) < 30) h = "x"; else for (i = 0; i < L.length; i++) if (Math.hypot(p.x - L[i][0], p.y - L[i][1]) < 20) h = "C";
+      if (!drag && orb.geste(type, p, h || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = h === "C" ? "ns-resize" : h ? "ew-resize" : p.y < G.yc ? "grab" : "default"; return; }
+      if (type === "down" && h){ stop(); drag = {h:h, y:p.y, C:v.C}; } if (drag && type !== "up"){ if (drag.h === "C") v.C = D.clamp(Math.round((drag.C - (p.y - drag.y) / G.pz) * 2) / 2, -4, 4); else v.x = D.clamp(Math.round((drag.h === "g" ? A.ix(p.x) : (p.x - G.o) / G.pa) * 10) / 10, -2, 2); C.set(v.C); xt.set(v.x); render(); } if (type === "up") drag = null; });
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n = D.dk(ctx), d = FN[sel.value], x = v.x, m = d.f(x), S0 = Math.min(150, (W - 22) / 3.72), HP = D.clamp(356 / S0 - 1.02, 1.5, 3.1), kz = (HP - 0.3) / (d.M - d.m + 8), su = on && t < 3.2, yc = G.yc = 458, i;
+      function Z(u, q){ return 0.17 + kz * (d.F(u) + q - d.m + 4); }
+      Q.fond(ctx, c.W, c.H); var fm = D.nz(m, 2), eg = Math.abs(m - +m.toFixed(2)) < 1e-9;
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, [[nom(d, v.C) + " : ", 0], ["pente " + (eg ? "" : "≈ ") + fm, OR]], ["en x = " + D.nz(x, 1) + ", comme toutes les primitives de " + d.n, "comme toutes les primitives de " + d.n]);
+      var a1 = 1.42, Y = Q.cadre(S0, W * 0.5, yc - 14 - S0 * 0.62, n, ob, [[-a1 - 0.14, -0.36, -0.16], [a1 + 0.14, -0.36, -0.16], [-a1 - 0.14, 0.44, -0.16], [a1 + 0.14, 0.44, -0.16], [-a1, -0.2, HP], [a1, -0.2, HP]], W, 84, yc - 14, 10), I = Y.I;
+      /* rails présents : les fixes, puis le bleu */
+      var R = []; if (fam.value) [-3, 0, 3].forEach(function(j){ var al = D.u(Math.abs(v.C - j), 0.62, 0.98); if (on) al *= j === 0 ? D.u(t, 7.2, 7.3) : j === 3 ? D.u(t, 17.6, 17.7) : D.u(t, 19.9, 20); if (al > 0.01) R.push([j, al, 0]); }); R.push([v.C, 1, 1]); R.sort(function(p, q){ return p[0] - q[0]; });
+      function rail(q, al, b){ var N = 44, j, col = n ? (b ? "#4d9bff" : "#7d8fa8") : b ? "#2f7be0" : "#a3b1c2", fd = D.shade(col, -0.32), bo = D.shade(col, -0.5); ctx.save(); ctx.globalAlpha *= al;
+        for (j = 0; j < 5; j++){ var xx = -2 + j, zz = Z(xx, q); Y.boite(ctx, xx * KA - 0.03, -0.20, zz - 0.10, 0.06, 0.16, 0.05, n ? "#54688a" : "#8796a9"); }
+        for (j = 0; j < N; j++){ var u0 = -2 + 4 * j / N, u1 = -2 + 4 * (j + 1) / N, z0 = Z(u0, q), z1 = Z(u1, q), A0 = u0 * KA, A1 = u1 * KA; Y.poly(ctx, [[A0, -0.11, z0], [A1, -0.11, z1], [A1, 0.11, z1], [A0, 0.11, z0]], D.shade(col, j % 2 ? 0.30 : 0.36)); Y.poly(ctx, [[A0, 0.11, z0], [A1, 0.11, z1], [A1, 0.11, z1 - 0.045], [A0, 0.11, z0 - 0.045]], fd); }
+        [-0.085, 0.085].forEach(function(bb){ var L = []; for (j = 0; j <= N; j++){ var u = -2 + 4 * j / N; L.push(I(u * KA, bb, Z(u, q) + 0.012)); } D.line(ctx, L, bo, 2); }); ctx.restore(); }
+      function chariot(q, al, b){ var s = m * kz / KA, l = Math.hypot(1, s), T = [1 / l, s / l], Nn = [-s / l, 1 / l], A0 = x * KA, z0 = Z(x, q) + 0.014, P = function(u, bb, w){ return [A0 + T[0] * u + Nn[0] * w, bb, z0 + T[1] * u + Nn[1] * w]; }, e = 0.13, col = n ? (b ? "#2f7be0" : "#63779a") : b ? "#1d5fb8" : "#7d8da1"; ctx.save(); ctx.globalAlpha *= al;
+        Y.poly(ctx, [P(-e, 0.08, 0.14), P(e, 0.08, 0.14), P(e, -0.08, 0.14), P(-e, -0.08, 0.14)], D.shade(col, 0.42)); Y.poly(ctx, [P(-e + 0.02, 0.06, 0.141), P(e - 0.02, 0.06, 0.141), P(e - 0.02, -0.06, 0.141), P(-e + 0.02, -0.06, 0.141)], D.shade(col, -0.45)); Y.poly(ctx, [P(-e, 0.08, 0.035), P(e, 0.08, 0.035), P(e, 0.08, 0.14), P(-e, 0.08, 0.14)], col); Y.poly(ctx, [P(e, 0.08, 0.035), P(e, -0.08, 0.035), P(e, -0.08, 0.14), P(e, 0.08, 0.14)], D.shade(col, -0.24));
+        [-0.075, 0.075].forEach(function(u){ Y.plan(ctx, P(u, 0.09, 0.03), [T[0], 0, T[1]], [Nn[0], 0, Nn[1]], function(z){ z.beginPath(); z.arc(0, 0, 0.034, 0, 6.2832); z.fillStyle = "#1b2633"; z.fill(); z.beginPath(); z.arc(0, 0, 0.013, 0, 6.2832); z.fillStyle = "#cfd8e3"; z.fill(); }); });
+        /* tangente : une règle orange le long du rail */
+        var g = 0.44, p0 = I.apply(null, P(-g, 0.13, 0)), p1 = I.apply(null, P(g, 0.13, 0)); D.line(ctx, [p0, p1], n ? "rgba(10,20,40,.85)" : "rgba(255,255,255,.95)", 7.5); D.line(ctx, [p0, p1], n ? "#ffa04d" : "#e8740f", 4); ctx.restore(); return I.apply(null, P(0, 0.08, 0.09)); }
+      var ch = [];
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, [d.n, Math.round(Y.CX), Math.round(Y.CY), Y.S.toFixed(1)].join(), function(z){ Y.socle(z, -a1 - 0.1, a1 + 0.1, -0.34, 0.42, {sol:n ? "#22344f" : "#e9eef5", ep:0.14});
+          /* panneau quadrillé, montants */
+          Y.boite(z, -a1, -0.28, 0, 2 * a1, 0.07, HP, n ? ["#4d6a93", "#1c3152", "#16284a"] : ["#ffffff", "#f7fafd", "#c9d7e7"]); var bb = -0.209, u; for (u = -2; u <= 2; u++) D.line(z, [I(u * KA, bb, 0.05), I(u * KA, bb, HP - 0.05)], n ? "rgba(140,175,225,.30)" : "rgba(44,93,150,.20)", u ? 1 : 1.8); for (u = Math.ceil(d.m - 4); Z(0, 0) + (u - d.F(0)) * kz < HP - 0.05; u++){ var zz = 0.17 + kz * (u - d.m + 4); if (zz > 0.06) D.line(z, [I(-a1 + 0.05, bb, zz), I(a1 - 0.05, bb, zz)], n ? "rgba(140,175,225,.20)" : "rgba(44,93,150,.13)", 1); }
+          [-a1 + 0.05, a1 - 0.05].forEach(function(u){ Y.boite(z, u - 0.03, -0.20, 0, 0.06, 0.05, HP - 0.04, n ? "#6f86a8" : "#b4c1d0"); });
+          /* axe des abscisses peint sur le socle */
+          D.line(z, [I(-2 * KA, 0.15, 0), I(2 * KA, 0.15, 0)], n ? "#9db7d3" : "#2c5d96", 2); for (u = -2; u <= 2; u++){ D.line(z, [I(u * KA, 0.11, 0), I(u * KA, 0.19, 0)], n ? "#9db7d3" : "#2c5d96", 2); } });
+        for (i = -2; i <= 2; i++){ var pn = I(i * KA, 0.31, 0); D.T(ctx, (i < 0 ? "−" : "") + Math.abs(i), pn[0], pn[1], {s:13, w:800, c:n ? "#cfe0f6" : "#2c5d96"}); }
+        /* repère d'abscisse commun : sur le panneau et sur le socle */
+        D.line(ctx, [I(x * KA, -0.208, 0), I(x * KA, -0.208, HP - 0.05)], n ? "#ffa04d" : "#e8740f", 1.6, [5, 4]); var px = I(x * KA, 0.15, 0);
+        R.forEach(function(r){ rail(r[0], r[1], r[2]); var q = chariot(r[0], r[1], r[2]); if (r[2]) ch = q; }); D.disc(ctx, px[0], px[1], 5.5, n ? "#ffa04d" : "#e8740f"); });
+      /* translation : flèche verte de la primitive C = 0 à la bleue */
+      var gx = -2 * KA - 0.0, za = Z(-2, 0), zb = Z(-2, v.C); if (Math.abs(v.C) > 0.3) Q.scene(ctx, function(){ Y.fleche(ctx, [gx, 0.17, za], [gx, 0.17, zb], 4, n ? "#3fd0a0" : VE); });
+      G.L = []; for (i = 0; i <= 40; i++) G.L.push(I((-2 + i / 10) * KA, 0, Z(-2 + i / 10, v.C))); G.ch = ch; G.o = I(0, 0, 0)[0]; G.pa = (I(1, 0, 0)[0] - G.o) * KA; G.pz = Y.vz * kz;
+      if (!on){ var po = I(-2 * KA, 0.11, zb); D.appel(ctx, ch[0], ch[1], 15, OR, T0); D.dot(ctx, po[0], po[1], VE, 6.5); D.appel(ctx, po[0], po[1], 9, VE, T0 + 0.5); }
+      /* noms des rails, à leur extrémité droite */
+      var fo = 1 - D.u(x, 1.25, 1.5), fg = 1 - D.u(-x, 1.25, 1.5), occ = [], s0 = mob ? 13.5 : 14.5; R.slice().reverse().sort(function(p, q){ return q[2] - p[2]; }).forEach(function(r){ if (r[1] < 0.6 || fo < 0.02) return; var e = I(2 * KA, 0.11, Z(2, r[0]) - 0.02), y = e[1] + 2; if (occ.some(function(o){ return Math.abs(o - y) < 25; })) return; occ.push(y); ctx.save(); ctx.globalAlpha = fo; Q.tag(ctx, W, y, [[nom(d, r[0]), r[2] ? BL : "#5d6b7d", s0]], e[0], e[1], W); ctx.restore(); });
+      if (Math.abs(v.C) > 0.3 && !(on && t < 9) && fg > 0.02) { ctx.save(); ctx.globalAlpha = fg; var e2 = I(gx, 0.17, Math.max(za, zb)); Q.tag(ctx, 0, e2[1] - 24, [["C = " + (v.C > 0 ? "+" : "−") + D.nz(Math.abs(v.C), 1), VE, s0]], null, null, W); ctx.restore(); }
+      if (!SFA.studio) orb.conseil(ctx, W - 92, 100, T0);
+      /* carte : la pente de chaque rail, c'est f(x) */
+      Q.carte(ctx, 12, yc, W - 24, H - yc - 14); var xr = W - (mob ? (sel.value === "b" ? 176 : 152) : 214), A = G.A = D.plot(ctx, {L:46, R:xr - 26, T:yc + 34, B:H - 42, x0:-2, x1:2, y0:d.y0, y1:d.y1, xt:[[-2, "−2"], [-1, "−1"], [0, "0"], [1, "1"], [2, "2"]], yt:d.yt.map(function(z){ return [z, D.fx(z, 0)]; })});
+      D.T(ctx, "f(x) = " + d.n, 26, yc + 16, {s:14.5, w:800, c:D.nt(ctx, OR), a:"left"}); if (d.y0 < 0) D.line(ctx, [[A.L, A.Y(0)], [A.R, A.Y(0)]], D.MUT, 1.2); var P = []; for (i = 0; i <= 60; i++) P.push([A.X(-2 + i / 15), A.Y(d.f(-2 + i / 15))]); D.line(ctx, P, OR, 3); D.line(ctx, [[A.X(x), A.Y(D.clamp(0, d.y0, d.y1))], [A.X(x), A.Y(m)]], OR, 1.8, [4, 3]); D.dot(ctx, A.X(x), A.Y(m), OR, 7); if (!on) D.appel(ctx, A.X(x), A.Y(m), 9, OR, T0);
+      D.T(ctx, "pente en x = " + D.nz(x, 1), xr, yc + 20, {s:mob ? 14 : 15, w:700, c:D.MUT, a:"left"}); R.slice().reverse().filter(function(r){ return r[1] > 0.5; }).forEach(function(r, j){ var y = yc + 47 + j * 25; D.fit(ctx, nom(d, r[0]), xr, y, W - 30 - xr - (mob ? 50 : 60), {s:mob ? 14 : 16, w:800, c:r[2] ? BL : D.MUT, a:"left"}); D.T(ctx, su ? "?" : fm, W - 30, y, {s:mob ? 16 : 18, w:800, c:OR, a:"right"}); });
+      V.end();
+      ro.set(0, "F(x) = " + nom(d, on && v.C % 0.5 ? Math.round(v.C * 10) / 10 : v.C)); ro.set(1, D.nz(d.F(x) + v.C, 3)); ro.set(2, su ? "?" : D.nz(m, 3)); ro.set(3, R.length > 1 ? "parallèles" : "une seule");
+      nt(su ? "Suis le chariot : la règle orange est la tangente au rail, son inclinaison est la pente." : "(" + nom(d, v.C) + ")′ = " + d.n + " : la constante C disparaît quand on dérive, donc la pente en x = " + D.nz(x, 1) + " vaut " + (eg ? "" : "environ ") + fm + ", quel que soit C.", su ? "" : "ok"); }
+    k.draw(function(){ if (!demo.on){ v.C = +C.value; v.x = +xt.value; } render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c03-famille> */
 
 SFA.sim({
   id:"m6-c03-reconstruire", ch:"c03", tag:"Classique",

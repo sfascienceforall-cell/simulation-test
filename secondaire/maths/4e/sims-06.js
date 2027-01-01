@@ -564,7 +564,7 @@ SFA.sim({
       if (va > 0){ if (on) M.pt(ctx, P0[0], P0[1], "EN", 6.5); else M.poi(ctx, P0[0], P0[1], "VE", 8.5, drag ? null : T0); ctx.save(); ctx.globalAlpha *= va; nom(on && !gen ? "30°" : "*x*", x, "VE", -pr); ctx.restore(); }
       if (vi){ M.pt(ctx, P1[0], P1[1], "RO", 7); if (fin) nom(on && !gen ? "150°" : A.n, ang, "RO", pr); }
       G.P = on ? null : P0; G.Q = on || !fin ? null : P1;
-      M.leg(ctx, W, H - 22, [["longueur cos *x*", "BL"], ["longueur sin *x*", "OR"], ["angle *x*", "VE"]], mob ? 15 : 16); V.end();
+      M.leg(ctx, W, H - 22, [["cosinus en abscisse", "BL"], ["sinus en ordonnée", "OR"], ["angle *x*", "VE"]], mob ? 15 : 16); V.end();
       var e = function(v){ return ap(v).replace(" = ", "").replace(" ≈ ", "≈ "); }, q9 = on && t < 3.2 || on && !fl; ro.set(0, q9 ? "?" : e(cs)); ro.set(1, q9 ? "?" : e(sn)); ro.set(2, !res || !fl ? "?" : A.s.length ? e(C) : ""); ro.set(3, !res || !fl ? "?" : e(I));
       if (on) nt("x = 30°, et π − x = 180° − 30° = 150°."); else { var T = "<table style='width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.55'><tr style='text-align:left'><th>Angle</th><th>cosinus</th><th>sinus</th></tr>"; ["pm", "pp", "mm", "co"].forEach(function(z){ var B = AS[z], d = B.d(x) * PI / 180, g = z === m; T += "<tr" + (g ? " style='font-weight:800'" : "") + "><td>" + B.s + " = " + D.nz(B.d(x), 0) + "°</td><td>" + (cache ? "?" : B.c.join("") + " x" + ap(Math.cos(d))) + "</td><td>" + (cache ? "?" : B.i.join("") + " x" + ap(Math.sin(d))) + "</td></tr>"; }); nt(T + "</table>"); } }
     k.draw(function(){ wake = Math.max(wake, 2); render(); });
@@ -766,7 +766,7 @@ SFA.sim({
       if (!on || t >= 3) D.dot(ctx, A.X(T), A.Y(T > 0 ? hh : 0), OR, 6.5); V.end();
       var ok = function(z, s){ return on && t < z ? "?" : s; }, n2 = function(v){ return D.nz(v, 2); };
       ro.set(0, ok(4.8, n2(Math.max(0, th)) + " rad")); ro.set(1, ok(4.8, n2(Math.max(0, Rr * th)) + " m")); ro.set(2, n2(Om * Rr) + " m/s"); ro.set(3, ok(17.9, n2(Tp) + " s")); ro.set(4, ok(9.7, n2(hh) + " m"));
-      nt(on && t < 17.9 ? "La nacelle orange part du point le plus bas ; les distances se mesurent à l'accroche de la nacelle, sur la jante." : "T = 2π/ω = 2π/" + D.nz(Om, 1) + D.sg(Tp, 2) + n2(Tp) + " s. La nacelle avance à v = ω·R = " + n2(Om * Rr) + " m/s et monte jusqu'à 2R = " + D.nz(2 * Rr, 0) + " m.", ""); }
+      nt(on && t < 17.9 ? "La nacelle orange part du point le plus bas ; les distances se mesurent à l'accroche de la nacelle, sur la jante. Vitesse d'exemple : une vraie grande roue tourne moins vite." : "T = 2π/ω = 2π/" + D.nz(Om, 1) + D.sg(Tp, 2) + n2(Tp) + " s. La nacelle avance à v = ω·R = " + n2(Om * Rr) + " m/s et monte jusqu'à 2R = " + D.nz(2 * Rr, 0) + " m.", ""); }
     k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (run && !drag){ tm += dt; if (tm > 20) tm = 0; ts.set(Math.round(tm * 10) / 10); } render(); }).play(); drive(0);
   }
 });

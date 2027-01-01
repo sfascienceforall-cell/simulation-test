@@ -711,7 +711,7 @@ var SR = {
 function ind(n){ return String(n).replace(/\d/g, function(q){ return "₀₁₂₃₄₅₆₇₈₉"[+q]; }); }
 SFA.sim({
   id:"ma-series-sommes-partielles", ch:"c13", titre:"Une série, c'est une suite de sommes partielles", tag:"Séries",
-  resume:"Un pont se construit planche après planche, de plus en plus courtes : la somme sₙ s'arrête à une limite, ou franchit n'importe quelle rivière.",
+  resume:"Un pont se construit planche après planche, de plus en plus courtes : la somme sₙ s'approche d'une limite, ou franchit n'importe quelle rivière.",
   but:"Chaque terme aᵢ est une planche de aᵢ mètres posée au bout des précédentes : le bout du pont est à la distance sₙ = a₁ + … + aₙ. Glisse l'anneau de la rive d'en face pour changer la largeur L de la rivière, glisse sur le graphe pour choisir n, et tourne la maquette. Compare la géométrique (la rive S n'est jamais atteinte) et l'harmonique (toute rive finit par être franchie).",
   aRetenir:"La somme d'une série est, par définition, la limite de la suite des sommes partielles sₙ = a₁ + a₂ + … + aₙ, quand elle existe. Si la série converge, alors aₙ → 0 ; la réciproque est fausse (série harmonique). Série géométrique : Σ aⁱ (i ≥ 1) = a/(1 − a) si |a| < 1, divergente sinon.",
   piege:"« aₙ → 0 donc la série converge » est faux : les planches de l'harmonique rapetissent, et pourtant le pont va aussi loin qu'on veut (s₂ᵏ ≥ 1 + k/2). Ne confonds pas la suite des termes aₙ et la suite des sommes sₙ.",

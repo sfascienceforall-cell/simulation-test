@@ -436,10 +436,10 @@ var D = SFA.LX8;
 var H = 610;
 SFA.sim({
   id:"m3-c07-pavage", ch:"c07", tag:"Pavage", titre:"Quels polygones recouvrent le plan ?",
-  resume:"Trois pentagones autour d'un point laissent un trou de 36°. Trois hexagones font 360° pile : le sol est recouvert.",
+  resume:"Trois pentagones réguliers autour d'un point laissent un trou de 36°. Trois hexagones font 360° pile : le sol est recouvert.",
   but:"Choisis un carreau en bas du dessin ou avec le curseur. Clique dans le trou pour poser un carreau de plus, clique sur un carreau pour l'enlever : le total des angles doit faire exactement 360°. Passe ensuite en « Sol entier ».",
   aRetenir:"L'angle d'un polygone régulier à n côtés vaut 180° × (n − 2) ÷ n. Il recouvre le plan à lui seul seulement si un nombre entier de copies fait exactement 360° : triangle (6 × 60°), carré (4 × 90°), hexagone (3 × 120°).",
-  piege:"Trois pentagones laissent un trou de 36° ; quatre se chevauchent de 72°. Un pentagone régulier ne recouvre pas le plan.",
+  piege:"Trois pentagones laissent un trou de 36° ; quatre se chevauchent de 72°. Un pentagone régulier ne recouvre pas le plan ; certains pentagones non réguliers, eux, y arrivent.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {th:[]}, wake = 4, AN = [0, 0, 0, 0, 0, 0, 0, 0, 0], ZP = 0, RAD = Math.PI / 180;
     var NOM = {3:"triangle", 4:"carré", 5:"pentagone", 6:"hexagone", 7:"heptagone", 8:"octogone", 9:"ennéagone", 10:"décagone", 11:"hendécagone", 12:"dodécagone"};
@@ -456,7 +456,7 @@ SFA.sim({
       if (t >= 23.1) st = {n:3, a:[1, 1, 1, 1, 1, 1], z:0.15 + 0.85 * e(23.1, 24.9), al:t < TF - 0.3 ? e(23.1, 23.4) : 1 - e(TF - 0.3, TF), som:6, res:true};
       if (t < 0.25) st.al = e(0, 0.25) * 0.5 + 0.5; nk.set(st.n); qk.set(D.clamp(st.a.filter(function(v){ return v > 0.5; }).length, 1, 8)); }
     var TI = [[0, "Peut-on carreler un sol avec des pentagones ?", "", "Carreler avec des pentagones ?"], [3.2, "On additionne les angles"], [5.2, [["Trois pentagones : il manque "], ["36°", "#c8372d"]], ["3 × 108° = 324°, mais un tour complet fait 360°", "3 × 108° = 324°, un tour fait 360°"]], [8.4, "Un quatrième ne rentre pas"],
-      [11.7, "On essaie des hexagones"], [14.3, [["Trois hexagones : "], ["360° pile", "#0f7a5c"]], ["ni trou ni chevauchement : le sol se remplit", "ni trou ni chevauchement"]], [19.3, "Seuls triangle, carré et hexagone y arrivent", ["pas le pentagone : ses angles ne font jamais 360°", "pas le pentagone : jamais 360°"], "Triangle, carré, hexagone : oui"]];
+      [11.7, "On essaie des hexagones"], [14.3, [["Trois hexagones : "], ["360° pile", "#0f7a5c"]], ["ni trou ni chevauchement : le sol se remplit", "ni trou ni chevauchement"]], [19.3, "Seuls triangle, carré et hexagone y arrivent", ["parmi les polygones réguliers : 108° ne divise pas 360°", "parmi les polygones réguliers"], "Triangle, carré, hexagone : oui"]];
     /* ---- géométrie, côté = 1, point commun en (0, 0), y vers le haut ---- */
     function ang(n){ return 180 * (n - 2) / n; }
     function tuile(n, th){ var P = [[0, 0]], j, x = 0, y = 0, r; for (j = 0; j < n - 1; j++){ r = (th + j * 360 / n) * RAD; x += Math.cos(r); y += Math.sin(r); P.push([x, y]); } return P; }

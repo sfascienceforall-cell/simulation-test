@@ -531,3 +531,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : p6-c09-bohr, m3-c08-dissection, m3-c09-semblables, m4-c08-somme (manuel), p6-c10-echographie, m3-c01-tuiles, m4-c01-lecture, m4-c06-manege (maquettes), p6-c09-decroissance, p6-c10-radiographie, m3-c07-pavage, m4-c04-nombre-or ; retouches p4-c05-valise, p3-c02-atelier.
 - Vague 11 : m3-c02-machine, m3-c03-deuxpoints, m3-c04-levier, m3-c08-spirale, m3-c08-encadrement, m3-c10-cercle, m4-c02-ruffini ; retouche p3-c02-court-circuit.
 - Décision d'Enzo (19 h 09) : flèche au lycée, barre à l'université (aide M.nomvec, choisie d'après l'adresse). Vague 11 : p6-c09-rayonnements, m3-c02-vase, m3-c04-magie, m3-c10-pente, m4-c06-cercle, m4-c08-translation ; retouche p4-c07-eclairement.
+- Vague 11 : m3-c03-tarifs, m3-c05-tolerance, m4-c03-trois-points (maquettes), m3-c05-test ; retouche p3-c02-materiaux. Lots W49, W51, W52 finis.

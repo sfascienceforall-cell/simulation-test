@@ -504,3 +504,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : ub-c04-potentiel-action, forces-magn-tique-sur-fils- (manuel).
 - Vague 11 : ub-c06-photosynthese (maquette), ub-c03-diffusion-fick (manuel), org-bromonium-3d, org-snar-meisenheimer, pq-helium-ortho-para, ub-c06-bilan-glucose (style 1).
 - Vague 11 : ub-c06-chimiosmose (maquette), ub-c10-hardy-weinberg (manuel), org-polyosides-3d, ub-c04-synapse-sommation, ub-c08-3d-mitose-fuseau, us-c02-frequence (style 1).
+- Vague 11 : org-grignard-preparation, ub-c10-derive (maquettes), ub-c06-vis-cycle-krebs, us-c07-test-conformite-moyenne (manuel). Relecture scientifique des 42 pages de physique BA1 : 15 corrections sur 9 pages.

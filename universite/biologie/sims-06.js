@@ -459,9 +459,9 @@ SFA.sim({
       function tete(a, b){ var h = (M1 - M0), q = Y.I(a, b, M1 - 0.035), w = Y.I(a, b, M0 + 0.035), r = 0.052 * Y.S; x.strokeStyle = n ? "#c0a468" : "#c99a3f"; x.lineWidth = Math.max(1, Y.S * 0.014); x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[0], q[1] + h * 0.42 * Y.vz); x.moveTo(w[0], w[1]); x.lineTo(w[0], w[1] - h * 0.42 * Y.vz); x.stroke(); [q, w].forEach(function(e){ D.disc(x, e[0], e[1], r, n ? "#a07c35" : "#cf9227"); D.disc(x, e[0] - r * 0.2, e[1] - r * 0.25, r * 0.72, n ? "#d3ac5c" : "#f1bf57"); }); }
       for (j = 0; j < B / 0.125 - 0.4; j++) tete(A, (j + 0.5) * 0.125); for (i = 0; i < A / 0.125 - 0.4; i++) tete((i + 0.5) * 0.125, B); }
     function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, n = D.dk(ctx), h = D.titre(t, TI), mob = W < 420, i, psi = on ? v.psi : +dpsi.value, ph = on ? v.ph : +dph.value, d = on ? v.d : dnp.value / 100, cd = cond.value, DG = +dg.value, cy = cd === "c", ol = cd === "o", kk = cy ? 0 : 1 - d, dp = (psi + 61.5 * ph) * kk, E = NH * F * dp / 1000, mg = E - DG, seuil = DG / (NH * F) * 1000, run = cd === "n" && mg >= 0;
-      pp += dt * (cy ? 0 : ol ? 0.22 : 0.5 + 0.25 * d); ps += dt * (run ? 0.75 : 0); pl += dt * (cy ? 0 : 0.8 * Math.min(1, d * 1.5)); pa += dt * (run ? 0.75 * 4 / NH / 3 : 0); rot += dt * (run ? 0.75 * 4 / NH / 3 * TAU : 0); nuage += ((cy ? 4 : 8 + 26 * Math.min(1, dp / 250)) - nuage) * (dt ? Math.min(1, dt * 2) : 0);
+      pp += dt * (cy ? 0 : ol && d < 0.01 ? 0.22 : 0.5 + 0.25 * d); ps += dt * (run ? 0.75 : 0); pl += dt * (cy ? 0 : 0.8 * Math.min(1, d * 1.5)); pa += dt * (run ? 0.75 * 4 / NH / 3 : 0); rot += dt * (run ? 0.75 * 4 / NH / 3 * TAU : 0); nuage += ((cy ? 4 : 8 + 26 * Math.min(1, dp / 250)) - nuage) * (dt ? Math.min(1, dt * 2) : 0);
       Q.fond(ctx, W, H);
-      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (ol) Q.head(ctx, W, [["Oligomycine : "], ["la roue est bloquée", "#b3261e"]], ["les protons ne rentrent plus, et les pompes ralentissent", "les pompes ralentissent"]); else if (cy) Q.head(ctx, W, [["Cyanure : "], ["plus de pompage", "#b3261e"]], ["le complexe IV est bloqué : plus de gradient, plus d'ATP", "plus de gradient, plus d'ATP"]); else Q.head(ctx, W, mg >= 0 ? [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["l'ATP se forme", "#1c7a58"]] : [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["pas assez d'énergie", "#b3261e"]], [D.nz(E, 0) + " kJ fournis par mole d'ATP, pour " + D.nz(DG, 0) + " exigés", D.nz(E, 0) + " kJ/mol fournis, " + D.nz(DG, 0) + " exigés"]);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (ol) Q.head(ctx, W, [["Oligomycine : "], ["la roue est bloquée", "#b3261e"]], d > 0 ? ["mais les protons passent quand même, par la fuite", "mais la fuite laisse passer les protons"] : ["les protons ne rentrent plus, et les pompes ralentissent", "les pompes ralentissent"]); else if (cy) Q.head(ctx, W, [["Cyanure : "], ["plus de pompage", "#b3261e"]], ["le complexe IV est bloqué : plus de gradient, plus d'ATP", "plus de gradient, plus d'ATP"]); else Q.head(ctx, W, mg >= 0 ? [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["l'ATP se forme", "#1c7a58"]] : [[D.nz(dp, 0) + " mV : ", "#1f5fa8"], ["pas assez d'énergie", "#b3261e"]], [D.nz(E, 0) + " kJ fournis par mole d'ATP, pour " + D.nz(DG, 0) + " exigés", D.nz(E, 0) + " kJ/mol fournis, " + D.nz(DG, 0) + " exigés"]);
       /* ---- cadrage : la maquette s'allonge avec la largeur ---- */
       var al = Math.PI / 4 + ROT, ca = Math.cos(al) * 1.2247, sa = Math.sin(al) * 1.2247, h0 = 112, h1 = 420, A = 3.3, Sz = function(a){ return Math.min((W - 26) / (a * ca + B * sa), (h1 - h0) / (HT + 0.2 + (a * sa + B * ca) * 0.577)); }; while (A < 6 && (h1 - h0) / (HT + 0.2 + (A * sa + B * ca) * 0.577) < (W - 26) / (A * ca + B * sa)) A += 0.05; var s = Sz(A), ow = {a:D.clamp(orb.a + ROT, -0.74, 0.34), e:orb.e}, a2 = Math.PI / 4 + ow.a, e2o = 0.6154797 + ow.e, c2 = Math.cos(a2) * 1.2247, s2 = Math.sin(a2) * 1.2247, vz = Math.cos(e2o) * 1.2247, CX = W / 2 - (A * c2 - B * s2) * s / 2, hh = ((HT + 0.2) * vz + (A * s2 + B * c2) * Math.sin(e2o)) * s, CY = h0 + Math.max(0, h1 - h0 - hh) * 0.55 + (HT + 0.03) * vz * s;
       var Y = Q.cadre(s, CX, CY, n, ow, [[-0.05, -0.05, HT], [A, -0.05, HT], [-0.05, B, HT], [A, B, -0.2], [-0.05, B, -0.2], [A, 0, -0.2]], W, h0 - 6, h1 + 8);
@@ -501,7 +501,7 @@ SFA.sim({
       D.T(ctx, (mob ? "3,7 H⁺ par ATP : " : "3,7 protons par ATP, soit ") + D.nz(E, 0) + " kJ/mol fournis" + (mob ? "" : " pour " + D.nz(DG, 0) + " exigés"), b0, yL + 25, {s:14, w:800, c:mg >= 0 && !cy ? "#1c7a58" : "#b3261e", a:"left"});
       V.end();
       ro.set(0, D.fx(dp, 0) + " mV"); ro.set(1, D.fx(E, 1) + " kJ/mol"); ro.set(2, D.fx(mg, 1) + " kJ/mol"); ro.set(3, ol ? "ATP synthase bloquée" : mg >= 0 ? "Synthèse d'ATP" : "Synthèse impossible");
-      nt(ol ? "Oligomycine : les protons ne peuvent plus rentrer par l'ATP synthase. Δp reste élevé, la chaîne se heurte à ce gradient et l'O₂ consommé chute (contrôle respiratoire)." : cy ? "Cyanure : le complexe IV est bloqué, le pompage de H⁺ s'arrête : Δp s'effondre, plus d'ATP mitochondrial." : mg < 0 ? "n·F·Δp est inférieur au ΔG exigé : l'ATP synthase ne peut plus synthétiser (elle pourrait même hydrolyser l'ATP)." : d > 0 ? "Découplage partiel : la chaîne tourne, une partie du gradient est dissipée ; l'énergie de l'oxydation part en chaleur (thermogenèse)." : "L'énergie des protons dépasse celle qu'exige la synthèse. Maquette schématique : le complexe II, qui ne pompe pas, n'est pas représenté.", ol || cy || mg < 0 ? "warn" : ""); }
+      nt(ol && d > 0 ? "Oligomycine et découplant ensemble : l'ATP synthase est bloquée, mais les protons passent par la fuite ; Δp baisse quand même et la respiration repart." : ol ? "Oligomycine : les protons ne peuvent plus rentrer par l'ATP synthase. Δp reste élevé, la chaîne se heurte à ce gradient et l'O₂ consommé chute (contrôle respiratoire)." : cy ? "Cyanure : le complexe IV est bloqué, le pompage de H⁺ s'arrête : Δp s'effondre, plus d'ATP mitochondrial." : mg < 0 ? "n·F·Δp est inférieur au ΔG exigé : l'ATP synthase ne peut plus synthétiser (elle pourrait même hydrolyser l'ATP)." : d > 0 ? "Découplage partiel : la chaîne tourne, une partie du gradient est dissipée ; l'énergie de l'oxydation part en chaleur (thermogenèse)." : "L'énergie des protons dépasse celle qu'exige la synthèse. Maquette schématique : le complexe II, qui ne pompe pas, n'est pas représenté.", ol || cy || mg < 0 ? "warn" : ""); }
     k.draw(function(){ render(0); });
     k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(dt); }).play(); drive(0);
   }
@@ -985,99 +985,113 @@ function V3(c, S, o){
   return v;
 }
 
+/* <v8 ub-c06-vis-cycle-krebs> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la molécule en grand au centre du cycle, chaque carbone garde la couleur de son tour d'entrée ; les CO₂ sortis s'alignent dessous. Tout se déduit de f = nombre de réactions faites */
+var M = D.M, H = 620;
 SFA.sim({
   id:"ub-c06-vis-cycle-krebs", ch:"c06", tag:"Krebs · animé",
   titre:"Le cycle de Krebs animé : suis les carbones",
-  resume:"Un jeton parcourt les 8 réactions ; NADH, FADH₂, GTP et CO₂ apparaissent, et chaque carbone est suivi tour après tour.",
-  but:"Lance l'animation ou avance réaction par réaction. Coupe l'O₂, ajoute du malonate, augmente la charge énergétique, et regarde d'où viennent réellement les CO₂.",
+  resume:"La molécule se transforme au centre du cycle ; chaque carbone garde la couleur du tour où il est entré, et on voit lesquels sortent en CO₂.",
+  but:"Attrape l'anneau bleu et fais-le tourner autour du cycle, ou clique un intermédiaire : la molécule se transforme, les CO₂ sortent. Coupe l'O₂, ajoute du malonate, augmente la charge énergétique, et regarde d'où viennent réellement les CO₂.",
   aRetenir:"Un tour : acétyl-CoA (C₂) + oxaloacétate (C₄) → citrate (C₆) ; 2 décarboxylations (isocitrate DH et α-cétoglutarate DH) libèrent 2 CO₂ ; on récolte 3 NADH, 1 FADH₂ (succinate DH, complexe II) et 1 GTP/ATP, et l'oxaloacétate est régénéré. Par glucose (2 acétyl-CoA) : 2 tours, soit 6 NADH, 2 FADH₂, 2 GTP, 4 CO₂. Le cycle n'utilise pas O₂ directement, mais dépend de lui pour régénérer NAD⁺ et FAD.",
   piege:"Les 2 CO₂ d'un tour ne proviennent pas des 2 carbones de l'acétyl-CoA qui vient d'entrer, mais de carbones entrés plus tôt (ceux de l'oxaloacétate) : regarde les couleurs. Et sans O₂, le cycle s'arrête, même si aucune de ses réactions ne consomme O₂ : il n'y a plus de NAD⁺. Le modèle donne au cycle un réservoir de NAD⁺ limité (5) et de FAD (2) pour rendre ce blocage visible vite ; une vraie cellule en a plus.",
-  build:function(k,S){
-    var c = k.canvas(500), pal = P(S);
-    var spd = k.slider("Vitesse", 0.3, 3, 0.1, 1.2, "×");
-    var chg = k.slider("Charge énergétique (ATP, NADH élevés)", 0, 100, 5, 0, "%");
-    var o2 = k.toggle("O₂ présent (chaîne respiratoire active)", true);
-    var mal = k.toggle("Malonate (inhibe la succinate déshydrogénase)", false);
-    var auto = k.toggle("Animation automatique", true);
-    var ro = k.readouts(["Tours", "NADH", "FADH₂", "GTP", "CO₂", "ATP équiv."]);
-    var info = k.note("", "ok");
-    var NODES = ["Oxaloacétate C₄","Citrate C₆","Isocitrate C₆","α-cétoglutarate C₅","Succinyl-CoA C₄","Succinate C₄","Fumarate C₄","Malate C₄"];
-    var ENZ = ["citrate synthase","aconitase","isocitrate déshydrogénase","α-cétoglutarate déshydrogénase","succinyl-CoA synthétase","succinate déshydrogénase","fumarase","malate déshydrogénase"];
-    var PROD = ["+ acétyl-CoA (C₂)","isomérisation","NADH + CO₂","NADH + CO₂","GTP (≈ ATP)","FADH₂","+ H₂O","NADH"];
-    var PCOL = [pal.amber, pal.grey, pal.red, pal.red, pal.green, pal.violet, pal.grey, pal.red];
-    var TC = ["#9ca3af","#2563eb","#dc2626","#16a34a","#f59e0b","#7c3aed","#0891b2"];
-    var s = 0, p = 0, turn = 0, nadh = 0, fadh = 0, gtp = 0, co2 = 0, nadPool = 0, fadPool = 0;
-    var pool = [0, 0, 0, 0], out = [], stall = "", seed = 11, msg = "";
-    function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    var newC = [];
-    function blocked(){
-      if (s === 5 && mal.value) return "Malonate : la succinate déshydrogénase est inhibée (inhibiteur compétitif du succinate) : le succinate s'accumule, le cycle s'arrête ici.";
-      if ((s === 2 || s === 3 || s === 7) && nadPool >= 5) return "Plus de NAD⁺ disponible : sans O₂ la chaîne respiratoire ne réoxyde plus le NADH, la déshydrogénase attend.";
-      if (s === 5 && fadPool >= 2) return "Plus de FAD disponible : sans O₂, le FADH₂ n'est pas réoxydé.";
-      return "";
-    }
-    function finish(){
-      if (s === 0){ turn++; newC = [turn, turn]; msg = "Citrate synthase : l'acétyl-CoA du tour " + turn + " entre (carbones de couleur n°" + turn + "). Le citrate a 6 carbones : 4 anciens + 2 nouveaux."; }
-      if (s === 1) msg = "Aconitase : le citrate est isomérisé en isocitrate (même nombre de carbones).";
-      if (s === 2 || s === 3){
-        var i = Math.floor(rnd() * pool.length), t = pool.splice(i, 1)[0]; out.push(t); co2++; nadh++; nadPool++;
-        msg = "Décarboxylation : un CO₂ part, et son carbone vient du tour " + (t === 0 ? "0 (oxaloacétate de départ)" : t) + (t < turn ? ", pas de l'acétyl-CoA qui vient d'entrer (tour " + turn + ")." : ", ce qui est possible seulement après la symétrisation du succinate.") + " 1 NADH formé.";
-        if (s === 3){ pool = pool.concat(newC); newC = []; }
-      }
-      if (s === 4){ gtp++; msg = "Succinyl-CoA synthétase : phosphorylation au niveau du substrat : 1 GTP (≈ 1 ATP)."; }
-      if (s === 5){ fadh++; fadPool++; msg = "Succinate déshydrogénase (complexe II, membrane interne) : 1 FADH₂."; }
-      if (s === 6) msg = "Fumarase : hydratation de la double liaison, fumarate → malate.";
-      if (s === 7){ nadh++; nadPool++; msg = "Malate déshydrogénase : 1 NADH et l'oxaloacétate est régénéré, prêt pour un nouveau tour."; }
-      s = (s + 1) % 8; p = 0;
-    }
-    function pos(i, cx, cy, Rr){ var a = (-90 + i * 45) * Math.PI / 180; return [cx + Rr * Math.cos(a), cy + Rr * Math.sin(a), a]; }
-    function R(){
-      c.clear(); var ctx = c.ctx;
-      var cx = c.W / 2, cy = 190, Rr = Math.min(c.W * 0.31, 140), fs = c.W < 380 ? 9.5 : 11;
-      for (var i = 0; i < 8; i++){
-        var a0 = (-90 + i * 45 + 11) * Math.PI / 180, a1 = (-90 + (i + 1) * 45 - 11) * Math.PI / 180, on = (i === s);
-        ctx.strokeStyle = on ? pal.acc : "#b6c0cd"; ctx.lineWidth = on ? 3 : 2; ctx.beginPath(); ctx.arc(cx, cy, Rr, a0, a1); ctx.stroke();
-        var ex = cx + Rr * Math.cos(a1), ey = cy + Rr * Math.sin(a1), tg = a1 + Math.PI / 2;
-        ctx.fillStyle = on ? pal.acc : "#b6c0cd"; ctx.beginPath(); ctx.moveTo(ex + 7 * Math.cos(tg), ey + 7 * Math.sin(tg)); ctx.lineTo(ex + 4 * Math.cos(tg + 2.2), ey + 4 * Math.sin(tg + 2.2)); ctx.lineTo(ex + 4 * Math.cos(tg - 2.2), ey + 4 * Math.sin(tg - 2.2)); ctx.fill();
-        var am = (-90 + i * 45 + 22.5) * Math.PI / 180, lx = cx + (Rr + 34) * Math.cos(am), ly = cy + (Rr + 34) * Math.sin(am);
-        var al = Math.cos(am) > 0.3 ? "left" : Math.cos(am) < -0.3 ? "right" : "center";
-        S.draw.text(c, PROD[i], lx + (al === "left" ? -14 : al === "right" ? 14 : 0), ly, {size:fs - 0.5, color:on ? PCOL[i] : "#6b7280", weight:on ? 800 : 700, align:al});
-      }
-      for (i = 0; i < 8; i++){
-        var q = pos(i, cx, cy, Rr), act = (i === s && p < 0.5) || (i === (s + 1) % 8 && p >= 0.5);
-        ctx.fillStyle = act ? "#e8eefc" : "#ffffff"; ctx.strokeStyle = act ? pal.acc : "#8a95a3"; ctx.lineWidth = act ? 2.5 : 1.5;
-        ctx.beginPath(); ctx.arc(q[0], q[1], 9, 0, 6.3); ctx.fill(); ctx.stroke();
-        var out2 = Math.cos(q[2]) > 0.3 ? "left" : Math.cos(q[2]) < -0.3 ? "right" : "center";
-        S.draw.text(c, NODES[i], q[0] + (out2 === "left" ? 14 : out2 === "right" ? -14 : 0), q[1] + (out2 === "center" ? (Math.sin(q[2]) < 0 ? -18 : 18) : 0), {size:fs, align:out2 === "left" ? "left" : out2 === "right" ? "right" : "center", color:act ? pal.acc : pal.ink});
-      }
-      /* jeton */
-      var f = (s + p), tq = pos(f, cx, cy, Rr); ctx.fillStyle = "#f4c542"; ctx.strokeStyle = "#92400e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tq[0], tq[1], 7, 0, 6.3); ctx.fill(); ctx.stroke();
-      S.draw.text(c, "Tour " + turn, cx, cy - 18, {size:16, color:pal.ink});
-      S.draw.text(c, ENZ[s], cx, cy + 2, {size:fs - 0.5, color:pal.acc, weight:800});
-      S.draw.text(c, "réaction " + (s + 1) + " / 8", cx, cy + 20, {size:fs - 1, color:pal.grey});
-      /* carbones */
-      var y0 = 372;
-      S.draw.text(c, "Carbones du cycle (couleur = tour d'entrée)", 8, y0, {size:fs, align:"left", color:pal.ink});
-      var all = pool.concat(newC);
-      all.forEach(function(t, j){ ctx.fillStyle = TC[t % 7]; ctx.beginPath(); ctx.arc(20 + j * 22, y0 + 20, 8, 0, 6.3); ctx.fill(); S.draw.text(c, t === 0 ? "0" : String(t), 20 + j * 22, y0 + 20, {size:9, color:"#fff"}); });
-      S.draw.text(c, "CO₂ libérés (tour d'origine du carbone)", 8, y0 + 50, {size:fs, align:"left", color:pal.ink});
-      out.slice(-14).forEach(function(t, j){ ctx.fillStyle = TC[t % 7]; ctx.beginPath(); ctx.arc(20 + j * 22, y0 + 70, 8, 0, 6.3); ctx.fill(); S.draw.text(c, t === 0 ? "0" : String(t), 20 + j * 22, y0 + 70, {size:9, color:"#fff"}); });
-      if (!out.length) S.draw.text(c, "(aucun pour l'instant)", 20, y0 + 70, {size:fs - 1, align:"left", color:pal.grey});
-      var b = blocked();
-      ro.set(0, turn); ro.set(1, nadh); ro.set(2, fadh); ro.set(3, gtp); ro.set(4, co2); ro.set(5, S.fmt(2.5 * nadh + 1.5 * fadh + gtp, 1));
-      if (b && p === 0) info.set("<b>Bloqué.</b> " + b, "bad"); else info.set(msg || "Appuie sur « Étape suivante » ou laisse tourner l'animation.", "ok");
-    }
-    function rate(){ var r = spd.value; if (s === 2 || s === 3) r *= (1 - 0.88 * chg.value / 100); return r; }
-    k.button("Étape suivante", function(){ auto.set(false); if (!blocked()) { p = 1; finish(); } }, true);
-    k.button("Remettre à zéro", function(){ s = 0; p = 0; turn = 0; nadh = fadh = gtp = co2 = nadPool = fadPool = 0; pool = [0,0,0,0]; out = []; newC = []; msg = ""; });
-    k.draw(R);
-    var lp = k.loop(function(dt){
-      if (o2.value){ var r = Math.min(nadPool, dt * 3); nadPool -= r; var r2 = Math.min(fadPool, dt * 3); fadPool -= r2; }
-      if (auto.value && !blocked()){ p += dt * rate() / 1.1; if (p >= 1){ finish(); } }
-      R();
-    }); lp.play();
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 30, T0 = 0, G = {}, f = 0, cible = null, drag = false, nad = 0, fad = 0, blk = "", wake = 3;
+    var spd = k.slider("Vitesse", 0.3, 3, 0.1, 1.2, "×", stop), chg = k.slider("Charge énergétique (ATP, NADH élevés)", 0, 100, 5, 0, "%", stop);
+    var o2 = k.toggle("O₂ présent (chaîne respiratoire active)", true, stop), mal = k.toggle("Malonate (inhibe la succinate déshydrogénase)", false, stop), auto = k.toggle("Animation automatique", true, stop);
+    k.button("Étape suivante", function(){ stop(); auto.set(false); cible = Math.floor(f + 1e-6) + 1; }, true); k.button("Remettre à zéro", function(){ stop(); f = 0; nad = fad = 0; cible = null; });
+    var demo = D.demo(k, function(){ o2.set(true); mal.set(false); chg.set(0); auto.set(true); nad = fad = 0; cible = null; drive(0); }), ro = k.readouts(["Tours", "NADH", "FADH₂", "GTP", "CO₂", "ATP équiv."]), nt = D.note(k);
+    function stop(){ demo.stop(); wake = 3; }
+    function va(t, P){ var i, r = P[0][1]; for (i = 1; i < P.length; i++) if (t > P[i - 1][0]) r = D.lerp(P[i - 1][1], P[i][1], D.u(t, P[i - 1][0], P[i][0])); return r; }
+    function drive(t){ f = va(t, [[3.5, 0], [5.3, 1], [5.9, 1], [6.9, 2], [7.4, 2], [9.2, 3], [10.6, 3], [12.4, 4], [13.6, 4], [14.6, 5], [15, 5], [15.9, 6], [16.2, 6], [17.1, 7], [17.4, 7], [18.6, 8], [20.3, 8], [21.5, 9], [21.7, 9], [22.5, 10], [22.7, 10], [24.3, 11], [25.2, 11], [26.9, 12]]); }
+    var TI = [[0, "2 carbones entrent : ressortent-ils ?", ""],
+      [3.4, [["Il entre "], ["2 carbones", "BL"]], ["l'acétyl-CoA se fixe sur l'oxaloacétate : 2 + 4 = 6", "sur l'oxaloacétate : 2 + 4 = 6"]],
+      [8.5, [["1^{er} CO_{2} : "], ["un ancien carbone", "RO"]], ["ce carbone était déjà dans l'oxaloacétate"]],
+      [11.7, [["2^{e} CO_{2} : "], ["encore un ancien", "RO"]], ["les 2 carbones bleus sont toujours là"]],
+      [14.8, [["Les 2 "], ["nouveaux", "BL"], [" restent"]], ["récolte d'un tour : 3 NADH, 1 FADH_{2}, 1 GTP", "un tour : 3 NADH, 1 FADH_{2}, 1 GTP"]],
+      [20.2, [["Tour 2 : "], ["2 autres", "OR"], [" entrent"]], ["et cette fois, un carbone bleu va sortir", "cette fois, un carbone bleu va sortir"]],
+      [24.4, [["Oui, mais "], ["à un tour suivant", "RO"]], ["le CO_{2} sort toujours de carbones entrés plus tôt", "le CO_{2} vient de carbones entrés plus tôt"]]];
+    /* ---- chimie : carbones a1 (carbonyle de l'acétyle), a2 (méthyle), o1 à o4 (oxaloacétate) ; lettres du haut vers le bas ; l'atome suivi garde sa place réelle ---- */
+    var NOM = ["oxaloacétate", "citrate", "isocitrate", "α-cétoglutarate", "succinyl-CoA", "succinate", "fumarate", "malate"], NC = [4, 6, 6, 5, 4, 4, 4, 4];
+    var ENZ = ["citrate synthase", "aconitase", "isocitrate déshydrogénase", "α-cétoglutarate déshydrogénase", "succinyl-CoA synthétase", "succinate déshydrogénase", "fumarase", "malate déshydrogénase"];
+    var FAIT = ["l'acétyl-CoA apporte 2 carbones", "le groupe OH change de place", "un CO_{2} part, un NADH se forme", "un CO_{2} part, un NADH se forme", "un GTP se forme (≈ 1 ATP)", "un FADH_{2} se forme", "une molécule d'eau s'ajoute", "un NADH se forme, l'oxaloacétate est de retour"];
+    var CX = "OO⁻", AX = 1.35;
+    function lay(s, fl){ var q = ["a1", "a2", "o2", "o3"], z = fl ? q.slice().reverse() : q, C = {}, B = [];
+      function ch(L, y0, id){ L.forEach(function(d, i){ C[id[i]] = [0, y0 + i, d]; if (i) B.push([id[i - 1], id[i], 1]); }); }
+      if (s === 0){ ch([[["r", CX]], [["R", "O", 2]], [["r", "H₂"]], [["r", CX]]], -1.5, ["o1", "o2", "o3", "o4"]); C.a1 = [-AX, -1.1, [["U", "S–CoA", 1], ["L", "O", 2]]]; C.a2 = [-AX, -0.1, [["l", "H₃"]]]; B.push(["a1", "a2", 1]); }
+      if (s === 1 || s === 2){ ch([[["r", CX]], [["r", "H₂"]], s === 1 ? [["L", "HO", 1]] : [["L", "H", 1]], s === 1 ? [["r", "H₂"]] : [["L", "HO", 1], ["r", "H"]], [["r", CX]]], -2, ["a1", "a2", "o2", "o3", "o4"]); C.o1 = [1, 0, [["r", CX]]]; B.push(["o2", "o1", 1]); }
+      if (s === 3) ch([[["r", CX]], [["r", "H₂"]], [["r", "H₂"]], [["R", "O", 2]], [["r", CX]]], -2, ["a1", "a2", "o2", "o3", "o4"]);
+      if (s === 4) ch([[["r", CX]], [["r", "H₂"]], [["r", "H₂"]], [["L", "O", 2], ["R", "S–CoA", 1]]], -1.5, q);
+      if (s === 5) ch([[["r", CX]], [["r", "H₂"]], [["r", "H₂"]], [["r", CX]]], -1.5, q);
+      if (s === 6){ ch([[["r", CX]], [["r", "H"]], [["r", "H"]], [["r", CX]]], -1.5, z); B[1][2] = 2; }
+      if (s === 7) ch([[["r", CX]], [["L", "HO", 1], ["r", "H"]], [["r", "H₂"]], [["r", CX]]], -1.5, z);
+      if (s === 8) ch([[["r", CX]], [["R", "O", 2]], [["r", "H₂"]], [["r", CX]]], -1.5, z);
+      return {C:C, B:B}; }
+    function flip(n){ return n % 2 === 0; }   /* succinate et fumarate sont symétriques : un tour sur deux, la molécule se retourne */
+    /* origine des 4 carbones de l'oxaloacétate au début du tour n, et des CO₂ du tour n */
+    var OA = [[0, 0, 0, 0]], CO = []; function tour(n){ while (OA.length < n + 1){ var m = OA.length, o = OA[m - 1], r = [m, m, o[1], o[2]]; CO.push(o[0], o[3]); OA.push(flip(m) ? r.reverse() : r); } return OA[n - 1]; }
+    function teinte(n){ return n === 0 ? "EN" : ["BL", "OR", "VE", "#8a4fd0", "#b5377e", "#0e8a9a"][(n - 1) % 6]; }
+    function nb(x, L){ var n = Math.floor(x + 1e-6), q = Math.floor(n / 8), r = n % 8; return q * L.length + L.filter(function(z){ return z < r; }).length; }
+    function bloque(){ var s = Math.floor(f + 1e-6) % 8; if (demo.on || f - Math.floor(f + 1e-6) > 0.02) return ""; if (s === 5 && mal.value) return "malonate"; if ((s === 2 || s === 3 || s === 7) && nad >= 5) return "nad"; if (s === 5 && fad >= 2) return "fad"; return ""; }
+    /* avance de x réactions ; s'arrête sur une réaction bloquée */
+    function avance(x){ var n; while (x > 1e-9){ if (bloque()) return false; n = Math.floor(f + 1e-6) + 1; if (f + x < n - 1e-9){ f += x; return true; } x -= n - f; f = n; var s = (n - 1) % 8; if (s === 2 || s === 3 || s === 7) nad++; if (s === 5) fad++; } return true; }
+    /* ---- gestes ---- */
+    c.pointer(function(ty, q){ var p = V.pt(q), g = G.r; if (!g) return; wake = 3; var th = Math.atan2((p.y - g[1]) / g[3], (p.x - g[0]) / g[2]) / (Math.PI / 4) + 2, d = Math.hypot(p.x - G.j[0], p.y - G.j[1]) < 27, st = -1; (G.s || []).forEach(function(z, i){ if (Math.hypot(p.x - z[0], p.y - z[1]) < 23 || (Math.abs(p.x - z[0]) < 42 && Math.abs(p.y - z[2]) < 11)) st = i; });
+      if (ty === "move"){ c.cv.style.cursor = d ? "grab" : st >= 0 ? "pointer" : "default"; return; } if (ty === "down"){ if (d){ stop(); auto.set(false); cible = null; drag = true; } else if (st >= 0){ stop(); auto.set(false); var r = (st - f % 8 + 8) % 8; cible = Math.round(f + (r < 0.01 ? 0 : r)); } }
+      if (ty === "drag" && drag){ var dl = ((th - f % 8 + 20) % 8) - 4; if (dl > 0) avance(Math.min(dl, 2)); else f = Math.max(0, f + Math.max(dl, -2)); } if (ty === "up") drag = false; if (ty !== "move") k.redraw(); });
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), n0 = Math.floor(f + 1e-6), s = n0 % 8, p0 = Math.max(0, f - n0), p = D.ease(p0), T = Math.floor(n0 / 8) + 1, o = tour(T), i; tour(T + 1); blk = bloque();
+      var col = {a1:T, a2:T, o1:o[0], o2:o[1], o3:o[2], o4:o[3]};
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2] || null, D.u(t, h[0], h[0] + 0.3)); else if (blk) M.head(ctx, W, [["Bloqué : "], [blk === "malonate" ? "malonate" : blk === "nad" ? "plus de NAD⁺" : "plus de FAD", "RO"]], blk === "malonate" ? ["il prend la place du succinate sur l'enzyme"] : ["sans O_{2}, les transporteurs restent chargés", "sans O_{2}, ils restent chargés"]); else M.head(ctx, W, [["Tour " + T + " : ", "GR"], [ENZ[s]]], FAIT[s]);
+      /* nombre de carbones, étape par étape */
+      var e = s + (p0 > 0.6 ? 1 : 0), pl = M.pale(ctx, "EN", 0.72); function E(txt, a, cc){ return [txt, a ? cc || "EN" : pl]; }
+      M.eq(ctx, [E("C_{2}", 1, teinte(T)), E(" + C_{4}", 1), E("  →  C_{6}", e >= 1), E("  →  C_{5}", e >= 3), E("  →  C_{4}", e >= 4)], W / 2, 101, {s:mob ? 27 : 31, mx:W - 40});
+      /* cycle */
+      var cx = W / 2, cy = 318, rx = Math.min(W / 2 - 60, 215), ry = 163, P = function(z, k){ var a = -Math.PI / 2 + z * Math.PI / 4; return [cx + (rx + (k || 0)) * Math.cos(a), cy + (ry + (k || 0)) * Math.sin(a)]; }; G.r = [cx, cy, rx, ry]; G.s = [];
+      function arcs(a, b, cc, w, fl){ var Z = [], j, m = Math.max(2, Math.ceil((b - a) * 14)); for (j = 0; j <= m; j++) Z.push(P(a + (b - a) * j / m)); M.line(ctx, Z, cc, w); if (fl) M.fl(ctx, Z[m - 1][0], Z[m - 1][1], Z[m][0], Z[m][1], cc, w, 9); }
+      for (i = 0; i < 8; i++){ var gp = 22 / (Math.hypot(rx * Math.cos(i * Math.PI / 4), ry * Math.sin(i * Math.PI / 4)) * Math.PI / 4), g2 = 24 / (Math.hypot(rx * Math.cos((i + 1) * Math.PI / 4), ry * Math.sin((i + 1) * Math.PI / 4)) * Math.PI / 4), dn = i < s; arcs(i + gp, i + 1 - g2, dn ? "EN" : M.pale(ctx, "EN", 0.62), dn ? 2 : 1.5, 1); }
+      if (p0 > 0.03) arcs(s + 0.17, s + Math.max(0.19, Math.min(p, 1)), "BL", 3);
+      /* ce qui entre et ce qui sort, près de chaque flèche */
+      var PR = [["+ acétyl-CoA", teinte(T)], null, ["NADH", "VE", "CO_{2}"], ["NADH", "VE", "CO_{2}"], ["GTP", "VE"], ["FADH_{2}", "VE"], ["+ H_{2}O", "GR"], ["NADH", "VE"]], ps = mob ? 13.5 : 15.5;
+      PR.forEach(function(q, j){ if (!q) return; var z = P(j + 0.5, 16), al = Math.cos(-Math.PI / 2 + (j + 0.5) * Math.PI / 4) > 0 ? "left" : "right", a = j < s || (j === s && p0 > 0.45), C0 = a || (j === s && p0 > 0.05) ? q[1] : M.pale(ctx, "GR", 0.35), xx = z[0], yy = z[1] + (z[1] < cy - 90 ? -7 : z[1] > cy + 90 ? 7 : 0), w1 = M.w(ctx, q[0], ps); if (al === "left") xx = Math.min(xx, W - 8 - w1); else xx = Math.max(xx, 8 + w1); M.T(ctx, q[0], xx, yy - (q[2] && j === 2 ? 9 : 0), {s:ps, c:C0, a:al}); if (q[2]) M.T(ctx, j === 2 ? q[2] : ", " + q[2], j === 2 ? xx : xx + w1, yy + (j === 2 ? 9 : 0), {s:ps, c:a ? "EN" : M.pale(ctx, "GR", 0.35), a:"left"}); });
+      /* étapes : nombre de carbones dans un cercle, nom dessous */
+      var ju = P(f); G.j = ju; M.poi(ctx, ju[0], ju[1], "BL", 19 - 11 * Math.sin(Math.PI * p0), on ? null : T0);
+      for (i = 0; i < 8; i++){ var z = P(i), act = p0 < 0.5 ? i === s : i === (s + 1) % 8, yn = z[1] + (i === 0 ? -25 : i === 4 ? 25 : i === 2 || i === 6 ? 25 : 0), cs = act ? (mob ? 14 : 16.5) : (mob ? 13.5 : 15.5), cn = act ? "EN" : "GR", sb = act ? "b" : "", dr = i === 1 || i === 3, al = i % 4 === 0 ? "center" : dr || i === 6 ? "left" : "right", xn = z[0] + (i % 4 === 0 ? 0 : dr ? 21 : i === 6 ? 17 : i === 2 ? -17 : -21); M.cercle(ctx, z[0], z[1], 15, act ? "BL" : "GR", act ? 1 : 1.3, true); M.T(ctx, "C_{" + NC[i] + "}", z[0], z[1] + 0.5, {s:16, a:"center", c:act ? "BL" : "GR"}); G.s.push([z[0], z[1], i === 0 || i === 4 ? yn : -99]); (i === 3 ? ["α-céto-", "glutarate"] : [NOM[i]]).forEach(function(l, j, LL){ M.T(ctx, l, xn, yn + (LL.length > 1 ? (j - 0.5) * cs * 1.05 : 0), {s:cs, st:sb, a:al, c:cn}); }); }
+      /* ---- la molécule, en grand ---- */
+      AX = mob ? 1.2 : 1.35; var U = mob ? 44 : 53, R = mob ? 13.5 : 16.5, fs = mob ? 15.5 : 18.5, A = lay(s, flip(T)), B = lay(s === 7 ? 8 : s + 1, flip(T)), X0 = cx - (s === 0 ? D.lerp(mob ? 0 : -20, mob ? 16 : 14, p) : s === 1 ? (mob ? 16 : 14) : s === 2 ? D.lerp(mob ? 16 : 14, 0, p) : s === 7 ? D.lerp(0, mob ? 0 : -20, p) : 0), Y0 = cy, pos = {}, rot = s === 5 && flip(T);
+      var ids = ["a1", "a2", "o1", "o2", "o3", "o4"], fly = s === 2 ? "o1" : s === 3 ? "o4" : null, app = on ? D.ease(D.u(t, 0.1, 2.6)) : 1; ids.forEach(function(d){ var a = A.C[d], b = B.C[d]; if (!a && !b) return; if (!b) b = a; if (!a) a = b; var x = D.lerp(a[0], b[0], p), y = D.lerp(a[1], b[1], p); if (s === 0 && d === "o1") x += Math.sin(Math.PI * p) * 0.55; if (rot){ var an = Math.PI * p; x = a[1] * -Math.sin(an) * 0.9; y = a[1] * Math.cos(an); } if (s === 0 && (d === "a1" || d === "a2") && T === 1 && p0 === 0) { x -= (1 - app) * 0.12; y += Math.sin(T0 * 2.4) * 0.07 * app; } pos[d] = [X0 + x * U, Y0 + y * U]; });
+      function bond(a, b, n, al){ if (al <= 0.02 || !a || !b) return; var L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; if (L < R * 2) return; ctx.save(); ctx.globalAlpha *= al; (n === 2 ? [-3, 3] : [0]).forEach(function(d){ M.line(ctx, [[a[0] + ux * R - uy * d, a[1] + uy * R + ux * d], [b[0] - ux * R - uy * d, b[1] - uy * R + ux * d]], "EN", 1.9); }); ctx.restore(); }
+      function key(b){ return b[0] < b[1] ? b[0] + b[1] + b[2] : b[1] + b[0] + b[2]; } var kA = A.B.map(key), kB = B.B.map(key); A.B.forEach(function(b){ bond(pos[b[0]], pos[b[1]], b[2], fly && p0 > 0 && (b[0] === fly || b[1] === fly) ? 0 : kB.indexOf(key(b)) >= 0 ? 1 : 1 - p * 3); }); B.B.forEach(function(b){ if (kA.indexOf(key(b)) < 0) bond(pos[b[0]], pos[b[1]], b[2], p * 3 - 2); });
+      function sub(q, z, al){ if (al <= 0.02) return; ctx.save(); ctx.globalAlpha *= al; var d = z[0], g = d === "L" || d === "l" ? -1 : 1, l = d === "r" || d === "l" ? 0 : 11; if (d === "U"){ M.line(ctx, [[q[0], q[1] - R], [q[0], q[1] - R - 9]], "EN", 1.9); M.T(ctx, z[1], q[0], q[1] - R - 18, {s:fs - 1, a:"center"}); } else { if (l) (z[2] === 2 ? [-3, 3] : [0]).forEach(function(e){ M.line(ctx, [[q[0] + g * R, q[1] + e], [q[0] + g * (R + l), q[1] + e]], "EN", 1.9); }); M.T(ctx, z[1], q[0] + g * (R + l + 2.5), q[1], {s:fs, a:g > 0 ? "left" : "right"}); } ctx.restore(); }
+      ids.forEach(function(d){ var q = pos[d], a = A.C[d], b = B.C[d]; if (!q) return; var sa = a ? a[2] : [], sb = b ? b[2] : [], K = sb.map(String), J = sa.map(String); sa.forEach(function(z){ sub(q, z, d === fly && p0 > 0 ? 0 : b && K.indexOf(String(z)) >= 0 && !rot ? 1 : 1 - p * 3); }); if (d !== fly) sb.forEach(function(z){ if (J.indexOf(String(z)) < 0 || rot) sub(q, z, p * 3 - 2); }); });
+      function carb(q, n, al, r){ ctx.save(); ctx.globalAlpha *= al; var k0 = teinte(n); r = r || R; M.cercle(ctx, q[0], q[1], r, k0, 1.9, n ? k0 : true); M.T(ctx, "C", q[0], q[1] + 0.5, {s:r * 1.28, a:"center", c:n ? "FD" : "EN", st:"b"}); ctx.restore(); }
+      ids.forEach(function(d){ if (pos[d] && d !== fly) carb(pos[d], col[d], 1); });
+      /* au retour de l'oxaloacétate, un nouvel acétyl-CoA arrive */
+      if (s === 7 && p > 0.5){ var N = lay(0), al7 = p * 2 - 1, n1 = [X0 - AX * U - (1 - al7) * 14, Y0 - 1.1 * U], n2 = [n1[0], Y0 - 0.1 * U]; bond(n1, n2, 1, al7); N.C.a1[2].forEach(function(z){ sub(n1, z, al7); }); N.C.a2[2].forEach(function(z){ sub(n2, z, al7); }); carb(n1, T + 1, al7); carb(n2, T + 1, al7); }
+      /* ---- CO₂ sortis, avec le tour d'entrée de leur carbone ---- */
+      var yr = 540, rc = mob ? 11.5 : 13.5, pasx = Math.min(104, (W - 28) / 4), x00 = W / 2 - 2 * pasx, ba = T < 3 ? 0 : 2 * (T - 3) + 2 * (s === 0 ? p : 1), nc = nb(f, [2, 3]);
+      function slot(j){ return [x00 + pasx * (j - ba + 0.5), yr]; }
+      function dio(q, n, al, r, kO){ if (al <= 0.02) return; var l = r * 2.02; ctx.save(); ctx.globalAlpha *= al; [-1, 1].forEach(function(g){ [-2.5, 2.5].forEach(function(e){ M.line(ctx, [[q[0] + g * r, q[1] + e], [q[0] + g * (l + 2), q[1] + e]], "EN", 1.5); }); M.T(ctx, "O", q[0] + g * (l + 8), q[1] + 0.5, {s:r * 1.3, a:"center"}); }); ctx.restore(); carb(q, n, al, r); }
+      for (i = Math.max(0, Math.floor(ba)); i < nc; i++){ var q = slot(i), aj = D.clamp(1 + 2 * (i - ba), 0, 1); if (i < ba + 4) { dio(q, CO[i], aj, rc); } }
+      for (i = 0; i < 4; i++){ var j0 = Math.ceil(ba) + i, q5 = slot(j0); if (i % 2 === 0 && j0 - ba < 3.2 && Math.abs(ba - Math.round(ba)) < 0.01) M.T(ctx, "CO_{2} du tour " + (j0 / 2 + 1), (q5[0] + slot(j0 + 1)[0]) / 2, yr + 22, {s:mob ? 14 : 15, c:"GR", a:"center", st:"i"}); if (j0 >= nc && Math.abs(ba - Math.round(ba)) < 0.01) M.cercle(ctx, q5[0], q5[1], rc, "CL", 1.2); }
+      /* le CO₂ se détache à côté de la molécule, puis prend place dans la rangée */
+      if (fly && p0 > 0){ var p1 = pos[fly], tg = s === 2 ? [cx + (mob ? 60 : 92), cy - (mob ? 62 : 74)] : [cx + (mob ? 20 : 26), cy + (mob ? 108 : 122)], u = D.ease(D.u(p, 0, 0.42)); dio([D.lerp(p1[0], tg[0], u), D.lerp(p1[1], tg[1], u)], CO[nc], 1 - D.u(p, 0.62, 0.82), rc); dio(slot(nc), CO[nc], D.u(p, 0.66, 0.9), rc); } else if (fly) carb(pos[fly], col[fly], 1);
+      /* récolte d'énergie */
+      var a1 = nb(f, [2, 3, 7]), a2 = nb(f, [5]), a3 = nb(f, [4]), atp = 2.5 * a1 + 1.5 * a2 + a3, re = ["récolte : ", [a1 + " NADH", "VE"], " + ", [a2 + " FADH_{2}", "VE"], " + ", [a3 + " GTP", "VE"]]; if (!mob || atp < 100) re.push("  ≈ " + D.nz(atp, 1) + " ATP"); M.eq(ctx, re, W / 2, 583, {s:mob ? 15.5 : 18, mx:W - 36});
+      /* légende : couleur = tour d'entrée */
+      var V0 = {}; Object.keys(pos).forEach(function(d){ V0[col[d]] = 1; }); for (i = Math.max(0, Math.round(ba)); i < nc; i++) V0[CO[i]] = 1; var LG = Object.keys(V0).map(Number).sort(function(a, b){ return a - b; }), lt = LG.map(function(n){ return n ? "entré au tour " + n : "déjà là"; }), ls = mob ? 13.5 : 15; if (lt.length > 3) lt = LG.map(function(n){ return n ? "tour " + n : "départ"; }); var gl = lt.length > 3 ? 7 : 16, tw = lt.reduce(function(a, z){ return a + M.w(ctx, z, ls, "i") + 16 + gl; }, -gl), xx = W / 2 - tw / 2; lt.forEach(function(z, j){ var k0 = teinte(LG[j]); M.cercle(ctx, xx + 6, 606, 5.5, k0, 1.6, LG[j] ? k0 : true); xx += 16 + M.T(ctx, z, xx + 16, 606, {s:ls, st:"i", c:k0}) + gl; });
+      V.end();
+      ro.set(0, Math.floor(f / 8 + 1e-6)); ro.set(1, a1); ro.set(2, a2); ro.set(3, a3); ro.set(4, nc); ro.set(5, D.nz(atp, 1));
+      nt(blk === "malonate" ? "Bloqué : le malonate est un inhibiteur compétitif de la succinate déshydrogénase. Le succinate s'accumule, le cycle s'arrête ici." : blk === "nad" ? "Bloqué : sans O₂, la chaîne respiratoire ne réoxyde plus le NADH. Il n'y a plus de NAD⁺ : la déshydrogénase attend." : blk === "fad" ? "Bloqué : sans O₂, le FADH₂ n'est pas réoxydé, il n'y a plus de FAD." : chg.value > 0 && !on ? "Charge énergétique élevée : l'ATP et le NADH freinent l'isocitrate déshydrogénase et l'α-cétoglutarate déshydrogénase (réactions 3 et 4), le cycle ralentit." : "Le carbone qui sort en premier est le COO⁻ porté par le côté de l'isocitrate, le second celui du bas de l'α-cétoglutarate : deux carbones de l'oxaloacétate. Le succinate est symétrique : il peut se retourner. 1 NADH ≈ 2,5 ATP, 1 FADH₂ ≈ 1,5 ATP.", blk ? "bad" : ""); }
+    k.draw(function(){ wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); }
+      else { if (o2.value){ nad = Math.max(0, nad - dt * 3); fad = Math.max(0, fad - dt * 3); } var s = Math.floor(f + 1e-6) % 8, v = spd.value / 1.1 * (s === 2 || s === 3 ? 1 - 0.88 * chg.value / 100 : 1); if (cible != null){ var r = cible - f; if (r < 1e-6){ f = cible; cible = null; } else if (!avance(Math.min(r, dt * 1.6))) cible = null; } else if (auto.value && !drag) avance(dt * v); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ub-c06-vis-cycle-krebs> */
 
 })();
 /* BIO3D-END:s_c06_krebs.js */

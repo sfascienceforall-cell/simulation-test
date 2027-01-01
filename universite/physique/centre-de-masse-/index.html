@@ -396,12 +396,12 @@ function axes_(x,y,w,h){const c=G.cm,L=G.L,mob=W<440,A=[['x',0,-1.9,1.9],['y',1,
 /* ---------- titre ---------- */
 function titre(big,small,al){const P0=typeof big==='string'?[[big]]:big,mob=W<420;let s=mob?25:30;const tot=()=>P0.reduce((a,q)=>a+tw(q[0],s,800),0);while(s>16&&tot()>W-28)s-=.5;let x=(W-tot())/2;ctx.save();ctx.globalAlpha=al==null?1:al;P0.forEach(q=>{x+=T(q[0],x,30,{s,w:800,a:'left',c:q[1]||C.ink});});
   if(small){const L=[].concat(small);let z=mob?15:17,t=L[L.length-1];for(const q of L)if(tw(q,z,700)<=W-28){t=q;break;}z=fit(t,z,700,W-28,12);T(t,W/2,60,{s:z,w:700,c:C.mut});}ctx.restore();}
-const TI=()=>[[0,'Où est le centre de masse ?'],[5.2,[['Ici : '],['à 1 m de la grosse masse',C.violet]],'2 kg × 2,5 m = 5 kg × 1 m'],[9.4,'Et avec deux masses égales ?'],[11.6,[['Masses égales : '],['au milieu',C.violet]],'1,75 m de chaque côté'],[14.8,[['120 masses : '],['le point moyen',C.violet]],'moyenne des x, des y et des z'],[19.2,[['Au point moyen, '],['même dans le vide',C.violet]],['un anneau a son centre de masse au milieu du trou','un anneau : au milieu du trou']]];
+const TI=()=>[[0,'Où est le centre de masse ?'],[5.2,[['Ici : '],['à 1 m de la grosse masse',C.violet]],'2 kg × 2,5 m = 5 kg × 1 m'],[9.4,'Et avec deux masses égales ?'],[11.6,[['Masses égales : '],['au milieu',C.violet]],'1,75 m de chaque côté'],[14.8,[['120 masses égales : '],['le point moyen',C.violet]],'moyenne des x, des y et des z'],[19.2,[['Au point moyen, '],['même dans le vide',C.violet]],['un anneau a son centre de masse au milieu du trou','un anneau : au milieu du trou']]];
 function titres(E){if(demo.on){let h;TI().forEach(z=>{if(demo.t>=z[0])h=z;});titre(h[1],h[2],h[0]?seg(demo.t,h[0],h[0]+.3):1);return;}
   const v=C.violet;if(mode===0){if(!E.ok){const a=rd(m1*E.d1,2),b=rd(m2*E.d2,2);return titre([['Ça bascule '],['vers '+(E.pc>E.q?'m₂':'m₁'),E.pc>E.q?C.blue:C.red]],[kgm(a)+(a<b?' < ':' > ')+kgm(b)+' : glisse la pointe vers le CM',kgm(a)+(a<b?' < ':' > ')+kgm(b)]);}
     const r1=rd(E.d1,2),r2=rd(E.d2,2),x=Math.abs(m1*r1-m2*r2)<1e-6&&Math.abs(r1-E.d1)+Math.abs(r2-E.d2)<1e-6,eq=nb(m1)+' kg × '+nb(r1)+' m '+(x?'=':'≈')+' '+nb(m2)+' kg × '+nb(r2)+' m';
     return m1===m2?titre([['Masses égales : '],['au milieu',v]],nb(r1)+' m de chaque côté'):titre([['CM '],['à '+nb(Math.min(r1,r2))+' m de la grosse masse',v]],eq);}
-  if(mode===1)return titre([[N+' masses : '],['le point moyen',v]],'moyenne des x, des y et des z');
+  if(mode===1)return titre([[N+' masses égales : '],['le point moyen',v]],'moyenne des x, des y et des z');
   const pl=dens>=7;if(mode===2)return titre([['Cube : '],['au centre',v]],pl?['la somme devient une intégrale : le cube est plein']:['des points régulièrement répartis : tout se compense','des points répartis régulièrement']);
   titre([['Tore : '],['au milieu du trou',v]],['le centre de masse est hors de la matière','hors de la matière']);}
 /* ---------- démo ---------- */

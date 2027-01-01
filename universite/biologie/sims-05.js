@@ -414,9 +414,9 @@ SFA.sim({
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, ph = 0, G = {}, drag = false, gris = 0, v = {s:40, i:0, m:0};
     var ty = k.seg("Type d'inhibition", [["comp", "Compétitive"], ["nonc", "Non compétitive"], ["inc", "Incompétitive"]], "comp", stop);
-    var I = k.slider("[I]", 0, 100, 1, 20, "µmol/L", stop), Ki = k.slider("Ki", 2, 50, 1, 10, "µmol/L", stop), Km = k.slider("Km (sans inhibiteur)", 1, 100, 1, 20, "µmol/L", stop), s = k.slider("Concentration de substrat [S]", 1, 200, 1, 40, "µmol/L", stop), lb = k.toggle("Double inverse (Lineweaver-Burk)", false, stop);
+    var I = k.slider("[I]", 0, 100, 1, 20, "µmol/L", function(){ stop("i"); }), Ki = k.slider("Ki", 2, 50, 1, 10, "µmol/L", stop), Km = k.slider("Km (sans inhibiteur)", 1, 100, 1, 20, "µmol/L", stop), s = k.slider("Concentration de substrat [S]", 1, 200, 1, 40, "µmol/L", stop), lb = k.toggle("Double inverse (Lineweaver-Burk)", false, stop);
     var demo = D.demo(k, function(){ Ki.set(10); Km.set(20); lb.set(false); ph = 0; drive(0); }), ro = k.readouts(["α = 1 + [I]/Ki", "Vmax apparent (Vmax = 1)", "Km apparent", "Inhibition à cette [S]"]), nt = D.note(k);
-    function stop(){ demo.stop(); }
+    function stop(q){ if (!demo.on) return; demo.stop(); if (q !== "i" && v.i < 19.5) I.set(20); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     function drive(t){ v.i = va(t, [[3.2, 0], [3.9, 20]]); v.s = va(t, [[8.6, 40], [10.4, 200]]); v.m = va(t, [[14.2, 0], [15.1, 1]]); s.set(Math.round(v.s)); I.set(Math.round(v.i)); ty.set(t < 14.2 ? "comp" : "nonc"); }
     var TI = [[0, "Comment freine-t-on une enzyme ?", ""],

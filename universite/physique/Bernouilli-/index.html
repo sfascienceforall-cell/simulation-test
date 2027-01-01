@@ -488,7 +488,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const Q=D.Q,TF=25,RHO=1000,GP=9.81,P1=50,PV=2.3;         // pressions en kPa (absolues) ; 2,3 kPa = pression de vapeur de l'eau à 20 °C
+const Q=D.Q,TF=25,RHO=1000,GP=9.81,P1=50,PV=-99;         // pressions en kPa, relatives (comptées à partir de la pression atmosphérique) ; −99 kPa = pression de vapeur de l'eau à 20 °C (2,3 kPa absolus)
 design=w=>w<440?568:620;
 fond=()=>{if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#d3e6f8'],[1,'#aecdeb']]);ctx.fillRect(0,-OY,W,H+2*OY);}};
 const CP='#d9650f',CH='#1f8a55',CV='#1f5fbf',RO='#c8372d';
@@ -577,7 +577,7 @@ function carte_(mob,large,hc){const w=large?Math.min(380,W*.44):W-24,x=large?W-w
 let wT=-1;
 function textes(){if(clk-wT<.12&&wT>0)return;wT=clk;const b=(c,s)=>'<b style="color:'+c+'">'+s+'</b>',v2=v1*(r1/r2)**2,p=P2(),cache=demo.on&&demo.t<10.3;
   setHTML($('fml'),b('#b9530a','P')+' + '+b('#1f7a4d','ρgh')+' + '+b('#1f5fbf','½ρv²')+' = constante le long du tuyau &nbsp;|&nbsp; Débit : A₁v₁ = A₂v₂, donc v₂ = v₁·(r₁/r₂)² = '+n0(v1)+' × ('+n0(r1)+'/'+n0(r2)+')² ≈ '+b('#1f5fbf',fr(v2,2)+' m/s')+'<br>'+(cache?'P₂ = P₁ + ρg(h₁ − h₂) + ½ρ(v₁² − v₂²)':'P₂ = P₁ + ρg(h₁ − h₂) + ½ρ(v₁² − v₂²) = 50 '+(h1>=h2?'+ ':'− ')+n1(Math.abs(pot(h1)-pot(h2)))+' '+(v1>=v2?'+ ':'− ')+n1(Math.abs(kin(v1)-kin(v2)))+' ≈ '+b('#b9530a',n1(p)+' kPa')));
-  setHTML($('info'),'Eau sans frottement, ρ = 1000 kg/m³, g = 9,81 m/s², pression absolue fixée en A : 50 kPa. 1 kPa = 1 kJ par m³ d\'eau.'+(p<PV&&!cache?'<br><b style="color:#b3261e">Sous 2,3 kPa (à 20 °C), l\'eau bout : des bulles de vapeur se forment et Bernoulli ne s\'applique plus.</b>':'')+'<br>Les hauteurs sont à l\'échelle entre elles ; les diamètres sont agrandis et le mouvement ralenti.');sync();}
+  setHTML($('info'),'Eau sans frottement, ρ = 1000 kg/m³, g = 9,81 m/s², pressions relatives (comptées à partir de la pression atmosphérique) ; en A : 50 kPa. 1 kPa = 1 kJ par m³ d\'eau.'+(p<PV&&!cache?'<br><b style="color:#b3261e">Sous −99 kPa de pression relative (2,3 kPa de pression absolue, à 20 °C), l\'eau bout : des bulles de vapeur se forment et Bernoulli ne s\'applique plus.</b>':p<0&&!cache?'<br>P₂ est négative : l\'eau est sous la pression atmosphérique. Dans la barre B, hauteur et vitesse dépassent alors le total de cette valeur.':'')+'<br>Les hauteurs sont à l\'échelle entre elles ; les diamètres sont agrandis et le mouvement ralenti.');sync();}
 function sync(){[['v1',v1,' m/s'],['r1',r1,' cm'],['r2',r2,' cm'],['h1',h1,' m'],['h2',h2,' m']].forEach(q=>{if(Math.abs(+$(q[0]).value-q[1])>.01)$(q[0]).value=q[1];$(q[0]+'v').textContent=n0(q[1])+q[2];});setHTML($('bP'),pause?'▶ Reprendre':'⏸ Pause');}
 function stop(){if(demo.on){demo.stop();h2=Math.round(h2*4)/4;}fin();touched=true;wT=-1;table();}
 const pose=()=>{table();sync();wT=-1;};

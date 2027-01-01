@@ -1193,156 +1193,104 @@ function montage(ctx, M, s){
   }
   return {fx:fx, fy:fy, R:R};
 }
+/* <v8 org-grignard-preparation> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » qui se tourne : le montage à reflux sur sa paillasse, et dans la carte du bas la loupe 3D sur la surface du magnésium, avec l'échelle d'électronégativité */
+var Q = D.Q, H = 620, Y0 = 396, TAU = 6.283185307, PLUS = "#1f66d1", MOINS = "#d2342a";
 SFA.sim({
   id:"org-grignard-preparation", ch:"L18", tag:"Organomagnésiens",
   titre:"Préparer un magnésien : la polarité s'inverse",
   resume:"Un ballon à reflux sous gaz sec, des copeaux de magnésium dans l'éther : le bromoéthane coule goutte à goutte, Mg s'insère dans C–Br et le carbone passe de δ+ à δ−. Une goutte d'eau détruit le réactif et dégage de l'éthane.",
-  but:"Regarde le montage : le bromoéthane coule goutte à goutte sur le magnésium, l'éther bout doucement (la réaction dégage de la chaleur) et les copeaux disparaissent. Dans la loupe, en 3D, un atome de Mg sort de la surface et s'insère dans la liaison C–Br : le halo du carbone passe du bleu (δ+) au rouge (δ−). Règle les quantités, puis ajoute une goutte d'eau : le magnésien est détruit et de l'éthane se dégage (le ballon de gaz gonfle). Glisse dans la loupe pour tourner les molécules.",
+  but:"Regarde le montage : le bromoéthane coule goutte à goutte sur le magnésium, l'éther bout doucement (la réaction dégage de la chaleur) et les copeaux disparaissent. Dans la carte, en 3D, un atome de Mg sort de la surface et s'insère dans la liaison C–Br : le halo du carbone passe du bleu (δ+) au rouge (δ−). Règle les quantités, puis touche le flacon d'eau : une goutte détruit une partie du magnésien et de l'éthane se dégage (le ballon de gaz gonfle). Glisse sur le montage ou sur les molécules pour les tourner.",
   aRetenir:"Préparation : R–X + Mg → R–Mg–X, dans un éther anhydre (éthoxyéthane ou THF), sous gaz sec. Le magnésium (χ = 1,31) est bien moins électronégatif que le carbone (χ = 2,55) : dans C–Br, C est δ+ (électrophile) ; dans C–Mg, C est δ− (nucléophile et base très forte). C'est l'inversion de polarité (umpolung). Le carbone est réduit (n.o. −1 → −3) et Mg oxydé (0 → +II). L'eau détruit le magnésien : R–MgX + H₂O → R–H + Mg(OH)X, d'où l'éther anhydre et le gaz sec.",
   piege:"Le magnésien n'est pas un « R⁻ libre » : la liaison C–Mg reste en partie covalente, mais très polarisée vers le carbone. Toute trace d'eau, d'alcool ou d'acide (même faible, comme un –OH ou un –NH) le détruit avant qu'il ne réagisse avec le carbonyle visé. Et la destruction par l'eau n'est pas une oxydoréduction : c'est une réaction acide-base, le n.o. du carbone reste −3.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:0.9}); phoneRatio(c, 0.9, 1.32);
-    var st = {a:0, b:0.38, spin:true, t:0, ts:0, add:0, u:0, water:0, wq:0, drops:0, destroyed:0, ethane:0, lastKill:0, fizzT:0, play:true};
-    viewCtl(c, st); st.onview = function(){ st.spin = false; };
-    var mS = k.slider("Masse de magnésium", 0.5, 3, 0.05, 1.2, "g", function(){ restart(); });
-    var vS = k.slider("Volume de bromoéthane (ρ = 1,46 g/mL)", 1, 8, 0.1, 3.7, "mL", function(){ restart(); });
-    k.button("Recommencer", function(){ restart(); }, true);
-    k.button("Ajouter une goutte d'eau (0,05 mL)", function(){ if (st.wq <= 0){ st.wq = 1; st.water = 0; } });
-    var ro = k.readouts(["n(Mg) · n(CH₃CH₂Br)", "Réactif limitant", "Magnésien formé", "Éthane dégagé (25 °C, 1 bar)", "n.o. du carbone lié à X", "Polarité de la liaison du C"]);
-    var nt = k.note("", "ok");
-    function restart(){ st.add = 0; st.drops = 0; st.destroyed = 0; st.wq = 0; st.water = 0; st.u = 0; st.ethane = 0; st.lastKill = 0; st.fizzT = 0; st.wDone = false; }
-    function amounts(){
-      var nMg = mS.value / GR.M_Mg, nX = vS.value * GR.rhoEtBr / GR.M_EtBr, formed = Math.min(st.add * nX, nMg);
-      var nDrop = GR.Vdrop * 1.0 / GR.M_H2O, alive = Math.max(0, formed - st.destroyed);
-      return {nMg:nMg, nX:nX, formed:formed, alive:alive, nDrop:nDrop, mgLeft:nMg - formed};
-    }
-    var lp = k.loop(function(dt){
-      st.t += dt;
-      if (st.add < 1) st.add = Math.min(1, st.add + dt / 18);
-      st.u = (st.u + dt / 6.5) % 1;
-      if (st.wq > 0){
-        st.water = Math.min(1, st.water + dt / 4.5);
-        if (st.water >= 0.45 && !st.wDone){ var A0 = amounts(); var kill = Math.min(A0.alive, A0.nDrop); st.destroyed += kill; st.lastKill = kill; st.ethane = (st.ethane || 0) + kill; st.wDone = true; st.fizzT = 2.8; }
-        if (st.water >= 1){ st.wq = 0; st.wDone = false; }
-      }
-      if (st.fizzT > 0) st.fizzT -= dt;
-      if (st.spin && !st.drag){ st.ts += dt; st.a = 0.25 * Math.sin(st.ts * 0.35); }
-      k.redraw();
-    });
-    lp.play();
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480, t = st.t, Q = amounts();
-      c.clear(); labBench(ctx, W, H);
-      var mw = ph ? W * 0.41 : W * 0.39, Mbox = {x:4, y:30, w:mw, h:H * 0.9 - 34, fs:ph ? 9.5 : 11};
-      var gasF = (st.ethane || 0) / 0.015;
-      var F = montage(ctx, Mbox, {t:t, add:st.add, reflux:st.add < 1 ? 0.9 : 0.35, dripping:st.add < 1, gas:clamp(gasF, 0, 1), mgFrac:Q.nMg > 0 ? Q.mgLeft / (mS.value / GR.M_Mg) * mS.value / 1.2 : 0,
-        fizz:st.fizzT > 0 ? clamp(st.fizzT / 2.8, 0, 1) : 0, water:st.wq > 0 ? st.water : 0, cloudy:clamp(st.destroyed / 0.01, 0, 1)});
-      /* loupe 3D */
-      var zx = mw + (ph ? 4 : 10), zy = 30, zw = W - zx - 8, zh = H * (ph ? 0.6 : 0.64);
-      ctx.save(); ctx.strokeStyle = "rgba(90,110,140,.45)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(F.fx + F.R * 0.3, F.fy + F.R * 0.4); ctx.lineTo(zx, zy + zh * 0.2); ctx.moveTo(F.fx + F.R * 0.3, F.fy + F.R * 0.4); ctx.lineTo(zx, zy + zh); ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.arc(F.fx + F.R * 0.3, F.fy + F.R * 0.4, 6, 0, 7); ctx.strokeStyle = "#2a6fdb"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore();
-      ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 12; ctx.fillStyle = "#f7fafd"; rr(ctx, zx, zy, zw, zh, 14); ctx.fill(); ctx.restore();
-      ctx.save(); rr(ctx, zx, zy, zw, zh, 14); ctx.clip();
-      var gz = ctx.createLinearGradient(0, zy, 0, zy + zh); gz.addColorStop(0, "#f4f8fc"); gz.addColorStop(1, "#dfe8f2"); ctx.fillStyle = gz; ctx.fillRect(zx, zy, zw, zh);
-      var sc = Math.min(zw / 8.4, zh / 7.6), V = {st:st, sc:sc, cx:zx + zw * 0.5, cy:zy + zh * 0.84};
-      var atoms = [], bonds = [], extra = [], u = st.u, wmode = st.wq > 0;
-      /* surface de magnésium (une couche compacte) */
-      var surf = [], i, j;
-      for (j = 1; j >= 0; j--) for (i = -2; i <= 2; i++){ var px = i * 3.2 + (j % 2 ? 1.6 : 0), pz = (j - 0.5) * 2.77; if (Math.abs(px) < 6.5) surf.push([px, -1.2, pz]); }
-      var mi = 0; surf.forEach(function(p, q){ if (Math.abs(p[0]) < 0.1) mi = q; });
-      var pr0 = null, C1i = -1, Mgi = -1, Bri = -1, polar = 0;
-      if (!wmode){
-        var a1 = ease(u / 0.32), a2 = ease((u - 0.36) / 0.32), a3 = ease((u - 0.74) / 0.22);
-        var Mg0 = surf[mi], MgF = [0, 1.55, 0], Mg = lerp3(Mg0, MgF, a2);
-        var BrA = [0.35, lerp(4.6, 1.75, a1), 0], BrF = add(MgF, mul(nrm([1, -0.3, 0.15]), 2.45)), Br = lerp3(BrA, BrF, a2);
-        var dCA = nrm([-0.45, 1, 0.2]), C1A = add(BrA, mul(dCA, 1.94)), C1F = add(MgF, mul(nrm([-1, -0.25, -0.1]), 2.17)), C1 = lerp3(C1A, C1F, a2);
-        var lift = [0, 1.3 * a3, 0]; Mg = add(Mg, lift); Br = add(Br, lift); C1 = add(C1, lift);
-        polar = a2;
-        surf.forEach(function(p, q){ if (q !== mi) atoms.push(At("Mg", p, {big:2.1, col:"#9db58a"})); else atoms.push(At("Mg", a2 > 0.02 ? Mg : p, {lab:"Mg", big:lerp(2.1, 1.1, a2), col:mixHex("#9db58a", "#7fae4f", a2), glow:a2 > 0.02 ? "rgba(120,190,80,.45)" : null})); if (q === mi) Mgi = atoms.length - 1; });
-        Bri = atoms.length; atoms.push(At("Br", Br, {lab:"Br"}));
-        var dX = nrm(sub(a2 < 0.5 ? Br : Mg, C1));
-        C1i = ethyl(C1, dX, [0, 1, 0.3], atoms, bonds, {});
-        bonds.push({a:C1i, b:Bri, o:1, alpha:1 - a2, dash:a2 > 0.15});
-        bonds.push({a:C1i, b:Mgi, o:1, alpha:a2, dash:a2 < 0.85});
-        bonds.push({a:Mgi, b:Bri, o:1, alpha:a2, dash:a2 < 0.85});
-        /* la couche se reforme pour le cycle suivant */
-        if (a3 > 0.5){ atoms.push(At("Mg", Mg0, {alpha:(a3 - 0.5) * 2, big:2.1, col:"#9db58a"})); }
-        st.zText = a2 < 0.05 ? "CH₃CH₂–Br s'approche du métal" : a2 < 0.95 ? "Mg s'insère dans la liaison C–Br" : "CH₃CH₂–MgBr (solvaté par l'éther)";
-      } else {
-        var w = st.water, b1 = ease((w - 0.15) / 0.3), b2 = ease((w - 0.45) / 0.25), b3 = ease((w - 0.7) / 0.28);
-        var MgW = [0.3, 2.6, 0], BrW = add(MgW, mul(nrm([1, -0.3, 0.15]), 2.45)), C1W = add(MgW, mul(nrm([-1, -0.25, -0.1]), 2.17));
-        surf.forEach(function(p, q){ if (q !== mi) atoms.push(At("Mg", p, {big:2.1, col:"#9db58a"})); });
-        Mgi = atoms.length; atoms.push(At("Mg", MgW, {lab:"Mg"}));
-        Bri = atoms.length; atoms.push(At("Br", BrW, {lab:"Br"}));
-        var away = mul(nrm(sub(C1W, MgW)), 2.6 * b3), C1n = add(C1W, add(away, [0, 0.6 * b3, 0]));
-        var dXw = nrm(sub(MgW, C1W));
-        C1i = ethyl(C1n, dXw, [0, 1, 0.3], atoms, bonds, {});
-        bonds.push({a:C1i, b:Mgi, o:1, alpha:1 - b2, dash:b2 > 0.1});
-        bonds.push({a:Mgi, b:Bri, o:1});
-        var mid = mul(add(C1W, MgW), 0.5), O0 = add(mid, [-0.3, 3.4, 1.2]), Oa = add(mid, [0, 2.0, 0.4]), Of = add(MgW, mul(nrm([0.2, 1, 0.35]), 1.95));
-        var O = b2 > 0 ? lerp3(Oa, Of, b2) : lerp3(O0, Oa, b1);
-        var Oi = atoms.length; atoms.push(At("O", O, {lab:"O"}));
-        var Hk = add(O, mul(nrm([0.6, 0.8, 0.2]), 0.96)); atoms.push(At("H", Hk)); bonds.push({a:Oi, b:atoms.length - 1, o:1});
-        var HtA = add(O, mul(nrm(sub(C1W, O)), 0.96)), HtF = add(C1n, mul(dXw, 1.09)), Ht = lerp3(HtA, HtF, b2);
-        var Hti = atoms.length; atoms.push(At("H", Ht, {glow:b2 > 0 && b2 < 1 ? "rgba(255,200,60,.6)" : null}));
-        bonds.push({a:Oi, b:Hti, o:1, alpha:1 - b2, dash:b2 > 0.1}); bonds.push({a:C1i, b:Hti, o:1, alpha:b2, dash:b2 < 0.9});
-        bonds.push({a:Oi, b:Mgi, o:1, alpha:b2, dash:b2 < 0.9});
-        polar = 1 - b2;
-        st.zText = b2 < 0.05 ? "H₂O s'approche du magnésien" : b2 < 0.95 ? "le carbone δ− arrache un H⁺ à l'eau" : "CH₃–CH₃ (éthane) s'échappe ; reste Mg(OH)Br";
-      }
-      /* halo du carbone : bleu (δ+) dans C–Br, rouge (δ−) dans C–Mg */
-      var hal = wmode ? mixHex("#e03a2f", "#9aa5b1", 1 - polar) : mixHex("#2a6fdb", "#e03a2f", polar);
-      atoms[C1i].glow = rgba(hal, 0.55 + 0.25 * Math.sin(t * 4)); atoms[C1i].col = mixHex("#4a5568", hal, 0.45); atoms[C1i].big = 1.15;
-      var dTxt = wmode ? (polar > 0.5 ? "δ−" : "") : (polar < 0.5 ? "δ+" : "δ−");
-      if (dTxt){ atoms[C1i].badge = dTxt; atoms[C1i].badgeCol = dTxt === "δ+" ? "#2a6fdb" : "#e03a2f"; }
-      if (!wmode && polar < 0.5){ atoms[Bri].badge = "δ−"; atoms[Bri].badgeCol = "#e03a2f"; }
-      if (polar >= 0.5 && atoms[Mgi]){ atoms[Mgi].badge = "δ+"; atoms[Mgi].badgeCol = "#2a6fdb"; }
-      drawScene(c, V, atoms, bonds, extra);
-      ctx.restore();
-      ctx.save(); ctx.strokeStyle = "rgba(90,115,140,.6)"; ctx.lineWidth = 1.5; rr(ctx, zx, zy, zw, zh, 14); ctx.stroke(); ctx.restore();
-      label(ctx, st.zText, zx + zw / 2, zy + 16, {size:ph ? 10 : 12, col:"#13233a", bg:"rgba(255,255,255,.9)", maxW:zw - 22});
-      label(ctx, "surface du magnésium (métal)", zx + zw / 2, zy + zh - 13, {size:ph ? 9.5 : 10.5, col:"#3e5a22", weight:800, bg:"rgba(255,255,255,.8)"});
-      /* échelle d'électronégativité */
-      var ey = zy + zh + 14, eh = H * 0.9 - ey - 6, ex0 = zx + 10, ex1 = zx + zw - 10;
-      if (eh > 40){
-        var X = function(v){ return ex0 + (v - 1.0) / (3.5 - 1.0) * (ex1 - ex0); };
-        ctx.save(); ctx.fillStyle = "rgba(255,255,255,.8)"; rr(ctx, zx, ey - 8, zw, eh + 4, 10); ctx.fill(); ctx.restore();
-        label(ctx, "Électronégativité χ (Pauling)", zx + 10, ey + 5, {size:ph ? 9.5 : 11, align:"left", col:"#2c3a4e", maxW:zw - 20});
-        var by2 = ey + eh * 0.52, gg = ctx.createLinearGradient(ex0, 0, ex1, 0); gg.addColorStop(0, "#c7e3b0"); gg.addColorStop(1, "#e9b9a9");
-        ctx.fillStyle = gg; rr(ctx, ex0, by2 - 3, ex1 - ex0, 6, 3); ctx.fill();
-        [["Mg", 1.31, "#4f6b2d"], ["C", 2.55, "#2c3a4e"], ["Br", 2.96, "#9a2a1c"]].forEach(function(e){
-          var xx = X(e[1]); ctx.fillStyle = e[2]; ctx.beginPath(); ctx.arc(xx, by2, 5, 0, 7); ctx.fill();
-          label(ctx, e[0] + " " + F2(e[1], 2), e[0] === "Br" ? xx - 6 : xx, by2 + 14, {size:ph ? 9.5 : 10.5, col:e[2], weight:800, align:e[0] === "Br" ? "left" : "center"});
-        });
-        var Cbr = !(polar >= 0.5) && !wmode, xa = Cbr ? X(2.55) : X(1.31), xb = Cbr ? X(2.96) : X(2.55);
-        S.draw.arrow(c, xa + 4, by2 - 11, xb - 4, by2 - 11, Cbr ? "#2a6fdb" : "#e03a2f", 2);
-        if (eh > 58){
-          var ptx = Cbr ? "C–Br : e⁻ attirés vers Br, C δ+" : "C–Mg : e⁻ attirés vers C, C δ−", pfs = ph ? 9 : 10.5;
-          ctx.save(); ctx.font = "800 " + pfs + "px " + FONT; var ptw = Math.min(ctx.measureText(ptx).width, zw - 16); ctx.restore();
-          label(ctx, ptx, clamp((xa + xb) / 2, zx + ptw / 2 + 8, zx + zw - ptw / 2 - 8), by2 - 22, {size:pfs, col:Cbr ? "#1d4fae" : "#b0281e", weight:800, maxW:zw - 16});
-        }
-      }
-      /* titre de la scène */
-      var phase = st.wq > 0 ? "Une goutte d'eau détruit le magnésien" : st.add < 1 ? "Ajout goutte à goutte · reflux doux de l'éther" : "Fin de l'ajout : le magnésien est prêt";
-      label(ctx, phase, 8, 14, {size:ph ? 10.5 : 12.5, align:"left", col:"#13233a", bg:"rgba(255,255,255,.88)", maxW:W - 24});
-      /* valeurs */
-      var lim = Q.nMg < Q.nX - 1e-9 ? "Mg (" + F2(Q.nMg * 1000, 1) + " mmol)" : Q.nX < Q.nMg - 1e-9 ? "CH₃CH₂Br (" + F2(Q.nX * 1000, 1) + " mmol)" : "aucun (proportions égales)";
-      var Vm = GR.R * GR.T / GR.P * 1000;   /* L/mol */
-      ro.set(0, F2(Q.nMg * 1000, 1) + " mmol · " + F2(Q.nX * 1000, 1) + " mmol");
-      ro.set(1, lim);
-      ro.set(2, F2(Q.alive * 1000, 1) + " mmol (max " + F2(Math.min(Q.nMg, Q.nX) * 1000, 1) + ")");
-      ro.set(3, F2((st.ethane || 0) * Vm * 1000, 0) + " mL (" + F2((st.ethane || 0) * 1000, 2) + " mmol)");
-      ro.set(4, "−1 (C–Br) → −3 (C–Mg)" + (st.ethane > 0 ? " ; −3 dans l'éthane" : ""));
-      ro.set(5, "C δ+ (Δχ = " + F2(GR.chi.Br - GR.chi.C, 2) + ") → C δ− (Δχ = " + F2(GR.chi.C - GR.chi.Mg, 2) + ")");
-      var msg = "Masse de bromoéthane : " + F2(vS.value * GR.rhoEtBr, 2) + " g, soit n = " + F2(vS.value * GR.rhoEtBr, 2) + " / " + F2(GR.M_EtBr, 2) + " = " + F2(Q.nX * 1000, 1) + " mmol ; magnésium : " + F2(mS.value, 2) + " / " + F2(GR.M_Mg, 3) + " = " + F2(Q.nMg * 1000, 1) + " mmol. ";
-      if (st.lastKill > 0) msg += "Une goutte d'eau (0,05 g = " + F2(Q.nDrop * 1000, 2) + " mmol) a détruit " + F2(st.lastKill * 1000, 2) + " mmol de magnésien : V(éthane) = n·RT/P = " + F2(st.lastKill * Vm * 1000, 0) + " mL. ";
-      else msg += "Une seule goutte d'eau (" + F2(Q.nDrop * 1000, 2) + " mmol) détruirait autant de magnésien. ";
-      msg += "<i>Le vrai mécanisme passe par des transferts d'un électron à la surface du métal ; la loupe montre le bilan. Éther et gaz sec : modèle simplifié.</i>";
-      nt.set(msg, st.lastKill > 0 ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, TS = 0, G = {}, mem = {}, orb = Q.orbite(c), mode = null, lx = 0, ly = 0, mv = 0, st = {a:0, b:0.24}, tourne = true;
+    var add1 = 0, u = 0, wq = 0, wat = 0, det = 0, eth = 0, kill = 0, fizz = 0, wd = false;
+    var mS = k.slider("Masse de magnésium", 0.5, 3, 0.05, 1.2, "g", function(){ stop(); zero(); }), vS = k.slider("Volume de bromoéthane (ρ = 1,46 g/mL)", 1, 8, 0.1, 3.7, "mL", function(){ stop(); zero(); });
+    k.button("Recommencer", function(){ stop(); zero(); }, true); k.button("Ajouter une goutte d'eau (0,05 mL)", goutte);
+    var demo = D.demo(k, function(){ orb.remet(); mS.set(1.2); vS.set(3.7); tourne = true; st.b = 0.24; zero(); }), ro = k.readouts(["n(Mg) · n(CH₃CH₂Br)", "Réactif limitant", "Magnésien formé", "Éthane dégagé (25 °C, 1 bar)", "n.o. du carbone lié à X", "Polarité de la liaison du C"]), nt = D.note(k);
+    function zero(){ add1 = 0; u = 0; wq = 0; wat = 0; det = 0; eth = 0; kill = 0; fizz = 0; wd = false; }
+    function stop(){ if (demo.on){ demo.stop(); if (demo.t > 20.6 || wat > 0.45){ wq = 0; wat = 0; } } }
+    function goutte(){ var was = demo.on; stop(); if (was){ wq = 0; } if (wq <= 0){ wq = 1; wat = 0; wd = false; } }
+    function qte(){ var nMg = mS.value / GR.M_Mg, nX = vS.value * GR.rhoEtBr / GR.M_EtBr, f = Math.min(add1 * nX, nMg); return {nMg:nMg, nX:nX, f:f, viv:Math.max(0, f - det), nd:GR.Vdrop / GR.M_H2O, reste:nMg - f}; }
+    /* ---- démo ---- */
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ add1 = D.clamp(0.06 + t / 14.5, 0, 1); u = va(t, [[0, 0], [3.2, 0.10], [6.6, 0.34], [7.2, 0.36], [10.2, 0.69], [12, 0.72], [28, 0.72]]); var eau = t >= 14.6 && t < 21.4; wq = eau ? 1 : 0; wat = eau ? va(t, [[14.6, 0], [17.2, 0.45], [19.6, 0.9], [21.4, 1]]) : 0; var k0 = t >= 17.2 ? Math.min(qte().f, GR.Vdrop / GR.M_H2O) : 0; kill = det = eth = k0; fizz = t >= 17.2 ? Math.max(0, 2.8 - (t - 17.2)) : 0; }
+    var TI = [[0, "Comment rendre un carbone négatif ?"], [3.2, [["Avec Br, il est "], ["positif", PLUS]], "Br attire plus les électrons que lui"], [7, "Un atome de magnésium s'insère"], [10.6, [["Avec Mg, il devient "], ["négatif", MOINS]], "Mg attire moins les électrons que lui"], [14.6, "Et si une goutte d'eau tombe ?"], [17.6, "Elle détruit 2,8 mmol de magnésien", "un gaz s'échappe : l'éthane"], [22, [["Mg rend le carbone "], ["négatif", MOINS]], "à condition de travailler au sec"]];
+    c.pointer(function(type, q){ var p = V.pt(q), e = G.eau, sur = e && Math.hypot(p.x - e[0], p.y - e[1]) < 30, bas = p.y > Y0; if (type === "down"){ mv = 0; mode = sur ? "eau" : bas ? "mol" : "maq"; lx = p.x; ly = p.y; } if (mode === "maq" || type === "move"){ if (orb.geste(type, p, sur || bas)){ if (type === "up") mode = null; return; } } if (type === "move"){ c.cv.style.cursor = sur ? "pointer" : "grab"; return; }
+      if (type === "drag" && mode === "mol"){ tourne = false; st.a += (p.x - lx) * 0.012; st.b = D.clamp(st.b + (p.y - ly) * 0.012, -0.2, 1.3); lx = p.x; ly = p.y; } if (type === "up"){ if (mode === "eau") goutte(); mode = null; } });
+    /* ---- verrerie ---- */
+    function gl(W){ return W.n ? "rgba(190,215,245,.9)" : "rgba(52,92,136,.85)"; }
+    function tube(x, W, p, q, r, o){ o = o || {}; var A = W.I(p[0], p[1], p[2]), B = W.I(q[0], q[1], q[2]), L = Math.hypot(B[0] - A[0], B[1] - A[1]), h = r * W.rx; x.save(); x.translate(A[0], A[1]); x.rotate(Math.atan2(B[1] - A[1], B[0] - A[0])); D.rr(x, 0, -h, L, 2 * h, Math.min(h, o.b == null ? 3 : o.b)); x.fillStyle = o.f || (W.n ? "rgba(160,200,240,.16)" : "rgba(255,255,255,.55)"); x.fill(); if (o.fn) o.fn(L, h); x.strokeStyle = gl(W); x.lineWidth = o.w || 1.5; D.rr(x, 0, -h, L, 2 * h, Math.min(h, o.b == null ? 3 : o.b)); x.stroke(); if (h > 3.5){ x.strokeStyle = W.n ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.9)"; x.lineWidth = 1.6; x.beginPath(); x.moveTo(4, -h * 0.5); x.lineTo(L - 4, -h * 0.5); x.stroke(); } x.restore(); }
+    function souple(x, W, P, col, e){ var i, L = P.map(function(p){ return W.I(p[0], p[1], p[2]); }); x.save(); x.lineCap = x.lineJoin = "round"; [[D.shade(col, -0.2), e], [D.shade(col, 0.3), e * 0.36]].forEach(function(s){ x.strokeStyle = s[0]; x.lineWidth = s[1]; x.beginPath(); x.moveTo(L[0][0], L[0][1]); for (i = 1; i < L.length - 1; i++) x.quadraticCurveTo(L[i][0], L[i][1], (L[i][0] + L[i + 1][0]) / 2, (L[i][1] + L[i + 1][1]) / 2); x.lineTo(L[L.length - 1][0], L[L.length - 1][1]); x.stroke(); }); x.restore(); }
+    function hs(i){ var z = Math.sin(i * 127.1 + 3.7) * 43758.5453; return z - Math.floor(z); }
+    var RB = 0.25, ZC = 0.42, ZN = 0.76, ZK = 1.30, FA = -0.25, FB = 0.25, ZF = 1.15;
+    /* sphère de verre avec son col et son liquide ; niv de 0 à 1 (hauteur) ; sous = dessin dans le liquide */
+    function sphere(x, W, a, b, zc, r, hw, zn, niv, col, al, sous){ var P = W.I(a, b, zc), R = r * W.rx, h = hw * W.rx, yn = P[1] - (zn - zc) * W.vz, n = W.n, zl = zc - r + 2 * r * niv, ql = W.I(a, b, zl), rl = Math.sqrt(Math.max(0, r * r - (zl - zc) * (zl - zc))); function f(){ var g = Math.acos(h / R), y1 = P[1] - Math.sqrt(R * R - h * h); x.beginPath(); x.moveTo(P[0] - h, Math.min(yn, y1)); x.lineTo(P[0] - h, y1); x.arc(P[0], P[1], R, -Math.PI + g, -g, true); x.lineTo(P[0] + h, Math.min(yn, y1)); x.closePath(); }
+      x.save(); f(); x.fillStyle = n ? "rgba(160,200,240,.16)" : "rgba(255,255,255,.62)"; x.fill(); x.clip(); if (niv > 0.01){ x.save(); x.globalAlpha *= al; x.fillStyle = D.lin(x, P[0] - R, 0, P[0] + R, 0, [[0, D.shade(col, 0.1)], [0.35, D.shade(col, 0.32)], [1, D.shade(col, -0.16)]]); x.beginPath(); x.ellipse(ql[0], ql[1], rl * W.rx, rl * W.ry, 0, 0, Math.PI); x.lineTo(P[0] - R - 2, P[1] + R + 4); x.lineTo(P[0] + R + 2, P[1] + R + 4); x.fill(); x.fillRect(P[0] - R, ql[1] + rl * W.ry * 0.5, 2 * R, 2 * R); x.fillStyle = D.shade(col, 0.45); x.beginPath(); x.ellipse(ql[0], ql[1], rl * W.rx, rl * W.ry, 0, 0, TAU); x.fill(); x.restore(); } if (sous) sous(P, R, ql[1]); x.restore();
+      x.save(); f(); x.strokeStyle = gl(W); x.lineWidth = 1.7; x.stroke(); x.strokeStyle = n ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.95)"; x.lineWidth = Math.max(2, R * 0.07); x.lineCap = "round"; x.beginPath(); x.arc(P[0], P[1], R * 0.78, 3.5, 4.3); x.stroke(); x.restore(); return ql; }
+    function chauffe(x, W, devant){ var n = W.n, z0 = 0.13, hh = 0.12, r = 0.215, q0 = W.I(0, 0, z0), O = W.I(0, 0, z0 + hh), rx = r * W.rx, ry = r * W.ry; if (!devant){ W.ombre(x, 0, 0, 0.34, 0.24); W.boite(x, -0.27, -0.27, 0, 0.54, 0.54, 0.13, n ? "#51657f" : "#e3e9f0"); W.cyl(x, 0, 0, z0, r, hh, n ? "#3f5876" : "#cdd7e2", {haut:n ? "#1c2c42" : "#5b6b80"}); return; }
+      x.save(); x.fillStyle = D.lin(x, q0[0] - rx, 0, q0[0] + rx, 0, n ? [[0, "#34495f"], [0.32, "#5c7694"], [1, "#22344a"]] : [[0, "#b9c6d4"], [0.32, "#eef3f8"], [0.62, "#d3dce6"], [1, "#93a3b6"]]); x.beginPath(); x.ellipse(O[0], O[1], rx, ry, 0, 0, Math.PI); x.lineTo(q0[0] - rx, q0[1]); x.ellipse(q0[0], q0[1], rx, ry, 0, Math.PI, 0, true); x.closePath(); x.fill(); x.strokeStyle = n ? "#8fa3bd" : "#8796a8"; x.lineWidth = 1.3; x.beginPath(); x.ellipse(O[0], O[1], rx, ry, 0, 0, Math.PI); x.stroke(); x.restore(); [[0.1, "#4a5a6e", 0.032], [-0.1, "#ff6a2a", 0.018]].forEach(function(z){ var p = W.I(z[0], 0.272, 0.065); D.disc(x, p[0], p[1], W.S * z[2], z[1]); }); }
+    function flacon(x, W, a, b, r, h, col, cap){ W.ombre(x, a, b, r * 1.25, 0.2); W.cyl(x, a, b, 0, r, h, col); W.cyl(x, a, b, h, r * 0.5, 0.05, col); W.cyl(x, a, b, h + 0.05, r * 0.6, 0.05, cap); }
+    /* ---- molécules ---- */
+    function scene(ctx, U, A, B){ var dk = D.dk(ctx), pj = function(q){ return proj3(q, U.st, U.sc, U.cx, U.cy); }, I = [], pr = A.map(function(q){ var P = pj(q.p); P.r = Math.max(4, q.r * U.sc * (q.el === "Mg" && q.big > 2 ? 0.82 : 1.0) * P.s * (q.big || 1)); return P; });
+      B.forEach(function(b){ var s = A[b.a], v = A[b.b], al = (b.alpha == null ? 1 : b.alpha) * Math.min(s.alpha, v.alpha); if (al < 0.03) return; var d = sub(v.p, s.p), L = len(d), n = mul(d, 1 / L), p = pj(add(s.p, mul(n, Math.min(s.r * 0.62, L * 0.4)))), q = pj(sub(v.p, mul(n, Math.min(v.r * 0.62, L * 0.4)))); I.push({z:(p.z + q.z) / 2, f:function(){ bondDraw(ctx, p, q, dk ? {o:b.o, dash:b.dash, col:"#93a5bd"} : b, U.sc, al); }}); });
+      A.forEach(function(q, i){ if (q.alpha < 0.03) return; var P = pr[i], R = P.r, col = dk ? {C:"#6c7f9b", Br:"#b5402c"}[q.el] && !q.glow ? {C:"#6c7f9b", Br:"#b5402c"}[q.el] : q.col : q.col; I.push({z:P.z, f:function(){ if (q.glow){ ctx.save(); ctx.globalAlpha = q.alpha; ctx.fillStyle = D.rad(ctx, P.x, P.y, R * 0.5, R * 2.5, [[0, q.glow], [1, D.rgba(q.glow, 0)]]); ctx.beginPath(); ctx.arc(P.x, P.y, R * 2.5, 0, 7); ctx.fill(); ctx.restore(); } ball(ctx, P.x, P.y, R, col, q.alpha);
+        if (q.lab){ ctx.save(); ctx.globalAlpha = q.alpha; D.T(ctx, q.lab, P.x, P.y + 0.5, {s:D.clamp(R * 0.9, 13, 18), w:800, c:"#ffffff", halo:"rgba(15,27,45,.5)", hw:3}); ctx.restore(); } if (q.badge) badge(ctx, P.x + (R + 9) * 0.55, P.y - (R + 9) * 0.86, q.badge, q.badgeCol, q.alpha, 12.5); }}); });
+      I.sort(function(s, v){ return s.z - v.z; }).forEach(function(q){ q.f(); }); return pr; }
+    function loupe(ctx, W, x0, y0, w, h){ var A = [], B = [], surf = [], i, j, mi = 0, pol, C1, Ci, Mi, Bi, eau = wq > 0, sc = Math.min(w / 9.0, h / 4.75), U = {st:st, sc:sc, cx:x0 + w / 2 + sc * 0.35, cy:y0 + h - sc * 0.92}, GM = "#93ad7c", up = [0, 0.42, -0.9];
+      for (j = 1; j >= 0; j--) for (i = -2; i <= 2; i++){ var px = i * 3.2 + (j ? 1.6 : 0); if (Math.abs(px) < 6.6) surf.push([px, -1.3, (j ? -1.38 : 1.38) - 0.6]); } surf.forEach(function(p, q){ if (Math.abs(p[0]) < 0.1) mi = q; });
+      if (!eau){ var a1 = ease(u / 0.32), a2 = ease((u - 0.36) / 0.32), a3 = ease((u - 0.76) / 0.20), fl = 0.10 * Math.sin(T0 * 2.1) * (1 - a2), yb = D.lerp(2.05, 1.5, a1) + fl, lev = [0, 1.1 * a3, 0], MgF = [0, 1.15, 0], Mg = add(lerp3(surf[mi], MgF, a2), lev), Br = add(lerp3([1.0, yb, 0], add(MgF, mul(nrm([1, -0.10, 0.1]), 2.45)), a2), lev); C1 = add(lerp3([-0.94, yb, 0], add(MgF, mul(nrm([-1, -0.10, 0]), 2.17)), a2), lev); pol = a2;
+        surf.forEach(function(p, q){ if (q !== mi) A.push(At("Mg", p, {big:2.1, col:GM})); }); if (a3 > 0.4) A.push(At("Mg", surf[mi], {big:2.1, col:GM, alpha:D.u(a3, 0.4, 1)})); Mi = A.length; A.push(At("Mg", Mg, {lab:a2 > 0.25 ? "Mg" : null, big:D.lerp(2.1, 1.12, a2), col:D.mix(GM, "#6fa03c", a2), glow:a2 > 0.03 ? "rgba(120,190,80,.40)" : null})); Bi = A.length; A.push(At("Br", Br, {lab:"Br"})); Ci = ethyl(C1, nrm(sub(a2 < 0.5 ? Br : Mg, C1)), up, A, B, {}); B.push({a:Ci, b:Bi, o:1, alpha:1 - a2, dash:a2 > 0.15}); B.push({a:Ci, b:Mi, o:1, alpha:a2, dash:a2 < 0.85}); B.push({a:Mi, b:Bi, o:1, alpha:a2, dash:a2 < 0.85}); if (a3 > 0){ A.forEach(function(q, n){ if (n >= Mi) q.alpha = 1 - D.u(u, 0.94, 0.995); }); } }
+      else { var b1 = ease((wat - 0.1) / 0.35), b2 = ease((wat - 0.45) / 0.25), b3 = ease((wat - 0.7) / 0.28), MgW = [0.5, 1.15, 0], dW = nrm([-1, -0.10, 0]); C1 = add(add(MgW, mul(dW, 2.17)), [-1.0 * b3, 0.9 * b3, 0]); surf.forEach(function(p, q){ if (q !== mi) A.push(At("Mg", p, {big:2.1, col:GM})); }); Mi = A.length; A.push(At("Mg", MgW, {lab:"Mg", big:1.12, col:"#6fa03c"})); Bi = A.length; A.push(At("Br", add(MgW, mul(nrm([1, -0.10, 0.1]), 2.45)), {lab:"Br"})); var dX = nrm(mul(dW, -1)); Ci = ethyl(C1, dX, up, A, B, {}); B.push({a:Ci, b:Mi, o:1, alpha:1 - b2, dash:b2 > 0.1}); B.push({a:Mi, b:Bi, o:1});
+        var m = add(MgW, mul(dW, 1.08)), Oa = add(m, [0.25, 1.55, 0.2]), O = b2 > 0 ? lerp3(Oa, add(MgW, mul(nrm([0.1, 1, 0.35]), 1.95)), b2) : lerp3(add(m, [2.6, 2.1, 0.6]), Oa, b1), Oi = A.length; A.push(At("O", O, {lab:"O"})); A.push(At("H", add(O, mul(nrm([0.75, 0.6, 0.2]), 0.96)))); B.push({a:Oi, b:Oi + 1, o:1}); var HA = add(O, mul(nrm(sub(add(MgW, mul(dW, 2.17)), O)), 0.96)); A.push(At("H", lerp3(HA, add(C1, mul(dX, 1.09)), b2), {glow:b2 > 0 && b2 < 1 ? "rgba(255,200,60,.6)" : null})); B.push({a:Oi, b:Oi + 2, o:1, alpha:1 - b2, dash:b2 > 0.1}); B.push({a:Ci, b:Oi + 2, o:1, alpha:b2, dash:b2 < 0.9}); B.push({a:Oi, b:Mi, o:1, alpha:b2, dash:b2 < 0.9}); pol = 1 - b2; }
+      /* halo du carbone : bleu δ+, rouge δ− */
+      var ha = eau ? D.mix("#9aa5b1", MOINS, pol) : D.mix(PLUS, MOINS, pol); A[Ci].glow = D.rgba(ha, 0.42 + 0.18 * Math.sin(T0 * 4)); A[Ci].col = D.mix("#4a5568", ha, 0.5); A[Ci].big = 1.25; A[Ci].lab = "C"; var de = eau ? (pol > 0.5 ? "δ−" : "") : pol < 0.5 ? "δ+" : "δ−"; if (de){ A[Ci].badge = de; A[Ci].badgeCol = de === "δ+" ? PLUS : MOINS; } if (!eau && pol < 0.5){ A[Bi].badge = "δ−"; A[Bi].badgeCol = MOINS; } else if (pol >= 0.5){ A[Mi].badge = "δ+"; A[Mi].badgeCol = PLUS; }
+      var pr = scene(ctx, U, A, B); return {C:pr[Ci], pol:pol, eau:eau, sc:sc}; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), q = qte(), eau = wq > 0, f1 = function(v){ return D.fx(v * 1000, 1); };
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (eau) Q.head(ctx, W, wat < 0.45 ? "Une goutte d'eau tombe" : kill > 0 ? [[f1(kill) + " mmol", MOINS], [" détruites"]] : "Rien à détruire encore", wat < 0.45 ? "0,05 mL, soit " + D.fx(q.nd * 1000, 2) + " mmol" : kill > 0 ? "de l'éthane s'échappe" : "le magnésien n'est pas formé"); else Q.head(ctx, W, add1 < 1 ? [["Magnésien : "], [f1(q.viv) + " mmol", MOINS]] : [["Prêt : "], [f1(q.viv) + " mmol", MOINS], [" de magnésien"]], add1 < 1 ? "le bromoéthane coule goutte à goutte" : q.nMg < q.nX ? ["tout le magnésium a réagi, il reste du bromoéthane", "tout le magnésium a réagi"] : ["tout le bromoéthane a réagi, il reste du magnésium", "tout le bromoéthane a réagi"]);
+      var A9 = 0.95, B9 = 0.42, rg = 0.125 * (1 + 0.32 * (1 - Math.exp(-Math.max(0, eth - kill * D.clamp(fizz / 2.8, 0, 1)) / 0.003))), zT = ZK + 0.05 + 2 * rg, SS = Math.min((W - 14) / 2.37, 129), Y = Q.cadre(SS, W * 0.5, 294, dk, orb, [[-A9, -B9, -0.14], [A9, -B9, -0.14], [A9, B9, -0.14], [-A9, B9, -0.14], [0, 0, zT + 0.02], [FA, FB, 1.5]], W, 78, Y0 - 8), I3 = Y.I, bout = add1 < 1 && !(eau && wat > 0.45) ? 1 : 0.3;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "d", function(x){ Y.socle(x, -A9, A9, -B9, B9, {sol:"carrelage", pas:0.21, ep:0.14}); souple(x, Y, [[0.03, -0.05, 0.86], [0.30, -0.22, 0.72], [0.44, -0.32, 0.10], [0.62, -0.34, 0.03], [0.95, -0.34, 0.03]], "#3f8fd0", SS * 0.045); souple(x, Y, [[0.03, -0.05, 1.20], [0.26, -0.26, 1.16], [0.34, -0.36, 0.40], [0.50, -0.24, 0.03], [0.95, -0.22, 0.03]], "#d0644f", SS * 0.045);
+          Y.ombre(x, 0, -0.31, 0.15, 0.18); Y.boite(x, -0.13, -0.39, 0, 0.26, 0.16, 0.035, dk ? "#42566f" : "#77879b"); Y.tige(x, [0, -0.31, 0.03], [0, -0.31, 1.34], 0.030, dk ? "#9fb2ca" : "#a9b6c5"); [0.71, 1.06].forEach(function(z){ Y.tige(x, [0, -0.31, z], [0, -0.05, z], 0.028, dk ? "#7f93ad" : "#8291a5"); Y.boite(x, -0.03, -0.34, z - 0.03, 0.06, 0.06, 0.06, dk ? "#c2453a" : "#d2503f"); }); });
+        var gris = D.mix("#a9d6f2", "#b7b09a", 0.55 * D.clamp(q.viv / 0.05, 0, 1)); if (det > 0) gris = D.mix(gris, "#e9eef2", 0.55 * D.clamp(det / 0.0028, 0, 1)); if (dk) gris = D.mix(gris, "#101a2b", 0.25);
+        function montage(){ var i; chauffe(ctx, Y, 0); var niv = 0.44 + 0.07 * add1, nc = Math.round(16 * D.clamp(q.reste / (1.2 / 24.305), 0, 1.5));
+          /* col latéral, derrière le ballon */
+          tube(ctx, Y, [-0.10, 0.10, ZC + 0.14], [FA, FB, ZC + 0.37], 0.036, {b:3});
+          sphere(ctx, Y, 0, 0, ZC, RB, 0.052, ZN, niv, gris, 0.86, function(P, R, yl){ for (i = 0; i < nc; i++){ var an = i * 2.4 + T0 * 0.9 * (0.7 + 0.5 * hs(i)), rr2 = R * (0.18 + 0.5 * hs(i + 7)), X = P[0] + Math.cos(an) * rr2, Yy = P[1] + R * 0.66 + Math.sin(an) * rr2 * 0.34 - R * 0.14 * hs(i + 3); ctx.save(); ctx.translate(X, Yy); ctx.rotate(an * 1.3); ctx.strokeStyle = dk ? "#c3cede" : "#6e7886"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(0, 0, R * 0.085, 0.3, 2.7); ctx.stroke(); ctx.restore(); }
+            var nb = Math.round(bout * 13 + (fizz > 0 ? 16 : 0)); for (i = 0; i < nb; i++){ var ub = (T0 * (0.7 + 0.5 * hs(i)) + hs(i + 40)) % 1, bx = P[0] + (hs(i + 9) - 0.5) * R * 1.3, by = D.lerp(P[1] + R * 0.8, yl, ub); D.disc(ctx, bx, by, (1.2 + 2 * hs(i + 3)) * (0.5 + 0.5 * ub), "rgba(255,255,255,.8)"); } });
+          chauffe(ctx, Y, 1);
+          /* réfrigérant : eau froide autour, gouttes d'éther qui retombent */
+          tube(ctx, Y, [0, 0, ZN - 0.03], [0, 0, ZN + 0.05], 0.060, {b:3}); tube(ctx, Y, [0, 0, ZN + 0.04], [0, 0, ZK], 0.088, {b:7, f:dk ? "rgba(60,130,190,.42)" : "rgba(122,196,236,.62)", w:1.7, fn:function(L, hh){ ctx.strokeStyle = dk ? "rgba(190,225,255,.5)" : "rgba(255,255,255,.85)"; ctx.lineWidth = 2; ctx.lineCap = "round"; for (i = 0; i < 6; i++){ var z = (T0 * 20 + i * L / 6) % L; [-0.7, 0.7].forEach(function(s){ ctx.globalAlpha = Math.min(1, z / 12, (L - z) / 12); ctx.beginPath(); ctx.moveTo(z, s * hh); ctx.lineTo(Math.min(L - 2, z + 8), s * hh); ctx.stroke(); }); } ctx.globalAlpha = 1; ctx.fillStyle = dk ? "#14233a" : "#f4f9fd"; ctx.fillRect(0, -hh * 0.36, L, hh * 0.72); for (i = 0; i < 4; i++){ var w2 = (T0 * 0.45 + i / 4) % 1; ctx.fillStyle = "#4fa8dc"; ctx.globalAlpha = bout * 0.9 * Math.min(1, 6 * w2); ctx.beginPath(); ctx.ellipse(L * 0.72 * (1 - w2), (i % 2 ? 1 : -1) * hh * 0.2, 3.4, 2, 0, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; ctx.strokeStyle = gl(Y); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(0, -hh * 0.36); ctx.lineTo(L, -hh * 0.36); ctx.moveTo(0, hh * 0.36); ctx.lineTo(L, hh * 0.36); ctx.stroke(); }});
+          /* ballon de gaz sec, qui gonfle quand l'éthane arrive */
+          tube(ctx, Y, [0, 0, ZK], [0, 0, ZK + 0.07], 0.034, {b:2}); var pb = I3(0, 0, ZK + 0.05 + rg), Rb = rg * Y.rx; ctx.fillStyle = D.rad(ctx, pb[0] - Rb * 0.35, pb[1] - Rb * 0.4, Rb * 0.05, Rb * 1.35, dk ? [[0, "#a8d0ff"], [0.5, "#3f83d8"], [1, "#1f4f94"]] : [[0, "#dcecff"], [0.45, "#5fa2ec"], [1, "#2b66b8"]]); ctx.beginPath(); ctx.ellipse(pb[0], pb[1], Rb, Rb * 1.06, 0, 0, TAU); ctx.fill(); if (fizz > 0) for (i = 0; i < 6; i++){ var uf = (T0 * 0.8 + i / 6) % 1, pf = I3(0, 0, D.lerp(ZN, ZK + 0.1, uf)); D.disc(ctx, pf[0] + (i % 2 ? 2 : -2), pf[1], 2.6, "rgba(255,150,60,.95)"); } }
+        /* ampoule de coulée : bromoéthane, robinet, gouttes */
+        function ampoule(){ var z0 = ZC + 0.33; tube(ctx, Y, [FA, FB, z0], [FA, FB, ZF - 0.10], 0.022, {b:2}); sphere(ctx, Y, FA, FB, ZF, 0.125, 0.036, ZF + 0.20, 0.80 * (1 - add1) + 0.02, dk ? "#b9822a" : "#eab04c", 0.9); var r0 = I3(FA, FB, ZF - 0.19); ctx.fillStyle = dk ? "#2f9d68" : "#1f8f5c"; D.rr(ctx, r0[0] - SS * 0.085, r0[1] - 3.5, SS * 0.17, 7, 3.5); ctx.fill(); D.disc(ctx, r0[0], r0[1], 5, dk ? "#4fc48c" : "#35b27a"); var bt = I3(FA, FB, ZF + 0.22); ctx.fillStyle = dk ? "#7f93ad" : "#8291a5"; D.rr(ctx, bt[0] - SS * 0.055, bt[1] - 5, SS * 0.11, 9, 3); ctx.fill();
+          if (add1 < 1 && !eau) for (var i = 0; i < 2; i++){ var ug = (T0 * 0.9 + i / 2) % 1, g0 = I3(FA, FB, ZF - 0.22), g1 = I3(FA, FB, z0 + 0.03), g2 = I3(-0.08, 0.08, ZC), P = ug < 0.5 ? [g0[0], D.lerp(g0[1], g1[1], ug * 2)] : [D.lerp(g1[0], g2[0], ug * 2 - 1), D.lerp(g1[1], g2[1], ug * 2 - 1)]; ctx.fillStyle = dk ? "#ffc46a" : "#d98a12"; ctx.beginPath(); ctx.ellipse(P[0], P[1], 3, 4.2, 0, 0, TAU); ctx.fill(); }
+          if (eau && wat < 0.5){ var ap = Math.min(1, wat / 0.05, (0.5 - wat) / 0.05), uw = D.u(wat, 0.14, 0.42); ctx.save(); ctx.globalAlpha = ap; Y.tige(ctx, [FA, FB, ZF + 0.28], [FA, FB, ZF + 0.38], 0.03, "#cfe4f5"); Y.tige(ctx, [FA, FB, ZF + 0.38], [FA, FB, ZF + 0.46], 0.075, "#2f7fd0"); ctx.restore(); var e0 = I3(FA, FB, ZF + 0.26), e1 = I3(FA, FB, z0 + 0.03), e2 = I3(-0.06, 0.06, ZC), E = uw < 0.6 ? [e0[0], D.lerp(e0[1], e1[1], uw / 0.6)] : [D.lerp(e1[0], e2[0], (uw - 0.6) / 0.4), D.lerp(e1[1], e2[1], (uw - 0.6) / 0.4)]; if (uw < 1){ D.disc(ctx, E[0], E[1], 6.5, "#ffffff"); D.disc(ctx, E[0], E[1], 5, "#1f8fd6"); } } }
+        Y.trie(ctx, [[0, 0, montage], [FA, FB - 0.001, ampoule], [0.70, -0.06, function(){ flacon(ctx, Y, 0.70, -0.06, 0.085, 0.24, dk ? "#7a5a2c" : "#b98548", dk ? "#2c3c52" : "#33455e"); }], [0.52, 0.22, function(){ flacon(ctx, Y, 0.52, 0.22, 0.075, 0.18, dk ? "#3b7fb8" : "#8fd0f2", "#1f66d1"); }]]); });
+      var pe = I3(0.52, 0.22, 0.12); G.eau = pe; if (!on && !eau) D.raw(ctx, function(){ D.appel(ctx, pe[0], pe[1], 17, PLUS, T0); });
+      /* étiquettes */
+      var ts = mob ? 13.5 : 14.5, pf2 = I3(FA, FB, ZF + 0.05), pb2 = I3(0, 0, ZK + 0.05 + rg), pv = I3(0.14, -0.14, ZC + 0.08); if (!(mob && eau && wat < 0.5)) Q.tag(ctx, pf2[0] - (mob ? 30 : 86), mob ? Math.max(100, pf2[1] - 76) : pf2[1] - 20, [[eau && wat < 0.5 ? "goutte d'eau" : "bromoéthane", eau && wat < 0.5 ? PLUS : "#a86200", ts]], pf2[0] - (mob ? 2 : SS * 0.13), pf2[1] - (mob ? 34 : 6), W);
+      Q.tag(ctx, pb2[0] + (mob ? 82 : 96), Math.max(94, pb2[1]), [[eth > 0 && !(on && t > 21.9) ? "+ éthane" : "argon sec", eth > 0 && !(on && t > 21.9) ? "#c05a10" : "#1a5fa8", ts]], pb2[0] + rg * Y.rx - 1, pb2[1], W); Q.tag(ctx, pv[0] + (mob ? 96 : 130), pv[1] - (mob ? 54 : 44), [["magnésien", "#10305c", ts], [f1(q.viv) + " mmol", MOINS, mob ? 15 : 17]], pv[0] + 4, pv[1], W);
+      var pl = I3(0.52, 0.22, 0); D.raw(ctx, function(){ D.T(ctx, "eau", pl[0], pl[1] + 15, {s:13, w:800, c:dk ? "#9cc8ff" : PLUS, halo:dk ? "rgba(16,26,43,.85)" : "rgba(255,255,255,.9)"}); });
+      if (!SFA.studio) orb.conseil(ctx, 90, Y0 - 20, T0);
+      /* carte : la loupe 3D, puis l'échelle d'électronégativité */
+      Q.carte(ctx, 12, Y0, W - 24, H - Y0 - 10); var hl = 146, res; ctx.save(); D.rr(ctx, 12, Y0, W - 24, H - Y0 - 10, 14); ctx.clip(); D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, Y0, 0, Y0 + hl, dk ? [[0, "#1b2c47"], [1, "#22364f"]] : [[0, "#ffffff"], [1, "#e8f0f8"]]); ctx.fillRect(12, Y0, W - 24, hl); ctx.save(); ctx.beginPath(); ctx.rect(12, Y0, W - 24, hl); ctx.clip(); res = loupe(ctx, W, 12, Y0, W - 24, hl); ctx.restore(); D.line(ctx, [[12, Y0 + hl], [W - 12, Y0 + hl]], dk ? "rgba(150,180,230,.25)" : "rgba(15,27,45,.12)", 1); }); ctx.restore();
+      D.T(ctx, "surface du magnésium", 24, Y0 + hl + 14, {s:12.5, w:700, c:"#4f7a2a", a:"left"}); D.T(ctx, mob ? "électronégativité" : "échelle d'électronégativité", W - 24, Y0 + hl + 14, {s:12.5, w:700, c:D.MUT, a:"right"});
+      var eX = function(v){ return 46 + (v - 1.31) / (2.96 - 1.31) * (W - 46 - 62); }, ye = Y0 + hl + 39, ba = res.pol < 0.5 && !res.eau, ok = !res.eau || res.pol > 0.5; D.line(ctx, [[eX(1.31) - 16, ye], [eX(2.96) + 22, ye]], "#c3cedb", 5); [["Mg 1,31", 1.31, "#4f7a2a"], ["C 2,55", 2.55, D.INK], ["Br 2,96", 2.96, "#9a2a1c"]].forEach(function(e, i){ D.disc(ctx, eX(e[1]), ye, 6, e[2]); D.T(ctx, e[0], eX(e[1]) + (i === 1 ? -6 : i === 2 ? 8 : 0), ye + 18, {s:14, w:800, c:e[2]}); });
+      if (ok){ var xa = eX(ba ? 2.55 : 1.31) + 9, xb = eX(ba ? 2.96 : 2.55) - 9, ce = ba ? PLUS : MOINS; D.arrow(ctx, xa, ye, xb, ye, ce, 4, 12); } V.end();
+      /* cases et note */
+      var Vm = GR.R * GR.T / GR.P * 1000, lim = q.nMg < q.nX - 1e-9 ? "Mg (" + f1(q.nMg) + " mmol)" : q.nX < q.nMg - 1e-9 ? "CH₃CH₂Br (" + f1(q.nX) + " mmol)" : "aucun (proportions égales)"; ro.set(0, f1(q.nMg) + " mmol · " + f1(q.nX) + " mmol"); ro.set(1, lim); ro.set(2, f1(q.viv) + " mmol (max " + f1(Math.min(q.nMg, q.nX)) + ")"); ro.set(3, D.fx(eth * Vm * 1000, 0) + " mL (" + D.fx(eth * 1000, 2) + " mmol)"); ro.set(4, "−1 (C–Br) → −3 (C–Mg)" + (eth > 0 ? " ; −3 dans l'éthane" : "")); ro.set(5, "C δ+ (Δχ = " + D.fx(GR.chi.Br - GR.chi.C, 2) + ") → C δ− (Δχ = " + D.fx(GR.chi.C - GR.chi.Mg, 2) + ")");
+      nt("Bromoéthane : " + D.fx(vS.value * GR.rhoEtBr, 2) + " g / " + D.fx(GR.M_EtBr, 2) + " g/mol = " + f1(q.nX) + " mmol ; magnésium : " + D.fx(mS.value, 2) + " g / " + D.fx(GR.M_Mg, 3) + " g/mol = " + f1(q.nMg) + " mmol. " + (kill > 0 ? "Une goutte d'eau (0,05 g, " + D.fx(q.nd * 1000, 2) + " mmol) a détruit " + D.fx(kill * 1000, 2) + " mmol de magnésien : V(éthane) = nRT/P = " + D.fx(kill * Vm * 1000, 0) + " mL. " : "Une seule goutte d'eau (" + D.fx(q.nd * 1000, 2) + " mmol) détruirait autant de magnésien. ") + "<i>Le vrai mécanisme passe par des transferts d'un électron à la surface du métal ; la loupe montre le bilan. L'éther qui solvate Mg n'est pas dessiné.</i>", kill > 0 ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (tourne){ TS += dt; st.a = 0.24 * Math.sin(TS * 0.5); }
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { if (add1 < 1) add1 = Math.min(1, add1 + dt / 18); u = (u + dt / 7) % 1; if (wq > 0){ wat = Math.min(1, wat + dt / 5); if (wat >= 0.45 && !wd){ var q = qte(); kill = Math.min(q.viv, q.nd); det += kill; eth += kill; wd = true; fizz = kill > 0 ? 2.8 : 0; } if (wat >= 1){ wq = 0; wd = false; u = 0.7; } } if (fizz > 0) fizz -= dt; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 org-grignard-preparation> */
 var BROM_GEO = {
  R:{el:"CCCCCCHHHHHHHHHH", p:[[-1.205,0.74,0.036],[-0.052,1.414,-0.032],[1.293,0.735,-0.085],[1.201,-0.723,0.363],[0.038,-1.401,-0.367],[-1.276,-0.765,0.085],[-2.141,1.31,0.058],[-0.088,2.509,-0.051],[1.99,1.267,0.566],[1.673,0.772,-1.109],[1.029,-0.766,1.438],[2.131,-1.239,0.122],[0.031,-2.464,-0.129],[0.158,-1.268,-1.442],[-1.493,-1.081,1.108],[-2.082,-1.108,-0.566]], b:[[0,1,2],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,0,1],[0,6,1],[1,7,1],[2,8,1],[2,9,1],[3,10,1],[3,11,1],[4,12,1],[4,13,1],[5,14,1],[5,15,1]]},
  P1a:{el:"CCCCCCHHHHHHHHHHBB", p:[[-1.241,0.727,-0.276],[-0.008,1.437,0.286],[1.256,0.726,-0.202],[1.241,-0.727,0.276],[0.008,-1.437,-0.286],[-1.256,-0.726,0.202],[-2.142,1.234,0.072],[0.003,2.472,-0.055],[2.135,1.231,0.198],[1.288,0.749,-1.292],[1.209,-0.751,1.365],[2.142,-1.234,-0.072],[-0.003,-2.472,0.055],[0.04,-1.413,-1.375],[-1.288,-0.749,1.292],[-2.135,-1.231,-0.198],[-0.065,1.395,2.225],[-1.184,0.769,-2.215]], b:[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,0,1],[1,16,1],[0,17,1],[0,6,1],[1,7,1],[2,8,1],[2,9,1],[3,10,1],[3,11,1],[4,12,1],[4,13,1],[5,14,1],[5,15,1]], cip:"(1S,2S)", dih:180.0, x1:17, x2:16},

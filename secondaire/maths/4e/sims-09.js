@@ -516,52 +516,68 @@ SFA.sim({
 });
 
 /* ---------- ellipse ---------- */
+/* <v8 m4-c09-ellipse> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un carré de pelouse, deux piquets, une ficelle ; le plantoir creuse son sillon, et la carte montre la vraie forme, vue du dessus */
+var Q = D.Q, H = 620, RD = Math.PI / 180, BL = "#1a5fa8", OR = "#d9650f", VE = "#0f7a5c", TE = "#8a5428", nz = function(v, d){ return D.nz(v, d == null ? 1 : d); };
 SFA.sim({
   id:"m4-c09-ellipse", ch:"c09", tag:"Prolongement",
   titre:"Le jardinier et sa ficelle : l'ellipse",
   resume:"Deux piquets (foyers), une ficelle de longueur fixe : le point M trace une ellipse. Prolongement : les coniques ne sont pas au programme du lycée ; on les retrouve dans le supérieur.",
-  but:"Règle la longueur de la ficelle et la distance entre les piquets F₁ et F₂. Déplace M : la somme MF₁ + MF₂ reste égale à la longueur de la ficelle. Que devient l'ellipse quand les foyers se rapprochent ?",
+  but:"Attrape le plantoir M et fais-lui faire le tour, ficelle tendue : la somme MF₁ + MF₂ reste égale à la longueur de la ficelle. Glisse un piquet pour les écarter ou les rapprocher. Que devient l'ellipse quand les deux piquets se touchent ? Glisse la maquette pour la tourner.",
   aRetenir:"L'ellipse est le lieu des points M tels que MF₁ + MF₂ = L (constante). Avec foyers (±c ; 0) et L = 2a : b² = a² − c², équation x²/a² + y²/b² = 1. Si c = 0, c'est un cercle de rayon a.",
   piege:"Il faut L > F₁F₂ pour que la ficelle puisse être tendue. Si L = F₁F₂, le lieu est le segment [F₁F₂] ; si L est plus petit, il n'y a aucun point.",
-  build:function(k,S){
-    var M4=window.M4, c=k.canvas(0,{ratio:.85}), geo={}, trail=[];
-    var L=k.slider("Longueur de la ficelle L = MF₁ + MF₂",6,18,0.5,10,"");
-    var f=k.slider("Distance entre les foyers F₁F₂ = 2c",0,12,0.5,6,"");
-    var t=k.slider("Position de M",0,359,1,50,"°");
-    var tr=k.toggle("Laisser la trace du crayon",false,function(){ trail=[]; });
-    var ro=k.readouts(["MF₁","MF₂","MF₁ + MF₂","Équation","Excentricité e = c/a"]);
-    var nt=k.note("","");
-    k.button("Effacer la trace",function(){ trail=[]; });
-    M4.grab(c,function(){ if(!geo.ax) return []; var cv=Math.min(f.value,L.value)/2; return [{id:"F",x:geo.ax.X(cv),y:geo.ax.Y(0),r:22},{id:"M",x:geo.mx,y:geo.my,r:30}]; },
-      function(id,px,py){ if(id==="F"){ f.set(M4.clamp(Math.round(geo.ax.ix(px)*4)/2,0,Math.min(12,L.value))); trail=[]; }
-        else { var a=Math.atan2(geo.ax.iy(py),geo.ax.ix(px))/D2R; if(a<0)a+=360; t.set(Math.round(a)%360); } k.redraw(); });
-    k.draw(function(){
-      var Lv=L.value; f.el.max=Lv; if(f.value>Lv) f.set(Lv);
-      var cv=f.value/2, a=Lv/2, b=Math.sqrt(Math.max(0,a*a-cv*cv)), ctx=c.ctx; c.clear();
-      var R0=Math.max(a+1.5,6), asp=c.H/c.W;
-      var ax=geo.ax=S.draw.axes(c,{x0:-R0,x1:R0,y0:-R0*asp,y1:R0*asp,stepX:R0>9?2:1,stepY:R0>9?2:1,equal:true,hideZero:true});
-      var u=ax.X(1)-ax.X(0);
-      var Mx=a*Math.cos(t.value*D2R), My=b*Math.sin(t.value*D2R); geo.mx=ax.X(Mx); geo.my=ax.Y(My);
-      /* ellipse */
-      ctx.save(); ctx.beginPath(); for(var i=0;i<=360;i+=2){ var X=a*Math.cos(i*D2R), Y=b*Math.sin(i*D2R); i===0?ctx.moveTo(ax.X(X),ax.Y(Y)):ctx.lineTo(ax.X(X),ax.Y(Y)); } ctx.closePath();
-      ctx.fillStyle=S.draw.tint(P.acc,.07); ctx.fill(); ctx.strokeStyle=P.acc; ctx.lineWidth=2.8; ctx.stroke(); ctx.restore();
-      if(tr.value){ if(trail.length>500) trail.shift(); trail.push([Mx,My]); ctx.save(); ctx.strokeStyle=P.red; ctx.lineWidth=1.6; ctx.beginPath(); trail.forEach(function(q,i){ i?ctx.lineTo(ax.X(q[0]),ax.Y(q[1])):ctx.moveTo(ax.X(q[0]),ax.Y(q[1])); }); ctx.stroke(); ctx.restore(); }
-      function pin(x,name){ S.draw.glow(c,ax.X(x),ax.Y(0),18,P.ink,.25); M4.handle(c,ax.X(x),ax.Y(0),P.ink,6.5); M4.lab(c,name,ax.X(x),ax.Y(0)+(name==="F₁"?-18:18),P.ink,{size:11}); }
-      if(cv>=a-1e-9){ ro.set(0,"—"); ro.set(1,"—"); ro.set(2,"—"); ro.set(3,"—"); ro.set(4,"1"); pin(-cv,"F₁"); pin(cv,"F₂"); S.draw.line(c,ax.X(-cv),ax.Y(0),ax.X(cv),ax.Y(0),P.red,3.5); nt.set("L = F₁F₂ : la ficelle est tendue en ligne droite, le lieu est le segment [F₁F₂]. (Il faut L > F₁F₂ pour dessiner une ellipse.)","warn"); return; }
-      var d1=Math.hypot(Mx+cv,My), d2=Math.hypot(Mx-cv,My);
-      S.draw.line(c,ax.X(-cv),ax.Y(0),ax.X(Mx),ax.Y(My),P.red,2.6); S.draw.line(c,ax.X(cv),ax.Y(0),ax.X(Mx),ax.Y(My),P.green,2.6);
-      M4.lab(c,"MF₁ = "+F(d1,2),(ax.X(-cv)+ax.X(Mx))/2,(ax.Y(0)+ax.Y(My))/2-(My>=0?-12:12),P.red,{size:10.5}); M4.lab(c,"MF₂ = "+F(d2,2),(ax.X(cv)+ax.X(Mx))/2,(ax.Y(0)+ax.Y(My))/2+(My>=0?-12:12),P.green,{size:10.5});
-      pin(-cv,"F₁"); pin(cv,"F₂");
-      S.draw.glow(c,ax.X(Mx),ax.Y(My),20,P.amber,.5); M4.handle(c,ax.X(Mx),ax.Y(My),P.amber,8); M4.lab(c,"M",ax.X(Mx)+(Mx>=0?15:-15),ax.Y(My)+(My>=0?-14:14),P.amber,{size:12});
-      /* règle : la ficelle est constante */
-      var bw=c.W-30, bx=15, by=c.H-24, w1=bw*d1/Lv, w2=bw*d2/Lv;
-      S.draw.panel(c,bx-8,by-18,bw+16,36,{shadow:false});
-      ctx.save(); ctx.fillStyle=P.red; ctx.fillRect(bx,by-4,w1,10); ctx.fillStyle=P.green; ctx.fillRect(bx+w1,by-4,w2,10); ctx.restore();
-      S.draw.text(c,"ficelle : "+F(d1,1)+" + "+F(d2,1)+" = "+F(Lv,1),c.W/2,by-11,{size:10.5,weight:800,color:P.ink});
-      ro.set(0,F(d1,3)); ro.set(1,F(d2,3)); ro.set(2,F(d1+d2,3)+" = L");
-      ro.set(3,"x²/"+F(a*a,2)+" + y²/"+F(b*b,2)+" = 1"); ro.set(4,F(cv/a,3));
-      nt.set(cv<1e-9?"Foyers confondus : l'ellipse devient un cercle de rayon "+F(a,2)+".":"b² = a² − c² = "+F(a*a,2)+" − "+F(cv*cv,2)+" = "+F(b*b,2)+". Glisse un foyer ou le point M : la somme des distances reste "+F(Lv,1)+".","ok");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, drag = null, vu = false, orb = Q.orbite(c), L = 10, F = 6, th = 50;
+    var Ls = k.slider("Longueur de la ficelle L = MF₁ + MF₂", 6, 18, 0.5, 10, "m", stop), fs = k.slider("Distance entre les piquets F₁F₂ = 2c", 0, 12, 0.5, 6, "m", stop), ts = k.slider("Position de M", 0, 359, 1, 50, "°", stop);
+    var demo = D.demo(k, function(){ Ls.set(10); fs.el.max = 10; orb.remet(); drive(0); }), ro = k.readouts(["MF₁", "MF₂", "MF₁ + MF₂", "Équation", "Excentricité e = c/a"]), nt = D.note(k);
+    function lire(){ L = +Ls.value; fs.el.max = Math.min(12, L); if (+fs.value > L) fs.set(L); F = +fs.value; th = +ts.value; }
+    function stop(){ demo.stop(); lire(); }
+    function va(t, P){ var i, r = P[0][1]; for (i = 1; i < P.length; i++) if (t > P[i - 1][0]) r = D.lerp(P[i - 1][1], P[i][1], D.ease(D.u(t, P[i - 1][0], P[i][0]))); return r; }
+    function drive(t){ L = 10; F = va(t, [[13, 6], [15, 0], [19.4, 0], [21.2, 6]]); th = 50 + 40 * t; fs.set(Math.round(F * 2) / 2); ts.set(Math.round(th) % 360); }
+    var TI = [[0, "Que dessine cette ficelle ?"], [3.4, [["Les deux brins : "], ["toujours 10 m", VE]]], [9.1, [["C'est une "], ["ellipse", TE]]], [13, "On rapproche les piquets"], [15.1, [["Piquets réunis : "], ["un cercle", TE]]], [19.4, "On les écarte à nouveau"], [21.4, [["Elle dessine "], ["une ellipse", TE]]]];
+    /* ---- monde : grand axe le long de a ; le point (x ; y) du plan est en (x·u ; −y·u) ---- */
+    var A1 = 1.3, ZF = 0.34, ZM = 0.50, ZR = 0.13;
+    function cadre(W, nuit, y0, y1){ var U = Q.vue(1, 0, 0, nuit, orb), B = [1e9, 1e9, -1e9, -1e9]; [[-A1, -A1, 0], [A1, -A1, 0], [A1, A1, -0.2], [-A1, A1, -0.2], [-A1, A1, 0], [A1, -A1, -0.2], [A1, A1, 0], [-A1, -A1, 0.34], [-0.85, -0.7, ZM + 0.34]].forEach(function(q){ var p = U.I(q[0], q[1], q[2]); B = [Math.min(B[0], p[0]), Math.min(B[1], p[1]), Math.max(B[2], p[0]), Math.max(B[3], p[1])]; }); var s = Math.min((W - 20) / (B[2] - B[0]), (y1 - y0) / (B[3] - B[1]), 122); return Q.vue(s, W / 2 - s * (B[0] + B[2]) / 2, (y0 + y1) / 2 - s * (B[1] + B[3]) / 2, nuit, orb); }
+    c.pointer(function(type, q){ var p = V.pt(q), Y = G.Y, b = null, bd = 30; if (!Y) return; (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]) + (h[0] === "M" ? 0 : 4); if (d < bd){ bd = d; b = h[0]; } });
+      var plan = !b && G.P && Math.hypot(p.x - G.P[0], p.y - G.P[1]) < G.P[2] * G.P[3] + 22; if (orb.geste(type, p, b || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = b || plan ? "grab" : p.y < G.yc ? "grab" : "default"; return; } if (type === "down") drag = b || (plan ? "P" : null);
+      if (drag && type !== "up" && (type === "drag" || drag === "P")){ demo.stop(); vu = true; lire(); var g = L / 2, h = Math.sqrt(Math.max(0, g * g - F * F / 4)), w, x, y; if (drag === "P"){ x = (p.x - G.P[0]) / G.P[2]; y = (G.P[1] - p.y) / G.P[2]; } else { w = Y.inv(p.x, p.y, drag === "M" ? ZM : ZF); x = w[0] / G.u; y = -w[1] / G.u; } if (drag === "M" || drag === "P"){ if (Math.hypot(x, y) > 0.3) ts.set((Math.round(Math.atan2(y / Math.max(h, 0.5), x / g) / RD) + 360) % 360); } else fs.set(D.clamp(Math.round(Math.max(0, drag === "F1" ? -x : x) * 4) / 2, 0, Math.min(12, L))); lire(); } if (type === "up") drag = null; });
+    /* piquet de bois taillé en pointe, avec son étiquette de jardin */
+    function piquet(x, Y, a, nom, col, am){ var n = Y.n, bo = n ? "#a07a4c" : "#d9a566"; Y.ombre(x, a, 0, 0.07, 0.3); Y.cyl(x, a, 0, 0, 0.036, ZF, bo); Y.cyl(x, a, 0, ZR - 0.022, 0.044, 0.044, col); if (nom) etiq(x, Y, a, nom, col, am); }
+    /* étiquette d'un piquet ; elle s'efface quand le plantoir passe devant */
+    function etiq(x, Y, a, nom, col, am){ var p = Y.I(a, 0, ZF), d = Math.min.apply(null, [0, 27].map(function(z){ return Math.max(Math.abs(p[0] - am[0]) / 1.15, Math.abs(p[1] - 17 - am[1] + z)); })), al = D.u(d, 24, 36); if (al <= 0) return; x.save(); x.globalAlpha *= al; Q.tag(x, p[0], p[1] - 17, [[nom, col, 15]], p[0], p[1] - 1); x.restore(); }
+    function plantoir(x, Y, a, b){ var n = Y.n, bo = n ? "#b98a52" : "#c98f4e"; Y.ombre(x, a, b, 0.075, 0.3); Y.tige(x, [a, b, 0], [a, b, 0.12], 0.030, n ? "#9fb0c8" : "#7c8898"); Y.tige(x, [a, b, 0.10], [a, b, ZM], 0.058, bo); Y.tige(x, [a, b, ZR - 0.02], [a, b, ZR + 0.03], 0.075, n ? "#e8d9bd" : "#f3e7cf"); }
+    function arrosoir(x, Y, a, b){ var n = Y.n, z = n ? "#4f7f9f" : "#5b9fc4"; Y.ombre(x, a, b, 0.13, 0.25); Y.tige(x, [a + 0.06, b, 0.05], [a + 0.24, b, 0.22], 0.03, z); Y.cyl(x, a + 0.25, b, 0.20, 0.038, 0.025, z); Y.cyl(x, a, b, 0, 0.095, 0.18, z, {haut:n ? "#20384c" : "#2f5f7c"}); var P = [], i; for (i = 0; i <= 12; i++){ var g = Math.PI * i / 12; P.push(Y.I(a - 0.09 * Math.cos(g), b, 0.18 + 0.12 * Math.sin(g))); } D.line(x, P, D.shade(z, -0.2), Math.max(2, Y.S * 0.026)); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), ag = L / 2, cf = F / 2, bp = Math.sqrt(Math.max(0, ag * ag - cf * cf)), seg = bp < 1e-6, x = ag * Math.cos(th * RD), y = bp * Math.sin(th * RD), d1 = Math.hypot(x + cf, y), d2 = Math.hypot(x - cf, y), r1 = Math.round(d1 * 10) / 10, r2 = Math.round((L - r1) * 10) / 10, s1 = !on || t >= 3.4, s2 = !on || t >= 9.1;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], null, D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, seg ? "Ficelle trop juste : un segment" : F < 1e-6 ? [["Un cercle", TE], [" de " + nz(ag, 2) + " m de rayon"]] : [["Ellipse", TE], [" : " + nz(L) + " m sur " + nz(2 * bp) + " m"]], seg ? ["ficelle aussi longue que l'écart des piquets", "ficelle = écart des piquets"] : ["les deux brins font toujours " + nz(L) + " m à eux deux", "les deux brins : toujours " + nz(L) + " m"]);
+      var yc = G.yc = mob ? 338 : 420, Y = G.Y = cadre(W, dk, 62, yc - 10), I = Y.I, am = Math.max(ag, 5), u = G.u = 1.12 / am, Ma = x * u, Mb = -y * u, cB = dk ? "#6fb0ff" : "#2a73c9", cO = dk ? "#ff9d52" : "#e0702a";
+      function arc(g0, g1, n){ var P = [], i; for (i = 0; i <= n; i++){ var g = D.lerp(g0, g1, i / n) * RD; P.push(I(ag * Math.cos(g) * u, -bp * Math.sin(g) * u, 0.002)); } return P; }
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "j" + Math.round(Y.S * 10) + yc, function(q){ Y.socle(q, -A1, A1, -A1, A1, {sol:"herbe", ep:0.15, pas:0.26}); });
+        /* terre retournée, une fois le tour fini ; sillon creusé jusqu'à M */
+        var fin = on ? t >= 9 : true, ft = on ? D.u(t, 9, 9.9) * (1 - D.u(t, 26.2, 27)) : 1; if (ft > 0 && !seg){ ctx.save(); ctx.globalAlpha *= 0.55 * ft; ctx.fillStyle = dk ? "#5b3d22" : "#b98556"; ctx.beginPath(); arc(0, 360, 90).forEach(function(q, i){ ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.fill(); ctx.restore(); }
+        var sg = fin ? arc(0, 360, 120) : arc(50, th, Math.max(2, Math.ceil((th - 50) / 3))); ctx.save(); if (on && t > 26.2) ctx.globalAlpha *= 1 - 0.9 * D.u(t, 26.2, 27); D.line(ctx, sg, dk ? "#3b2512" : "#6b3f1c", Math.max(4, Y.S * 0.062)); D.line(ctx, sg.map(function(q){ return [q[0], q[1] + Y.S * 0.012]; }), dk ? "#8a6238" : "#b07a47", Math.max(1.5, Y.S * 0.024)); ctx.restore();
+        var ec = 0.022 * (1 - D.u(F, 0, 1.5)), LI = [[-1.06, -1.08, function(){ Y.arbre(ctx, -1.06, -1.08, 0.46, T0); }], [-1.12, 1.10, function(){ Y.arbre(ctx, -1.12, 1.10, 0.30, T0 + 2); }], [1.10, -1.12, function(){ Y.arbre(ctx, 1.10, -1.12, 0.34, T0 + 4); }], [1.0, 1.06, function(){ arrosoir(ctx, Y, 0.98, 1.08); }],
+          [(-cf * u + Ma) / 2, Mb / 2, function(){ Y.tige(ctx, [-cf * u, 0, ZR + ec], [Ma, Mb, ZR + ec], 0.038, cB); }], [(cf * u + Ma) / 2, Mb / 2, function(){ Y.tige(ctx, [cf * u, 0, ZR - ec], [Ma, Mb, ZR - ec], 0.038, cO); }], [Ma, Mb, function(){ plantoir(ctx, Y, Ma, Mb); }]];
+        var pa = I(Ma, Mb, ZM), ecr = Math.hypot(I(cf * u, 0, 0)[0] - I(-cf * u, 0, 0)[0], I(cf * u, 0, 0)[1] - I(-cf * u, 0, 0)[1]), pres = ecr < 52; if (F > 0.2){ LI.push([-cf * u, 0, function(){ piquet(ctx, Y, -cf * u, pres ? "" : "F₁", BL, pa); }], [cf * u, 0, function(){ piquet(ctx, Y, cf * u, pres ? "" : "F₂", OR, pa); }]); if (pres) LI.push([cf * u + 0.01, 0.01, function(){ etiq(ctx, Y, 0, "F₁ et F₂", "#10305c", pa); }]); } else LI.push([0, 0, function(){ piquet(ctx, Y, 0, "F₁ = F₂", "#10305c", pa); }]);
+        Y.trie(ctx, LI); });
+      var pm = I(Ma, Mb, ZM), q1 = I(-cf * u, 0, ZF), q2 = I(cf * u, 0, ZF); G.h = [["M", pm[0], pm[1]], ["F1", q1[0], q1[1]], ["F2", q2[0], q2[1]]]; D.raw(ctx, function(){ if (!on && !vu) D.appel(ctx, pm[0], pm[1], 11, dk ? "#9ff0cf" : VE, T0); D.disc(ctx, pm[0], pm[1], 9.5, "#ffffff"); ctx.strokeStyle = VE; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pm[0], pm[1], 8, 0, 6.2832); ctx.stroke(); }); Q.tag(ctx, pm[0], pm[1] - 27, [["M", VE, 15]], pm[0], pm[1] - 11, W);
+      /* carte : la ficelle posée à plat, puis le jardin vu du dessus */
+      var x0 = 14, w0 = W - 28; Q.carte(ctx, x0, yc, w0, H - yc - 14); var bx = mob ? x0 + 16 : x0 + 232, bw = x0 + w0 - 18 - bx, yb = yc + (mob ? 32 : 42), hb = 24, w1 = bw * d1 / L;
+      D.T(ctx, "la ficelle, posée à plat", bx, yb - 14, {s:13.5, w:700, c:D.MUT, a:"left"}); D.raw(ctx, function(){ ctx.save(); D.rr(ctx, bx, yb, bw, hb, 8); ctx.clip(); ctx.fillStyle = dk ? "#3a78c2" : "#2a6fb8"; ctx.fillRect(bx, yb, bw, hb); ctx.fillStyle = dk ? "#c9692a" : "#e0702a"; ctx.fillRect(bx + w1, yb, bw, hb); ctx.fillStyle = dk ? "#16243a" : "#ffffff"; ctx.fillRect(bx + w1 - 1, yb, 2, hb); ctx.restore(); [[w1 / 2, w1, r1], [w1 + (bw - w1) / 2, bw - w1, r2]].forEach(function(z){ var tx = nz(z[2]) + " m"; if (z[1] > D.tw(ctx, tx, 14.5, 800) + 8) D.T(ctx, tx, bx + z[0], yb + hb / 2 + 0.5, {s:14.5, w:800, c:"#ffffff"}); }); });
+      var ye = yb + hb + (mob ? 22 : 28), se = mob ? 19 : 22; D.seg(ctx, [[nz(r1), BL], [" + ", D.INK], [nz(r2), OR], [" = ", D.INK], s1 ? [nz(L) + " m", VE] : ["?", D.INK]], bx + bw / 2, ye, se, "center");
+      var ps = mob ? 70 / am : 71 / am, px = mob ? W / 2 : x0 + 116, py = mob ? yc + 176 : yc + 104, X = function(v){ return px + v * ps; }, Z = function(v){ return py - v * ps; }, cu = dk ? "#d9a566" : TE, K = [], i; G.P = [px, py, ps, am]; for (i = 0; i <= 120; i++){ var g = (on && t < 9 ? D.lerp(50, th, i / 120) : 3 * i) * RD; K.push([X(ag * Math.cos(g)), Z(bp * Math.sin(g))]); }
+      D.T(ctx, "vu du dessus", mob ? x0 + 16 : x0 + 16, mob ? yc + 102 : yc + 17, {s:13.5, w:700, c:D.MUT, a:"left"}); D.raw(ctx, function(){ if (!(on && t < 9)){ ctx.fillStyle = D.rgba(cu, 0.13); ctx.beginPath(); K.forEach(function(q, i){ ctx[i ? "lineTo" : "moveTo"](q[0], q[1]); }); ctx.fill(); } D.line(ctx, K, cu, 3); }); var ep = 1.6 * (1 - D.u(F, 0, 1.5)), nx = -Math.sin(th * RD) * ep, ny = -Math.cos(th * RD) * ep; D.line(ctx, [[X(-cf) + nx, py + ny], [X(x) + nx, Z(y) + ny]], BL, 2.6); D.line(ctx, [[X(cf) - nx, py - ny], [X(x) - nx, Z(y) - ny]], OR, 2.6); D.disc(ctx, X(-cf), py, 4.5, BL); D.disc(ctx, X(cf), py, 4.5, OR); D.dot(ctx, X(x), Z(y), VE, 5.5);
+      /* dimensions de la courbe */
+      var ca = s2 ? [["longueur ", D.MUT], [nz(L) + " m", D.INK]] : [["longueur ", D.MUT], ["?", D.INK]], cb = s2 ? [["largeur ", D.MUT], [nz(2 * bp) + " m", D.INK]] : [["largeur ", D.MUT], ["?", D.INK]]; if (mob){ D.seg(ctx, ca, x0 + 16, H - 30, 14.5, "left"); D.seg(ctx, cb, x0 + w0 - 16, H - 30, 14.5, "right"); } else { D.seg(ctx, ca, bx + bw / 2, ye + 34, 16.5, "center"); D.seg(ctx, cb, bx + bw / 2, ye + 58, 16.5, "center"); }
+      if (!SFA.studio) orb.conseil(ctx, W - 92, yc - 18, T0); V.end();
+      ro.set(0, nz(d1, 2) + " m"); ro.set(1, nz(d2, 2) + " m"); ro.set(2, s1 ? nz(L) + " m = L" : "?"); ro.set(3, seg ? "—" : s2 ? on && (t > 13 && t < 15 || t > 19.4 && t < 21.2) ? "…" : "x²/" + nz(ag * ag, 4) + " + y²/" + nz(bp * bp, 4) + " = 1" : "?"); ro.set(4, s2 ? nz(cf / ag, 3) : "?");
+      nt(seg ? "L = F₁F₂ : la ficelle est tendue en ligne droite, le lieu est le segment [F₁F₂]. Il faut L > F₁F₂ pour dessiner une ellipse." : on && t < 9 ? "Une ficelle de 10 m, attachée à deux piquets distants de 6 m ; le plantoir la garde tendue." : on && (t > 13 && t < 15 || t > 19.4 && t < 21.2) ? "La ficelle garde ses 10 m, seul l'écart entre les piquets change." : F < 1e-6 ? "Piquets confondus : chaque brin mesure " + nz(ag, 2) + " m, M reste à la même distance du centre. C'est un cercle." : "b² = a² − c² = " + nz(ag * ag, 4) + " − " + nz(cf * cf, 4) + " = " + nz(bp * bp, 4) + " ; longueur 2a = " + nz(L) + " m, largeur 2b" + D.sg(2 * bp, 1) + nz(2 * bp) + " m.", seg ? "warn" : ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();
   }
 });
+})();
+/* </v8 m4-c09-ellipse> */
 })();

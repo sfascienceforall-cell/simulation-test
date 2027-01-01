@@ -763,7 +763,7 @@ SFA.sim({
       M.line(ctx, [[x + n[0] * s, y + n[1] * s], [x + n2[0] * s, y + n2[1] * s]], "GR", 1); }
     /* ---- dessin ---- */
     function render(){ if (!demo.on) z = etat(); var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, d = z.d, tt = z.t, hab = tt >= 0.15 && tt <= 0.25, val = on ? t >= 1.5 && t < 22.5 : d > 0;
-      M.page(ctx, W, H);
+      ctx.save(); ctx.translate(-V.ox, 0); M.page(ctx, c.W / V.sc, H + 2); ctx.restore();
       if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
       else { var ve = hab ? "dans la fourchette habituelle (0,15 à 0,25 s)" : tt < 0.15 ? "plus rapide que d'habitude (0,15 à 0,25 s)" : "plus lent que d'habitude (0,15 à 0,25 s)", vc = hab ? "fourchette habituelle" : tt < 0.15 ? "plus rapide que d'habitude" : "plus lent que d'habitude";
         var E = {idle: ["Prêt ? Touche la page", ["la règle tombera au bout de 1 à 3 secondes", "elle tombera dans 1 à 3 secondes"]], wait: ["Attention…", ["ne bouge pas avant elle"]], fall: [[["Attrape !", "RO"]], ["touche la page"]], early: [[["Trop tôt", "RO"]], ["tu as bougé avant la règle : recommence"]], miss: [[["Elle est par terre", "RO"]], ["touche la page dès qu'elle bouge : recommence", "recommence"]],

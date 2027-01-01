@@ -321,9 +321,9 @@ SFA.sim({
   piege:"Le sommet n'est pas le point d'ordonnée c, et son abscisse est −b/(2a), pas −b/a. Si a = 0, ce n'est plus une parabole mais une droite.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = null, wake = 5;
-    var a = k.slider("a", -3, 3, 0.25, 1, "", stop), b = k.slider("b", -6, 6, 0.5, -2, "", stop), cc = k.slider("c", -6, 6, 0.5, -3, "", stop);
+    var a = k.slider("a", -3, 3, 0.25, 1, "", function(){ stop("a"); }), b = k.slider("b", -6, 6, 0.5, -2, "", function(){ stop("b"); }), cc = k.slider("c", -6, 6, 0.5, -3, "", function(){ stop("c"); });
     var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Équation", "Sommet", "Axe de symétrie", "Zéros (Δ = b² − 4ac)"]), nt = D.note(k), v = {a:1, b:-2, c:-3};
-    function stop(){ if (demo.on){ a.set(Math.round(v.a * 4) / 4); b.set(Math.round(v.b * 2) / 2); cc.set(Math.round(v.c * 2) / 2); } demo.stop(); lire(); wake = 2; }
+    function stop(q){ if (demo.on){ if (q !== "a") a.set(Math.round(v.a * 4) / 4); if (q !== "b") b.set(Math.round(v.b * 2) / 2); if (q !== "c") cc.set(Math.round(v.c * 2) / 2); } demo.stop(); lire(); wake = 2; }
     function lire(){ v = {a:+a.value, b:+b.value, c:+cc.value}; }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     /* ---- démo : tout l'état vient du temps ---- */

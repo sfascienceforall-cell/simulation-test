@@ -540,10 +540,10 @@ SFA.sim({
   piege: "La période ne dépend pas de l'excentricité : elle est fixée par le demi-grand axe a et par la masse de l'étoile. Et l'étoile est au foyer, pas au centre de l'ellipse.",
   build: function(k, S){
     var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 30, T0 = 0, G = {}, drag = null, F = 0, FR = 0, v = {a: 1, e: 0.5, m: 1};
-    var as = k.slider("Demi-grand axe a", 0.4, 5, 0.1, 1, "UA", stop), es = k.slider("Excentricité e", 0, 0.8, 0.01, 0.5, "", stop), ms = k.slider("Masse de l'étoile", 0.5, 2, 0.1, 1, "M☉", stop);
+    var as = k.slider("Demi-grand axe a", 0.4, 5, 0.1, 1, "UA", function(){ stop("a"); }), es = k.slider("Excentricité e", 0, 0.8, 0.01, 0.5, "", stop), ms = k.slider("Masse de l'étoile", 0.5, 2, 0.1, 1, "M☉", stop);
     var sp = k.seg("Vitesse du temps", [[0.1, "0,1 an/s"], [0.25, "0,25 an/s"], [1, "1 an/s"]], 0.25, stop), secs = k.toggle("Montrer deux aires balayées pendant la même durée (T/12)", true, stop);
     var demo = D.demo(k, function(){ es.set(0.5); ms.set(1); drive(0); }), ro = k.readouts(["Période T", "T²/a³ (an²/UA³)", "Distance mini", "Distance maxi", "Vitesse au plus près", "Vitesse au plus loin"]), nt = D.note(k);
-    function stop(){ if (demo.on) as.set(Math.round(v.a * 10) / 10); demo.stop(); lire(); }
+    function stop(q){ if (demo.on && q !== "a") as.set(Math.round(v.a * 10) / 10); demo.stop(); lire(); }
     function lire(){ v = {a: +as.value, e: +es.value, m: +ms.value}; }
     /* ---- mouvement : f = nombre de tours depuis le passage au plus près (le temps), E = anomalie excentrique (la position) ---- */
     function kep(f, e){ var m = (f - Math.floor(f)) * TAU, E = m + e * Math.sin(m), i; for (i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - m) / (1 - e * Math.cos(E)); return E; }

@@ -985,7 +985,7 @@ SFA.sim({
   piege:"Le signe de ΔrG° ne dit pas si la réaction « se fait » : même avec ΔrG° > 0, un peu de B se forme, car le mélange abaisse G (terme RT[ξ ln ξ + (1 − ξ) ln(1 − ξ)]). C'est ΔrG (avec Q), pas ΔrG°, qui donne le sens d'évolution. À l'équilibre la réaction ne s'arrête pas : A → B et B → A continuent à la même vitesse.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.5, T0 = 0, G = {}, drag = null, KV = 0.9, N = 40;
-    var gS = k.slider("ΔrG° de A → B", -12, 12, 0.5, -4, "kJ/mol", stop), tS = k.slider("Température T", 250, 600, 1, 298, "K", stop);
+    var gS = k.slider("ΔrG° de A → B", -12, 12, 0.5, -4, "kJ/mol", function(){ stop("g"); }), tS = k.slider("Température T", 250, 600, 1, 298, "K", stop);
     k.button("Partir de A pur", function(){ stop(); x = 0.002; }, true); k.button("Partir de B pur", function(){ stop(); x = 0.998; });
     var demo = D.demo(k, function(){ tS.set(298); drive(0); }), ro = k.readouts(["K = e^(−ΔrG°/RT)", "ξ à l'équilibre = K/(1 + K)", "ξ au point orange", "Q = p(B)/p(A) au point orange", "Pente ΔrG = ΔrG° + RT ln Q", "G au minimum = −RT ln(1 + K)"]), nt = D.note(k);
     k.note("Réaction A(g) ⇌ B(g) entre deux isomères, 1 mol de A au départ, p totale = 1 bar, gaz parfaits. G est compté à partir de A pur : G(ξ) = ξ·ΔrG° + RT[ξ ln ξ + (1 − ξ) ln(1 − ξ)]. R = 8,314 J·K⁻¹·mol⁻¹. Retour à l'équilibre : cinétique d'ordre 1, vitesse d'exemple.", "");
@@ -993,7 +993,7 @@ SFA.sim({
     function RT(){ return 8.314462618e-3 * tS.value; }
     function xeq(q){ var K = Math.exp(-q / RT()); return K / (1 + K); }
     function gx(z, q){ return z * q + RT() * ((z > 0 ? z * Math.log(z) : 0) + (z < 1 ? (1 - z) * Math.log(1 - z) : 0)); }
-    function stop(){ if (!demo.on) return; demo.stop(); gS.set(Math.round(g * 2) / 2); }
+    function stop(q){ if (!demo.on) return; demo.stop(); if (q !== "g") gS.set(Math.round(g * 2) / 2); }
     /* ---- démo : tout l'état vient du temps ---- */
     function drive(t){ g = t < 21 ? D.lerp(-4, 4, D.ease(D.u(t, 16.6, 19))) : D.lerp(4, -4, D.ease(D.u(t, 24, 26.4))); var e = xeq(g);
       x = t < 10.8 ? Math.max(0.002, e * (1 - Math.exp(-KV * Math.max(0, t - 0.3)) * (1 - D.u(t, 6.3, 7)))) : t < 16.5 ? Math.min(0.998, e + (1 - e) * Math.exp(-KV * Math.max(0, t - 11.5)) * (1 - D.u(t, 15.7, 16.4))) : e; gS.set(Math.round(g * 2) / 2); }

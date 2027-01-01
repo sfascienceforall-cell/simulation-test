@@ -316,7 +316,7 @@ SFA.sim({
     var E = k.slider("Concentration d'enzyme [E]", 1, 100, 1, 10, "nmol/L", stop), kc = k.slider("kcat", 10, 1000, 10, 100, "s⁻¹", stop), Km = k.slider("Km", 1, 100, 1, 20, "µmol/L", stop), s = k.slider("Concentration de substrat [S]", 0, 200, 1, 20, "µmol/L", stop);
     var lb = k.toggle("Double inverse (Lineweaver-Burk)", false, stop), me = k.toggle("Mesures simulées (bruit 5 %)", false, stop);
     var demo = D.demo(k, function(){ kc.set(100); Km.set(20); me.set(false); ph = 0.03; drive(0); }), ro = k.readouts(["Vmax = kcat·[E]", "v à cette [S]", "Enzymes occupées v / Vmax", "kcat / Km"]), nt = D.note(k), v = {s:5, u:0, sm:5};
-    function stop(){ if (demo.on){ s.set(Math.round(v.s)); E.set(Math.round(E.value)); } demo.stop(); }
+    function stop(){ demo.stop(); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     /* ---- démo : tout l'état vient du temps ---- */
     function drive(t){ var d = t >= 24; v.s = d ? va(t, [[26, 10], [27.8, 40], [29.4, 20]]) : va(t, [[5.6, 5], [7.6, 20], [11.6, 20], [14.2, 180]]); v.u = d ? 0 : D.ease(D.u(t, 18.5, 20)); v.sm = d ? 200 : Math.max(v.s, 200 * D.ease(D.u(t, 15.2, 16.6))); s.set(Math.round(v.s)); E.set(t >= 19.2 && !d ? 20 : 10); lb.set(d); }

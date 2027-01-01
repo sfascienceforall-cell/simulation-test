@@ -330,7 +330,7 @@ SFA.sim({
     /* assez de décimales pour voir l'écart */
     function dec(e){ e = Math.abs(e); return e < 1e-9 ? 2 : D.clamp(Math.ceil(-Math.log10(e)) + 1, 2, 6); }
     /* ---- démo ---- */
-    var PAS = [[0, 4], [5.5, 8], [6.6, 16], [7.7, 32], [8.8, 64], [9.8, 100], [18, 4], [23.5, 10], [24.4, 30], [25.3, 100]];
+    var PAS = [[0, 4], [5.5, 8], [6.6, 16], [7.7, 32], [8.8, 64], [9.8, 100], [18, 4], [23.5, 12], [24.4, 32], [25.3, 100]];
     function drive(t){ PAS.forEach(function(p){ if (t >= p[0]) N = p[1]; }); ns.set(N); met.set(t >= 18 && t < 22.6 ? "d" : "g"); }
     function titres(t){ var s = D.nz(somme(FR.a, N, "g"), 2), d = D.nz(somme(FR.a, N, "d"), 2); return [[0, "Quelle aire sous la courbe ?", ["le bord est courbe : pas de formule toute faite", "le bord est courbe"]],
       [1.6, [["4 rectangles", "BL"]], ["même largeur, hauteur prise sur la courbe, à gauche", "hauteur prise à gauche"]],

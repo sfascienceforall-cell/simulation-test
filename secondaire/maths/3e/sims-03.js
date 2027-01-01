@@ -346,7 +346,7 @@ SFA.sim({
   aRetenir:"Sur une droite, a = Δy ÷ Δx = (y₂ − y₁) ÷ (x₂ − x₁), quels que soient les deux points choisis. Ce nombre a est la pente de la droite, son coefficient directeur : quand x augmente de 1, y varie de a.",
   piege:"On divise la variation de y par la variation de x, pas l'inverse : Δx ÷ Δy est une erreur très fréquente.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = null, vu = false, v = {};
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {dt:0.05}, drag = null, vu = false, wake = 3, win = null, v = {};
     var a = k.slider("a (pente)", -2, 2, 0.5, 1.5, "", stop), b = k.slider("b", -3, 3, 0.5, -1, "", stop), x1 = k.slider("Point 1 : x₁", -2, 2, 0.5, -2, "", stop), dx = k.slider("Largeur Δx", -4, 4, 0.5, 3, "", stop);
     var demo = D.demo(k, function(){ a.set(1.5); b.set(-1); drive(0); }), ro = k.readouts(["Δx = x₂ − x₁", "Δy = y₂ − y₁", "Δy ÷ Δx", "Piège : Δx ÷ Δy"]), nt = D.note(k);
     function lire(){ v = {a:+a.value, b:+b.value, x1:+x1.value, dx:+dx.value, px:1, py:1, al:1, q:1, n:0}; }
@@ -371,7 +371,7 @@ SFA.sim({
       (G.h || []).forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; best = h[0]; } });
       if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; vu = true; }
       if (type === "drag" && drag){ var x = (A.ix(p.x) + v.a * (A.iy(p.y) - v.b)) / (1 + v.a * v.a), m = Math.round(2 * (drag === "1" ? x : x - v.x1)) / 2; if (drag === "1") x1.set(D.clamp(m, -2, 2)); else dx.set(D.clamp(m, -4, 4)); lire(); }
-      if (type === "up") drag = null; render(); });
+      if (type === "up"){ drag = null; wake = 2; } render(); });
     /* ---- dessin ---- */
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, r = function(z, n){ return Math.round(z * n) / n; }, f = function(x){ return v.a * x + v.b; };
       var DX = on ? r(v.dx, 10) : v.dx, DY = r(v.a * DX, 100), nul = Math.abs(v.dx) < 1e-6, X2 = v.x1 + v.dx, Y1 = f(v.x1), Y2 = f(X2), su = on && !v.n && (v.px < 1 || v.py < 1);
@@ -383,7 +383,9 @@ SFA.sim({
       else { var w1 = M.eqb(ctx, E1, s).w, w2 = Math.max(M.eqb(ctx, F, s).w, on ? M.eqb(ctx, {f:[t >= 7.1 && t < 16.2 ? "3,15" : "−3", "2"]}, s).w : 0), w3 = M.eqb(ctx, E3, s).w, x0 = (W - w1 - w2 - w3) / 2; M.eq(ctx, E1, x0, ye, {s:s, a:"left"}); M.eq(ctx, F, x0 + w1 + w2 / 2, ye, {s:s}); M.eq(ctx, su ? [" = ", ["?", "GR"]] : E3, x0 + w1 + w2, ye, {s:s, a:"left"}); }
       /* repère à la même échelle sur les deux axes ; il recule ou glisse si le triangle est grand */
       var T = 188, B = H - 60, L = 24, R = W - 30, n0 = Math.min(0, Y1, Y2) - 1, n1 = Math.max(0, Y1, Y2) + 1, hi = Math.max(4.7, n1), lo = Math.min(-4.9, n0); if (hi > 4.7) lo = Math.min(n0, hi - 9.6); else if (lo < -4.9) hi = Math.max(n1, lo + 9.6);
-      var U = Math.min((B - T) / (hi - lo), (R - L) / 8.6), ym = (hi + lo) / 2, hy = (B - T) / U / 2, hx = (R - L) / U / 2, lb = (on ? mob ? 84 : 92 : mob ? 100 : 110) / U, xm = 0; if (on) xm = Math.max(0, 3 + lb - hx); else if (v.dx >= 0) xm = Math.max(0, X2 + lb - hx); else xm = Math.min(0, X2 - lb + hx);
+      var U = Math.min((B - T) / (hi - lo), (R - L) / 8.6), hx = (R - L) / U / 2, lb = (on ? mob ? 84 : 92 : mob ? 100 : 110) / U, xm = on ? Math.max(0, 3 + lb - hx) : v.dx >= 0 ? Math.max(0, X2 + lb - hx) : Math.min(0, X2 - lb + hx), g = [U, (hi + lo) / 2, xm];
+      /* la fenêtre reste figée pendant qu'on glisse un point, puis se recale en douceur */
+      if (!win || on) win = g; else if (!drag) win = win.map(function(z, i){ var d = (g[i] - z) * Math.min(1, G.dt * 9); return Math.abs(d) < 0.001 ? g[i] : z + d; }); U = win[0]; xm = win[2]; hx = (R - L) / U / 2; var ym = win[1], hy = (B - T) / U / 2;
       var px = function(x){ return (L + R) / 2 + (x - xm) * U; }, py = function(y){ return (T + B) / 2 - (y - ym) * U; }, no = Math.sqrt(1 + v.a * v.a), up = v.a * v.dx >= 0 ? 1 : -1, ox = -v.a / no * up * (on ? 22 : 27), oy = -1 / no * up * 21, sg = v.dx < 0 ? -1 : 1, x0p = px(v.x1), y0p = py(Y1), x1p = px(X2), y1p = py(Y2), mar = on && t >= 20.6, ls = (mob ? 18 : 20) - (mar ? 2 : 0), dr = mar ? mob ? 7 : 11 : 13;
       var tx = mar ? "1" : "Δ*x* = " + nz(DX), ty = mar ? "1,5" : "Δ*y* = " + nz(DY), wx = M.w(ctx, tx, ls), wy = M.w(ctx, ty, ls), cx = sg > 0 ? Math.max((x0p + x1p) / 2, x0p + wx / 2 + 7) : Math.min((x0p + x1p) / 2, x0p - wx / 2 - 7), cy = y0p + (mar ? 13 : up > 0 ? 19 : -18), ex = x1p + sg * dr, ey = mar ? y0p - 13 : Math.abs(DY) < 0.4 ? y1p - 20 : (y0p + y1p) / 2;
       /* graduations : un nombre sur deux, et jamais sous une étiquette ni sur la droite */
@@ -407,8 +409,8 @@ SFA.sim({
       /* cases */
       var P = function(z){ return z < 0 ? "(" + nz(z) + ")" : nz(z); }, sx = r(v.x1, 10), sy = r(v.a * sx + v.b, 100), iv = DY ? DX / DY : 0; ro.set(0, su && v.px < 1 ? "?" : nz(r(sx + DX, 100)) + " − " + P(sx) + " = " + nz(DX)); ro.set(1, su ? "?" : nz(r(sy + DY, 100)) + " − " + P(sy) + " = " + nz(DY)); ro.set(2, su ? "?" : nul ? "impossible" : nz(v.a)); ro.set(3, su ? "?" : nul || !DY ? "impossible" : (Math.abs(iv - +iv.toFixed(2)) < 1e-9 ? "" : "≈ ") + nz(iv) + (Math.abs(iv - v.a) < 1e-9 ? ", comme a : hasard" : " : ce n'est pas a"));
       nt(nul ? "Δx = 0 : les deux points sont confondus, on ne peut pas diviser par 0." : on ? "La droite est y = 1,5x − 1. Le triangle change, le rapport Δy ÷ Δx reste 1,5." : !v.a ? "a = 0 : la droite est horizontale, y ne varie pas." : "Δy ÷ Δx = " + P(DY) + " ÷ " + P(DX) + " = " + nz(v.a) + " = a, quelle que soit la taille du triangle.", nul ? "warn" : ""); }
-    drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
-    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if (!vu) render(); }).play();
+    drive(0); k.draw(function(){ if (!demo.on) lire(); wake = 2; render(); });
+    k.loop(function(){ var dt = tick(); G.dt = dt; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || !vu || drag) render(); }).play();
   }
 });
 })();

@@ -538,7 +538,7 @@ SFA.sim({
       else E = [["*d*", "RO"], " = ", ["aire sous ", "OR"], ["*v*(*t*)", "BL"]];
       M.eq(ctx, E, W / 2, 118, {s:s0, mx:W - 36});
       /* graphique v(t) */
-      A = M.axes(ctx, {L:mob ? 46 : 54, R:W - (mob ? 28 : 32), T:180, B:402, x0:0, x1:8.75, y0:0, y1:31, quad:true, xt:[0, 2, 4, 6, 8].map(function(z){ return [z, n0(z)]; }), yt:[10, 20, 30].map(function(z){ return [z, n0(z)]; }), nx:"*t* (s)", ny:"*v* (m/s)", nxb:false});
+      A = M.axes(ctx, {L:mob ? 46 : 54, R:W - (mob ? 28 : 32), T:180, B:402, x0:0, x1:8.75, y0:0, y1:31, quad:true, xt:[0, 2, 4, 6, 8].map(function(z){ return [z, z || on || v[0] > 1.5 ? n0(z) : null]; }), yt:[10, 20, 30].map(function(z){ return [z, n0(z)]; }), nx:"*t* (s)", ny:"*v* (m/s)", nxb:false});
       var q = on ? D.ease(D.u(t, 0.1, 1.6)) : 1, full = on ? 0 : 0.10; if (full) aire(ctx, 0, 8, "OR", full);
       if (tr){ aire(ctx, 0, 8, "OR", 0.07); aire(ctx, 2, 4, "OR", 0.34); } else for (i = 0; i < 4; i++) aire(ctx, 2 * i, D.clamp(T, 2 * i, 2 * i + 2), "OR", (i % 2 ? 0.34 : 0.24) + (on && t > 9.8 && t < 13.2 ? 0.3 * Math.max(0, Math.sin(Math.PI * D.clamp((t - 10 - i * 0.5) / 0.9, 0, 1))) : 0));
       for (i = 1; i < 4; i++) if (T >= 2 * i || !on) M.line(ctx, [[A.X(2 * i), A.Y(0)], [A.X(2 * i), A.Y(v[i])]], "OR", 1.2);

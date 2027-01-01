@@ -1861,7 +1861,7 @@ SFA.sim({
       function sg(v, d){ return (v > 0 ? "+" : "") + D.fx(v, d); } function colv(v){ return v > 0 ? ROU : BLE; }
       Q.fond(ctx, c.W, c.H); var Nm = NOM[cur][0].toUpperCase() + NOM[cur].slice(1);
       if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (!bain) Q.head(ctx, W, "Et " + LE[cur] + " ?", "la lame plonge dans sa solution à 1 mol/L"); else Q.head(ctx, W, [[Nm + " : "], [sg(lu, dc) + " V", colv(lu)]], inv ? ["bornes inversées : le signe change, pas E°"] : !std ? ["hors conditions standard : ce n'est plus E° = " + sg(M.E, 2) + " V", "ce n'est plus E° = " + sg(M.E, 2) + " V"] : U > 0 ? [LE[cur] + " est le pôle + : plus noble que H₂"] : [LE[cur] + " est le pôle − : moins noble que H₂"]);
-      var SS = Math.min(W / 3.14, 146), cy = mob ? 256 : 272, Y = Q.vue(SS, W * 0.5, cy, dk, orb), yh = Y.I(PT, 0.12, CF)[1], hit = []; if (yh < 92) Y = Q.vue(SS, W * 0.5, cy + 92 - yh, dk, orb); var I3 = Y.I;
+      var SS = Math.min(W / 3.14, 146), cy = mob ? 256 : 272, Y = Q.vue(SS, W * 0.5, cy, dk, orb), yh = Math.min(Y.I(PT, 0.12, CF)[1], Y.I(LA, 0.12, 0.90 + lev * 0.5)[1]), hit = []; if (yh < 92) Y = Q.vue(SS, W * 0.5, cy + 92 - yh, dk, orb); var I3 = Y.I;
       var vit = dk ? "#8fb2d8" : "#cfe2f2", bois = dk ? "#6f5638" : "#d9a066", courant = deb && bain, le = lev * 0.50, haut = CF - 0.02, acide = dk ? "#5b7fa3" : "#bfdcef", s0 = M.sol === "#d6e0ea" ? "#c3dcef" : M.sol, sol = dk ? D.mix(s0, "#1b2c47", 0.35) : s0;
       /* pont salin et fil principal, du platine vers la lame */
       var pont = coude([[BL[0] + 0.19, 0.12, 0.13], [BL[0] + 0.19, 0.12, 0.80], [BR[0] - 0.19, 0.12, 0.80], [BR[0] - 0.19, 0.12, 0.13]], 0.13), lp = long(pont);

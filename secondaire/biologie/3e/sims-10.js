@@ -424,79 +424,77 @@ SFA.sim({
 /* </v8 b3-c10-eutrophisation> */
 
 /* ===== 2 · Pêche durable ===== */
+/* <v8 b3-c10-peche-durable> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la mer en coupe au trait, autant de poissons que de stock, le bilan d'une année en grand, puis la courbe du stock ; à la fin, la courbe du renouvellement et son maximum */
+var M = D.M, H = 620, K = 1000;
+var PO = null, RG = [], RK = [];      /* poisson au trait ; rangées ; ordre de disparition */
+(function(){ var i, s = 5; for (i = 0; i < 50; i++) RK.push(i); for (i = 49; i > 0; i--){ s = (s * 16807) % 2147483647; var j = s % (i + 1), t = RK[i]; RK[i] = RK[j]; RK[j] = t; } for (i = 0; i < 50; i++) RG.push({r:i % 5, c:Math.floor(i / 5), j:((i * 0.618) % 1 - 0.5) * 0.30, k:((i * 0.414) % 1 - 0.5)}); })();
 SFA.sim({
-  id:"b3-c10-peche-durable", ch:"c10", tag:"Modèle chiffré · défi",
+  id:"b3-c10-peche-durable", ch:"c10", tag:"Modèle chiffré · quota",
   titre:"Pêche durable : jusqu'où peut-on prélever ?",
-  resume:"Un stock de poissons se reproduit, la pêche prélève. Où est la limite avant l'effondrement ?",
-  but:"Choisis un mode de gestion (quota fixe ou part prélevée), règle-le et regarde le bateau pêcher pendant 50 ans : les poissons nagent dans l'eau, la pêche les prélève. Teste le choc d'une mauvaise année.",
+  resume:"Un stock de poissons se renouvelle, la pêche prélève. Où est la limite avant l'effondrement ?",
+  but:"Choisis un mode de gestion (quota fixe ou part prélevée), règle-le et regarde le stock pendant 50 ans : chaque année, il gagne le renouvellement et il perd la pêche. Glisse le point sur la courbe, ou la ligne orange sur le graphe du renouvellement. Teste le choc d'une mauvaise année.",
   aRetenir:"Un stock se renouvelle au maximum quand il vaut environ la moitié de sa capacité : c'est le rendement maximal durable (ici r × K / 4). Pêcher davantage ne donne pas plus de poissons : on vide le stock. Avec un quota fixe voisin du maximum, un seul choc (mauvaise année) peut provoquer l'effondrement.",
-  piege:"« Plus de bateaux = plus de poissons » est faux au-delà d'un seuil. Un quota fixe est plus dangereux qu'une part fixe du stock : si le stock baisse, le quota ne s'ajuste pas. (Modèle logistique de Schaefer, simplifié ; stock en tonnes.)",
-  build:function(k,S){
-    var cs = k.canvas(0,{ratio:.5}), c1 = k.canvas(190), c2 = k.canvas(190);
-    var md = k.seg("Gestion", [["q","Quota fixe (t/an)"],["f","Part du stock prélevée (%)"]], "q");
-    var r = k.slider("Renouvellement naturel du stock (r)", .2, .8, .05, .4, "/an");
-    var q = k.slider("Quota annuel", 0, 200, 10, 80, "t/an");
-    var f = k.slider("Part du stock prélevée", 0, 80, 5, 20, "%");
-    var sh = k.toggle("Mauvaise année à l'an 15 (stock − 25 %)", false);
-    var yr = k.slider("Année affichée", 0, 50, 1, 50, "ans");
-    var ro = k.readouts(["Rendement maximal durable","Stock après 50 ans","Prise la dernière année","Issue"]);
-    var nt = k.note("","");
-    var K = 1000, fish=[], play=false, seed=4, spl=[];
-    function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
-    for (var qi=0;qi<70;qi++) fish.push({x:rnd(),y:.3+rnd()*.62,v:(rnd()-.5)*.06,ph:rnd()*6});
-    k.button("Lancer le film (50 ans)", function(){ if (yr.value>=50) yr.set(0); play=true; lp.play(); }, true);
-    var lp = k.loop(function(dt){ if (play){ var ny=yr.value+dt*4; if (ny>=50){ ny=50; play=false; } yr.set(ny); }
-      fish.forEach(function(f2){ f2.x+=f2.v*dt*2+Math.sin(f2.ph+Date.now()/1500)*.0004; if (f2.x<0||f2.x>1){ f2.v*=-1; f2.x=Math.max(0,Math.min(1,f2.x)); } }); k.redraw(); }); lp.play();
-    function sea(N,h2){
-      var g=cs.ctx, W=cs.W, H=cs.H, tt=Date.now()/1000; cs.clear();
-      var sk=g.createLinearGradient(0,0,0,H*.28); sk.addColorStop(0,"#d8ebf8"); sk.addColorStop(1,"#f1f8fc"); g.fillStyle=sk; g.fillRect(0,0,W,H*.28);
-      var sw=g.createLinearGradient(0,H*.26,0,H); sw.addColorStop(0,"#79c3e6"); sw.addColorStop(1,"#1f6fa0"); g.fillStyle=sw; g.fillRect(0,H*.26,W,H*.74);
-      g.strokeStyle="rgba(255,255,255,.5)"; g.lineWidth=2; g.beginPath(); for (var x=0;x<=W;x+=8){ var yy=H*.26+Math.sin(x/18+tt*2)*2; x?g.lineTo(x,yy):g.moveTo(x,yy); } g.stroke();
+  piege:"« Plus de bateaux = plus de poissons » est faux au-delà d'un seuil. Un quota fixe est plus dangereux qu'une part fixe du stock : si le stock baisse, le quota ne s'ajuste pas. (Modèle logistique de Schaefer, simplifié ; capacité K = 1 000 tonnes, valeurs d'exemple.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.4, T0 = 0, G = {}, drag = null, film = false;
+    var md = k.seg("Gestion", [["q", "Quota fixe (t/an)"], ["f", "Part du stock prélevée (%)"]], "q", regle), gs = k.seg("Graphe", [["t", "Stock au fil des ans"], ["r", "Renouvellement"]], "t", regle);
+    var r = k.slider("Renouvellement naturel du stock (r)", .2, .8, .05, .4, "/an", regle), q = k.slider("Quota annuel", 0, 200, 10, 80, "t/an", regle), f = k.slider("Part du stock prélevée", 0, 80, 5, 20, "%", regle), sh = k.toggle("Mauvaise année à l'an 15 (stock − 25 %)", false, regle), yr = k.slider("Année affichée", 0, 50, 1, 50, "ans", stop);
+    k.button("Lancer le film (50 ans)", function(){ stop(); an = 0; film = true; yr.set(0); });
+    var demo = D.demo(k, function(){ md.set("q"); r.set(.4); f.set(20); sh.set(false); drive(0); }), ro = k.readouts(["Rendement maximal durable", "Stock après 50 ans", "Prise la dernière année", "Issue"]), nt = D.note(k);
+    var an = 0, N = K, nf = K, ph = 0, vis = 1, mem = {};
+    function stop(){ demo.stop(); film = false; vis = 1; } function regle(){ var d = demo.on; stop(); if (d) yr.set(50); }
+    function ren(n){ return r.value * n * (1 - n / K); }
+    /* même calcul pas à pas que toujours : pas de 0,05 an ; renvoie le stock tous les demi-ans et l'année de l'effondrement */
+    function run(Q){ var key = [md.value, r.value, Q, f.value, sh.value].join(); if (mem[key]) return mem[key]; var n = K, dt = .05, out = [], i, dead = null, fm = md.value === "f"; for (i = 0; i <= 1000; i++){ if (i % 10 === 0) out.push(n); if (sh.value && i === 300) n *= .75; if (i === 1000) break; var h = fm ? f.value / 100 * n : Math.min(Q, n / dt); n = n + dt * (r.value * n * (1 - n / K) - h); if (n < 1 && dead === null) dead = (i + 1) * dt; if (n <= 1e-6) n = 0; } return (mem[key] = {o:out, dead:dead, N:out[100]}); }
+    function val(R, a){ var x = D.clamp(a, 0, 50) * 2, i = Math.min(99, Math.floor(x)); return D.lerp(R.o[i], R.o[i + 1], x - i); }
+    function prise(n){ return md.value === "f" ? f.value / 100 * n : n > 0 ? q.value : 0; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ var Q; ph = t < 8.9 ? 0 : t < 12.2 ? 1 : t < 17 ? 2 : t < 20.4 ? 3 : 4; Q = t < 12.2 ? 80 : t < 20.4 ? 120 : 100; if (q.value !== Q) q.set(Q); var g = t < 20.4 ? "t" : "r"; if (gs.value !== g) gs.set(g); an = t < 12.2 ? 50 * D.u(t, 0.7, 8.6) : t < 20.4 ? 30 * D.u(t, 12.8, 17) : 50; N = t < 12.2 ? val(run(80), an) : t < 20.4 ? val(run(120), an) : 500; nf = t >= 12.2 && t < 12.9 ? D.lerp(val(run(80), 50), N, D.ease(D.u(t, 12.2, 12.9))) : t >= 20.4 ? N * D.ease(D.u(t, 20.4, 21.4)) : N; yr.set(Math.round(an)); vis = Math.min(1, 1 - D.u(t, TF - 0.4, TF)); }
+    var TI = [[0, [["Combien de poissons peut-on "], ["pêcher", "OR"], [" ?"]]], [3.4, [["On pêche "], ["80 tonnes par an", "OR"]]], [8.9, [["Après 50 ans, "], ["le stock tient", "BL"]], "il en renaît autant qu'on en pêche : 80 tonnes par an"], [12.2, [["Et avec "], ["120 tonnes par an", "OR"], [" ?"]]], [17, [["Plus un poisson", "RO"], [" au bout de 26 ans"]], ["on en retire 120 t par an, il en renaît 100 au mieux", "on en retire 120, il en renaît 100 au mieux"]], [20.4, [["Pas plus de "], ["100 tonnes par an", "OR"]], ["c'est le plus que ce stock peut remplacer", "le stock ne peut pas en remplacer plus"]]];
+    /* ---- gestes ---- */
+    c.cv.style.touchAction = "pan-y"; c.pointer(function(type, z){ var p = V.pt(z), A = G.A; if (!A) return; var on = p.x > A.L - 14 && p.x < A.R + 16 && p.y > A.T - 16 && p.y < A.B + 18, t = gs.value === "t"; if (type === "move"){ c.cv.style.cursor = on ? t ? "ew-resize" : "ns-resize" : "default"; return; }
+      if (type === "down"){ drag = on; if (on){ stop(); c.cv.style.touchAction = t ? "pan-y" : "none"; } } if (drag && (type === "down" || type === "drag")){ if (t) yr.set(D.clamp(Math.round(A.ix(p.x)), 0, 50)); else if (md.value === "q") q.set(D.clamp(Math.round(A.iy(p.y) / 10) * 10, 0, 200)); else f.set(D.clamp(Math.round(A.iy(p.y) / Math.max(40, D.clamp(A.ix(p.x), 0, K)) * 20) * 5, 0, 80)); } if (type === "up"){ drag = null; c.cv.style.touchAction = "pan-y"; } });
+    /* ---- dessin ---- */
+    function poisson(ctx, x, y, s, dir, col, al, a){ if (al < 0.03) return; if (!PO) PO = [new Path2D("M-13 0.6 C-8 -5.6 2 -7 10.5 -1.2 C12.5 -3.4 15 -6 18 -6.6 C16.6 -3.6 16.2 -1.4 16.4 0.2 C16.3 2 16.8 4.6 18 7 C14.8 6 12.4 3.6 10.5 1.6 C2 6.6 -8 6 -13 0.6 Z"), new Path2D("M-6.4 -3.6 C-5 -1 -5 2 -6.6 4.2 M-2 -5.6 C0 -9 4.4 -8.6 6.2 -3.8 M-1 5 C0.4 7.6 3 7 3.6 4.2 M-1 0 L7 0.2"), new Path2D("M-10.3 -0.9 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z")];
+      D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.translate(x, y); ctx.rotate(a || 0); ctx.scale(-dir * s, s); ctx.lineJoin = ctx.lineCap = "round"; ctx.fillStyle = M.pale(ctx, col, 0.80).slice(1); ctx.fill(PO[0]); ctx.strokeStyle = ctx.fillStyle = M.col(ctx, col); ctx.lineWidth = 1.25 / s; ctx.stroke(PO[0]); ctx.lineWidth = 0.9 / s; ctx.stroke(PO[1]); ctx.fill(PO[2]); ctx.restore(); }); }
+    function chalutier(ctx, x, y, s, n, W, yf){ var c1 = Math.cos(T0 * 1.3) * 0.02; function P(L){ return L.map(function(p){ return [x + p[0] * s, y + p[1] * s]; }); }
+      /* chalut : câbles, poche, poissons pris */
+      var nx = x + 74 * s, ny = y + 62 * s, w = 46 * s, h = 17 * s; M.line(ctx, [[x + 30 * s, y - 26 * s], [nx, ny - h]], "OR", 1.2); M.line(ctx, [[x + 30 * s, y - 2 * s], [nx, ny + h]], "OR", 1.2); M.zone(ctx, function(g){ g.moveTo(nx, ny - h); g.quadraticCurveTo(nx + w * 0.7, ny - h * 0.9, nx + w * 1.5, ny - h * 0.30); g.quadraticCurveTo(nx + w * 1.66, ny, nx + w * 1.5, ny + h * 0.30); g.quadraticCurveTo(nx + w * 0.7, ny + h * 0.9, nx, ny + h); g.closePath(); }, "OR", 0.13);
+      D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "OR"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(nx, ny - h); ctx.quadraticCurveTo(nx + w * 0.7, ny - h * 0.9, nx + w * 1.5, ny - h * 0.30); ctx.quadraticCurveTo(nx + w * 1.66, ny, nx + w * 1.5, ny + h * 0.30); ctx.quadraticCurveTo(nx + w * 0.7, ny + h * 0.9, nx, ny + h); ctx.stroke(); ctx.beginPath(); ctx.ellipse(nx, ny, 4 * s, h, 0, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 0.6; ctx.globalAlpha *= 0.5; ctx.beginPath(); for (var i = 1; i < 9; i++){ var u = i / 9, hh = h * (1 - 0.68 * u * u); ctx.moveTo(nx + w * 1.5 * u, ny - hh); ctx.lineTo(nx + w * 1.5 * Math.min(1, u + 0.22), ny + h * (1 - 0.68 * Math.pow(Math.min(1, u + 0.22), 2))); ctx.moveTo(nx + w * 1.5 * u, ny + hh); ctx.lineTo(nx + w * 1.5 * Math.min(1, u + 0.22), ny - h * (1 - 0.68 * Math.pow(Math.min(1, u + 0.22), 2))); } ctx.stroke(); ctx.restore(); });
+      for (var i = 0; i < n; i++) poisson(ctx, nx + w * (1.10 - 0.44 * Math.floor(i / 2)) + 1.5 * Math.sin(T0 * 5 + i), ny + (i % 2 ? 1 : -1) * 5.4 * s, 0.68 * s, -1, "OR", 1, 0.1 * Math.sin(T0 * 6 + i));
       /* bateau */
-      var bx=W*.5+Math.sin(tt*.8)*8, by=H*.2+Math.sin(tt*1.6)*2;
-      g.fillStyle="#b3402e"; g.beginPath(); g.moveTo(bx-46,by); g.lineTo(bx+46,by); g.lineTo(bx+32,by+17); g.lineTo(bx-32,by+17); g.closePath(); g.fill(); g.fillStyle="#f3efe6"; g.fillRect(bx-10,by-18,22,18); g.strokeStyle="#4a3a2a"; g.lineWidth=2; g.beginPath(); g.moveTo(bx+22,by-30); g.lineTo(bx+22,by); g.stroke();
-      g.strokeStyle="#e8e2d2"; g.lineWidth=1.3; g.beginPath(); g.moveTo(bx-36,by-4); g.lineTo(bx-36,by+(H*.5)); g.stroke(); g.beginPath(); g.moveTo(bx-36,by+H*.5); g.lineTo(bx-70,by+H*.5-20); g.lineTo(bx-2,by+H*.5-20); g.closePath(); g.fillStyle="rgba(255,255,255,.18)"; g.fill();
-      /* poissons */
-      var nf=Math.round(Math.min(70,N/K*70+(N>1?1:0)));
-      for (var i=0;i<nf;i++){ var f2=fish[i]; B3H.poisson(cs,f2.x*W,f2.y*H,Math.max(15,W*.045),f2.v>=0?1:-1,i%5?"#f2a33c":"#f0c24a"); }
-      D.display(cs,S.fmt(N,0)+" t",W-62,H*.16,{w:104,h:46,caption:"stock",color:N<K*.3?"#a8321d":"#13233a"});
-      D.label(cs,"prise : "+S.fmt(h2,0)+" t/an",8,H*.07,{size:11.5,color:"#fff",fill:"rgba(15,60,90,.7)",align:"left"});
-      D.label(cs,"an "+Math.round(yr.value),8,H*.19,{size:11.5,color:"#fff",fill:"rgba(15,60,90,.7)",align:"left"});
-      if (N<1) D.label(cs,"stock effondré",W/2,H*.62,{size:13,color:P.red});
-    }
-    function run(){
-      var N = K, dt = .05, out = [], i, dead = null;
-      for (i=0;i<=1000;i++){
-        var t = i*dt; if (i%10===0) out.push([t,N,md.value==="q" ? (N>0?Math.min(q.value,N/dt):0) : f.value/100*N]);
-        if (sh.value && i===300) N *= .75;
-        var h = md.value==="q" ? Math.min(q.value,N/dt) : f.value/100*N;
-        N = N + dt*(r.value*N*(1-N/K) - h);
-        if (N <= 1e-6){ N = 0; if (dead===null) dead = t; }
-      }
-      return {out:out, dead:dead, N:N};
-    }
-    k.draw(function(){
-      var o = run().out, res = run(), msy = r.value*K/4;
-      var yi=Math.min(o.length-1,Math.round(yr.value*2)); sea(o[yi][1],o[yi][2]);
-      c1.clear(); var ax = D.axes(c1,{x0:0,x1:50,y0:0,y1:K,xl:"année",yl:"stock (t)",stepX:10,stepY:250,l:50});
-      D.fn(c1,ax,function(x){ return o[Math.min(o.length-1,Math.round(x*2))][1]; },P.teal,3);
-      D.line(c1,ax.X(yr.value),ax.B,ax.X(yr.value),ax.T,P.grey,1.5,[4,4]);
-      c1.ctx.save(); c1.ctx.setLineDash([5,4]); c1.ctx.strokeStyle = P.grey; c1.ctx.beginPath(); c1.ctx.moveTo(ax.L,ax.Y(K/2)); c1.ctx.lineTo(ax.R,ax.Y(K/2)); c1.ctx.stroke(); c1.ctx.restore(); T(c1,"stock de rendement maximal (K/2)",ax.R-4,ax.Y(K/2)-9,{size:12,align:"right",color:P.grey});
-      /* diagramme production / prélèvement */
-      c2.clear(); var bx = D.axes(c2,{x0:0,x1:K,y0:0,y1:Math.max(120,Math.ceil(Math.max(msy,md.value==="q"?q.value:0)/20)*20+40),xl:"stock N (t)",yl:"t/an",stepX:250,l:50,t:32});
-      D.fn(c2,bx,function(x){ return r.value*x*(1-x/K); },P.green,3);
-      if (md.value==="q"){ D.line(c2,bx.L,bx.Y(q.value),bx.R,bx.Y(q.value),P.red,2.5); T(c2,"quota",bx.R-4,bx.Y(q.value)-9,{size:12,align:"right",color:P.red}); }
-      else { var fe = f.value/100, xe = fe>0 ? Math.min(K, bx.y1/fe) : K; D.line(c2,bx.X(0),bx.Y(0),bx.X(xe),bx.Y(fe*xe),P.red,2.5); T(c2,"prélèvement",bx.X(xe*.62),bx.Y(fe*xe*.62)-10,{size:12,align:"left",color:P.red}); }
-      T(c2,"vert : renouvellement naturel du stock",c2.W/2,10,{size:12,color:P.green});
-      var last = o[o.length-1], catchLast = last[2];
-      ro.set(0,S.fmt(msy,0)+" t/an"); ro.set(1,S.fmt(res.N,0)+" t"); ro.set(2,S.fmt(catchLast,0)+" t"); 
-      var coll = res.N < 1;
-      ro.set(3, coll ? "effondrement" : (res.N < K*.3 ? "stock fragile" : "durable"));
-      var over = md.value==="q" ? q.value>msy : f.value/100>=r.value;
-      nt.set(coll ? (over ? "Prélèvement supérieur au renouvellement maximal : le stock s'effondre tôt ou tard." : "Le choc de la mauvaise année a fait passer le stock sous le point de non-retour : malgré un quota inférieur au maximum, il s'effondre.") : res.N<K*.3 ? "Le stock survit mais reste très bas : la moindre perturbation peut le faire disparaître." : "Gestion durable : le stock se stabilise et la pêche peut continuer chaque année.", coll ? "warn" : "ok");
-    });
+      D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.rotate(c1); ctx.scale(s, s); ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.6 / s; var fd = M.col(ctx, "FD"), te = M.pale(ctx, "EN", 0.84).slice(1); ctx.beginPath(); ctx.moveTo(-46, -13); ctx.lineTo(36, -9); ctx.lineTo(33, 7); ctx.quadraticCurveTo(-4, 9.5, -33, 7); ctx.quadraticCurveTo(-42, 0, -46, -13); ctx.closePath(); ctx.fillStyle = te; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-43.5, -6); ctx.lineTo(35, -2.4); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-20, -11.6); ctx.lineTo(-18, -29); ctx.lineTo(3, -29); ctx.lineTo(3, -10.8); ctx.closePath(); ctx.fillStyle = fd; ctx.fill(); ctx.stroke(); ctx.strokeRect(-15, -25, 6, 6); ctx.strokeRect(-6, -25, 6, 6); ctx.beginPath(); ctx.moveTo(-22, -29); ctx.lineTo(6, -29); ctx.moveTo(-8, -29); ctx.lineTo(-8, -44); ctx.moveTo(-12, -39); ctx.lineTo(-4, -39); ctx.moveTo(30, -9.2); ctx.lineTo(30, -33); ctx.moveTo(24, -9.5); ctx.lineTo(30, -28); ctx.moveTo(-8, -42); ctx.lineTo(30, -32); ctx.stroke(); ctx.restore(); }); }
+    function mer(ctx, W, mob, n, h){ var x0 = 20, x1 = W - 20, ys = 222, yb = 364, i, P = [], s = mob ? 0.80 : 0.98; for (i = 0; i <= 60; i++){ var x = x0 + (x1 - x0) * i / 60; P.push([x, ys + 1.8 * Math.sin(i * 0.62 + T0 * 1.7)]); } M.zone(ctx, function(g){ P.forEach(function(p, j){ g[j ? "lineTo" : "moveTo"](p[0], p[1]); }); g.lineTo(x1, yb); g.lineTo(x0, yb); g.closePath(); }, "BL", 0.07);
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, 150, x1 - x0, yb - 150); ctx.clip(); var L = x1 - x0 + 60, nb = n / 20, bx = W * 0.40 + W * 0.05 * Math.sin(T0 * 0.35), sb = mob ? 0.82 : 1.06, fx = bx + 74 * sb, fy = ys - 3 + 62 * sb; RG.forEach(function(g, j){ var dir = g.r % 2 ? 1 : -1, v = 13 + 3.4 * ((g.r * 2) % 5), u = ((((g.c + 0.5 + g.j) / 10) * L + dir * v * (T0 + 40)) % L + L) % L, al = D.clamp(nb - RK[j], 0, 1), xx = x0 - 30 + u, yy = ys + 25 + g.r * 25 + g.k * 5 + 1.6 * Math.sin(T0 * 2 + j), pr = D.clamp(Math.max(Math.max(fx - 20 - xx, xx - fx - 84 * sb) / 14, (Math.abs(yy - fy) - 26 * sb) / 7), 0, 1); al *= 0.10 + 0.90 * pr; poisson(ctx, xx, yy, s, dir, "BL", al, 0.05 * Math.sin(T0 * 3 + j * 1.3)); });
+      M.line(ctx, P, "BL", 1.6); chalutier(ctx, bx, ys - 3 + 1.4 * Math.sin(T0 * 1.3), sb, h > 0 ? D.clamp(Math.round(h / 32), 1, 4) : 0, W, yb); ctx.restore(); M.line(ctx, [[x0, ys], [x0, yb]], "EN", 1.4); M.line(ctx, [[x1, ys], [x1, yb]], "EN", 1.4); M.sol(ctx, x0, x1, yb); }
+    function colonnes(ctx, W, mob, g, h, sait){ var s = mob ? 29 : 34, y = 107, cs = mob ? 15 : 16.5, X = mob ? [68, 162, W - 68] : [W * 0.20, W * 0.475, W * 0.79], R0 = Math.round(g), H0 = Math.round(h), z = R0 - H0, nz = function(v){ return D.fx(v, 0) + " t"; }; M.T(ctx, nz(R0), X[0], y, {s:s, c:"VE", a:"center"}); M.T(ctx, nz(H0), X[1], y, {s:s, c:"OR", a:"center"}); M.T(ctx, (z > 0 ? "+" : "") + nz(z), X[2], y, {s:s, c:z < 0 ? "RO" : "BL", a:"center"}); var wi = [nz(R0), nz(H0), (z > 0 ? "+" : "") + nz(z)].map(function(v){ return M.w(ctx, v, s) / 2; }); M.T(ctx, "−", (X[0] + wi[0] + X[1] - wi[1]) / 2, y, {s:s, a:"center"}); M.T(ctx, "=", (X[1] + wi[1] + X[2] - wi[2]) / 2, y, {s:s, a:"center"}); M.T(ctx, "renouvellement", X[0], y + 30, {s:cs, st:"i", c:"VE", a:"center"}); M.T(ctx, "pêche", X[1], y + 30, {s:cs, st:"i", c:"OR", a:"center"}); M.T(ctx, "stock, en un an", X[2], y + 30, {s:cs, st:"i", c:z < 0 ? "RO" : "BL", a:"center"}); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, fm = md.value === "f", i; if (!on){ if (!film) an = yr.value; nf = N = val(run(q.value), an); } var R = run(q.value), coll = R.N < 1, msy = r.value * K / 4, h = prise(N), g = ren(N), ti = D.titre(t, TI), vide = N < 1, sait = !on || ph === 1 || ph === 3 || ph === 4, over = fm ? f.value / 100 >= r.value : q.value > msy, an0 = Math.round(an);
+      M.page(ctx, W, H); ctx.save(); ctx.globalAlpha *= vis;
+      if (on) M.head(ctx, W, ti[1], ti[2], D.u(t, ti[0], ti[0] + 0.3));
+      else { var fin = an0 >= 50; M.head(ctx, W, vide ? [["Plus un poisson", "RO"], [" : vide dès l'an " + Math.ceil(R.dead)]] : [[fin ? "Après 50 ans : " : "An " + an0 + " : "], [D.fx(N, 0) + " tonnes", "BL"]], vide || coll ? over ? ["on pêche plus que le renouvellement maximal (" + D.fx(msy, 0) + " t par an)", "pêche au-dessus du maximum : " + D.fx(msy, 0) + " t par an"] : ["la mauvaise année a fait basculer le stock"] : R.N < K * .3 ? ["le stock survit, mais il reste très bas : fragile"] : fin ? ["le stock tient : cette pêche est durable"] : ["la pêche continue, le stock se rapproche de son équilibre", "le stock va vers son équilibre"]); }
+      colonnes(ctx, W, mob, g, h, sait); mer(ctx, W, mob, nf, h);
+      M.T(ctx, on && ph === 4 ? "équilibre" : "année " + an0, 20, 172, {s:mob ? 17 : 19, c:"EN"}); M.T(ctx, "stock : " + D.fx(N, 0) + " t", W - 20, 172, {s:mob ? 17 : 19, c:vide ? "RO" : "BL", a:"right"}); M.T(ctx, mob ? "1 dessin = 20 t" : "1 poisson dessiné = 20 t", W - 20, 198, {s:14.5, st:"i", c:"GR", a:"right"});
+      /* graphes */
+      var A, P, rep = gs.value === "r"; if (!rep){ A = G.A = M.axes(ctx, {L:58, R:W - 34, T:408, B:540, x0:0, x1:50, y0:0, y1:1050, xt:[[0, "0"], [10, "10"], [20, "20"], [30, "30"], [40, "40"], [50, "50"]], yt:[[500, "500"], [1000, D.fx(1000, 0)]], s:15}); M.T(ctx, "stock (t)", 68, 397, {s:16.5, c:"BL"}); M.T(ctx, "années", W - 22, A.B + 33, {s:16.5, a:"right"});
+        var tr = function(Z, a, b){ var L = []; for (var u = a; u < b; u += 0.5) L.push([A.X(u), A.Y(val(Z, u))]); L.push([A.X(b), A.Y(val(Z, b))]); return L; };
+        if (on){ var Z80 = mem[["q", r.value, 80, f.value, sh.value].join()] || R; if (ph >= 2){ M.line(ctx, tr(Z80, 0, 50), M.pale(ctx, "BL", 0.45), 1.8, [5, 4]); M.T(ctx, "80 t par an", A.X(50), A.Y(val(Z80, 50)) - 14, {s:15, c:"GR", a:"right"}); } M.line(ctx, tr(R, 0, Math.max(0.05, an)), "BL", 2.8); } else { M.line(ctx, tr(R, 0, 50), M.pale(ctx, "BL", 0.45), 1.8, [5, 4]); M.line(ctx, tr(R, 0, Math.max(0.05, an)), "BL", 2.8); if (sh.value){ M.line(ctx, [[A.X(15), A.B], [A.X(15), A.T]], "OR", 1.2, [3, 4]); M.T(ctx, "mauvaise année", A.X(15) + 7, A.T + 4, {s:15, st:"i", c:"OR"}); } }
+        var px = A.X(an), py = A.Y(N); M.line(ctx, [[px, A.B], [px, py]], "GR", 1.1, [3, 4]); if (on) M.pt(ctx, px, py, vide ? "RO" : "BL", 6); else M.poi(ctx, px, py, vide ? "RO" : "BL", 8, T0); if (on && ph === 3) M.T(ctx, "120 t par an", A.X(15), A.Y(620), {s:16, c:"OR"}); if (ph === 1 && on) M.T(ctx, D.fx(N, 0) + " t", px, py - 16, {s:17, c:"BL", a:"right"}); }
+      else { var ymx = Math.ceil(Math.max(msy * 1.28, fm ? 0 : q.value * 1.12, 60) / 50) * 50, pas = ymx > 160 ? 100 : 50, yt = []; for (i = pas; i <= ymx; i += pas) yt.push([i, String(i)]); A = G.A = M.axes(ctx, {L:58, R:W - 34, T:408, B:540, x0:0, x1:K, y0:0, y1:ymx, xt:[[0, "0"], [250, "250"], [500, "500"], [750, "750"], [1000, D.fx(1000, 0)]], yt:yt, s:15}); M.T(ctx, "tonnes par an", 68, 397, {s:16.5}); M.T(ctx, "stock (t)", W - 22, A.B + 33, {s:16.5, a:"right", c:"BL"});
+        M.courbe(ctx, ren, A, 0, K, "VE", 2.8); M.T(ctx, "renouvellement", A.X(!on && N > 500.5 ? 287 : 725), A.Y(ren(880) * 0.52), {s:15.5, st:"i", c:"VE", a:"center"}); if (fm) M.courbe(ctx, function(x){ return f.value / 100 * x; }, A, 0, K, "OR", 2.4); else M.line(ctx, [[A.L, A.Y(q.value)], [A.R, A.Y(q.value)]], "OR", 2.4); var hx = fm ? D.clamp(ymx * 0.8 / Math.max(0.01, f.value / 100), 0, 880) : 880, hy = A.Y(fm ? f.value / 100 * hx : q.value); M.T(ctx, "pêche", on ? A.X(20) : A.X(hx) - (fm ? 16 : 0), on ? hy + 14 : hy - 15, {s:16, st:"i", c:"OR", a:on ? "left" : fm ? "right" : "center"});
+        if (on){ M.line(ctx, [[A.X(500), A.B], [A.X(500), A.Y(100)]], "GR", 1.1, [3, 4]); M.pt(ctx, A.X(500), A.Y(100), "RO", 6.5); M.T(ctx, "maximum : 100 t par an", A.X(500), A.Y(100) - 17, {s:mob ? 15.5 : 17, c:"RO", a:"center"}); } else { var nx = A.X(N); M.line(ctx, [[nx, A.B], [nx, A.Y(g)]], "BL", 1.3, [3, 4]); if (Math.abs(A.Y(g) - A.Y(h)) > 12) M.fl(ctx, nx, A.Y(g), nx, Math.max(A.T - 8, A.Y(h) + (h > g ? 2 : -2)), "RO", 1.8); M.pt(ctx, nx, A.Y(g), "VE", 6); M.poi(ctx, A.X(hx), hy, "OR", 8, T0); } }
+      M.leg(ctx, W, 601, [["stock", "BL"], ["renouvellement", "VE"], ["pêche", "OR"]], 16); ctx.restore(); V.end();
+      /* cases et note */
+      ro.set(0, on && ph < 4 ? "?" : D.fx(msy, 0) + " t/an"); ro.set(1, sait ? D.fx(R.N, 0) + " t" : "?"); ro.set(2, sait ? D.fx(fm ? f.value / 100 * R.N : coll ? 0 : q.value, 0) + " t" : "?"); ro.set(3, sait ? coll ? "effondrement" : R.N < K * .3 ? "stock fragile" : "durable" : "?");
+      nt(on && !sait ? "Chaque année, le stock gagne son <b>renouvellement</b> et perd ce qu'on <b>pêche</b>. Valeurs d'exemple : la mer peut nourrir 1 000 tonnes de ce poisson." : on && ph === 4 ? "Le renouvellement est maximal quand le stock vaut la moitié de ce que la mer peut nourrir : 0,4 × 1 000 ÷ 4 = <b>100 tonnes par an</b>. À ce niveau, la moindre mauvaise année fait tout basculer : on pêche donc un peu moins." : coll ? over ? "Prélèvement supérieur au renouvellement maximal (" + D.fx(msy, 0) + " t par an) : le stock s'effondre tôt ou tard. Ici, l'an " + Math.ceil(R.dead) + "." : "Le choc de la mauvaise année a fait passer le stock sous le point de non-retour : malgré un quota inférieur au maximum, il s'effondre." : R.N < K * .3 ? "Le stock survit mais reste très bas : la moindre perturbation peut le faire disparaître." : "Gestion durable : le stock se stabilise et la pêche peut continuer chaque année.", sait && coll && !(on && ph === 4) ? "warn" : "ok"); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (film){ an = Math.min(50, an + dt * 6); yr.set(Math.round(an)); if (an >= 50) film = false; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b3-c10-peche-durable> */
 
 /* ===== 3 · Espèce invasive ===== */
 SFA.sim({

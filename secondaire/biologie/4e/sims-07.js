@@ -812,101 +812,101 @@ window.B3D = window.B3D || (function(){
 /*B3D-LIB-END*/
 
 /*B3D-ADD:b4-3d-atp*/
+/* <v8 b4-3d-atp> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un morceau de mitochondrie en coupe ; trois pompes entassent des H⁺, la turbine (ATP synthase) les laisse repasser et fabrique l'ATP ; on coupe l'O₂, tout s'arrête */
+var Q = D.Q, H = 620, CP = "#2b9482", CH = "#2a66c8", CT = "#e58a2b", CO = "#cf3b31", CHT = "#1f57b0", COT = "#b85c00";
 SFA.sim({
-  id:"b4-3d-atp", ch:"c07", tag:"3D · chaîne respiratoire",
-  titre:"L'ATP synthase : un moteur rotatif alimenté par un gradient de H⁺",
-  resume:"Dans la membrane interne de la mitochondrie, les électrons pompent des H⁺ ; ceux-ci repassent par l'ATP synthase qui tourne et fabrique l'ATP.",
-  but:"Règle l'apport en électrons (NADH, dioxygène) et observe le gradient de H⁺, la rotation du moteur et l'ATP produit. Ajoute du cyanure (bloque le complexe IV) ou un découpleur (membrane qui fuit) et compare. Glisse pour tourner la vue.",
-  aRetenir:"La chaîne respiratoire (complexes I, III, IV) transporte les électrons du NADH jusqu'au dioxygène, qui devient de l'eau. L'énergie libérée pompe des H⁺ vers l'espace intermembranaire : le gradient de H⁺ est une réserve d'énergie. Les H⁺ reviennent dans la matrice par l'ATP synthase, qui tourne et fabrique l'ATP (ADP + Pi → ATP). La respiration cellulaire produit ainsi la grande majorité de l'ATP (environ 30 à 32 par glucose).",
-  piege:"Le dioxygène n'est pas consommé pour « fabriquer l'ATP » directement : il sert d'accepteur final d'électrons. Sans O₂ (ou avec du cyanure), la chaîne s'arrête, le gradient s'effondre et l'ATP synthase ne tourne plus. Un découpleur fait l'inverse : on consomme plus de O₂ mais on fabrique moins d'ATP (la chaleur remplace l'ATP). Modèle simplifié, rotation au ralenti (réelle : environ 100 tours par seconde).",
-  build:function(k, S){
-    var B = window.B3D, c = k.canvas(340), cam = B.cam(0.35, 0.3, 8);
-    var flow = k.slider("Apport d'électrons (NADH, O₂)", 0, 100, 5, 80, "%");
-    var cn = k.toggle("Cyanure : bloque le complexe IV", false);
-    var dec = k.toggle("Découpleur : la membrane devient fuyante", false);
-    var rot = k.toggle("Rotation automatique", false, function(v){ cam.auto = v; });
-    var ro = k.readouts(["Gradient de H⁺", "ATP synthase", "ATP produit (cumul)", "O₂ consommé"]);
-    var nt = k.note("", "");
-    k.button("Remettre à zéro", function(){ p = 0; atp = 0; th = 0; parts = []; ats = []; }, true);
-    cam.auto = false;
-    var p = 0.05, th = 0, atp = 0, T = 0, parts = [], ats = [], lastThird = 0;
-    var CX = [-1.5, -0.55, 0.4], AX = 1.55;
-    var PATH = [[-1.5,-0.5],[-1.0,0.25],[-0.55,-0.5],[-0.1,0.25],[0.4,-0.5]];
-    function pathPt(u){ var n = PATH.length - 1, s = u * n, i = Math.min(n - 1, Math.floor(s)), f = s - i; return [PATH[i][0] + (PATH[i+1][0] - PATH[i][0]) * f, PATH[i][1] + (PATH[i+1][1] - PATH[i][1]) * f]; }
-    function rnd(){ return Math.random() * 2 - 1; }
-    function step(dt){
-      T += dt;
-      var e = flow.value / 100 * (cn.value ? 0 : 1), leak = dec.value ? 3 : 0.05;
-      var om = 3.3 * Math.max(0, p - 0.1);
-      p += (1.2 * e * (1 - p) - leak * p - 0.2 * om) * dt; p = Math.max(0, Math.min(1, p));
-      om = 3.3 * Math.max(0, p - 0.1);
-      th += om * 6.2832 * dt * 0.5; atp += 3 * om * dt * 0.5 * 1.0;
-      var third = Math.floor(th / 2.0944);
-      if (third > lastThird){ ats.push({x:AX + 0.15, y:-1.1, z:0.2, vx:0.5 * rnd() + 0.3, vy:-0.5, vz:rnd() * 0.5, life:2.2}); } lastThird = third;
-      /* H+ : cible = gradient */
-      var free = parts.filter(function(q){ return q.k === "free" || q.k === "pump"; }).length, target = Math.round(p * 46);
-      if (free < target && Math.random() < 0.6 && e > 0){ var cx = CX[Math.floor(Math.random() * 3)]; parts.push({k:"pump", x:cx + rnd() * 0.15, y:-0.4, z:rnd() * 0.3, tx:cx + rnd() * 0.9, tz:rnd() * 0.9, ty:0.5 + Math.random() * 1.3}); }
-      if (free > target){ for (var i = 0; i < parts.length; i++) if (parts[i].k === "free"){ parts[i].k = (dec.value || Math.random() < 0.2) ? "leak" : "flow"; parts[i].lx = dec.value ? rnd() * 1.9 : AX; parts[i].lz = dec.value ? rnd() * 0.8 : 0; break; } }
-      parts.forEach(function(q){
-        if (q.k === "pump"){ q.y += 1.6 * dt; q.x += (q.tx - q.x) * 1.5 * dt; q.z += (q.tz - q.z) * 1.5 * dt; if (q.y >= q.ty) q.k = "free"; }
-        else if (q.k === "free"){ q.x += rnd() * 0.9 * dt; q.z += rnd() * 0.9 * dt; q.y += rnd() * 0.7 * dt; q.x = Math.max(-2.1, Math.min(2.1, q.x)); q.z = Math.max(-1, Math.min(1, q.z)); q.y = Math.max(0.35, Math.min(1.9, q.y)); }
-        else { q.x += (q.lx - q.x) * 3 * dt; q.z += (q.lz - q.z) * 3 * dt; q.y -= 1.4 * dt; if (q.y < -1.9) q.dead = true; }
-      });
-      parts = parts.filter(function(q){ return !q.dead; });
-      ats.forEach(function(a){ a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt; a.life -= dt; }); ats = ats.filter(function(a){ return a.life > 0; });
-    }
-    B.drag(c, cam, function(){ render(); });
-    function render(){
-      B.background(c);
-      var sc = B.scene(c, cam, Math.min(c.W / 5.4, c.H / 4.3), 5), e = flow.value / 100 * (cn.value ? 0 : 1);
-      var HEAD = B.hex("#f2d98a"), TAIL = B.hex("#d9a441");
-      for (var i = 0; i < 11; i++) for (var j = 0; j < 5; j++){
-        var x = -2.0 + i * 0.4, z = (j - 2) * 0.4, skip = false;
-        if (Math.abs(z) < 0.45){ CX.forEach(function(cx){ if (Math.abs(x - cx) < 0.5) skip = true; }); if (Math.abs(x - AX) < 0.55) skip = true; }
-        if (skip) continue;
-        [1, -1].forEach(function(s){ sc.line([x, s * 0.03, z], [x, s * 0.3, z], 0.05, TAIL); sc.sphere([x, s * 0.36, z], 0.12, HEAD); });
-      }
-      /* complexes */
-      var COLS = [B.hex("#7c3aed"), B.hex("#2563eb"), B.hex("#16a34a")], NAMES = ["I", "III", "IV"];
-      CX.forEach(function(cx, n){
-        sc.tube([cx, -0.55, 0], [cx, 0.55, 0], 0.32, COLS[n]); sc.sphere([cx, 0.55, 0], 0.32, COLS[n]); sc.sphere([cx, -0.55, 0], 0.32, COLS[n]);
-        sc.label([cx, 0, -0.4], NAMES[n], "#0f1b2d", 13, 0, 0);
-      });
-      /* électrons */
-      for (var q = 0; q < 8; q++){
-        var u = cn.value ? 0.12 + 0.55 * q / 8 : ((T * (0.1 + 0.35 * e) + q / 8) % 1);
-        if (!cn.value && e <= 0) u = 0.1 + 0.8 * q / 8;
-        var pt = pathPt(u); if (e > 0 || cn.value) sc.sphere([pt[0], pt[1], 0.45], 0.075, B.hex("#facc15"), 1, "#a16207");
-      }
-      /* O2 -> H2O au complexe IV */
-      if (e > 0.02) sc.label([CX[2] - 0.2, -1.1, 0], "O₂ + e⁻ + H⁺ → H₂O", "#16a34a", 10, 0, 0);
-      else if (cn.value) sc.label([CX[2], -1.05, 0], "bloqué !", "#b91c1c", 12, 0, 0);
-      /* ATP synthase */
-      var ac = B.hex("#ea7a1a"), ac2 = B.hex("#f59e0b");
-      for (var a = 0; a < 8; a++){ var an = th + a * 0.7854; sc.sphere([AX + 0.27 * Math.cos(an), 0, 0.27 * Math.sin(an)], 0.1, a === 0 ? B.hex("#dc2626") : ac); }
-      sc.tube([AX + 0.14 * Math.cos(th), -0.1, 0.14 * Math.sin(th)], [AX, -0.75, 0], 0.07, B.hex("#475569"));
-      sc.tube([AX + 0.5, 0.3, 0], [AX + 0.4, -1.05, 0], 0.06, B.hex("#94a3b8"));
-      for (var h = 0; h < 3; h++){ var ah = h * 2.0944 + 0.5; sc.sphere([AX + 0.22 * Math.cos(ah), -1.0, 0.22 * Math.sin(ah)], 0.24, ac2); }
-      sc.label([AX, 0.75, 0], "ATP synthase", "#b45309", 11, 0, 0);
-      sc.label([AX, -1.55, 0], "ADP + Pi → ATP", "#b45309", 10, 0, 0);
-      /* particules */
-      parts.forEach(function(r){ sc.sphere([r.x, r.y, r.z], 0.07, B.hex("#e11d48")); });
-      ats.forEach(function(a){ sc.sphere([a.x, a.y, a.z], 0.13, B.hex("#fb923c"), Math.min(1, a.life)); });
-      sc.label([-0.3, 1.85, 0], "Espace intermembranaire", "#be123c", 11, 0, 0);
-      sc.label([-1.3, -1.8, 0], "Matrice", "#0f1b2d", 11, 0, 0);
-      sc.flush(); B.hint(c);
-      var om = 3.3 * Math.max(0, p - 0.1);
-      ro.set(0, S.fmt(p * 100, 0) + " %"); ro.set(1, om > 0.02 ? S.fmt(om * 0.5, 1) + " tr/s (ralenti)" : "à l'arrêt"); ro.set(2, S.fmt(atp, 0)); ro.set(3, S.fmt(flow.value * (cn.value ? 0 : 1) * (1 - 0.6 * p) * (dec.value ? 1.0 : 1) , 0) + " %");
-      var msg, kind = "";
-      if (cn.value){ msg = "Le cyanure bloque le complexe IV : les électrons s'accumulent, plus d'eau formée, plus de pompage. Le gradient de H⁺ s'effondre et l'ATP synthase s'arrête."; kind = "bad"; }
-      else if (flow.value === 0){ msg = "Sans électrons (sans nutriments ni O₂), aucun H⁺ n'est pompé : pas de gradient, pas d'ATP."; kind = "warn"; }
-      else if (dec.value){ msg = "Découpleur : les H⁺ repassent par la membrane sans passer par l'ATP synthase. Le gradient reste bas, peu d'ATP, mais la chaîne tourne à fond (O₂ consommé élevé) et l'énergie part en chaleur."; kind = "warn"; }
-      else msg = "Les complexes I, III et IV pompent les H⁺ vers le haut. Ils reviennent par l'ATP synthase : chaque tour du rotor (point rouge) fait environ 3 ATP.";
-      nt.set(msg, kind);
-    }
-    k.draw(render);
-    var L = k.loop(function(dt){ B.spin(cam, dt, 0.25); step(dt); render(); });
-    L.play();
+  id: "b4-3d-atp", ch: "c07", tag: "3D · la turbine à ATP",
+  titre: "La mitochondrie fabrique l'ATP : des pompes et une turbine",
+  resume: "Dans la membrane de la mitochondrie, des pompes entassent des H⁺ ; ils repassent par une turbine, l'ATP synthase, qui fabrique l'ATP. Coupe l'oxygène : tout s'arrête.",
+  but: "Glisse la maquette pour la tourner. Glisse le bouton « O₂ disponible » sous la maquette : regarde la réserve de H⁺, la turbine et l'ATP fabriqué. Essaie ensuite le cyanure (qui bloque la dernière pompe) et la membrane percée.",
+  aRetenir: "La respiration cellulaire se termine dans la membrane interne de la mitochondrie. L'énergie du glucose actionne des pompes qui entassent des H⁺ d'un côté de la membrane ; les H⁺ reviennent par l'ATP synthase, qui tourne et fabrique l'ATP (ADP + Pi → ATP). Le dioxygène récupère les électrons à la sortie des pompes et devient de l'eau : sans lui, tout s'arrête. Bilan : environ 30 ATP par glucose, contre 2 par la fermentation.",
+  piege: "Le dioxygène ne se transforme pas en ATP : il récupère les électrons en bout de chaîne et donne de l'eau. À savoir en Seconde : la respiration a lieu dans la mitochondrie, consomme du glucose et du O₂, et fournit l'ATP ; les pompes et la turbine montrent comment. Modèle simplifié, au ralenti : en vrai, la turbine fait environ 100 tours par seconde.",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 29.4, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), prise = false, NO = null;
+    var flow = k.slider("Dioxygène disponible", 0, 100, 5, 80, "%", function(){ stop(); }), cn = k.toggle("Cyanure : bloque la dernière pompe", false, function(){ stop(); }), dec = k.toggle("Membrane percée : les H⁺ fuient (découpleur)", false, function(){ stop(); });
+    var demo = D.demo(k, function(){ cn.set(false); dec.set(false); flow.set(80); orb.remet(); drive(0); });
+    var ro = k.readouts(["Réserve de H⁺", "Turbine (ATP synthase)", "ATP fabriqués par seconde", "O₂ consommé"]), nt = D.note(k), st = {p: 0.614, th: 0, pu: 0, tu: 0, fu: 0, el: 0, T: 0, ats: [], h: []};
+    /* ---- modèle : réserve p de H⁺ (0 à 1), vitesse de la turbine om ; temps au ralenti ---- */
+    function om(p){ return 1.65 * Math.max(0, p - 0.1); }   /* tours par seconde à l'écran */
+    function pas(s, e, fuite, dt){ var n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n, i, a; for (i = 0; i < n; i++){ var o = om(s.p); a = Math.floor(s.th * 3); s.p = D.clamp(s.p + 1.5 * (1.2 * e * (1 - s.p) - fuite * s.p - 0.4 * o) * h, 0, 1); s.th += o * h; s.pu += 0.55 * e * (1 - s.p) * 2.6 * h; s.tu += o * 1.1 * h; s.fu += fuite * s.p * h; s.el += e * h; s.T += h; if (Math.floor(s.th * 3) > a) s.ats.push(s.T); } return s; }
+    /* démo calculée une fois, puis tout se lit au temps t */
+    var TC = 15.8, TRE = 24.2, TAB = (function(){ var s = {p: 0.614, th: 0, pu: 0, tu: 0, fu: 0, el: 0, T: 0, ats: []}, L = [], i; for (i = -2.5; i < 0; i += 0.05) pas(s, 0.8, 0.05, 0.05); s.T = 0; s.ats = s.ats.map(function(z){ return z - 2.5; }); for (i = 0; i <= 600; i++){ L.push([s.p, s.th, s.pu, s.tu, s.el]); pas(s, i * 0.05 >= TC && i * 0.05 < TRE ? 0 : 0.8, 0.05, 0.05); } L.ats = s.ats; return L; })();
+    function lit(t, j){ var x = D.clamp(t / 0.05, 0, 599.9), i = Math.floor(x); return D.lerp(TAB[i][j], TAB[i + 1][j], x - i); }
+    function drive(t){ st.p = lit(t, 0); st.th = lit(t, 1); st.pu = lit(t, 2); st.tu = lit(t, 3); st.el = lit(t, 4); st.T = t; st.ats = TAB.ats.filter(function(z){ return z <= t && z > t - 3; }); var v = t >= TC && t < TRE ? 0 : 80; if (+flow.value !== v) flow.set(v); }
+    function stop(){ if (demo.on){ demo.stop(); var t = demo.t, i; st.h = []; for (i = 0; i <= t + 1e-6; i += 0.1) st.h.push([i, 3 * om(lit(i, 0))]); } }
+    function e0(){ return cn.value ? 0 : flow.value / 100; }
+    var TI = [[0, 0, 0, ["À quoi sert l'oxygène", "que tu respires ?"]],
+      [3.1, [["Des "], ["pompes", "#0f7a5c"], [" entassent des "], ["H⁺", CHT]], ["dans tes mitochondries, grâce à l'énergie du glucose", "grâce à l'énergie du glucose"]],
+      [7.8, [["Ils repassent par une "], ["turbine", COT]], ["c'est l'ATP synthase : les H⁺ la font tourner", "l'ATP synthase : les H⁺ la font tourner"]],
+      [12, [["1 tour = "], ["3 ATP", COT]], ["l'ATP : l'énergie que tes cellules dépensent", "l'énergie que tes cellules dépensent"]],
+      [TC, [["On coupe l'"], ["oxygène", "#c8372d"]]],
+      [20.4, [["Sans O₂ : ", "#c8372d"], ["plus aucun ATP"]], ["pompes à l'arrêt, réserve vide, turbine immobile", "pompes et turbine à l'arrêt"]],
+      [TRE, [["L'oxygène sert à faire ton "], ["ATP", COT]], ["il fait marcher les pompes : ≈ 30 ATP par glucose", "pompes en marche : ≈ 30 ATP par glucose"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), R = G.R, h = R && p.x > R[0] - 14 && p.x < R[1] + 14 && Math.abs(p.y - R[2]) < 16; if (orb.geste(type, p, h || p.y > 428)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : p.y < 428 ? "grab" : "default"; return; } if (type === "down" && h) prise = true; if (prise && (type === "down" || type === "drag")){ stop(); flow.set(Math.round(D.clamp((p.x - R[0]) / (R[1] - R[0]), 0, 1) * 20) * 5); } if (type === "up") prise = false; });
+    /* ---- géométrie de la maquette ---- */
+    var A0 = -1.35, A1 = 1.35, B0 = -0.35, BM = 0.28, B1 = 0.60, C0 = 0.72, C1 = 0.94, HT = 1.30, PX = [-1.02, -0.48, 0.06], BX = 0.30, AX = 0.82;
+    var RN = (function(){ var s = 7, L = [], i; function r(){ s = (s * 48271) % 2147483647; return s / 2147483647; } for (i = 0; i < 60; i++) L.push([r(), r(), r(), r()]); return L; })();
+    function decor(x, Y, n){ var i, j; Y.socle(x, A0, A1, B0, B1, {sol: "#f0dcc2", ep: 0.14});
+      Y.poly(x, [[A0, B0, 0], [A1, B0, 0], [A1, B0, HT], [A0, B0, HT]], n ? "#3b3f5c" : "#f6e6d0"); Y.poly(x, [[A0, B0, 0], [A0, BM, 0], [A0, BM, HT], [A0, B0, HT]], n ? "#32364f" : "#ecd5b8"); Y.poly(x, [[A0, B0, C1], [A1, B0, C1], [A1, B0, HT], [A0, B0, HT]], n ? "#26466f" : "#dbe9f8"); Y.poly(x, [[A0, B0, C1], [A0, BM, C1], [A0, BM, HT], [A0, B0, HT]], n ? "#203c60" : "#c6daf0");
+      Y.poly(x, [[A0, B0, 0.005], [A1, B0, 0.005], [A1, BM, 0.005], [A0, BM, 0.005]], "#6b4a22", 0.22);
+      Y.boite(x, A0, B0, C0, A1 - A0, BM - B0, C1 - C0, n ? ["#8f7a4e", "#6b5a39", "#58492d"] : ["#f2dfae", "#e7cd93", "#d2b47a"]);
+      for (j = 0; j < 6; j++) for (i = 0; i < 27; i++) Y.disque(x, A0 + 0.05 + i * 0.1, B0 + 0.055 + j * 0.105, C1 + 0.002, 0.036, n ? "#b39a66" : "#fbeec9", 0.9);
+      function rang(f, m){ var z; for (z = 0; z < m; z++){ var p = f(z), a = Y.I(p[0], p[1], C0 + 0.05), b = Y.I(p[0], p[1], C0 + 0.10), d = Y.I(p[0], p[1], C1 - 0.10), g = Y.I(p[0], p[1], C1 - 0.05), w = 0.016 * Y.S; [-1, 1].forEach(function(s){ D.line(x, [[a[0] + s * w, a[1]], [b[0] + s * w, b[1]]], n ? "#a88d55" : "#b98f43", 1.3); D.line(x, [[g[0] + s * w, g[1]], [d[0] + s * w, d[1]]], n ? "#a88d55" : "#b98f43", 1.3); }); Y.bille(x, p[0], p[1], C0 + 0.02, 0.036, n ? "#c0a468" : "#f0cf7d"); Y.bille(x, p[0], p[1], C1 - 0.02, 0.036, n ? "#c0a468" : "#f0cf7d"); } }
+      rang(function(z){ return [A1 + 0.005, B0 + 0.05 + z * 0.088, 0]; }, 7); rang(function(z){ return [A0 + 0.05 + z * 0.0885, BM + 0.005, 0]; }, 30);
+      D.line(x, [Y.I(A0, BM, HT), Y.I(A0, B0, HT), Y.I(A1, B0, HT)], n ? "#7fa3d2" : "#ffffff", 3); }
+    function ion(ctx, Y, a, b, z, al){ if (al <= 0.02) return; ctx.save(); ctx.globalAlpha *= Math.min(1, al); Y.bille(ctx, a, b, z, 0.058, CH); var p = Y.I(a, b, z), r = 0.058 * Y.S * 0.62; D.line(ctx, [[p[0] - r, p[1]], [p[0] + r, p[1]]], "#ffffff", 1.9); D.line(ctx, [[p[0], p[1] - r], [p[0], p[1] + r]], "#ffffff", 1.9); ctx.restore(); }
+    function pompe(ctx, Y, a, vif, n){ var r = 0.155, c0 = 0.60, h = 0.47, col = vif ? CP : "#8b97a6", p, q; if (n) col = D.shade(col, -0.15); Y.cyl(ctx, a, BX, c0, r, h, col, {haut: D.shade(col, 0.22)}); Y.disque(ctx, a, BX, c0 + h + 0.002, r * 0.48, D.shade(col, -0.5), 1); p = Y.I(a, BX, c0); q = Y.I(a, BX, c0 + h); ctx.save(); ctx.globalAlpha *= 0.34; ctx.lineCap = "round"; D.line(ctx, [[p[0], p[1] + r * Y.ry - 5], [q[0], q[1] + r * Y.ry + 7]], "#ffffff", 0.13 * Y.S); ctx.restore(); }
+    function chemin(L, u){ var n = L.length - 1, s = D.clamp(u, 0, 0.9999) * n, i = Math.floor(s), f = s - i; return [0, 1, 2].map(function(j){ return D.lerp(L[i][j], L[i + 1][j], f); }); }
+    function turbine(ctx, Y, th, n){ var r = 0.205, z0 = 0.68, z1 = 1.00, g, i, tr = th * 6.28319, L = []; function P(g, z, k2){ return [AX + r * (k2 || 1) * Math.cos(g), BX + r * (k2 || 1) * Math.sin(g), z]; }
+      Y.ombre(ctx, AX, BX + 0.04, 0.26, 0.22); for (i = 0; i < 6; i++){ g = i * 1.0472 + 0.3; L.push([AX + 0.135 * Math.cos(g), BX + 0.135 * Math.sin(g), i]); } L.sort(function(a, b){ return Y.prof(a[0], a[1]) - Y.prof(b[0], b[1]); });
+      Y.tige(ctx, [AX + 0.29, BX - 0.10, 0.98], [AX + 0.27, BX - 0.04, 0.34], 0.055, n ? "#8fa5c4" : "#8c9bb0"); L.forEach(function(q){ Y.bille(ctx, q[0], q[1], 0.30, 0.135, q[2] % 2 ? CT : "#f2b055"); });
+      Y.tige(ctx, [AX, BX, 0.43], [AX + 0.045 * Math.cos(tr), BX + 0.045 * Math.sin(tr), 0.72], 0.085, n ? "#6f84a5" : "#56657c"); Y.cyl(ctx, AX, BX, z0, r, z1 - z0, CT, {haut: "#f4bd74"});
+      for (i = 0; i < 9; i++){ g = tr + i * 0.69813; var m = Y.prof(Math.cos(g + 0.17), Math.sin(g + 0.17)); if (m <= 0.05 * Y.S) continue; Y.poly(ctx, [P(g, z0), P(g + 0.17, z0), P(g + 0.34, z0), P(g + 0.34, z1), P(g + 0.17, z1), P(g, z1)], i ? "#a8570f" : "#ffffff", i ? 0.55 : 0.95); }
+      for (i = 0; i < 9; i++){ g = tr + i * 0.69813; Y.poly(ctx, [P(g, z1 + 0.003), P(g + 0.17, z1 + 0.003), P(g + 0.34, z1 + 0.003), P(g + 0.17, z1 + 0.003, 0.42)], i ? "#a8570f" : "#ffffff", i ? 0.5 : 0.95); } }
+    function atp(ctx, Y, a, b, z, al){ if (al <= 0.02) return; var p = Y.I(a, b, z), s = Y.S / 104, i; ctx.save(); ctx.globalAlpha *= Math.min(1, al); function b1(x, y, r, col){ D.disc(ctx, x, y, r + 1.1, "rgba(255,255,255,.9)"); D.disc(ctx, x, y, r, D.shade(col, -0.18)); D.disc(ctx, x - r * 0.18, y - r * 0.2, r * 0.82, col); D.disc(ctx, x - r * 0.35, y - r * 0.4, r * 0.28, "rgba(255,255,255,.8)"); } for (i = 2; i >= 0; i--) b1(p[0] + (i * 7.4 + 1) * s, p[1], 4.5 * s, i === 2 ? "#e0450f" : "#f09a35"); b1(p[0] - 8.5 * s, p[1], 6.4 * s, "#5a6a84"); ctx.restore(); }
+    function o2(ctx, Y, a, b, z, al){ if (al <= 0.02) return; var p = Y.I(a, b, z), r = 0.056 * Y.S; ctx.save(); ctx.globalAlpha *= Math.min(1, al); [-0.75, 0.75].forEach(function(d){ var x = p[0] + d * r, y = p[1]; D.disc(ctx, x, y, r + 1, "rgba(255,255,255,.85)"); D.disc(ctx, x, y, r, D.shade(CO, -0.2)); D.disc(ctx, x - r * 0.16, y - r * 0.2, r * 0.82, CO); D.disc(ctx, x - r * 0.35, y - r * 0.4, r * 0.26, "rgba(255,255,255,.85)"); }); ctx.restore(); }
+    function question(ctx, W, L){ var s = W < 420 ? 25 : 30, n = D.dk(ctx); D.raw(ctx, function(){ L.forEach(function(l, j){ D.T(ctx, l, W / 2, 30 + j * (s + 6), {s: s, w: 900, c: n ? "#ffffff" : "#10305c"}); }); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), e = e0(), p = st.p, w = om(p), r3 = 3 * w, i, j, u, act = D.clamp(e * (1 - p) * 9, 0, 1), vt = D.clamp(w * 6, 0, 1); NO = dk;
+      Q.fond(ctx, c.W, c.H); if (on && h[3]) question(ctx, W, h[3]); else if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, r3 < 0.05 ? [["Plus aucun ATP", "#c8372d"]] : [[D.nz(r3, 1) + " ATP", COT], [" par seconde"]], cn.value ? ["le cyanure bloque la dernière pompe : tout s'arrête", "dernière pompe bloquée : tout s'arrête"] : e <= 0 ? ["sans O₂, les pompes s'arrêtent et la réserve se vide", "sans O₂, les pompes s'arrêtent"] : dec.value ? ["les H⁺ fuient par la membrane sans passer par la turbine", "les H⁺ fuient sans passer par la turbine"] : ["la turbine fait " + D.nz(w, 2) + " tour par seconde (au ralenti)", D.nz(w, 2) + " tour par seconde, au ralenti"]);
+      var SS = Math.min(W / 3.42, 106), Y = Q.cadre(SS, W / 2 + 0.11 * SS, 82 + 2.17 * SS, dk, orb, [[A0, B0, HT], [A1, B0, HT], [A0, BM, HT], [A1, B1, -0.2], [A0, B1, -0.2], [A1, B0, -0.2]], W, 80, 430);
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ decor(x, Y, dk); });
+        var L = [], nb = p * 46, T = T0; 
+        /* réserve de H⁺ au-dessus de la membrane */
+        for (i = 0; i < 46; i++) (function(i){ var q = RN[i], a = D.lerp(-1.24, 1.24, (i * 0.618034 + 0.13) % 1) + 0.05 * Math.sin(T * 1.3 + i), b = D.lerp(B0 + 0.09, 0.12, q[1]) + 0.03 * Math.sin(T * 1.1 + i * 2), z = D.lerp(1.03, 1.27, q[2]) + 0.03 * Math.sin(T * 1.7 + i * 3); L.push([a, b, function(){ ion(ctx, Y, a, b, z, D.clamp(nb - i, 0, 1)); }]); })(i);
+        if (dec.value && !on) for (i = 0; i < 7; i++) (function(i){ var v = (st.fu * 0.9 + i / 7) % 1, a = -1.25 + i * 0.4; L.push([a, BM + 0.02, function(){ ion(ctx, Y, a, BM + 0.05, D.lerp(1.05, 0.25, v), Math.sin(Math.PI * v) * 1.4 * D.clamp(p * 6, 0, 1)); }]); })(i);
+        PX.forEach(function(a, m){ var vif = e > 0; L.push([a, BX, function(){ pompe(ctx, Y, a, vif, dk); }]); for (var j2 = 0; j2 < 2; j2++) (function(v){ L.push([a + 0.01, BX + 0.16, function(){ var q = chemin([[a - 0.12, BX + 0.20, 0.22], [a, BX + 0.17, 0.55], [a, BX + 0.155, 0.85], [a, BX + 0.02, 1.16], [a + 0.06, BX - 0.12, 1.20]], v); ion(ctx, Y, q[0], q[1], q[2], act * Math.min(1, v * 6, (1 - v) * 6)); }]); })((st.pu + j2 / 2 + m * 0.3) % 1); });
+        /* électrons : ils passent d'une pompe à l'autre */
+        for (i = 0; i < 7; i++) (function(v){ var q = chemin([[-1.30, BX + 0.03, 0.80], [PX[0], BX + 0.16, 0.76], [-0.75, BX + 0.06, 0.90], [PX[1], BX + 0.16, 0.76], [-0.21, BX + 0.06, 0.90], [PX[2], BX + 0.16, 0.74]], v); L.push([q[0], q[1] + 0.05, function(){ ctx.save(); ctx.globalAlpha *= (cn.value ? 0.9 : D.clamp(e * 4, 0, 1)) * Math.min(1, v * 9, (1 - v) * 9); Y.bille(ctx, q[0], q[1], q[2], 0.030, "#ffd23f"); ctx.restore(); }]); })(cn.value ? 0.10 + i * 0.12 : (st.el * 0.28 + i / 7) % 1);
+        /* dioxygène : il arrive au pied de la dernière pompe */
+        for (i = 0; i < 4; i++) (function(v){ var q = chemin([[-0.62 + 0.14 * (i % 2), B1 - 0.10, 0.12], [-0.25, B1 - 0.12, 0.24], [PX[2] - 0.04, BX + 0.18, 0.50]], v); L.push([q[0], B1 - 0.02, function(){ o2(ctx, Y, q[0], q[1], q[2], D.clamp(flow.value / 25, 0, 1) * Math.min(1, v * 6, (1 - v) * 5)); }]); })((st.el * 0.30 + i / 4) % 1);
+        L.push([AX, BX, function(){ turbine(ctx, Y, st.th, dk); }]);
+        for (i = 0; i < 4; i++) (function(v){ L.push([AX + 0.02, BX + 0.20, function(){ var q = chemin([[AX - 0.34, 0.02, 1.20], [AX - 0.10, BX - 0.02, 1.10], [AX - 0.05, BX + 0.21, 0.96], [AX + 0.10, BX + 0.20, 0.72], [AX + 0.22, BX + 0.24, 0.50], [AX + 0.34, BX + 0.24, 0.24]], v); ion(ctx, Y, q[0], q[1], q[2], vt * Math.min(1, v * 6, (1 - v) * 6)); }]); })((st.tu + i / 4) % 1);
+        st.ats.forEach(function(z){ var ag = st.T - z, v = D.ease(D.u(ag, 0, 2.2)), n = Math.round(z * 7.3), d = ((n % 5) + 5) % 5; if (ag > 2.8) return; L.push([AX + 0.05, B1 + 0.1, function(){ atp(ctx, Y, D.lerp(AX - 0.06, [0.30, 1.16, 0.02, 0.62, -0.26][d], v), D.lerp(BX + 0.17, B1 - 0.08 + 0.02 * (d % 2), v), D.lerp(0.22, [0.16, 0.10, 0.22, 0.05, 0.10][d], v), Math.min(ag * 5, (2.8 - ag) * 2)); }]); });
+        Y.trie(ctx, L);
+        if (cn.value){ var x = Y.I(PX[2], BX + 0.16, 0.84), g = 0.15 * Y.S; D.line(ctx, [[x[0] - g, x[1] - g], [x[0] + g, x[1] + g]], "#d3261b", 5); D.line(ctx, [[x[0] + g, x[1] - g], [x[0] - g, x[1] + g]], "#d3261b", 5); } });
+      /* étiquettes */
+      var s0 = mob ? 13.5 : 14.5, a1 = on ? Math.max(D.u(t, 3.1, 3.5) * (1 - D.u(t, 7.4, 7.8)), D.u(t, 20.4, 20.8) * (1 - D.u(t, 23.8, 24.2))) : 1, a2 = on ? D.u(t, 7.8, 8.2) * (1 - D.u(t, 23.8, 24.2)) + D.u(t, 24.2, 24.6) * (1 - D.u(t, 29, 29.4)) : 1, q; function al(a, f){ if (a > 0.01){ ctx.save(); ctx.globalAlpha *= a; f(); ctx.restore(); } }
+      al(a1, function(){ q = Y.I(PX[0], BX, 1.07); Q.tag(ctx, q[0] - 6, q[1] - (mob ? 52 : 56), [[e > 0 ? "3 pompes" : "3 pompes à l'arrêt", e > 0 ? "#0f7a5c" : "#c8372d", s0]], q[0], q[1] - 4, W); });
+      al(a2, function(){ q = Y.I(AX, BX, 0.30); Q.tag(ctx, q[0] + (mob ? 78 : 104), q[1] + (mob ? 46 : 40), [["turbine", COT, s0], ["ATP synthase", null, mob ? 12.5 : 13]], q[0] + 0.24 * Y.S, q[1] + 6, W); });
+      if (!on || t > TC && t < 20.4) al(on ? D.u(t, TC, TC + 0.3) * (1 - D.u(t, 20, 20.4)) : 1, function(){ q = Y.I(-0.55, B1 - 0.10, 0.12); Q.tag(ctx, q[0] - (mob ? 34 : 50), q[1] + (mob ? 42 : 40), [[e > 0 ? "O₂" : cn.value && flow.value > 0 ? "O₂ inutilisé" : "O₂ coupé", "#c8372d", s0]], q[0], q[1] + 4, W); });
+      if (on) al(Math.max(D.u(t, 12, 12.4) * (1 - D.u(t, TC - 0.4, TC)), D.u(t, 25.4, 25.8) * (1 - D.u(t, 29, 29.4))), function(){ q = Y.I(0.02, B1 - 0.09, 0.10); Q.tag(ctx, q[0] - (mob ? 44 : 60), q[1] + (mob ? 44 : 40), [["ATP", COT, mob ? 15 : 16.5]], q[0], q[1] + 7, W); });
+      if (!on && !SFA.studio) orb.conseil(ctx, W - 92, 416, T0);
+      /* ---- carte du bas : le robinet d'O₂, la réserve de H⁺, l'ATP fabriqué ---- */
+      var x0 = 12, y0 = 434, w0 = W - 24, bx = x0 + 14, lb = mob ? 118 : 148, R = G.R = [bx + lb, x0 + w0 - 60, y0 + 21], yb = y0 + 46, fl = flow.value / 100, hist; Q.carte(ctx, x0, y0, w0, H - y0 - 10);
+      D.T(ctx, "O₂ disponible", bx, R[2], {s: 14, w: 800, c: D.RED, a: "left"}); D.raw(ctx, function(){ D.line(ctx, [[R[0], R[2]], [R[1], R[2]]], dk ? "#2f4160" : "#dfe5ec", 7); }); if (fl > 0) D.line(ctx, [[R[0], R[2]], [D.lerp(R[0], R[1], fl), R[2]]], "#d9574d", 7); if (!on) D.appel(ctx, D.lerp(R[0], R[1], fl), R[2], 9, "#c8372d", T0); D.dot(ctx, D.lerp(R[0], R[1], fl), R[2], "#c8372d", 8); D.T(ctx, D.nz(flow.value, 0) + " %", x0 + w0 - 14, R[2], {s: 14, w: 800, c: D.RED, a: "right"});
+      D.T(ctx, "réserve de H⁺", bx, yb, {s: 14, w: 800, c: D.BLUE, a: "left"}); D.raw(ctx, function(){ D.rr(ctx, R[0] - 3, yb - 6, R[1] - R[0] + 6, 12, 6); ctx.fillStyle = dk ? "#2a3a55" : "#e9eef4"; ctx.fill(); if (p > 0.01){ ctx.save(); D.rr(ctx, R[0] - 3, yb - 6, R[1] - R[0] + 6, 12, 6); ctx.clip(); ctx.fillStyle = dk ? "#4f8be8" : "#2a66c8"; ctx.fillRect(R[0] - 3, yb - 6, (R[1] - R[0] + 6) * p, 12); ctx.restore(); } }); D.T(ctx, D.nz(p * 100, 0) + " %", x0 + w0 - 14, yb, {s: 14, w: 800, c: D.BLUE, a: "right"});
+      var X0 = on ? 0 : Math.max(0, st.T - 28), xt = [], g2; for (g2 = Math.ceil(X0 / 5) * 5; g2 <= X0 + 30; g2 += 5) xt.push([g2, D.nz(g2, 0)]); xt = xt.filter(function(z){ return z[0] < X0 + (mob ? 27 : 24.5); });
+      var A = D.plot(ctx, {L: bx + 22, R: x0 + w0 - 18, T: yb + 36, B: H - 32, x0: X0, x1: X0 + 30, y0: 0, y1: 3, xt: xt, yt: [[0, "0"], [1, "1"], [2, "2"], [3, "3"]]}); D.T(ctx, "ATP fabriqués par seconde", bx + 22, A.T - 13, {s: 14, w: 800, c: D.OTX, a: "left"}); D.T(ctx, mob ? "t (s)" : "temps (s)", A.R, A.B + 11, {s: 13, w: 700, c: D.MUT, a: "right"});
+      if (on){ hist = []; for (i = 0; i <= t + 1e-6; i += 0.1) hist.push([i, 3 * om(lit(i, 0))]); } else hist = st.h; hist = hist.filter(function(z){ return z[0] >= X0; }); var PT = hist.concat([[st.T, r3]]).map(function(z){ return [A.X(z[0]), A.Y(z[1])]; }); if (PT.length > 1){ D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(PT[0][0], A.B); PT.forEach(function(z){ ctx.lineTo(z[0], z[1]); }); ctx.lineTo(PT[PT.length - 1][0], A.B); ctx.closePath(); ctx.fillStyle = "rgba(229,138,43,.20)"; ctx.fill(); }); D.line(ctx, PT, dk ? "#f0a24a" : "#d9650f", 3); } D.dot(ctx, A.X(st.T), A.Y(r3), dk ? "#f0a24a" : "#d9650f", 4.6);
+      V.end();
+      ro.set(0, D.nz(p * 100, 0) + " %"); ro.set(1, w < 0.02 ? "à l'arrêt" : "≈ " + D.nz(w, 2) + " tour/s (ralenti)"); ro.set(2, "≈ " + D.nz(r3, 1)); ro.set(3, e > 0 ? "≈ " + D.nz(flow.value * (1 - 0.6 * p), 0) + " % du maximum" : "0 %");
+      nt(cn.value ? "Le cyanure bloque la dernière pompe : les électrons ne peuvent plus rejoindre le dioxygène, les pompes s'arrêtent, la réserve de H⁺ se vide et la turbine s'immobilise." : e <= 0 ? "Sans dioxygène, aucune pompe ne marche : la réserve de H⁺ se vide par la turbine, qui finit par s'arrêter." : dec.value ? "Membrane percée : les H⁺ rentrent sans passer par la turbine. On consomme plus de dioxygène pour moins d'ATP : l'énergie part en chaleur." : "Les billes jaunes sont les électrons venus du glucose : ils actionnent les pompes, puis rejoignent le dioxygène, qui devient de l'eau. Un tour de turbine (bande blanche) fabrique 3 ATP.", cn.value || e <= 0 ? "bad" : dec.value ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { dt = Math.min(dt, 0.2); pas(st, e0(), dec.value ? 3 : 0.05, dt); st.ats = st.ats.filter(function(z){ return z > st.T - 3; }); var l = st.h[st.h.length - 1]; if (!l || st.T - l[0] >= 0.1) st.h.push([st.T, 3 * om(st.p)]); if (st.h.length > 400) st.h.shift(); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-3d-atp> */
 /*B3D-ADD-END:b4-3d-atp*/

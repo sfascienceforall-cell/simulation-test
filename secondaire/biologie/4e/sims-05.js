@@ -564,91 +564,85 @@ SFA.sim({
 })();
 /* </v8 b4-c05-facteurs> */
 
+/* <v8 b4-c05-phases> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : un chloroplaste ouvert, qu'on tourne au doigt ; à gauche les piles de thylacoïdes captent la lumière, au milieu la réserve d'énergie, à droite le CO₂ devient du sucre ; les débits se tracent dans la carte */
+var Q = D.Q, H = 620, BO = "#1a5fa8", OC = "#b4530a", VI = "#7a3fb0", JA = "#8a6200", OJ = "#f2b91d";
 SFA.sim({
   id:"b4-c05-phases", ch:"c05", tag:"Chloroplaste animé · modèle",
   titre:"Phase lumineuse et cycle de Calvin : qui travaille quand ?",
-  resume:"Dans un chloroplaste vivant, la lumière charge une réserve d'ATP et de NADPH que le cycle de Calvin consomme. Coupe la lumière ou le CO₂.",
-  but:"Pendant que la simulation tourne, règle la lumière et le CO₂ : suis les jetons d'énergie, la réserve, l'O₂ dégagé et le sucre fabriqué.",
-  aRetenir:"Phase lumineuse (thylacoïdes) : lumière → photolyse de l'eau, libération d'O₂, production d'ATP et de NADPH. Cycle de Calvin (stroma) : le CO₂ est fixé puis transformé en sucre en utilisant cet ATP et ce NADPH. Les deux phases s'enchaînent : sans lumière, le cycle s'arrête quand les réserves sont épuisées ; sans CO₂, les réserves se remplissent et la phase lumineuse se bloque.",
-  piege:"La « phase sombre » n'a pas lieu dans le noir : elle ne demande pas la lumière directement, mais dépend de ce qu'elle produit. Modèle qualitatif en unités arbitraires.",
+  resume:"Un chloroplaste ouvert : la lumière charge une réserve d'énergie, puis cette énergie change le CO₂ en sucre. Éteins la lumière : le O₂ s'arrête tout de suite, le sucre un peu plus tard.",
+  but:"Touche le soleil pour éteindre ou rallumer, touche l'étiquette CO₂ pour couper le dioxyde de carbone, et suis la réserve, le O₂ et le sucre. Glisse la maquette pour la tourner.",
+  aRetenir:"La photosynthèse se fait en deux temps dans le chloroplaste. Temps 1, dans les thylacoïdes : la lumière est captée, l'eau est utilisée, du O₂ est libéré et de l'énergie chimique est mise en réserve. Temps 2, dans le stroma : cette énergie sert à transformer le CO₂ en sucre. Sans lumière, le temps 2 s'arrête dès que la réserve est vide ; sans CO₂, la réserve se remplit et le temps 1 se bloque. Pour la suite de tes études : le temps 1 s'appelle la phase lumineuse, le temps 2 le cycle de Calvin, et la réserve est faite de deux molécules, l'ATP et le NADPH.",
+  piege:"Le temps 2 ne demande pas directement de lumière, mais il ne dure pas la nuit pour autant : il dépend de ce que la lumière a mis en réserve. Modèle qualitatif : débits en % du maximum, temps accéléré, molécules très agrandies.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.16});
-    var L = k.slider("Lumière", 0, 100, 5, 100, "%");
-    var CO = k.slider("CO₂ disponible", 0, 100, 5, 100, "%");
-    var ro = k.readouts(["Réserve ATP + NADPH", "Débit d'O₂", "Débit de fixation du CO₂", "Sucre fabriqué"]);
-    var nt = k.note("", "");
-    var st = {t:0, P:60, sug:0, h:[], parts:[], acc:0, sa:0}, W0 = 150, rr = B4.rng(5);
-    function rates(){ var Lg = L.value / 100, C = CO.value / 100, prod = 8 * Lg * (1 - st.P / 100), cons = 4 * C * st.P / (st.P + 15); return {prod:prod, cons:cons}; }
-    function add(k2, a, b, life, extra){ var o = {k:k2, a:a, b:b, t:0, life:life}; if (extra) for (var q in extra) o[q] = extra[q]; st.parts.push(o); }
-    var lp = k.loop(function(dt){
-      var r = rates();
-      for (var s = 0; s < 5; s++){ r = rates(); var h = dt / 5; st.P = Math.max(0, Math.min(100, st.P + (r.prod - r.cons) * h)); st.sug += r.cons * h / 10; }
-      st.t += dt; st.acc += dt; if (st.acc >= 0.5){ st.acc = 0; var r2 = rates(); st.h.push([st.t, st.P, r2.prod * 0.6 * 10, r2.cons * 10]); if (st.h.length > 2 * W0) st.h.shift(); }
-      /* génération de particules (positions relatives à la scène) */
-      function chance(rate){ return rr() < rate * dt; }
-      if (chance(L.value / 100 * 4)) add("ph", [0.06 + rr() * 0.05, 0.08], [0.1 + rr() * 0.24, 0.5], 0.9);
-      if (chance(r.prod * 0.9)){ add("o2", [0.1 + rr() * 0.24, 0.45], [0.02 + rr() * 0.3, -0.12], 1.6); add("tok", [0.3, 0.55 + rr() * 0.1], [0.47, 0.8 - rr() * 0.3], 1.0); }
-      if (chance(r.cons * 1.6)){ add("tok2", [0.47, 0.7 - rr() * 0.3], [0.7, 0.58], 0.9); add("adp", [0.7, 0.58], [0.25, 0.9], 1.6); }
-      if (chance(CO.value / 100 * (r.cons / 4) * 5)) add("co2", [0.92, -0.05], [0.76, 0.5], 1.1);
-      if (st.sa >= 1){ st.sa -= 1; add("sug", [0.8, 0.66], [0.96, 1.05], 1.4); }
-      st.sa += r.cons * dt * 0.35;
-      st.parts.forEach(function(p){ p.t += dt; }); st.parts = st.parts.filter(function(p){ return p.t < p.life; });
-      k.redraw();
-    });
-    lp.play();
-    k.button("Éteindre la lumière", function(){ L.set(0); }, true);
-    k.button("Rallumer", function(){ L.set(100); });
-    k.button("Retirer le CO₂", function(){ CO.set(0); });
-    k.button("Remettre le CO₂", function(){ CO.set(100); });
-    k.button("↺ Recommencer", function(){ st.t = 0; st.P = 60; st.sug = 0; st.h = []; st.parts = []; });
-    function ease(x){ return x * x * (3 - 2 * x); }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, r = rates(), hs = H * 0.52;
-      function X(u){ return u * W; } function Y(v){ return v * hs; }
-      /* chloroplaste */
-      S.draw.rrect(c, 6, Y(0.16), W - 12, hs * 0.82, 30); var eg = ctx.createLinearGradient(0, 0, W, hs); eg.addColorStop(0, "#e2f5e6"); eg.addColorStop(1, "#cfeed9"); ctx.fillStyle = eg; ctx.fill(); ctx.strokeStyle = "#2f8a5e"; ctx.lineWidth = 3; ctx.stroke();
-      S.draw.rrect(c, 12, Y(0.16) + 6, W - 24, hs * 0.82 - 12, 24); ctx.strokeStyle = "rgba(47,138,94,.35)"; ctx.lineWidth = 1.2; ctx.stroke();
-      /* soleil */
-      var sl = L.value / 100; S.draw.glow(c, 26, 20, 34, P.yellow, 0.25 + 0.6 * sl); ctx.beginPath(); ctx.arc(26, 20, 11, 0, 6.2832); ctx.fillStyle = sl > 0 ? "#f4c542" : "#c9ced6"; ctx.fill();
-      /* grana */
-      for (var s = 0; s < 3; s++){ for (var j = 0; j < 4; j++){ S.draw.rrect(c, X(0.1 + s * 0.11) - 15, Y(0.5) + j * 9, 30, 6.5, 3); ctx.fillStyle = "#3f9d62"; ctx.fill(); ctx.strokeStyle = "#1f6b43"; ctx.lineWidth = 1; ctx.stroke(); } }
-      S.draw.label(c, "Thylacoïdes", X(0.22), Y(0.4), {color:"#1f6b43", size:10});
-      /* réserve */
-      var tx = X(0.455), tw = 20, ty0 = Y(0.34), th = Y(0.5);
-      S.draw.rrect(c, tx, ty0, tw, th, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = P.violet; ctx.lineWidth = 2; ctx.stroke();
-      ctx.save(); S.draw.rrect(c, tx, ty0, tw, th, 7); ctx.clip(); var lvl = th * st.P / 100; var tg = ctx.createLinearGradient(0, ty0 + th - lvl, 0, ty0 + th); tg.addColorStop(0, "#ffd45e"); tg.addColorStop(1, "#c8a2ec"); ctx.fillStyle = tg; ctx.fillRect(tx, ty0 + th - lvl, tw, lvl); ctx.restore();
-      S.draw.label(c, "réserve", tx + tw / 2, ty0 - 9, {color:P.violet, size:10}); S.draw.text(c, "ATP + NADPH", tx + tw / 2, ty0 + th + 11, {size:9, color:P.violet});
-      /* Calvin */
-      var ccx = X(0.74), ccy = Y(0.62), cr = Math.min(W * 0.1, hs * 0.2); ctx.save(); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(36,119,90,.25)"; ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, 6.2832); ctx.stroke(); ctx.setLineDash([10, 8]); ctx.lineDashOffset = -st.t * r.cons * 14; ctx.strokeStyle = P.green; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ccx, ccy, cr, 0, 6.2832); ctx.stroke(); ctx.restore();
-      S.draw.text(c, "cycle de", ccx, ccy - 6, {size:10, color:P.green}); S.draw.text(c, "Calvin", ccx, ccy + 6, {size:10, color:P.green}); S.draw.label(c, "Stroma", ccx, Y(0.34), {color:P.green, size:10});
-      /* particules */
-      st.parts.forEach(function(p){
-        var u = ease(Math.min(1, p.t / p.life)), x = X(p.a[0] + (p.b[0] - p.a[0]) * u), y = Y(p.a[1] + (p.b[1] - p.a[1]) * u), al = p.t > p.life - 0.25 ? (p.life - p.t) / 0.25 : 1; ctx.save(); ctx.globalAlpha = Math.max(0, al);
-        if (p.k === "ph"){ ctx.strokeStyle = "#f4c542"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 3, y - 4); ctx.lineTo(x + 3, y + 4); ctx.stroke(); }
-        else if (p.k === "o2"){ ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.2832); ctx.fillStyle = "#5aa0e8"; ctx.fill(); S.draw.text(c, "O₂", x + 9, y - 3, {size:8, color:P.blue}); }
-        else if (p.k === "tok" || p.k === "tok2"){ S.draw.glow(c, x, y, 9, P.yellow, 0.5); ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 6.2832); ctx.fillStyle = p.k === "tok" ? "#f4c542" : "#d9a521"; ctx.fill(); }
-        else if (p.k === "adp"){ ctx.beginPath(); ctx.arc(x, y, 2.8, 0, 6.2832); ctx.fillStyle = "#b9a0cf"; ctx.fill(); }
-        else if (p.k === "co2"){ ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.2832); ctx.fillStyle = "#9aa4b2"; ctx.fill(); S.draw.text(c, "CO₂", x - 11, y - 2, {size:8, color:"#5f6b7a"}); }
-        else if (p.k === "sug"){ ctx.beginPath(); for (var q = 0; q < 6; q++){ var a = q * Math.PI / 3; q ? ctx.lineTo(x + 6 * Math.cos(a), y + 6 * Math.sin(a)) : ctx.moveTo(x + 6 * Math.cos(a), y + 6 * Math.sin(a)); } ctx.closePath(); ctx.fillStyle = "#f7dc7a"; ctx.fill(); ctx.strokeStyle = "#7a5b12"; ctx.lineWidth = 1; ctx.stroke(); }
-        ctx.restore();
-      });
-      S.draw.text(c, "sucre →", W - 12, hs - 2, {size:10, color:"#8a6d1a", align:"right"});
-      /* graphe */
-      var ax = S.draw.axes(c, {x0:0, x1:W0, y0:0, y1:100, xl:"t (s, fenêtre glissante)", stepX:30, stepY:25, t:hs + 24, l:40});
-      var t0 = Math.max(0, st.t - W0);
-      var cols = [P.violet, P.green, P.acc], names = ["réserve ATP+NADPH", "débit d'O₂", "fixation du CO₂"];
-      for (s = 0; s < 3; s++){
-        ctx.save(); ctx.beginPath(); ctx.rect(ax.L, ax.T, ax.R - ax.L, ax.B - ax.T); ctx.clip(); ctx.strokeStyle = cols[s]; ctx.lineWidth = 2.4; ctx.beginPath(); var first = true;
-        st.h.forEach(function(p){ var x = ax.X(p[0] - t0), y = ax.Y(p[1 + s]); if (first){ ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y); }); ctx.stroke(); ctx.restore();
-        S.draw.text(c, names[s], ax.L + 6, ax.T + 10 + s * 14, {size:11, color:cols[s], align:"left"});
-      }
-      ro.set(0, S.fmt(st.P, 0)); ro.set(1, S.fmt(r.prod * 6, 1)); ro.set(2, S.fmt(r.cons * 10, 1)); ro.set(3, S.fmt(st.sug, 1) + " u.a.");
-      var msg;
-      if (L.value === 0 && st.P > 5) msg = "Plus de lumière : plus d'O₂ ni de nouvel ATP/NADPH, mais le cycle de Calvin continue en puisant dans la réserve (" + S.fmt(st.P, 0) + ").";
-      else if (L.value === 0) msg = "Réserve épuisée : le cycle de Calvin s'arrête. Il dépend des produits de la phase lumineuse.";
-      else if (CO.value === 0) msg = "Sans CO₂, le cycle ne consomme plus ATP/NADPH : la réserve se remplit, la phase lumineuse se bloque (débit d'O₂ qui tombe).";
-      else msg = "Régime établi : la phase lumineuse alimente le cycle de Calvin, qui fabrique du sucre.";
-      nt.set(msg, L.value === 0 || CO.value === 0 ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.4, FEN = 26, KA = 4, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), bas = null, j;
+    var ls = k.slider("Lumière", 0, 100, 5, 100, "%", stop), cs = k.slider("CO₂ disponible", 0, 100, 5, 100, "%", stop);
+    var demo = D.demo(k, function(){ orb.remet(); zero(); drive(0); }), ro = k.readouts(["Réserve d'énergie", "O₂ dégagé", "CO₂ transformé", "Sucre fabriqué"]), nt = D.note(k);
+    k.button("Éteindre ou rallumer", function(){ ls.set(+ls.value ? 0 : 100); stop(); }); k.button("Retirer ou remettre le CO₂", function(){ cs.set(+cs.value ? 0 : 100); stop(); });
+    /* ---- modèle : la réserve P (0 à 100) se charge à la lumière, se vide quand le CO₂ est transformé ; 3,2 = débit maximal ---- */
+    var P, su, hi, TT, pa, aO, aC, nS, nC, rot, li = 1; function zero(){ P = 60; su = 0; hi = [[0, 60, 100, 100]]; TT = 0; pa = []; aO = 0; aC = 0; nC = 0; rot = 0; for (j = 0; j < 9; j++) naitre(["o2", "nrj", "co2"][j % 3], 0.15 + 0.32 * Math.floor(j / 3)); } 
+    function deb(){ var L = +ls.value / 100, C = +cs.value / 100; return {o:3.2 * L * Math.min(1, (100 - P) / 40), s:P < 0.25 && L === 0 ? 0 : 3.2 * 65 / 60 * C * P / (P + 5)}; }
+    function stop(){ demo.stop(); } function drive(t){ ls.set(t >= 11.7 && t < 22.9 ? 0 : 100); cs.set(100); }
+    function rnd(i, s){ var v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }
+    var no = 0, DU = {o2:2.1, nrj:1.1, co2:1.5, don:1.0, suc:2.4}; function naitre(t, age){ pa.push({k:t, t:age || 0, i:no++}); }
+    function step(h){ var d = deb(); P = D.clamp(P + (d.o - d.s) * h * KA, 0, 100); if (d.s === 0 && +ls.value === 0 && P < 0.25) P = 0; TT += h; rot += h * d.s / 3.2; aO += h * 3.4 * d.o / 3.2; aC += h * 3.4 * d.s / 3.2; while (aO >= 1){ aO--; naitre("o2"); naitre("nrj"); } while (aC >= 1){ aC--; naitre("co2"); naitre("don"); nC++; if (nC % 6 === 0){ naitre("suc"); su++; } }
+      li += D.clamp(+ls.value / 100 - li, -h * 2.4, h * 2.4); pa.forEach(function(p){ p.t += h; }); pa = pa.filter(function(p){ return p.t < DU[p.k]; }); if (!hi.length || TT - hi[hi.length - 1][0] > 0.09){ d = deb(); hi.push([TT, P, d.o / 0.032, d.s / 0.032]); if (hi.length > 700) hi.splice(0, 200); } }
+    var TI = [[0, "Sans lumière, une plante fabrique-t-elle du sucre ?"], [3.3, [["La lumière charge "], ["une réserve d'énergie", JA]], ["et du O₂ s'échappe des disques verts"]], [7.4, [["Cette énergie change "], ["le CO₂ en sucre", VI]], ["à côté des disques, dans le stroma"]],
+      [11.2, "On éteint la lumière"], [13.2, [["Plus de O₂", BO], [", mais "], ["encore du sucre", VI]], "la réserve se vide"], [18.5, [["Réserve vide : "], ["plus de sucre", VI]]], [21.4, "Oui, mais un court instant", ["il faut de la lumière pour recharger la réserve", "la lumière doit recharger la réserve"]]];
+    /* ---- géométrie : chloroplaste ovale AX × BX, paroi de hauteur HW ---- */
+    var AX = 1.34, BX = 0.84, HW = 0.22, SA = 1.43, SB = 0.93, GR = [[-0.94, 0.06, 5], [-0.56, -0.40, 6], [-0.52, 0.42, 5], [-0.20, 0.00, 6], [0.02, -0.52, 4]], RG = 0.185, EP = 0.052, CY = [0.80, 0.02], RC = 0.25, RE = [0.30, 0.22];
+    c.pointer(function(type, q){ var p = V.pt(q), so = Math.hypot(p.x - 44, p.y - 118) < 32, co = G.co && D.inBox(G.co, p, 6); if (type === "down") bas = {x:p.x, y:p.y, m:0}; else if (type === "drag" && bas) bas.m = Math.max(bas.m, Math.hypot(p.x - bas.x, p.y - bas.y)); if (type === "up" && bas && bas.m < 6){ if (so){ ls.set(+ls.value ? 0 : 100); stop(); } else if (co){ cs.set(+cs.value ? 0 : 100); stop(); } bas = null; }
+      if (orb.geste(type, p, p.y > 410 || so || co)) return; if (type === "move") c.cv.style.cursor = so || co ? "pointer" : p.y < 410 ? "grab" : "default"; });
+    function nu(Y, a, b){ return Y.n ? b : a; }
+    /* paroi : côté avant (vu de l'extérieur) ou côté arrière (vu de l'intérieur) */
+    function paroi(x, Y, avant){ var N = 72, i, O = Y.prof(1, 0), R = Y.prof(0, 1); function pt(g, s, h){ return Y.I(AX * s * Math.cos(g), BX * s * Math.sin(g), h); } function vis(g){ return (Math.cos(g) / AX * O + Math.sin(g) / BX * R > 0) === avant; }
+      function bande(s0, h0, s1, h1, col){ for (i = 0; i < N; i++){ var a = i / N * 6.28319, b = (i + 1) / N * 6.28319; if (!vis((a + b) / 2)) continue; var q = [pt(a, s0, h0), pt(b, s0, h0), pt(b, s1, h1), pt(a, s1, h1)], k = typeof col === "function" ? col((a + b) / 2) : col; x.beginPath(); q.forEach(function(z, n){ x[n ? "lineTo" : "moveTo"](z[0], z[1]); }); x.closePath(); x.fillStyle = x.strokeStyle = k; x.lineWidth = 0.8; x.fill(); x.stroke(); } }
+      var v = nu(Y, "#4f9f57", "#2f6b46"); if (avant) bande(1, 0, 1, HW, function(g){ return D.shade(v, 0.16 * Math.cos(g - 2.5) - 0.06); }); else bande(0.90, 0.03, 0.90, HW, function(g){ return D.shade(v, 0.30 + 0.14 * Math.cos(g - 1)); });
+      bande(1, HW, 0.962, HW, nu(Y, "#2f7a3e", "#7fcf97")); bande(0.962, HW, 0.938, HW, nu(Y, "#dff3d8", "#1d3d33")); bande(0.938, HW, 0.90, HW, nu(Y, "#2f7a3e", "#7fcf97")); }
+    function sol(x, Y){ x.beginPath(); for (var i = 0; i < 64; i++){ var p = Y.I(AX * 0.91 * Math.cos(i / 64 * 6.28319), BX * 0.91 * Math.sin(i / 64 * 6.28319), 0.03); x[i ? "lineTo" : "moveTo"](p[0], p[1]); } x.closePath(); x.fillStyle = nu(Y, "#cdeab9", "#1f4537"); x.fill(); x.save(); x.clip(); for (i = 0; i < 150; i++){ var r = Math.sqrt(rnd(i, 3)), g = rnd(i, 4) * 6.28, q = Y.I(AX * 0.88 * r * Math.cos(g), BX * 0.88 * r * Math.sin(g), 0.03); D.disc(x, q[0], q[1], 1.3, nu(Y, "rgba(70,130,70,.30)", "rgba(160,220,180,.22)")); } x.restore(); }
+    /* pile de disques (granum), et lames qui relient les piles */
+    function pile(x, Y, g, lu){ var i, v = nu(Y, "#3f9a49", "#3a8a55"), q; Y.disque(x, g[0] + 0.05, g[1] + 0.05, 0.032, RG * 1.15, "#123b1c", 0.25); for (i = 0; i < g[2]; i++){ var h = 0.05 + i * (EP + 0.014); Y.cyl(x, g[0], g[1], h, RG, EP, D.mix(v, "#1f4a33", 0.30 * (1 - lu))); } q = Y.I(g[0], g[1], 0.05 + g[2] * (EP + 0.014) - 0.014); x.save(); x.globalAlpha *= 0.75 * lu; x.fillStyle = D.rad(x, q[0], q[1], 0, RG * Y.rx, [[0, "rgba(255,240,140,.95)"], [1, "rgba(255,240,140,0)"]]); x.beginPath(); x.ellipse(q[0], q[1], RG * Y.rx, RG * Y.ry, 0, 0, 6.2832); x.fill(); x.restore(); }
+    function lames(x, Y){ [[0, 1], [0, 2], [1, 3], [2, 3], [1, 4], [3, 4]].forEach(function(e){ var p = GR[e[0]], q = GR[e[1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / L * 0.05, ny = (q[0] - p[0]) / L * 0.05; [0.10, 0.17].forEach(function(h){ Y.poly(x, [[p[0] + nx, p[1] + ny, h], [q[0] + nx, q[1] + ny, h], [q[0] - nx, q[1] - ny, h], [p[0] - nx, p[1] - ny, h]], nu(Y, h > 0.12 ? "#62b46a" : "#3f8f4c", h > 0.12 ? "#3f8f5f" : "#2a6a47")); }); }); }
+    /* chantier du sucre : trois flèches qui tournent */
+    function chantier(x, Y, v){ Y.plan(x, [CY[0], CY[1], 0.035], [1, 0, 0], [0, 1, 0], function(z){ z.save(); z.globalAlpha *= 0.35 + 0.65 * v; z.fillStyle = Y.n ? "rgba(190,150,240,.16)" : "rgba(122,63,176,.12)"; z.beginPath(); z.arc(0, 0, RC + 0.07, 0, 6.2832); z.fill(); z.rotate(rot * 1.9); z.strokeStyle = z.fillStyle = Y.n ? "#c9a2f2" : VI; z.lineWidth = 0.045; for (var i = 0; i < 3; i++){ z.rotate(2.0944); z.beginPath(); z.arc(0, 0, RC, 0.25, 1.75); z.stroke(); z.save(); z.rotate(1.78); z.beginPath(); z.moveTo(RC - 0.07, 0); z.lineTo(RC + 0.07, 0); z.lineTo(RC, 0.13); z.closePath(); z.fill(); z.restore(); } z.restore(); }); }
+    function bil(x, X, Y, r, col){ x.fillStyle = D.rad(x, X - r * 0.35, Y - r * 0.4, 0, r * 1.5, [[0, D.shade(col, 0.55)], [0.5, col], [1, D.shade(col, -0.3)]]); x.beginPath(); x.arc(X, Y, r, 0, 6.2832); x.fill(); x.strokeStyle = D.shade(col, -0.45); x.lineWidth = 0.9; x.stroke(); }
+    function mol(x, t, X, Y, r){ var i; if (t === "o2"){ bil(x, X - r * 0.62, Y, r, "#3f8fe0"); bil(x, X + r * 0.62, Y, r, "#3f8fe0"); } else if (t === "co2"){ bil(x, X - r * 1.1, Y, r * 0.8, "#ee8a35"); bil(x, X + r * 1.1, Y, r * 0.8, "#ee8a35"); bil(x, X, Y, r * 0.9, "#4a4f5a"); } else if (t === "suc"){ x.beginPath(); for (i = 0; i < 6; i++) x[i ? "lineTo" : "moveTo"](X + r * 1.7 * Math.cos(i * 1.0472), Y + r * 1.7 * Math.sin(i * 1.0472)); x.closePath(); x.fillStyle = D.lin(x, X, Y - r * 1.5, X, Y + r * 1.5, [[0, "#d9b8f5"], [1, "#9a5fd0"]]); x.fill(); x.strokeStyle = "#4d2378"; x.lineWidth = 1.5; x.stroke(); } else bil(x, X, Y, r * 0.86, OJ); }
+    function titre2(ctx, W, t, al){ var n = D.dk(ctx), m = t.split(" "), s = W < 420 ? 23 : 27, L = [t], b = 1e9, j; if (D.tw(ctx, t, s, 900) > W - 36){ for (j = 1; j < m.length - 1; j++){ var u = m.slice(0, j).join(" "), v = m.slice(j).join(" "), w = Math.max(D.tw(ctx, u, s, 900), D.tw(ctx, v, s, 900)); if (w < b){ b = w; L = [u, v]; } } while (s > 18 && Math.max.apply(null, L.map(function(z){ return D.tw(ctx, z, s, 900); })) > W - 32) s -= 0.5; } D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; L.forEach(function(z, i){ D.T(ctx, z, W / 2, (L.length > 1 ? 29 : 40) + i * s * 1.2, {s:s, w:900, c:n ? "#ffffff" : "#10305c"}); }); ctx.restore(); }); }
+    function traj(Y, p){ var u = p.t / DU[p.k], i = p.i, g = GR[i % 5], h = 0.05 + g[2] * 0.066, e = D.ease(u), q, a; if (p.k === "o2"){ q = Y.I(g[0] + 0.1 * (rnd(i, 1) - 0.5), g[1], h + 1.05 * u + 0.02); return [q[0] + 7 * Math.sin(u * 6 + i), q[1], u]; }
+      if (p.k === "nrj") return Y.I(D.lerp(g[0], RE[0], e), D.lerp(g[1], RE[1], e), D.lerp(h, 0.10, e) + 0.35 * Math.sin(Math.PI * e)).concat(u); if (p.k === "don") return Y.I(D.lerp(RE[0], CY[0], e), D.lerp(RE[1], CY[1], e), 0.10 + 0.22 * Math.sin(Math.PI * e)).concat(u);
+      if (p.k === "co2"){ a = (rnd(i, 2) - 0.5) * 0.3; return Y.I(D.lerp(1.52, CY[0] + 0.05, e), D.lerp(-0.62 + a, CY[1], e), 0.10 + 0.62 * (1 - e) + 0.12 * Math.sin(Math.PI * e)).concat(u); } return Y.I(D.lerp(CY[0], 1.12, e), D.lerp(CY[1], 1.0, e), 0.08 + 0.42 * Math.sin(Math.PI * Math.min(1, e * 1.05))).concat(u); }
+    function soleil(x, W, n){ var X = 44, Y = 118, r = 19, i; x.save(); x.globalAlpha *= 0.35 + 0.65 * li; if (li > 0.02){ x.fillStyle = D.rad(x, X, Y, 4, 56, [[0, "rgba(255,214,70," + (0.75 * li).toFixed(3) + ")"], [1, "rgba(255,214,70,0)"]]); x.beginPath(); x.arc(X, Y, 56, 0, 6.2832); x.fill(); } x.strokeStyle = li > 0.04 ? "#f0ab12" : "#8a97aa"; x.lineWidth = 3; x.lineCap = "round"; for (i = 0; i < 10; i++){ var g = i * 0.6283 + T0 * 0.15 * li; x.beginPath(); x.moveTo(X + Math.cos(g) * (r + 5), Y + Math.sin(g) * (r + 5)); x.lineTo(X + Math.cos(g) * (r + 10), Y + Math.sin(g) * (r + 10)); x.stroke(); } x.fillStyle = D.rad(x, X - 6, Y - 7, 1, r * 1.5, li > 0.04 ? [[0, "#fff6c4"], [0.55, "#ffd23f"], [1, "#eea20e"]] : [[0, "#dfe6ef"], [1, "#8a97aa"]]); x.beginPath(); x.arc(X, Y, r, 0, 6.2832); x.fill(); x.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), d = deb(), o = d.o / 0.032, s = d.s / 0.032, i, L = +ls.value, C = +cs.value, fs = mob ? 14 : 15;
+      Q.fond(ctx, c.W, c.H); if (li < 0.99) D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, 76, 0, 190, [[0, "rgba(16,32,74,0)"], [1, "rgba(16,32,74," + (0.50 * (1 - li)).toFixed(3) + ")"]]); ctx.fillRect(-60, 76, W + 120, H - 76); });
+      var al = on ? D.u(t, h[0], h[0] + 0.3) : 1; if (on) h[2] ? Q.head(ctx, W, h[1], h[2], al) : typeof h[1] === "string" ? titre2(ctx, W, h[1], al) : Q.head(ctx, W, h[1], null, al);
+      else if (L === 0) P > 0.5 ? Q.head(ctx, W, [["Plus de O₂", BO], [C ? ", mais " : ", "], [C ? "encore du sucre" : "pas de sucre", VI]], C ? "la réserve se vide" : "sans CO₂, la réserve ne sert pas") : Q.head(ctx, W, [["Réserve vide : "], ["plus de sucre", VI]], ["il faut de la lumière pour la recharger", "il faut de la lumière"]);
+      else if (C === 0) Q.head(ctx, W, P > 99 ? [["Réserve pleine : "], ["plus de O₂", BO]] : [["Sans CO₂, "], ["la réserve se remplit", JA]], P > 99 ? ["sans CO₂, l'énergie mise en réserve ne sert plus", "l'énergie ne sert plus"] : "et il n'y a plus de sucre fabriqué");
+      else Q.head(ctx, W, [["Sucre : "], [D.fx(s, 0) + " % du maximum", VI]], Math.abs(o - s) > 4 ? (o > s ? "la réserve se remplit" : "la réserve se vide") : s > 98.5 ? ["les deux temps vont à la même vitesse"] : P < 60 ? "c'est la lumière qui manque" : "c'est le CO₂ qui manque");
+      var ov = {a:-0.47 + orb.a * (orb.a < 0 ? 0.34 : 1.5), e:Math.min(0.62, orb.e + (mob ? 0.26 : 0.06))}, EX = [[-SA, -SB, 0], [SA, -SB, 0], [-SA, SB, -0.16], [SA, SB, -0.16], [-0.56, -0.4, 0.62], [SA, -0.62, 0.6]], X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9, h0 = 112, h1 = 396, Y = Q.vue(1, 0, 0, dk, ov); EX.forEach(function(p){ var q = Y.I(p[0], p[1], p[2]); X0 = Math.min(X0, q[0]); X1 = Math.max(X1, q[0]); Y0 = Math.min(Y0, q[1]); Y1 = Math.max(Y1, q[1]); }); var f = Math.min((W - 14) / (X1 - X0), (h1 - h0) / (Y1 - Y0)); Y = Q.vue(f, W / 2 - f * (X0 + X1) / 2, (h0 + h1) / 2 + 6 - f * (Y0 + Y1) / 2, dk, ov); var r0 = Math.max(4.6, f * 0.048);
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "c" + f.toFixed(1), function(x){ Y.socle(x, -SA, SA, -SB, SB, {sol:dk ? "#5d7f63" : "#e3edcf", ep:0.13}); Y.plan(x, [0, 0, 0.002], [1, 0, 0], [0, 1, 0], function(z){ z.fillStyle = "rgba(25,60,25,.20)"; z.beginPath(); z.ellipse(0.05, 0.06, AX * 1.03, BX * 1.05, 0, 0, 6.2832); z.fill(); }); sol(x, Y); paroi(x, Y, false); lames(x, Y); }, ov);
+        chantier(ctx, Y, D.clamp(s / 60, 0, 1));
+        /* réserve : 30 jetons d'énergie dans un creux */
+        Y.disque(ctx, RE[0], RE[1], 0.033, 0.25, dk ? "#3a3010" : "#a98a2a", 0.28); var n = Math.round(P * 0.3), sp = []; for (i = 0; i < n; i++){ var ni = i < 14 ? 0 : i < 24 ? 1 : 2, ii = ni === 0 ? i : ni === 1 ? i - 14 : i - 24, nn = [14, 10, 6][ni], ra = ni === 2 ? 0.07 : Math.sqrt((ii + 0.5) / nn) * (0.205 - 0.05 * ni), ga = ii * 2.39996 + ni; sp.push([RE[0] + ra * Math.cos(ga), RE[1] + ra * Math.sin(ga), 0.07 + ni * 0.065]); }
+        var LL = GR.map(function(g){ return [g[0], g[1], function(){ pile(ctx, Y, g, li); }]; }); sp.forEach(function(p){ LL.push([p[0], p[1] + p[2] * 0.01, function(){ var q = Y.I(p[0], p[1], p[2]); mol(ctx, "nrj", q[0], q[1], r0 * 0.86); }]); }); Y.trie(ctx, LL); paroi(ctx, Y, true);
+        /* lumière */
+        if (li > 0.02) GR.forEach(function(g, i){ var q = Y.I(g[0], g[1], 0.05 + g[2] * 0.066), a = Math.atan2(q[1] - 118, q[0] - 44), w = RG * Y.rx * 0.72, nx = -Math.sin(a), ny = Math.cos(a); ctx.fillStyle = D.lin(ctx, 44, 118, q[0], q[1], [[0, "rgba(255,221,90," + (0.55 * li).toFixed(3) + ")"], [1, "rgba(255,221,90," + (0.16 * li).toFixed(3) + ")"]]); ctx.beginPath(); ctx.moveTo(44 + nx * 5, 118 + ny * 5); ctx.lineTo(q[0] + w, q[1]); ctx.lineTo(q[0] - w, q[1]); ctx.lineTo(44 - nx * 5, 118 - ny * 5); ctx.closePath(); ctx.fill(); for (var m = 0; m < 3; m++){ var u = (T0 * 0.75 + m / 3 + i * 0.17) % 1, xx = D.lerp(44, q[0], 0.14 + 0.84 * u), yy = D.lerp(118, q[1], 0.14 + 0.84 * u); ctx.save(); ctx.globalAlpha *= li * Math.min(1, u * 5, (1 - u) * 5); ctx.strokeStyle = "#f5b400"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(xx - Math.cos(a) * 8, yy - Math.sin(a) * 8); ctx.lineTo(xx, yy); ctx.stroke(); ctx.restore(); } });
+        soleil(ctx, W, dk);
+        pa.forEach(function(p){ var q = traj(Y, p), u = q[2]; if (q[1] < 80) return; ctx.save(); ctx.globalAlpha *= D.clamp(Math.min(u * 8, (1 - u) * (p.k === "o2" ? 3.5 : 9), p.k === "o2" ? (q[1] - 80) / 22 : 1), 0, 1); mol(ctx, p.k, q[0], q[1], p.k === "suc" ? r0 * 1.15 : r0); ctx.restore(); }); });
+      /* étiquettes */
+      var a = Y.I(-0.94, 0.06, 0.2), b = Y.I(RE[0], RE[1], 0.14), e = Y.I(1.50, -0.62, 0.66), s2 = Y.I(1.06, 0.95, 0.12), g = Y.I(-0.2, 0, 0.44); Q.tag(ctx, Math.max(60, a[0] - 4), a[1] + (mob ? 58 : 82), [["thylacoïdes", "#1f6b2e", fs]], a[0] - 4, a[1] + 10, W);
+      Q.tag(ctx, b[0] - (mob ? 6 : 4), b[1] + (mob ? 52 : 74), [["réserve : " + D.fx(P, 0) + " %", JA, fs]], b[0], b[1] + 12, W); G.co = Q.tag(ctx, e[0] - 8, Math.max(96, e[1] - 26), [[C ? "CO₂" : "CO₂ coupé", OC, fs]], null, null, W); if (s > 2) Q.tag(ctx, s2[0] + 40, Math.min(392, s2[1] + 26), [["sucre", VI, fs]], null, null, W);
+      if (o > 2) D.raw(ctx, function(){ D.T(ctx, "O₂", g[0] + f * 0.50, Math.max(106, g[1] - f * 0.58), {s:fs + 3, w:900, c:dk ? "#8fc4ff" : BO, halo:true}); }); if (!on){ D.appel(ctx, 44, 118, 30, "#e0a100", T0); if (!SFA.studio) orb.conseil(ctx, mob ? 92 : 96, 399, T0); }
+      /* carte : réserve (aire), O₂ et sucre (courbes) */
+      var y0 = 418, ta = Math.max(0, TT - FEN); Q.carte(ctx, 14, y0, W - 28, H - y0 - 14); var A = D.plot(ctx, {L:60, R:W - 32, T:y0 + 52, B:H - 50, x0:ta, x1:ta + FEN, y0:0, y1:108, xt:[], yt:[[0, null], [50, null], [100, null]]}); [[0, "0"], [50, "50"], [100, "100"]].forEach(function(z){ D.T(ctx, z[1], A.L - 9, A.Y(z[0]), {s:14, w:600, c:D.MUT, a:"right"}); }); D.T(ctx, "temps", A.R, A.B + 17, {s:14, w:700, c:D.MUT, a:"right"});
+      var KK = hi.filter(function(z, i){ return z[0] >= ta || (hi[i + 1] && hi[i + 1][0] >= ta); }), fin = [TT, P, o, s]; KK = KK.concat([fin]); function px(z){ return Math.max(A.L, A.X(z[0])); } D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(242,185,29,.24)" : "rgba(242,185,29,.34)"; ctx.beginPath(); ctx.moveTo(px(KK[0]), A.B); KK.forEach(function(z){ ctx.lineTo(px(z), A.Y(z[1])); }); ctx.lineTo(px(fin), A.B); ctx.closePath(); ctx.fill(); });
+      D.line(ctx, KK.map(function(z){ return [px(z), A.Y(z[2])]; }), BO, 5.5); D.line(ctx, KK.map(function(z){ return [px(z), A.Y(z[3])]; }), VI, 2.6); D.dot(ctx, px(fin), A.Y(o), BO, 6); D.dot(ctx, px(fin), A.Y(s), VI, 4.5);
+      var lx = 28; [["réserve", JA, OJ], ["O₂ dégagé", BO, BO], [mob ? "sucre" : "sucre fabriqué", VI, VI]].forEach(function(z){ D.raw(ctx, function(){ D.rr(ctx, lx, y0 + 14, 15, 8, 3); ctx.fillStyle = dk ? D.nt(ctx, z[2]) : z[2]; ctx.fill(); }); lx += 21 + D.T(ctx, z[0], lx + 21, y0 + 18.5, {s:14, w:800, c:z[1], a:"left"}) + (mob ? 11 : 18); }); D.T(ctx, "%", A.L - 9, A.T - 7, {s:14, w:700, c:D.MUT, a:"right"});
+      V.end(); ro.set(0, D.fx(P, 0) + " %"); ro.set(1, D.fx(o, 0) + " %"); ro.set(2, D.fx(s, 0) + " %"); ro.set(3, String(su));
+      nt(L === 0 && P > 0.5 ? "Plus de lumière : les thylacoïdes ne dégagent plus de O₂ et ne rechargent plus la réserve." + (C ? " Le stroma fabrique encore du sucre en puisant dedans (" + D.fx(P, 0) + " %)." : "") : L === 0 ? "Réserve vide : le stroma ne fabrique plus de sucre. Il dépend de l'énergie captée par les thylacoïdes." : C === 0 ? "Sans CO₂, l'énergie ne sert plus : la réserve se remplit, puis les thylacoïdes se bloquent et le O₂ ne sort plus." : "Temps 1, dans les thylacoïdes : lumière captée, O₂ dégagé, énergie mise en réserve. Temps 2, dans le stroma : cette énergie transforme le CO₂ en sucre (6 CO₂ pour un sucre à 6 carbones).", L === 0 || C === 0 ? "warn" : "ok"); }
+    zero(); k.draw(render); k.loop(function(){ var dt = Math.min(tick(), 0.4), q; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; zero(); li = 1; } drive(demo.t); } for (q = dt; q > 1e-6; q -= 0.05) step(Math.min(0.05, q)); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-c05-phases> */

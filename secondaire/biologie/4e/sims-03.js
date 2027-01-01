@@ -380,69 +380,90 @@ SFA.sim({
 })();
 /* </v8 b4-c03-diffusion> */
 
+/* <v8 b4-c03-osmose> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré » : un tube en U en verre, gradué, avec une membrane au milieu vue à la loupe ; l'eau traverse, le sucre non, les niveaux bougent jusqu'à l'égalité des concentrations */
+var H = 588, SU = "#d9731a", EA = "#1a5fa8", VER = "#0f7a5c", Y0 = 340, SC = 1.08, KF = 60;
 SFA.sim({
   id:"b4-c03-osmose", ch:"c03", tag:"Classique · modèle",
   titre:"Osmose : l'eau va vers le plus concentré",
-  resume:"Deux compartiments séparés par une membrane perméable à l'eau seulement : suis le niveau de chaque côté.",
-  but:"Choisis la concentration en saccharose de chaque côté et lance. Compare le niveau final à la valeur prévue, puis rends la membrane perméable au sucre.",
-  aRetenir:"L'osmose est le passage de l'eau, à travers une membrane perméable à l'eau mais pas au soluté, du compartiment le moins concentré (hypotonique) vers le plus concentré (hypertonique). Elle s'arrête quand les concentrations sont égales (isotoniques).",
-  piege:"L'eau n'est pas « attirée par le sel » et elle ne va pas du plus concentré vers le moins concentré en soluté : c'est l'inverse. Modèle simplifié : pression hydrostatique négligée, volume limité entre 10 et 190 mL par compartiment.",
+  resume:"Un tube en U coupé par une membrane qui laisse passer l'eau mais pas le sucre : le niveau monte du côté le plus sucré, jusqu'à l'égalité des concentrations.",
+  but:"Clique dans un côté du tube pour y ajouter du sucre, ou règle les deux concentrations de départ. Regarde à la loupe ce qui traverse la membrane, puis compare les niveaux au repère vert. Essaie aussi une membrane qui laisse passer le sucre.",
+  aRetenir:"L'osmose est le passage de l'eau, à travers une membrane perméable à l'eau mais pas au soluté, du compartiment le moins concentré (hypotonique) vers le plus concentré (hypertonique). Le déplacement net s'arrête quand les concentrations sont égales (milieux isotoniques).",
+  piege:"L'eau n'est pas « attirée par le sucre » et elle ne va pas du plus concentré vers le moins concentré en soluté : c'est l'inverse. Modèle simplifié : on néglige la pression due à la différence de niveau, et chaque côté garde entre 10 et 190 mL.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:.8});
-    var st = {VL:100, nL:0, nR:0, t:0, seed:7};
-    var cl = k.slider("Concentration à gauche", 0, 1, 0.05, 0.6, "mol/L", function(){ rst(); });
-    var cr = k.slider("Concentration à droite", 0, 1, 0.05, 0.2, "mol/L", function(){ rst(); });
-    var sol = k.toggle("Membrane perméable aussi au sucre (diffusion)", false, function(){ rst(); });
-    var ro = k.readouts(["Volume gauche", "Volume droite", "Conc. gauche", "Conc. droite"]);
-    var nt = k.note("", "");
-    function rst(){ st.VL = 100; st.nL = cl.value * 100; st.nR = cr.value * 100; st.cL = cl.value; st.cR = cr.value; st.t = 0; lp.pause(); }
-    var lp = k.loop(function(dt){
-      for (var s = 0; s < 5; s++){
-        var h = dt / 5;
-        if (sol.value){ var d = st.cL - st.cR; st.cL -= 0.5 * d * h; st.cR += 0.5 * d * h; }
-        else {
-          var VR = 200 - st.VL, cL = st.nL / st.VL, cR = st.nR / VR, flux = 40 * (cL - cR) * h;
-          var nv = Math.max(10, Math.min(190, st.VL + flux)); st.VL = nv;
-        }
-      }
-      st.t += dt; k.redraw();
-    });
-    rst();
-    k.button("▶ Lancer", function(){ lp.play(); }, true);
-    k.button("❚❚ Pause", function(){ lp.pause(); });
-    k.button("↺ Remettre à zéro", function(){ rst(); });
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, VR = 200 - st.VL;
-      var cL = sol.value ? st.cL : (st.nL / st.VL), cR = sol.value ? st.cR : (st.nR / VR);
-      var vL = sol.value ? 100 : st.VL, vR = sol.value ? 100 : VR;
-      var top = 20, bot = H - 36, hh = bot - top, wi = (W - 60) / 2, xL = 20, xR = 40 + wi;
-      function hgt(v){ return v / 200 * hh * 1.0; }
-      function dots(x0, vol, conc, seed){
-        var r = B4.rng(seed), n = Math.round(conc * vol * 0.5), hw = hgt(vol), y0 = bot - hw;
-        for (var i = 0; i < n; i++) S.draw.dot(c, x0 + 6 + r() * (wi - 12), y0 + 6 + r() * Math.max(1, hw - 12), 3, "#B45309");
-      }
-      [[xL, vL, cL, 3], [xR, vR, cR, 5]].forEach(function(a){
-        ctx.fillStyle = "rgba(147,197,253,.5)"; ctx.fillRect(a[0], bot - hgt(a[1]), wi, hgt(a[1]));
-        dots(a[0], a[1], a[2], a[3]);
-        ctx.strokeStyle = "#13233a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(a[0], top); ctx.lineTo(a[0], bot); ctx.lineTo(a[0] + wi, bot); ctx.lineTo(a[0] + wi, top); ctx.stroke();
-      });
-      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = "#2e6b55"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W / 2, top); ctx.lineTo(W / 2, bot); ctx.stroke(); ctx.restore();
-      B4.txt(c, "membrane", W / 2, top - 8, "#2e6b55", 12);
-      B4.txt(c, S.fmt(vL, 0) + " mL", xL + wi / 2, bot - hgt(vL) - 10, B4.pal.ink, 13); B4.txt(c, S.fmt(vR, 0) + " mL", xR + wi / 2, bot - hgt(vR) - 10, B4.pal.ink, 13);
-      /* niveau final prévu */
-      var tot = cl.value + cr.value, eq = sol.value ? 100 : (tot === 0 ? 100 : Math.max(10, Math.min(190, 200 * cl.value / tot)));
-      S.draw.line(c, xL - 6, bot - hgt(eq), xL + 16, bot - hgt(eq), B4.pal.red, 2, [4, 3]); S.draw.line(c, xR + wi - 16, bot - hgt(200 - eq), xR + wi + 6, bot - hgt(200 - eq), B4.pal.red, 2, [4, 3]);
-      B4.txt(c, "tirets rouges : niveau final prévu", W / 2, H - 12, B4.pal.red, 12);
-      if (!sol.value && Math.abs(cL - cR) > 0.01 && st.t > 0.1) { var dir = cL > cR ? 1 : -1; S.draw.arrow(c, W / 2 - dir * 22, (top + bot) / 2, W / 2 + dir * 22, (top + bot) / 2, B4.pal.acc, 4); B4.txt(c, "eau", W / 2, (top + bot) / 2 - 14, B4.pal.acc, 12); }
-      ro.set(0, S.fmt(vL, 0) + " mL"); ro.set(1, S.fmt(vR, 0) + " mL"); ro.set(2, S.fmt(cL, 2) + " mol/L"); ro.set(3, S.fmt(cR, 2) + " mol/L");
-      var eqp = Math.abs(cL - cR) < 0.01;
-      if (cl.value === cr.value && !sol.value) nt.set("Concentrations égales : milieux isotoniques, aucun mouvement net d'eau.", "ok");
-      else if (sol.value) nt.set("Si le sucre peut passer, il diffuse du côté concentré vers le côté dilué jusqu'à égaliser les concentrations : le volume d'eau de chaque côté ne change pas (pas d'osmose).", "");
-      else if (cl.value === 0 && cr.value > 0 || cr.value === 0 && cl.value > 0) nt.set("Un côté sans soluté : l'eau passe vers le côté sucré jusqu'à la limite du dispositif (10 mL).", "warn");
-      else nt.set((cl.value > cr.value ? "Gauche hypertonique, droite hypotonique" : "Droite hypertonique, gauche hypotonique") + " : l'eau passe du côté le moins concentré vers le plus concentré. Niveau final prévu à gauche : " + S.fmt(eq, 0) + " mL (volume total 200 mL, concentrations égales). " + (eqp ? "Équilibre atteint." : ""), "");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.5, T0 = 0, G = {}, st = {V:100, nL:60, nR:20}, pose = [], h3 = function(a, b){ var z = Math.sin(a * 127.1 + b * 311.7 + 7.3) * 43758.5453; return z - Math.floor(z); };
+    var cl = k.slider("Concentration de départ à gauche", 0, 1, 0.05, 0.6, "mol/L", neuf), cr = k.slider("Concentration de départ à droite", 0, 1, 0.05, 0.2, "mol/L", neuf), sol = k.toggle("Membrane qui laisse aussi passer le sucre", false, neuf);
+    k.button("Recommencer", function(){ neuf(); }, true);
+    var demo = D.demo(k, function(){ cl.set(0.6); cr.set(0.2); if (sol.value) sol.set(false); pose = []; drive(0); }), ro = k.readouts(["Volume à gauche", "Volume à droite", "Concentration à gauche", "Concentration à droite"]), nt = D.note(k);
+    function stop(){ demo.stop(); }
+    function neuf(){ stop(); st = {V:100, nL:cl.value * 100, nR:cr.value * 100, w:0.5}; pose = []; }
+    function prevu(){ var s = st.nL + st.nR; return sol.value || s < 1e-9 ? 100 : D.clamp(200 * st.nL / s, 10, 190); }
+    /* un pas de temps : débit d'eau proportionnel à l'écart des concentrations ; si le sucre passe, c'est lui qui diffuse */
+    function avance(q, dt, su){ var n = Math.ceil(dt * 120), h = dt / Math.max(1, n), i; for (i = 0; i < n; i++){ var d = q.nL / q.V - q.nR / (200 - q.V); if (su){ q.nL -= 50 * d * h; q.nR += 50 * d * h; } else q.V = D.clamp(q.V + KF * d * h, 10, 190); } return q; }
+    function drive(t){ st = {V:100, nL:60, nR:20}; avance(st, D.clamp(t - 6.7, 0, 9), false); if (t > 13 && Math.abs(st.V - 150) < 0.7) st.V = 150; }
+    var TI = [[0, "De quel côté l'eau va-t-elle passer ?", null],
+      [3.2, [["À gauche, "], ["3 fois plus de sucre", SU]], ["0,6 mol/L à gauche, 0,2 mol/L à droite"]],
+      [6.7, [["L'eau", EA], [" traverse, pas "], ["le sucre", SU]], ["le sucre est trop gros pour les trous de la membrane", "le sucre est trop gros pour la membrane"]],
+      [13.4, [["Égalité : "], ["0,4 mol/L partout", VER]], ["150 mL à gauche, 50 mL à droite : les niveaux s'arrêtent", "150 mL et 50 mL : ça s'arrête"]],
+      [18, [["L'eau", EA], [" va vers le plus concentré"]], ["elle dilue le côté sucré jusqu'à l'égalité : c'est l'osmose", "jusqu'à l'égalité : c'est l'osmose"]]];
+    /* ---- gestes : un clic dans un côté ajoute 5 mmol de sucre ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.g; if (!g) return; var z = p.y > 86 && p.y < 398 ? (p.x > g.xl - 6 && p.x < g.xl + g.w + 6 ? "L" : p.x > g.xr - 6 && p.x < g.xr + g.w + 6 ? "R" : null) : null; if (type === "move"){ c.cv.style.cursor = z ? "pointer" : "default"; return; }
+      if (type === "down" && z){ var s0 = z === "L" ? cl : cr; stop(); cl.set(Math.round(cl.value * 20) / 20); if (s0.value < 0.999){ s0.set(Math.round((s0.value + 0.05) * 20) / 20); pose.push({z:z, t:0, x:(h3(T0, 2) - 0.5) * 0.5}); } } });
+    c.cv.style.touchAction = "pan-y";
+    /* ---- dessins ---- */
+    function sucre(x, a, b, r, al){ var i, g; x.save(); x.globalAlpha *= al; x.beginPath(); for (i = 0; i < 6; i++){ g = i * 1.0472 + 0.5236; x[i ? "lineTo" : "moveTo"](a + r * Math.cos(g), b + r * Math.sin(g)); } x.closePath(); x.fillStyle = D.rad(x, a - r * 0.35, b - r * 0.4, r * 0.1, r * 1.3, [[0, "#ffe2b8"], [0.5, "#f09a3a"], [1, "#b85a08"]]); x.fill(); x.strokeStyle = "rgba(120,55,0,.55)"; x.lineWidth = Math.max(0.8, r * 0.1); x.stroke(); x.restore(); }
+    function eauM(x, a, b, r, al, an){ x.save(); x.globalAlpha *= al; x.translate(a, b); x.rotate(an || 0); D.disc(x, -r * 0.75, r * 0.5, r * 0.55, "#e9f3ff"); D.disc(x, r * 0.75, r * 0.5, r * 0.55, "#e9f3ff"); x.fillStyle = D.rad(x, -r * 0.3, -r * 0.4, r * 0.1, r * 1.2, [[0, "#b9dcff"], [0.5, "#3b8fe8"], [1, "#164f9c"]]); x.beginPath(); x.arc(0, 0, r, 0, 6.2832); x.fill(); x.restore(); }
+    function verre(x, x0, x1, yh, dk){ x.fillStyle = D.lin(x, x0, 0, x1, 0, dk ? [[0, "rgba(190,215,245,.22)"], [0.2, "rgba(190,215,245,.05)"], [0.8, "rgba(190,215,245,.04)"], [1, "rgba(190,215,245,.2)"]] : [[0, "rgba(120,150,185,.30)"], [0.2, "rgba(255,255,255,.45)"], [0.75, "rgba(255,255,255,.25)"], [1, "rgba(120,150,185,.34)"]]); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), su = !!sol.value, VL = st.V, VR = 200 - VL, cL = st.nL / VL, cR = st.nR / VR, dc = cL - cR, fin = Math.abs(dc) < 0.006, eq = prevu(), ceq = su ? (st.nL + st.nR) / 200 : st.nL / eq, lim = !su && (VL <= 10.01 || VL >= 189.99) && !fin, i, j, f2 = function(z){ return D.nz(z, 2); }, f0 = function(z){ return D.fx(z, 0); }, mvt = !su && !fin && !lim && (!on || t >= 6.7);
+      if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else if (st.nL + st.nR < 1e-9) D.head(ctx, W, "Eau pure des deux côtés", ["rien ne change : ajoute du sucre d'un côté", "ajoute du sucre d'un côté"]); else if (su) D.head(ctx, W, fin ? [["Égalité : "], [f2(ceq) + " mol/L", VER]] : [["Le sucre", SU], [" passe aussi"]], ["les niveaux ne bougent pas : ce n'est plus de l'osmose", "les niveaux ne bougent pas"]); else if (lim) D.head(ctx, W, "Presque toute l'eau a traversé", ["il reste 10 mL : la limite de ce modèle", "limite du modèle : 10 mL"]); else if (fin) D.head(ctx, W, [["Égalité : "], [f2(ceq) + " mol/L", VER]], Math.abs(VL - 100) < 0.3 ? ["l'eau passe autant dans un sens que dans l'autre", "les niveaux ne bougent pas"] : [f0(VL) + " mL à gauche, " + f0(VR) + " mL à droite : plus de déplacement net", f0(VL) + " mL et " + f0(VR) + " mL : ça s'arrête"]); else D.head(ctx, W, [["L'eau", EA], [" va vers la " + (dc > 0 ? "gauche" : "droite")]], ["le côté " + (dc > 0 ? "gauche" : "droit") + " est le plus concentré en sucre", "c'est le côté le plus sucré"]);
+      var w = mob ? 76 : 106, mg = mob ? 42 : 50, xl = mg, xr = W - mg - w, xm = W / 2, yt = Y0 - 200 * SC - 12, yb = Y0 + 54, hy = function(v){ return Y0 - v * SC; }, e = 8, yL = hy(VL), yR = hy(VR), n0 = function(a){ return [Math.floor(a), a - Math.floor(a)]; }; G.g = {xl:xl, xr:xr, w:w};
+      D.raw(ctx, function(){
+        function corps(x){ x.beginPath(); x.moveTo(xl, yt); x.lineTo(xl, yb - 24); x.arcTo(xl, yb, xl + 24, yb, 24); x.lineTo(xr + w - 24, yb); x.arcTo(xr + w, yb, xr + w, yb - 24, 24); x.lineTo(xr + w, yt); x.lineTo(xr, yt); x.lineTo(xr, Y0 - 10); x.arcTo(xr, Y0, xr - 10, Y0, 10); x.lineTo(xl + w + 10, Y0); x.arcTo(xl + w, Y0, xl + w, Y0 - 10, 10); x.lineTo(xl + w, yt); x.closePath(); }
+        /* ombre au sol */ ctx.fillStyle = dk ? "rgba(0,0,0,.45)" : "rgba(25,45,75,.15)"; ctx.beginPath(); ctx.ellipse(W / 2, yb + 5, W / 2 - mg + 14, 7, 0, 0, 6.2832); ctx.fill();
+        /* eau */ var E1 = dk ? "#2f72bb" : "#a6d3f5"; ctx.save(); corps(ctx); ctx.clip(); verre(ctx, xl, xl + w, yt, dk); ctx.fillRect(xl, yt, w, yb - yt); verre(ctx, xr, xr + w, yt, dk); ctx.fillRect(xr, yt, w, yb - yt);
+        ctx.fillStyle = E1; ctx.fillRect(xl, Y0 - 1, xr + w - xl, yb - Y0 + 1); var so = dk ? "rgba(8,32,68," : "rgba(28,104,176,", cla = dk ? "rgba(120,180,240," : "rgba(255,255,255,"; [[xl, yL, 1], [xr, yR, 0]].forEach(function(q){ ctx.fillStyle = E1; ctx.fillRect(q[0], q[1], w, Y0 - q[1] + 1); [[0, 0.30, 1], [1, 0.70, 0]].forEach(function(b){ var ou = q[2] === b[2], X0 = q[0] + b[0] * w; ctx.fillStyle = D.lin(ctx, X0, 0, q[0] + b[1] * w, 0, [[0, so + ".42)"], [1, so + "0)"]]); ctx.fillRect(b[0] ? q[0] + b[1] * w : q[0], q[1], w * 0.30, (ou ? yb : Y0 - 4) - q[1]); }); ctx.fillStyle = D.lin(ctx, q[0] + w * 0.16, 0, q[0] + w * 0.62, 0, [[0, cla + "0)"], [0.4, cla + ".34)"], [1, cla + "0)"]]); ctx.fillRect(q[0], q[1], w, Y0 - q[1]); }); ctx.fillStyle = D.lin(ctx, 0, yb - 30, 0, yb, [[0, so + "0)"], [1, so + ".42)"]]); ctx.fillRect(xl, yb - 30, xr + w - xl, 30);
+        ctx.restore();
+        /* sucre : le nombre de grains ne change pas quand l'eau bouge */
+        function grains(n, x0, yn, s, tube){ var q = n0(n * 0.5), i, N = q[0] + (q[1] > 0.02 ? 1 : 0); for (i = 0; i < N; i++){ var a = i === q[0] ? q[1] : 1, u = (0.5 + i * 0.61803) % 1, z = (0.5 + i * 0.41421 + 0.1 * h3(i, s)) % 1, wx = Math.sin(T0 * (0.7 + 0.5 * h3(i, 3)) + i * 2.4) * 5, wy = Math.cos(T0 * (0.6 + 0.5 * h3(i, 4)) + i * 1.7) * 4, r = mob ? 4.6 : 5.4; if (i % 6 === 4){ var t0 = x0 + w * 0.5, t1 = xm + tube * 22; sucre(ctx, D.lerp(t0, t1, u) + wx, D.lerp(Y0 + 15, yb - 14, z) + wy, r, a); } else sucre(ctx, x0 + 11 + u * (w - 22) + wx * 0.6, D.lerp(yn + 13, Y0 + 2, z) + wy * Math.min(1, (Y0 - yn) / 60), r, a); } }
+        grains(st.nL, xl, yL, 1, -1); grains(st.nR, xr, yR, 2, 1);
+        /* surfaces, verre */
+        [[xl, yL], [xr, yR]].forEach(function(q){ ctx.beginPath(); ctx.ellipse(q[0] + w / 2, q[1], w / 2 - 1, e, 0, 0, 6.2832); ctx.fillStyle = dk ? "#5fa3e6" : "#dff0fc"; ctx.fill(); ctx.strokeStyle = dk ? "#9ccbff" : "#4f9ad6"; ctx.lineWidth = 1.4; ctx.stroke(); }); corps(ctx); ctx.strokeStyle = dk ? "#a9c4e6" : "#58728f"; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.stroke(); [xl, xr].forEach(function(x0){ ctx.beginPath(); ctx.ellipse(x0 + w / 2, yt, w / 2, e, 0, 0, 6.2832); ctx.fillStyle = dk ? "rgba(190,215,245,.18)" : "rgba(255,255,255,.8)"; ctx.fill(); ctx.stroke(); ctx.strokeStyle = dk ? "rgba(220,235,255,.28)" : "rgba(255,255,255,.7)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0 + 11, yt + 24); ctx.lineTo(x0 + 11, Y0 - 24); ctx.stroke(); ctx.strokeStyle = dk ? "#a9c4e6" : "#58728f"; ctx.lineWidth = 2.4; });
+        /* membrane dans le tube */ ctx.fillStyle = dk ? "#8fa5c4" : "#5f7088"; D.rr(ctx, xm - 9, Y0 - 7, 18, 9, 3); ctx.fill(); D.rr(ctx, xm - 9, yb - 2, 18, 9, 3); ctx.fill(); for (i = 0; i < 6; i++){ ctx.fillStyle = dk ? "#e8c27a" : "#a8742a"; D.rr(ctx, xm - 4, Y0 + 3 + i * 8.5, 8, 5.4, 2); ctx.fill(); } });
+      /* graduations */
+      for (i = 0; i <= 200; i += 25){ var gy = hy(i), gr = i % 50 === 0; if (i === 0) continue; [[xl, -1], [xr + w, 1]].forEach(function(q){ D.line(ctx, [[q[0], gy], [q[0] - q[1] * (gr ? 13 : 8), gy]], dk ? "#dbe9fb" : "#3f5671", gr ? 1.8 : 1.2); if (gr) D.T(ctx, "" + i, q[0] + q[1] * 7, gy, {s:12.5, w:700, c:D.MUT, a:q[1] < 0 ? "right" : "left"}); }); }
+      /* niveau prévu, volume lu */
+      var vp = (!on || t >= 13.4) && !su && st.nL + st.nR > 0; if (vp) [[xl, eq], [xr, 200 - eq]].forEach(function(q){ D.line(ctx, [[q[0] - 4, hy(q[1])], [q[0] + w + 4, hy(q[1])]], dk ? "#5fe0b0" : VER, 2.4, [7, 5]); });
+      [[xl, VL, yL, eq], [xr, VR, yR, 200 - eq]].forEach(function(q){ var ty = q[2] - 21; if (ty < yt + 16 || (vp && hy(q[3]) < q[2] - 3)) ty = q[2] + 24; D.T(ctx, f0(q[1]) + " mL", q[0] + w / 2, ty, {s:mob ? 15 : 17, w:800, c:EA, halo:true}); });
+      /* loupe sur la membrane */
+      var R = Math.min((xr - xl - w) / 2 - 4, 84), lx = xm, ly = mob ? 226 : 214; D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(150,190,240,.16)" : "rgba(70,120,180,.13)"; ctx.beginPath(); ctx.moveTo(xm - 10, Y0 + 8); ctx.lineTo(lx - R * 0.94, ly + R * 0.34); ctx.lineTo(lx + R * 0.94, ly + R * 0.34); ctx.lineTo(xm + 10, Y0 + 8); ctx.fill();
+        D.disc(ctx, lx + 2, ly + 5, R + 4, dk ? "rgba(0,0,0,.5)" : "rgba(20,40,70,.18)"); D.disc(ctx, lx, ly, R + 4, dk ? "#a9c4e6" : "#3f5671"); ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, R, 0, 6.2832); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, ly - R, 0, ly + R, dk ? [[0, "#1d4f86"], [1, "#163a66"]] : [[0, "#e4f2fd"], [1, "#bfdff6"]]); ctx.fillRect(lx - R, ly - R, 2 * R, 2 * R);
+        var pas = su ? 38 : 27, tr = su ? 25 : 10, hb = pas - tr, nb = Math.ceil(R / pas) + 1, pr = D.clamp(0.5 + (mvt ? 0.42 * Math.tanh(dc * 5) : 0), 0, 1), rs = mob ? 8.5 : 10.5;
+        for (i = 0; i < 34; i++){ var bx = (h3(i, 1) * 2 - 1) * R, by = (h3(i, 2) * 2 - 1) * R; if (Math.abs(bx) < 16) bx += bx < 0 ? -16 : 16; eauM(ctx, lx + bx + 5 * Math.sin(T0 * 1.1 + i), ly + by + 5 * Math.cos(T0 * 0.9 + i * 2), 3.2, 0.5, i + T0 * 0.5); }
+        /* sucre de chaque côté, en nombre proportionnel à la concentration */
+        [[-1, cL], [1, cR]].forEach(function(q){ var m = q[1] * 10, n = Math.ceil(m), i; for (i = 0; i < Math.min(n, 11); i++){ var a = D.clamp((m - i) * 4 - 1.2, 0, 1), P = [[0.42, 0.05], [0.66, -0.42], [0.55, 0.50], [0.33, -0.70], [0.82, 0.10], [0.28, 0.80], [0.36, -0.30], [0.80, -0.20], [0.30, 0.38], [0.62, 0.22], [0.58, -0.12]][i], o = 15 + rs; sucre(ctx, lx + q[0] * Math.max(o, P[0] * R + 4 * Math.sin(T0 * 1.3 + i * 2)), ly + P[1] * R + 5 * Math.cos(T0 * 1.1 + i * 1.3), rs, a); } });
+        /* membrane : blocs et trous */ for (i = -nb; i <= nb; i++){ var my = ly + i * pas; ctx.fillStyle = D.lin(ctx, lx - 9, 0, lx + 9, 0, [[0, "#8a5a1a"], [0.4, "#e2b366"], [1, "#9a6520"]]); D.rr(ctx, lx - 9, my + tr / 2, 18, hb, 5); ctx.fill(); }
+        /* eau qui traverse, et sucre si la membrane le laisse passer */ var NM = 12; for (i = 0; i < NM; i++){ var dg = (i + 0.5) / NM < pr ? -1 : 1, lane = Math.round((h3(i, 7) * 2 - 1) * (nb - 2)), u = (T0 * (0.30 + 0.12 * h3(i, 8)) + i * 0.618) % 1, px = dg * (-1 + 2 * u) * 46; eauM(ctx, lx + px, ly + lane * pas + (Math.abs(px) > 12 ? (Math.abs(px) - 12) * (h3(i, 9) - 0.5) * 0.9 : 0), 4.7, Math.min(1, u * 6, (1 - u) * 6), T0 * 2 + i); }
+        if (su){ var ps = D.clamp(0.5 + 0.42 * Math.tanh(dc * 5), 0, 1); for (i = 0; i < 4; i++){ var d2 = (i + 0.5) / 4 < ps ? 1 : -1, u2 = (T0 * 0.22 + i * 0.25) % 1; sucre(ctx, lx + d2 * (-1 + 2 * u2) * 50, ly + (i % 2 ? 1 : 0) * pas - (i === 3 ? pas : 0), rs, st.nL + st.nR > 0 ? Math.min(1, u2 * 5, (1 - u2) * 5) : 0); } }
+        ctx.restore(); ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, R - 5, 3.6, 4.5); ctx.stroke(); });
+      D.T(ctx, D.pick(ctx, ["la membrane, à la loupe", "membrane à la loupe", "membrane"], 13.5, 800, xr - xl - w - 14), lx, ly - R - 16, {s:13.5, w:800, c:"#8a5a1a"});
+      /* sens de l'eau */ if (mvt){ var s = dc > 0 ? -1 : 1, la = 34 + 20 * Math.min(1, Math.abs(dc) * 2), ya = (Y0 + yb) / 2; D.arrow(ctx, xm - s * la, ya, xm + s * la, ya, EA, 3 + 5 * Math.min(1, Math.abs(dc) * 2), 15); D.T(ctx, "eau", xm - s * (la + 20), ya, {s:15, w:800, c:EA, halo:true}); }
+      if (!on){ [["L", xl], ["R", xr]].forEach(function(q){ D.tag(ctx, "+ sucre", q[1] + w / 2, yt - 15, {s:13, c:SU}); }); pose.forEach(function(p){ var x0 = (p.z === "L" ? xl : xr) + w * (0.5 + p.x), y1 = p.z === "L" ? yL : yR, yy = D.lerp(yt - 2, y1 - 6, p.t * p.t); D.raw(ctx, function(){ ctx.save(); ctx.translate(x0, yy); ctx.rotate(p.t * 2); ctx.fillStyle = "#ffffff"; D.rr(ctx, -8, -8, 16, 16, 3); ctx.fill(); ctx.strokeStyle = SU; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }); }); }
+      /* carte : les deux concentrations sur la même échelle */
+      var yc = 410; D.card(ctx, 10, yc, W - 20, H - yc - 10); var L = 26, Q = W - 26, X = function(z){ return L + z * (Q - L); }, hb = 24; [["à gauche", cL, st.nL, VL], ["à droite", cR, st.nR, VR]].forEach(function(q, i){ var y = yc + 32 + i * 58, xx = X(Math.min(1, q[1])); D.T(ctx, q[0] + " : " + D.nz(q[2], 1) + " mmol de sucre dans " + f0(q[3]) + " mL", L, y - 13, {s:mob ? 13 : 14, w:700, a:"left"});
+        D.raw(ctx, function(){ D.rr(ctx, L, y, Q - L, hb, 8); ctx.fillStyle = dk ? "#22324d" : "#e9edf3"; ctx.fill(); ctx.save(); D.rr(ctx, L, y, Q - L, hb, 8); ctx.clip(); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + hb, [[0, "#f3a95c"], [0.5, dk ? "#d07a2b" : SU], [1, "#b65c0e"]]); ctx.fillRect(L, y, xx - L, hb); ctx.restore(); }); D.T(ctx, f2(q[1]) + " mol/L", xx + 8 + D.tw(ctx, f2(q[1]) + " mol/L", 15, 800) > Q ? xx - 8 : xx + 8, y + hb / 2 + 0.5, {s:15, w:800, c:xx + 8 + D.tw(ctx, f2(q[1]) + " mol/L", 15, 800) > Q ? "#ffffff" : D.OTX, a:xx + 8 + D.tw(ctx, f2(q[1]) + " mol/L", 15, 800) > Q ? "right" : "left"}); });
+      var y2 = yc + 32 + 58 + hb; [0, 0.5, 1].forEach(function(z){ D.T(ctx, D.nz(z, 1), X(z), y2 + 18, {s:12.5, w:600, c:D.MUT, a:z === 0 ? "left" : z === 1 ? "right" : "center"}); }); D.T(ctx, mob ? "concentration (mol/L)" : "concentration en sucre (mol/L)", Q, y2 + 36, {s:13, w:700, c:D.MUT, a:"right"});
+      if ((!on || t >= 13.4) && !lim && st.nL + st.nR > 0){ var xe = X(ceq), vt = dk ? "#5fe0b0" : VER; D.raw(ctx, function(){ ctx.fillStyle = vt; [yc + 32 + hb + 2, y2 + 2].forEach(function(y){ ctx.beginPath(); ctx.moveTo(xe, y); ctx.lineTo(xe - 6, y + 9); ctx.lineTo(xe + 6, y + 9); ctx.fill(); }); ctx.beginPath(); ctx.moveTo(L + 6, y2 + 31); ctx.lineTo(L, y2 + 40); ctx.lineTo(L + 12, y2 + 40); ctx.fill(); }); D.T(ctx, "égalité : " + f2(ceq), L + 17, y2 + 36, {s:13.5, w:800, c:VER, a:"left"}); }
+      V.end();
+      ro.set(0, f0(VL) + " mL"); ro.set(1, f0(VR) + " mL"); ro.set(2, f2(cL) + " mol/L"); ro.set(3, f2(cR) + " mol/L");
+      nt(st.nL + st.nR < 1e-9 ? "Sans sucre, l'eau traverse la membrane autant dans un sens que dans l'autre : les niveaux ne bougent pas." : su ? "Le sucre diffuse du côté le plus concentré vers le moins concentré, jusqu'à l'égalité. L'eau n'a plus de raison de se déplacer : pas d'osmose." : lim ? "Un côté n'a presque pas de sucre : l'égalité est impossible, l'eau passe jusqu'à la limite du modèle." : fin ? "Milieux isotoniques : l'eau traverse toujours, mais autant dans un sens que dans l'autre. La quantité de sucre de chaque côté n'a pas changé." : (dc > 0 ? "À gauche, le milieu est hypertonique ; à droite, hypotonique." : "À droite, le milieu est hypertonique ; à gauche, hypotonique.") + (on && t < 13.4 ? " De quel côté le niveau va-t-il monter ?" : " Niveaux prévus (tirets verts) : " + f0(eq) + " mL à gauche, " + f0(200 - eq) + " mL à droite, quand les concentrations seront égales."), fin ? "ok" : ""); }
+    k.draw(render); k.loop(function(){ var dt = Math.min(0.1, tick()), i; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { pose.forEach(function(p){ p.t += dt * 2; if (p.t >= 1){ if (p.z === "L") st.nL = Math.min(100, st.nL + 5); else st.nR = Math.min(100, st.nR + 5); } }); pose = pose.filter(function(p){ return p.t < 1; }); if (st.w > 0) st.w -= dt; else { avance(st, dt, !!sol.value); if (!sol.value && Math.abs(st.V - prevu()) < 0.25) st.V = prevu(); } } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-c03-osmose> */
 
 /* <v8 b4-c03-bain> */
 (function(){

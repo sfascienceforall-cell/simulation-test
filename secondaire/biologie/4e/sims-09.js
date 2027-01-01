@@ -365,109 +365,95 @@ SFA.sim({
   }
 });
 
+/* <v8 b4-c09-traduction> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 « labo épuré clair » : un grand ribosome ouvert, l'ARNm et ses lettres, les ARNt qui apportent les acides aminés ; dessous, la liste codon → acide aminé, puis le tableau du code génétique */
+var H = 620, CA = "#d9781a", CR = "#6a58c8", CT = "#2f6fb5", CP = "#1f8a5b", TF = 26.5;
 SFA.sim({
   id:"b4-c09-traduction", ch:"c09", tag:"Animation · code génétique",
   titre:"Traduction : le ribosome lit l'ARNm codon par codon",
-  resume:"Avance le ribosome sur l'ARNm : à chaque codon, un ARNt apporte l'acide aminé correspondant et la chaîne s'allonge.",
-  but:"Choisis un gène, fais avancer le ribosome (curseur, bouton ou animation). Touche une case du tableau : tous les codons du même acide aminé s'allument (le code est redondant).",
+  resume:"Fais avancer l'ARNm dans le ribosome : à chaque groupe de 3 lettres, un ARNt apporte un acide aminé et la protéine s'allonge.",
+  but:"Glisse l'ARNm dans le ribosome, ou touche-le pour passer au codon suivant. Choisis un gène, puis touche une case du tableau : tous les codons du même acide aminé s'allument (le code est redondant).",
   aRetenir:"Le ribosome lit l'ARNm par groupes de 3 bases (codons). Chaque codon correspond à un acide aminé (code génétique), amené par un ARNt dont l'anticodon est complémentaire. La traduction commence au codon AUG (Met) et s'arrête à un codon stop (UAA, UAG, UGA). Le code est redondant : plusieurs codons pour un même acide aminé, mais jamais un codon pour deux acides aminés.",
   piege:"Un codon = 3 bases d'ARNm ; un anticodon = 3 bases de l'ARNt, complémentaires du codon. Les codons stop ne codent aucun acide aminé.",
   build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:.98}), tb = k.canvas(258);
-    var gene = k.select("Gène", [["hbb","β-globine (début du gène)"],["art","Gène court n° 1"],["art2","Gène court n° 2"]], "hbb");
-    var pos = k.slider("Codon lu (site A)", 0, 12, 1, 3, "");
-    var ro = k.readouts(["Codon", "Anticodon de l'ARNt", "Acide aminé", "Chaîne en cours"]);
-    var nt = k.note("", "");
-    var disp = 3, probe = null, tgt = 3;
-    var COL = {A:P.green, U:P.violet, G:P.acc, C:P.amber};
-    var anim = k.loop(function(dt){ var d = tgt - disp; if (Math.abs(d) < 0.01){ disp = tgt; anim.pause(); } else disp += d * Math.min(1, dt * 7); k.redraw(); });
-    var auto = k.loop(function(dt, t){ if (!auto._a) auto._a = 0; auto._a += dt; if (auto._a > 1.1){ auto._a = 0; var n = B4.GENES[gene.value].s.length / 3 - 1; if (pos.value >= n){ auto.pause(); return; } pos.set(pos.value + 1); go(); } });
-    function go(){ tgt = pos.value; anim.play(); }
-    pos.el.addEventListener("input", go);
-    gene.el.addEventListener("change", function(){ pos.el.max = B4.GENES[gene.value].s.length / 3 - 1; pos.set(Math.min(pos.value, pos.el.max)); disp = tgt = pos.value; k.redraw(); });
-    k.button("▶ Lecture automatique", function(){ if (pos.value >= pos.el.max) pos.set(0); go(); auto.play(); }, true);
-    k.button("Codon suivant", function(){ auto.pause(); pos.set(Math.min(+pos.el.max, pos.value + 1)); go(); });
-    k.button("❚❚ Pause", function(){ auto.pause(); });
-    var HYD = "AVLIMFWPGC", POS = "KRH", NEG = "DE";
-    function aaCol(a){ return POS.indexOf(a) >= 0 ? P.blue : NEG.indexOf(a) >= 0 ? P.red : HYD.indexOf(a) >= 0 ? P.amber : P.teal; }
-    function tRNA(x, y, anti, aa, col, ghost){
-      var ctx = c.ctx; ctx.save(); if (ghost) ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = "#5b6f94"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x - 9, y - 22); ctx.moveTo(x + 9, y); ctx.lineTo(x + 9, y - 22); ctx.stroke();
-      ctx.fillStyle = "#dbe4f5"; ctx.beginPath(); ctx.moveTo(x - 9, y - 22); ctx.lineTo(x + 9, y - 22); ctx.lineTo(x + 9, y - 36); ctx.lineTo(x - 9, y - 36); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x - 9, y - 30); ctx.lineTo(x - 22, y - 30); ctx.moveTo(x + 9, y - 30); ctx.lineTo(x + 22, y - 30); ctx.stroke();
-      S.draw.dot(c, x, y - 44, 11, col); ctx.fillStyle = "#fff"; ctx.font = "800 9px Mulish, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(aa, x, y - 44);
-      ctx.restore();
-      for (var i = 0; i < 3; i++) S.draw.text(c, anti[i], x + (i - 1) * 14, y + 8, {size:12, color:COL[anti[i]]});
-    }
-    k.draw(function(){
-      var rna = B4.GENES[gene.value].s.replace(/T/g, "U"), nc = rna.length / 3, p = Math.min(nc - 1, pos.value);
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, cw = Math.min(54, (W - 20) / 5.5), cx = W / 2 - cw * 0.15, ym = H * 0.58, bh = 30;
-      var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#f7f4fc"); bg.addColorStop(1, "#efeaf8"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      /* ribosome : grande sous-unité (haut) et petite (bas) */
-      var rl = cx - cw * 1.8, rr = cx + cw * 1.8;
-      ctx.save(); var lg = ctx.createLinearGradient(0, ym - 118, 0, ym - 20); lg.addColorStop(0, "#c9bde8"); lg.addColorStop(1, "#ddd5f2");
-      ctx.beginPath(); ctx.moveTo(rl, ym - 20); ctx.bezierCurveTo(rl - 6, ym - 130, rr + 6, ym - 130, rr, ym - 20); ctx.closePath(); ctx.fillStyle = lg; ctx.shadowColor = "rgba(98,54,196,.2)"; ctx.shadowBlur = 12; ctx.fill(); ctx.shadowColor = "transparent"; ctx.strokeStyle = "#8f7bd0"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(rl + 10, ym + 22); ctx.bezierCurveTo(rl + 14, ym + 66, rr - 14, ym + 66, rr - 10, ym + 22); ctx.closePath(); ctx.fillStyle = "#b6a6e2"; ctx.fill(); ctx.strokeStyle = "#8f7bd0"; ctx.stroke(); ctx.restore();
-      S.draw.text(c, "grande sous-unité", cx + cw * 0.7, ym - 96, {size:10, color:"#6a58a8", align:"left"}); S.draw.text(c, "petite sous-unité", cx, ym + 52, {size:10, color:"#5a4896"});
-      /* sites E P A */
-      [["E", -1], ["P", 0], ["A", 1]].forEach(function(s){ var sx = cx + s[1] * cw; ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(98,54,196,.35)"; ctx.strokeRect(sx - cw / 2 + 2, ym - 52, cw - 4, 90); ctx.restore(); S.draw.text(c, s[0], sx, ym + 36, {size:11, color:"#6236c4", weight:800}); });
-      /* ARNm : codons qui défilent */
-      ctx.strokeStyle = "#cbd2de"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(8, ym + bh / 2); ctx.lineTo(W - 8, ym + bh / 2); ctx.stroke();
-      S.draw.text(c, "ARNm 5'", 8, ym + bh + 12, {size:10, color:"#5f6b7a", align:"left"}); S.draw.text(c, "3'", W - 8, ym + bh + 12, {size:10, color:"#5f6b7a", align:"right"});
-      for (var j = 0; j < nc; j++){
-        var x = cx + (j - disp + 1) * cw; if (x < -cw || x > W + cw) continue;
-        var cod = rna.slice(3 * j, 3 * j + 3), onA = j === p, hit = probe && B4.aa(cod) === probe;
-        B4.rr(c, x - cw / 2 + 2, ym, cw - 4, bh, 7, onA ? "#fde9a8" : hit ? "#d8f0e4" : "#ffffff", onA ? P.amber : hit ? P.green : "#cfd6e2", onA ? 2.4 : 1.2);
-        for (var q = 0; q < 3; q++) S.draw.text(c, cod[q], x + (q - 1) * cw * 0.27, ym + bh / 2, {size:Math.min(15, cw * 0.3), color:COL[cod[q]]});
-      }
-      var cod0 = rna.slice(3 * p, 3 * p + 3), a0 = B4.aa(cod0), ant = cod0.split("").map(function(b){ return {A:"U", U:"A", G:"C", C:"G"}[b]; }).join("");
-      /* tRNA en P (codon précédent) et en A */
-      if (p >= 1){ var cp = rna.slice(3 * (p - 1), 3 * p), ap = B4.aa(cp), antp = cp.split("").map(function(b){ return {A:"U", U:"A", G:"C", C:"G"}[b]; }).join(""); tRNA(cx, ym - 16, antp, B4.aaName(ap), aaCol(ap)); }
-      if (a0 === "*"){ B4.rr(c, cx + cw - 20, ym - 52, 40, 34, 7, "#fbe1dd", P.red, 2); S.draw.text(c, "facteur de", cx + cw, ym - 42, {size:9, color:P.red}); S.draw.text(c, "libération", cx + cw, ym - 31, {size:9, color:P.red}); }
-      else tRNA(cx + cw, ym - 16, ant, B4.aaName(a0), aaCol(a0));
-      /* chaîne polypeptidique */
-      var chain = []; for (var i = 0; i < p + (a0 === "*" ? 0 : 1); i++){ var a = B4.aa(rna.slice(3 * i, 3 * i + 3)); if (a === "*") break; chain.push(a); }
-      var inRib = a0 === "*" ? chain.length : chain.length - 1, bx0 = cx, by0 = ym - 60;
-      var shown = chain.slice(Math.max(0, inRib - 9), inRib);
-      /* beads : de la tRNA P vers le haut-gauche */
-      for (i = shown.length - 1; i >= 0; i--){ var idx = shown.length - 1 - i, bx = bx0 - 14 - idx * 17 - (idx > 3 ? 3 : 0), by = ym - 100 - (idx % 2 ? 7 : 0) - Math.min(idx, 5) * 3 + 8; if (idx === 0){ bx = bx0; by = ym - 60; }
-        if (idx > 0){ var pbx = idx === 1 ? bx0 : bx0 - 14 - (idx - 1) * 17 - (idx - 1 > 3 ? 3 : 0), pby = idx === 1 ? ym - 60 : ym - 100 - ((idx - 1) % 2 ? 7 : 0) - Math.min(idx - 1, 5) * 3 + 8; S.draw.line(c, pbx, pby, bx, by, "#8a95a3", 2); }
-        if (idx > 0){ S.draw.dot(c, bx, by, 8.5, aaCol(shown[i])); S.draw.text(c, B4.aaName(shown[i]), bx, by, {size:7.5, color:"#fff"}); } }
-      if (inRib > 9) S.draw.label(c, "+ " + (inRib - 9) + " aa", 12, ym - 118, {color:P.ink, size:10, align:"left"});
-      if (a0 === "*") S.draw.label(c, "chaîne libérée : " + chain.length + " aa", W / 2, 14, {color:P.green, size:12});
-      else S.draw.label(c, "chaîne qui s'allonge : " + chain.length + " aa", W / 2, 14, {color:P.violet, size:12});
-      S.draw.legend(c, [[P.amber, "hydrophobe"], [P.teal, "polaire"], [P.blue, "basique (+)"], [P.red, "acide (−)"]], 6, H - 82, {box:true});
-      /* tableau du code génétique */
-      tb.clear(); var tx = tb.ctx, TW = tb.W, cwd = (TW - 40) / 4, ch = 56, bases = "UCAG";
-      B4.txt(tb, "2e base →", 28 + 2 * cwd, 9, "#5f6b7a", 11);
-      for (var b2 = 0; b2 < 4; b2++) B4.txt(tb, bases[b2], 28 + (b2 + 0.5) * cwd, 22, COL[bases[b2]], 13);
-      for (var b1 = 0; b1 < 4; b1++){
-        B4.txt(tb, bases[b1], 12, 30 + (b1 + 0.5) * (ch - 2), COL[bases[b1]], 13);
-        for (b2 = 0; b2 < 4; b2++){
-          var qx = 28 + b2 * cwd, qy = 30 + b1 * (ch - 2);
-          tx.strokeStyle = "#cbd5e1"; tx.strokeRect(qx, qy, cwd - 2, ch - 4);
-          for (var b3 = 0; b3 < 4; b3++){
-            var code = bases[b1] + bases[b2] + bases[b3], aa = B4.aa(code), hl = code === cod0, pr = probe && aa === probe;
-            if (hl || pr){ tx.fillStyle = hl ? "rgba(244,197,66,.7)" : "rgba(36,119,90,.22)"; tx.fillRect(qx + 1, qy + 1 + b3 * 12.6, cwd - 4, 12.6); }
-            B4.txt(tb, bases[b3] + " " + (aa === "*" ? "stop" : B4.aaName(aa)), qx + 6, qy + 8 + b3 * 12.6, hl ? P.red : B4.pal.ink, 11, "left");
-          }
-        }
-      }
-      B4.txt(tb, "1re base ↓ · 3e base = lettre dans chaque case · touche une case", TW / 2, 250, "#5f6b7a", 10.5);
-      var syn = 0; if (probe) for (i = 0; i < 64; i++) if (B4.AAS_ALL(i) === probe) syn++;
-      ro.set(0, cod0); ro.set(1, ant); ro.set(2, a0 === "*" ? "aucun (stop)" : B4.aaName(a0)); ro.set(3, chain.length + " aa");
-      nt.set(a0 === "*" ? "Codon stop " + cod0 + " : aucun ARNt ne le reconnaît, un facteur de libération détache la chaîne (" + chain.length + " acides aminés)." : probe ? B4.aaName(probe === "*" ? "*" : probe) + " est codé par " + syn + " codon" + (syn > 1 ? "s" : "") + " différent" + (syn > 1 ? "s" : "") + " (en vert dans le tableau) : le code est redondant, mais chaque codon n'a qu'un seul sens." : p === 0 ? "AUG est le codon d'initiation : il code la méthionine (Met), premier acide aminé." : "Codon " + cod0 + " lu par l'ARNt d'anticodon " + ant + " : acide aminé " + B4.aaName(a0) + ".", a0 === "*" ? "ok" : "");
-    });
-    B4.AAS_ALL = function(i){ return "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"[i]; };
-    tb.pointer(function(type, e){
-      if (type !== "down") return; var cwd = (tb.W - 40) / 4, ch = 56, b2 = Math.floor((e.x - 28) / cwd), b1 = Math.floor((e.y - 30) / (ch - 2));
-      if (b2 < 0 || b2 > 3 || b1 < 0 || b1 > 3) { probe = null; k.redraw(); return; }
-      var b3 = Math.max(0, Math.min(3, Math.floor((e.y - 30 - b1 * (ch - 2) - 1) / 12.6))); probe = B4.AAS_ALL(b1 * 16 + b2 * 4 + b3); k.redraw();
-    });
-    go();
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tb = k.canvas(340, {studio:true}), VT = D.view(tb, 340), tick = D.clock(), T0 = 0, SP = {}, G = {}, bas = null, q = 3.4, but = 3.4, auto = false, probe = null, GT = {};
+    var gene = k.select("Gène", [["hbb", "β-globine (début du gène)"], ["art", "Gène court n° 1"], ["art2", "Gène court n° 2"]], "hbb", function(){ stop(); maxi(); pos.set(0); but = 0.4; q = 0; auto = false; });
+    var pos = k.slider("Codon lu", 1, 13, 1, 4, "", function(){ stop(); auto = false; but = pos.value - 1 + 0.4; }), ps = pos.set; pos.set = function(i){ ps(i + 1); };
+    var demo = D.demo(k, function(){ gene.set("hbb"); maxi(); probe = null; auto = false; }); k.button("Codon suivant", function(){ stop(); auto = false; suiv(); }); k.button("Lire tout l'ARNm", function(){ stop(); if (but > NC() - 1) q = 0; auto = true; });
+    var ro = k.readouts(["Codon lu", "Anticodon de l'ARNt", "Acide aminé", "Protéine en cours"]), nt = D.note(k);
+    var NOM = {Phe:"phénylalanine", Leu:"leucine", Ser:"sérine", Tyr:"tyrosine", Cys:"cystéine", Trp:"tryptophane", Pro:"proline", His:"histidine", Gln:"glutamine", Arg:"arginine", Ile:"isoleucine", Met:"méthionine", Thr:"thréonine", Asn:"asparagine", Lys:"lysine", Val:"valine", Ala:"alanine", Asp:"acide aspartique", Glu:"acide glutamique", Gly:"glycine"};
+    function rna(){ return B4.GENES[gene.value].s.replace(/T/g, "U"); } function NC(){ return rna().length / 3; } function cod(j){ return rna().slice(3 * j, 3 * j + 3); } function comp(s){ return s.replace(/./g, function(b){ return {A:"U", U:"A", G:"C", C:"G"}[b]; }); } function aa(j){ return B4.aa(cod(j)); }
+    function maxi(){ pos.el.max = NC(); } function stop(){ if (demo.on){ var z = qd(demo.t); demo.stop(); q = Math.min(z, NC() - 0.5); but = Math.floor(q) + 0.4; pos.set(Math.floor(q)); } } function suiv(){ var n = NC(), p = Math.round(but - 0.4); p = p >= n - 1 ? 0 : p + 1; if (!p) q = 0; but = p + 0.4; pos.set(p); }
+    /* q = numéro du codon + avancement : 0 → 0,3 l'ARNt arrive ; 0,5 → 0,65 la chaîne s'accroche ; 0,65 → 1 l'ARNm avance d'un codon */
+    function qd(t){ var K = [[0, 4.25], [3.2, 5.45], [3.2001, 0], [4.5, 0.4], [6.6, 0.48], [6.9, 1], [8.1, 1.36], [10, 1.5], [10.7, 2], [18.6, 12], [19.6, 12.4], [20.6, 12.5], [22.2, 12.999], [30, 12.999]], i = 1; while (i < K.length - 1 && K[i][0] < t) i++; return D.lerp(K[i - 1][1], K[i][1], D.u(t, K[i - 1][0], K[i][0])); }
+    var TI = [[0, ""], [3.2, [["AUG", CA], [" : le signal de départ"]], ["un ARNt apporte la méthionine (Met)", "un ARNt apporte la méthionine"]], [6.9, [["3 lettres", CA], [" : "], ["1 acide aminé", CP]], ["GUG fait venir la valine (Val)", "GUG fait venir la valine"]], [10.2, [["Codon", CA], [" après "], ["codon", CA]], "la protéine s'allonge d'un acide aminé à chaque fois"], [18.6, [["UAA", CA], [" : "], ["stop", D.RED]], ["aucun acide aminé ici : la protéine se détache", "la protéine se détache"]], [22.2, [["3 lettres", CA], [" par "], ["acide aminé", CP]], ["39 lettres : 12 acides aminés, et 3 lettres pour le stop", "39 lettres : 12 acides aminés + stop"]]];
+    /* ---- dessin ---- */
+    function amas(x, B){ B.sort(function(p, q){ return p[2] - q[2]; }).forEach(function(b){ x.fillStyle = D.rad(x, b[0] - b[3] * 0.34, b[1] - b[3] * 0.38, b[3] * 0.05, b[3] * 1.05, [[0, D.shade(b[4], 0.42)], [0.5, b[4]], [1, D.shade(b[4], -0.24)]]); x.beginPath(); x.arc(b[0], b[1], b[3], 0, 6.2832); x.fill(); }); }
+    function hexa(s){ var m = /(\d+),(\d+),(\d+)/.exec(s); return "#" + [1, 2, 3].map(function(i){ return ("0" + (+m[i]).toString(16)).slice(-2); }).join(""); }
+    function boule(n, cx, cy, rx, ry, r, col, ymin, ymax){ var B = [], i; for (i = 0; i < n; i++){ var z = 1 - 2 * (i + 0.5) / n, a = i * 2.39996, p = Math.sqrt(1 - z * z), px = p * Math.cos(a), py = p * Math.sin(a); if (z > -0.3) B.push([cx + px * rx, D.clamp(cy + py * ry, ymin, ymax), z, r * (0.84 + 0.32 * ((i * 0.618) % 1)), hexa(D.shade(col, -0.20 * (py * 0.7 + px * 0.45) - 0.14 * (1 - z) + 0.10 * ((i * 0.382) % 1)))]); } return B; }
+    function sprite(ctx, nom, rx, ry, dk){ var e = ctx.getTransform().a, K = nom + Math.round(rx * e) + dk; if (SP[K]) return SP[K]; if (Object.keys(SP).length > 12) SP = {}; var cv = document.createElement("canvas"), x, r = 0.066 * rx, cr = dk ? "#5d4fae" : "#8d80e0", cp = dk ? "#4b3f92" : "#6a5bc4"; cv.width = Math.ceil(rx * 2.5 * e); cv.height = Math.ceil(ry * 2.9 * e); x = cv.getContext("2d"); x.scale(e, e); x.translate(rx * 1.25, ry * 1.45);
+      amas(x, nom === "G" ? boule(560, 0, 0, rx, ry, r, cr, -1e3, ry * 0.9).concat(boule(60, rx * 0.20, -ry * 1.00, rx * 0.19, ry * 0.19, r * 0.9, cr, -1e3, 1e3), boule(60, rx * 0.80, -ry * 0.66, rx * 0.18, ry * 0.24, r * 0.9, cr, -1e3, 1e3), boule(60, -rx * 0.80, -ry * 0.62, rx * 0.17, ry * 0.24, r * 0.9, cr, -1e3, 1e3)) : nom === "S" ? boule(150, 0, 0, rx, ry, r * 4.4, "#cf4a40", -1e3, 1e3) : boule(420, 0, 0, rx, ry, r, cp, -ry * 0.6, 1e3).concat(boule(60, -rx * 0.86, -ry * 0.1, rx * 0.16, ry * 0.7, r * 0.9, cp, -ry * 0.6, 1e3))); return (SP[K] = {cv:cv, w:cv.width / e, h:cv.height / e}); }
+    function pose(ctx, nom, x, y, rx, ry, dk){ var s = sprite(ctx, nom, rx, ry, dk); ctx.drawImage(s.cv, x - s.w / 2, y - s.h / 2, s.w, s.h); }
+    function plot(x, px, py, w, h, col, haut){ D.rr(x, px - w / 2, py - h / 2, w, h, 5); x.fillStyle = D.lin(x, 0, py - h / 2, 0, py + h / 2, haut ? [[0, D.shade(col, 0.26)], [1, D.shade(col, -0.10)]] : [[0, D.shade(col, 0.12)], [1, D.shade(col, -0.18)]]); x.fill(); }
+    function tube(x, f, w, col){ x.save(); x.lineCap = x.lineJoin = "round"; [[w, D.shade(col, -0.30)], [w * 0.74, col], [w * 0.24, D.shade(col, 0.50)]].forEach(function(o, i){ x.save(); if (i === 2) x.translate(-w * 0.14, -w * 0.10); x.strokeStyle = o[1]; x.lineWidth = o[0]; x.beginPath(); f(x); x.stroke(); x.restore(); }); x.restore(); }
+    function perle(x, px, py, r, t, al){ x.save(); if (al != null) x.globalAlpha *= al; x.fillStyle = D.rad(x, px - r * 0.35, py - r * 0.4, r * 0.1, r * 1.1, [[0, "#7fd6ab"], [0.45, "#2f9e6e"], [1, "#176043"]]); x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill(); if (t && r > 11) D.T(x, t, px, py + 0.5, {s:Math.min(13.5, r * 0.84), w:800, c:"#ffffff"}); x.restore(); }
+    /* ARNt : boucle de l'anticodon en bas, coude à droite, extrémité en haut ; (x, y) = haut des lettres de l'anticodon */
+    function arnt(x, px, py, lettres, g, al, dk){ var col = dk ? "#3f7fc4" : "#4a8ad0"; x.save(); x.globalAlpha *= al; var ym = py - g.ht * 0.50, rb = 8.5; [-1, 1].forEach(function(d){ tube(x, function(z){ z.moveTo(px, ym + 4); z.lineTo(px + d * 11, ym + 4); z.arc(px + d * 20, ym, rb, d > 0 ? 2.6 : 0.54, d > 0 ? 2.6 + 5.4 : 0.54 - 5.4, d < 0); z.lineTo(px, ym - 3); }, 7, col); });
+      tube(x, function(z){ z.moveTo(px - g.bw * 0.95, py + 1); z.quadraticCurveTo(px - 4, py - 2, px, py - 16); z.quadraticCurveTo(px + 4, py - 2, px + g.bw * 0.95, py + 1); }, 9, col); tube(x, function(z){ z.moveTo(px, py - 12); z.lineTo(px, py - g.ht + 4); }, 13, col);
+      for (var i = 0; i < 3; i++){ var bx = px + (i - 1) * g.bw; plot(x, bx, py + 14, g.bw - 3, 24, dk ? "#2f67a8" : CT, false); D.T(x, lettres[i], bx, py + 14.5, {s:g.s, w:900, c:"#ffffff"}); } x.restore(); }
+    c.pointer(function(type, e){ var p = V.pt(e), ok = p.y > 88 && p.y < 440; if (type === "move"){ c.cv.style.cursor = ok ? "grab" : "default"; return; }
+      if (type === "down" && ok){ bas = {x:p.x, m:0}; stop(); auto = false; bas.q = q; } else if (type === "drag" && bas){ bas.m = Math.max(bas.m, Math.abs(p.x - bas.x)); if (bas.m > 5){ q = but = D.clamp(bas.q - (p.x - bas.x) / G.cw, 0.35, NC() - 0.6); pos.set(Math.floor(q)); c.cv.style.cursor = "grabbing"; } } else if (type === "up" && bas){ if (bas.m <= 5) suiv(); else but = Math.floor(q) + 0.4; bas = null; } });
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, z = on ? qd(t) : q, n = NC(), p = Math.min(n - 1, Math.floor(z)), u = z - p, q0 = on && t < 3.2, h = D.titre(t, TI), i, j, st = aa(p) === "*", fini = on && t >= 22.2;
+      function nu(a, b){ return dk ? b : a; } var nm = B4.aaName(aa(p)), cd = cod(p), an = comp(cd);
+      var HT = on ? h : st ? [0, [[cd, CA], [" : "], ["stop", D.RED]], ["aucun acide aminé : la protéine de " + (n - 1) + " acides aminés se détache", n - 1 + " acides aminés : la protéine se détache"]] : [0, [[cd, CA], [" : " + (p ? "" : "départ, ")], [NOM[nm] + " (" + nm + ")", CP]], p ? ["l'ARNt marqué " + an + " s'emboîte sur " + cd, "l'ARNt " + an + " s'emboîte sur " + cd] : "la lecture commence toujours par AUG"];
+      if (q0){ var aq = D.u(t, 0, 0.3); D.card(ctx, 10, 10, W - 20, 72); ctx.save(); ctx.globalAlpha *= aq; D.T(ctx, "Combien de lettres", 24, 33, {s:mob ? 23 : 25, w:800, a:"left"}); D.T(ctx, "pour un acide aminé ?", 24, 61, {s:mob ? 23 : 25, w:800, a:"left"}); ctx.restore(); } else D.head(ctx, W, HT[1], HT[2], null, on ? D.u(t, h[0], h[0] + 0.3) : 1);
+      /* ---- scène ---- */
+      var y0 = 92, y1 = 440; D.card(ctx, 10, y0, W - 20, y1 - y0); var g = {bw:mob ? 21 : 25, s:mob ? 15.5 : 17, ht:mob ? 76 : 80}, cw = G.cw = g.bw * 3 + (mob ? 5 : 7), cx = W / 2, xP = cx - cw / 2, xA = cx + cw / 2, yB = 356, yL = yB - 20, yT = yL - 46 + 2, yAA = yT - g.ht - 10, rx = Math.min(W / 2 - 22, cw * 2.12), ry = 100, cyG = 232;
+      var s = p && !st ? D.ease(D.u(u, 0.65, 1)) : 0, ar = D.ease(D.u(u, 0, 0.3)), li = D.ease(D.u(u, 0.5, 0.65)), base = Math.max(p, 1), lib = st ? D.ease(D.u(u, 0.5, 1)) : 0;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 11, y0 + 1, W - 22, y1 - y0 - 2, 11); ctx.clip();
+        /* ombre, petite sous-unité, grande sous-unité ouverte sur sa cavité et son tunnel */
+        ctx.fillStyle = D.rad(ctx, cx, 250, 20, rx * 1.35, [[0, nu("rgba(106,88,200,.20)", "rgba(106,88,200,.28)")], [1, "rgba(106,88,200,0)"]]); ctx.fillRect(10, y0, W - 20, y1 - y0);
+        pose(ctx, "P", cx, yB + 21 + 7 * lib, rx * 0.88, 17, dk); pose(ctx, "G", cx, cyG - 8 * lib, rx, ry, dk);
+        var cb = yB + 3, ct = yAA - 27, cl = xP - cw * 0.66, cr = xA + cw * 0.66, hT = cyG - 8 * lib - ry * Math.sqrt(1 - Math.pow((xP - cx) / rx, 2)) - rx * 0.075; ctx.save(); ctx.shadowColor = nu("rgba(50,35,120,.55)", "rgba(0,0,0,.7)"); ctx.shadowBlur = 9; ctx.beginPath(); ctx.moveTo(cl, cb); ctx.lineTo(cl, ct + 44); ctx.quadraticCurveTo(cl, ct, cl + 40, ct); ctx.quadraticCurveTo(xP - 13, ct, xP - 13, ct - 14); ctx.lineTo(xP - 13, hT + 14); ctx.quadraticCurveTo(xP - 14, hT + 3, xP - 24, hT); ctx.lineTo(xP + 24, hT); ctx.quadraticCurveTo(xP + 14, hT + 3, xP + 13, hT + 14); ctx.lineTo(xP + 13, ct - 14); ctx.quadraticCurveTo(xP + 13, ct, xP + 27, ct); ctx.lineTo(cr - 44, ct); ctx.quadraticCurveTo(cr, ct, cr, ct + 44); ctx.lineTo(cr, cb); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, hT, 0, ct + 20, [[0, nu("#fdfdff", D.N.card)], [1, nu("#f3f1fd", "#1b2340")]]); ctx.fill(); ctx.restore();
+        /* ARNm : brin et lettres */
+        function X(j){ return xA + (j - base - s) * cw; } var or = nu("#e08a2e", "#c9762a"), x0 = X(0) - cw * 0.9, x1 = X(n - 1) + cw * 0.9; tube(ctx, function(x){ x.moveTo(Math.max(-30, x0), yB); x.lineTo(Math.min(W + 30, x1), yB); }, 12, or);
+        for (j = 0; j < n; j++){ var xx = X(j); if (xx < -cw || xx > W + cw) continue; var lu = j === p && ar > 0.9 && s < 0.5, co = cod(j); if (lu && !q0){ D.rr(ctx, xx - cw / 2 + 1, yL - 17, cw - 2, 46, 8); ctx.fillStyle = nu("rgba(217,120,26,.16)", "rgba(255,170,90,.18)"); ctx.fill(); ctx.strokeStyle = or; ctx.lineWidth = 2; ctx.stroke(); } for (i = 0; i < 3; i++){ var bx = xx + (i - 1) * g.bw; plot(ctx, bx, yL + 1, g.bw - 3, 24, nu(CA, "#b96a22"), true); D.T(ctx, co[i], bx, yL + 1.5, {s:g.s, w:900, c:"#ffffff"}); } }
+        /* liaisons entre bases : 2 pour A-U, 3 pour G-C */
+        function liens(x, co, al){ ctx.save(); ctx.globalAlpha *= al; for (var i = 0; i < 3; i++){ var nb = co[i] === "A" || co[i] === "U" ? 2 : 3, m; for (m = 0; m < nb; m++) D.line(ctx, [[x + (i - 1) * g.bw + (m - (nb - 1) / 2) * 5, yL - 15.5], [x + (i - 1) * g.bw + (m - (nb - 1) / 2) * 5, yL - 12]], nu("#5f6b7a", "#cfd8e6"), 1.8); } ctx.restore(); }
+        /* chaîne : w = place sur le trajet (0 = au-dessus du codon de droite, 1 = de gauche, puis le tunnel, puis dehors) */
+        var pas = mob ? 14.5 : 15.5, nT = Math.round((yAA - 112) / pas); function chemin(w){ if (w <= 1) return [D.lerp(xA, xP, w), yAA]; var d = (w - 1) * pas + (w > 1 ? Math.min(1, w - 1) * 6 : 0), ym = yAA - d, yh = 112; if (ym > yh) return [xP + 2.2 * Math.sin(w * 2.1 + T0), ym]; var o = yh - ym, L = xP - (mob ? 40 : 52); if (o < L) return [xP - o, yh + 5 * Math.sin(o * 0.07) - 4 * Math.sin(Math.min(1, o / 20) * 1.57) + 1.5 * Math.sin(T0 * 1.6 + w)]; var r2 = 15, v = o - L; return v < r2 * 3.14 ? [xP - L - Math.sin(v / r2) * r2, yh - 2 + r2 - Math.cos(v / r2) * r2] : [xP - L + (v - r2 * 3.14), yh - 2 + 2 * r2 + 1.5 * Math.sin(T0 * 1.6 + w)]; }
+        var ch = st ? p : li > 0 && p ? p + 1 : p === 0 ? (ar > 0.99 ? 1 : 0) : p, K = []; for (j = 0; j < ch; j++){ var b = ch - 1 - j, w = p === 0 ? 1 : st ? b + 1 + lib * (nT + 3) : li > 0 && p ? b + s : b + 1; K.push([chemin(w), w, B4.aaName(aa(j))]); }
+        /* ARNt déjà utilisé qui repart, ARNt de gauche, ARNt de droite */
+        if (p >= 2 && ar < 1 && !st || st && ar < 1){ ctx.save(); arnt(ctx, xP - cw - 26 * ar, yT - 36 * ar, comp(cod(p - 2)), g, (1 - ar) * 0.9, dk); ctx.restore(); }
+        if (p >= 1){ liens(X(p - 1), cod(p - 1), 1 - s); arnt(ctx, X(p - 1) , yT, comp(cod(p - 1)), g, 1 - 0.1 * s, dk); }
+        if (!st){ var ex = p ? xA - s * cw : xP, ax = (1 - ar) * (W - ex + 40), ay = -(1 - ar) * 46; if (ar > 0.99) liens(ex, cd, 1); arnt(ctx, ex + ax, yT + ay, an, g, 1, dk); if (li === 0 && (p || ar <= 0.99)) perle(ctx, ex + ax, yAA + ay, 17, nm); }
+        else { var fx = xA + (1 - ar) * (W - xA + 50), fy = yT - 8 - (1 - ar) * 30; pose(ctx, "S", fx, fy - 18, cw * 0.36, 46, dk); D.T(ctx, "stop", fx, fy - 17, {s:17, w:900, c:"#ffffff", halo:"#8d231b", hw:5}); }
+        if (K.length > 1) D.line(ctx, K.map(function(o){ return o[0]; }), nu("#176043", "#1c6b4a"), 4); K.forEach(function(o){ var r = o[1] <= 1 ? 17 : D.lerp(17, mob ? 8 : 8.6, D.clamp(o[1] - 1, 0, 1)); perle(ctx, o[0][0], o[0][1], r, o[2]); });
+        ctx.restore(); });
+      /* légende et geste */
+      var E = [["ribosome", CR], ["ARNm", CA], ["ARNt", CT], ["acide aminé", CP]], sz = mob ? 13 : 14.5, ec = mob ? 25 : 32, tw = E.reduce(function(a, e){ return a + D.tw(ctx, e[0], sz, 800) + ec; }, 14 - ec), lx = (W - tw) / 2; E.forEach(function(e){ D.disc(ctx, lx + 5, 423, 4.5, e[1]); D.T(ctx, e[0], lx + 14, 423.5, {s:sz, w:800, c:e[1], a:"left"}); lx += D.tw(ctx, e[0], sz, 800) + ec; });
+      if (!on && !bas){ var gx = W - 30; D.appel(ctx, gx - 8, yB, 8, CA, T0); D.raw(ctx, function(){ D.disc(ctx, gx - 8, yB, 8, nu("#ffffff", "#16243a")); }); D.arrow(ctx, gx - 4, yB, gx - 13, yB, CA, 2.2, 6); }
+      /* ---- carte du bas : chaque codon lu et son acide aminé ---- */
+      var b0 = 450, lig = n > 7 ? 2 : 1, nc = lig > 1 ? 7 : n, ew = (W - 40) / nc, fait = st ? n - 1 : p + (ar > 0.99 ? 1 : 0), R = lig > 1 ? 16 : 19; if (fini) fait = n - 1; D.card(ctx, 10, b0, W - 20, H - b0 - 10);
+      if (q0){ D.T(ctx, "codons lus", 24, b0 + 20, {s:14, w:800, c:D.MUT, a:"left"}); D.T(ctx, "?", W / 2, b0 + 84, {s:46, w:900, c:dk ? "#8a97aa" : "#b9c3d1"}); }
+      else { D.T(ctx, mob ? "codons lus" : "codon, puis son", 24, b0 + 20, {s:14, w:800, c:CA, a:"left"}); D.T(ctx, mob ? "" : "acide aminé", 24 + D.tw(ctx, "codon, puis son ", 14, 800), b0 + 20, {s:14, w:800, c:CP, a:"left"}); D.T(ctx, fait + (fait > 1 ? " acides aminés" : " acide aminé"), W - 24, b0 + 20, {s:14.5, w:800, c:CP, a:"right"});
+        for (j = 0; j < n; j++){ var col = j % nc, li2 = Math.floor(j / nc), xx2 = 20 + ew * (col + 0.5) + (lig > 1 && li2 ? ew / 2 : 0), yc = b0 + (lig > 1 ? 45 + li2 * 59 : 66), act = j === p, vu = j < p || act && (ar > 0.9 || st); if (act && !fini){ D.rr(ctx, xx2 - ew / 2 + 2, yc - 12, ew - 4, R * 2 + 30, 9); ctx.fillStyle = dk ? "rgba(255,170,90,.14)" : "rgba(217,120,26,.13)"; D.raw(ctx, function(){ ctx.fill(); }); } D.T(ctx, cod(j), xx2, yc, {s:lig > 1 ? 14 : 16, w:800, c:vu || act ? CA : D.MUT});
+          var yr = yc + R + 12; if (aa(j) === "*"){ D.rr(ctx, xx2 - R - 3, yr - 12, 2 * R + 6, 24, 12); if (vu){ ctx.fillStyle = D.RED; D.raw(ctx, function(){ ctx.fill(); D.T(ctx, "stop", xx2, yr + 0.5, {s:13.5, w:800, c:"#ffffff"}); }); } else { ctx.strokeStyle = D.MUT; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]); } } else if (vu) D.raw(ctx, function(){ perle(ctx, xx2, yr, R, B4.aaName(aa(j))); }); else { ctx.strokeStyle = D.MUT; ctx.lineWidth = 1.3; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(xx2, yr, R - 1, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); } } }
+      V.end();
+      /* ---- tableau du code génétique ---- */
+      var x = tb.ctx, TW = VT.begin(), B = "UCAG", L = 30, T = 46, lw = (TW - L - 20) / 4, lh = 66; D.card(x, 10, 8, TW - 20, 324); D.T(x, "2e lettre", L + 2 * lw, 22, {s:13, w:700, c:D.MUT}); D.T(x, "1re", 23, 36, {s:12.2, w:700, c:D.MUT}); GT = {L:L, T:T, lw:lw, lh:lh}; var syn = 0;
+      for (i = 0; i < 4; i++){ D.T(x, B[i], L + (i + 0.5) * lw, 38, {s:15, w:900, c:CA}); D.T(x, B[i], 22, T + (i + 0.5) * lh, {s:15, w:900, c:CA}); for (j = 0; j < 4; j++){ var qx = L + 4 + j * lw, qy = T + 2 + i * lh; D.rr(x, qx, qy, lw - 5, lh - 5, 7); x.strokeStyle = dk ? "#3a475c" : "#d5dce6"; x.lineWidth = 1.2; x.stroke(); for (var m = 0; m < 4; m++){ var co2 = B[i] + B[j] + B[m], a2 = B4.aa(co2), hl = co2 === cd && !q0, pr = probe && a2 === probe; if (pr) syn++; if (hl || pr){ D.raw(x, function(){ D.rr(x, qx + 2, qy + 1.5 + m * 14.6, lw - 9, 14.4, 4); x.fillStyle = hl ? (dk ? "rgba(255,170,90,.34)" : "rgba(217,120,26,.26)") : dk ? "rgba(95,211,154,.28)" : "rgba(31,138,91,.20)"; x.fill(); }); } D.T(x, mob ? B[m] : co2, qx + 7, qy + 9 + m * 14.6, {s:12.4, w:800, c:CA, a:"left"}); D.T(x, a2 === "*" ? "stop" : B4.aaName(a2), qx + lw - 13, qy + 9 + m * 14.6, {s:12.4, w:hl || pr ? 900 : 700, c:a2 === "*" ? D.RED : hl || pr ? CP : D.INK, a:"right"}); } } }
+      D.T(x, mob ? "touche une case : ses synonymes" : "touche une case : tous les codons du même acide aminé s'allument", TW / 2, 320, {s:12.6, w:700, c:D.MUT}); VT.end();
+      var nb = D.clamp(fait, 0, n - 1); if (q0){ ro.set(0, "?"); ro.set(1, "?"); ro.set(2, "?"); ro.set(3, "?"); } else { ro.set(0, cd); ro.set(1, st ? "aucun" : an); ro.set(2, st ? "aucun (stop)" : nm + " : " + NOM[nm]); ro.set(3, nb + (nb > 1 ? " acides aminés" : " acide aminé")); }
+      nt(probe ? (probe === "*" ? "Trois codons stop : UAA, UAG, UGA. Ils ne correspondent à aucun acide aminé." : B4.aaName(probe) + " (" + NOM[B4.aaName(probe)] + ") est codé par " + syn + " codon" + (syn > 1 ? "s" : "") + " (en vert dans le tableau). Le code est redondant, mais chaque codon n'a qu'un seul sens.") : q0 ? "Le ribosome fait glisser l'ARNm et assemble des acides aminés." : st ? "Codon stop " + cd + " : aucun ARNt ne le reconnaît, une protéine (facteur de libération) prend la place et détache la chaîne de " + (n - 1) + " acides aminés." : p === 0 ? "AUG est le codon de départ : il code la méthionine (Met), premier acide aminé." : "Codon " + cd + " lu par l'ARNt d'anticodon " + an + " : acide aminé " + nm + " (" + NOM[nm] + ").", ""); }
+    tb.pointer(function(type, e){ var p = VT.pt(e), b2 = Math.floor((p.x - GT.L - 4) / GT.lw), b1 = Math.floor((p.y - GT.T - 2) / GT.lh), ok = b2 >= 0 && b2 < 4 && b1 >= 0 && b1 < 4; if (type === "move") tb.cv.style.cursor = ok ? "pointer" : "default"; if (type !== "down") return; if (!ok){ probe = null; return; } var b3 = D.clamp(Math.floor((p.y - GT.T - 4 - b1 * GT.lh) / 14.6), 0, 3); probe = B4.aa("UCAG"[b1] + "UCAG"[b2] + "UCAG"[b3]); }); tb.cv.style.touchAction = "pan-y"; c.cv.style.touchAction = "pan-y";
+    k.draw(render); k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } else if (auto){ q += dt * 0.9; if (q >= NC() - 0.05){ q = NC() - 0.05; auto = false; but = q; } else but = Math.floor(q) + 0.4; pos.set(Math.floor(q)); } else if (!bas){ var d = but - q; q += D.clamp(d, -dt * 1.6, dt * (d > 1.5 ? 3.5 : 1.1)); if (aa(Math.min(NC() - 1, Math.floor(q))) === "*" && q >= but - 0.01 && but < NC() - 0.02) but = NC() - 0.02; } render(); }).play();
   }
 });
+})();
+/* </v8 b4-c09-traduction> */
 
 /* <v8 b4-c09-mutation> */
 (function(){

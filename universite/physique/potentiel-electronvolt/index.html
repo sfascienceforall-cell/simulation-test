@@ -496,7 +496,7 @@ X.M = M; X.Q = Q;
 const D=SFA.LX8;
 const Q=D.Q,TF=26,qe=1.602e-19,LIN=.02,FIN=.122,XB=-.024;
 design=w=>620;
-const PART={e:{nom:'Électron',art:'l\'électron',q:-1,m:9.109e-31,r:11,col:'#2f7fd0',s:'−'},p:{nom:'Proton',art:'le proton',q:1,m:1.673e-27,r:12,col:'#d8453a',s:'+'},a:{nom:'Ion He²⁺',art:'l\'ion He²⁺',q:2,m:6.645e-27,r:15,col:'#d8453a',s:'2+'}};
+const PART={e:{nom:'Électron',art:'l\'électron',q:-1,m:9.109e-31,r:16,col:'#2f7fd0',s:'−'},p:{nom:'Proton',art:'le proton',q:1,m:1.673e-27,r:17,col:'#d8453a',s:'+'},a:{nom:'Ion He²⁺',art:'l\'ion He²⁺',q:2,m:6.645e-27,r:20,col:'#d8453a',s:'2+'}};
 let pk='e',U=1000,dc=4,inv=false,useV0=false,E0=600,paused=false,clk=0,tS=0,main=null,S_={x:0},G={},flash=0,al=1;
 const VE='#0f7a5c',VI='#5b3fc0',OR='#b0610c',ROU='#c8372d',BL='#1a5fa8';
 const mil=v=>{v=Math.round(v);return(v<0?'−':'')+String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');};
@@ -513,24 +513,24 @@ function trajet(k){const G0=[];let t=0;if(k.v0>0){t=LIN/k.v0;G0.push([0,t,-LIN,k
 function posAt(r,t){let s=r.G0[r.G0.length-1];for(const g of r.G0)if(t<g[1]){s=g;break;}const u=Math.max(0,Math.min(t,s[1])-s[0]);return s[2]+s[3]*u+.5*s[4]*u*u;}
 /* ---------- démo ---------- */
 const TI=[[0,[['1 000 V',OR],[' : quelle énergie gagnée ?']]],
- [3.1,[['Chaque volt franchi : '],['1 eV de plus',VE]]],
+ [3.1,[['1 électronvolt (eV)',VE],[' par volt franchi']],null,[['1 électronvolt (eV)',VE]],'par volt franchi'],
  [5.9,[['À la sortie : '],['1 000 eV',VE]],['1 eV = 1,602·10⁻¹⁹ J']],
  [9.8,'On double la distance'],
- [14.5,[['Toujours '],['1 000 eV',VE]],['la distance ne change pas l\'énergie gagnée','la distance ne change rien']],
+ [14.5,[['Toujours '],['1 000 eV',VE]],'la distance ne change rien'],
  [17.6,'Un ion He²⁺ porte deux charges'],
  [21,[['Énergie gagnée = charge × tension',VE]],['électron : 1 000 eV ; ion He²⁺ : 2 000 eV','électron 1 000 eV, He²⁺ 2 000 eV']]];
 function drive(t){U=1000;inv=false;useV0=false;main=null;const R=t<9.8?[.4,4.6]:t<17.8?[10.9,3.5]:[18.3,2.5];pk=t<17.8?'e':'a';dc=t<9.8?4:t<17.8?4+4*ease(seg(t,9.9,10.7)):4;
   const u=Math.max(0,t-R[0])/R[1],d=dc/100;S_.x=u<=1?d*u*u:Math.min(FIN,d+2*d*(u-1));al=Math.min(seg(t,0,.01),1-seg(t,9.65,9.8)+seg(t,9.85,10.1),1-seg(t,17.6,17.8)+seg(t,17.85,18.1),1);if(t>25.7)al=1-seg(t,25.7,26);}
-function entete(k,r){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});Q.head(ctx,W,h[1],h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
-  const s=Math.max(0,k.K0+k.p.q*(k.VL-k.VR));if(r.out==='repos')Q.head(ctx,W,'Aucune tension : elle reste immobile');else if(r.out==='colle')Q.head(ctx,W,[['Bornes inversées : '],['elle reste collée',ROU]],['la force la plaque contre sa borne']);
+function entete(k,r){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});const m=W<440&&h[3];Q.head(ctx,W,m?h[3]:h[1],m?h[4]:h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
+  const s=Math.max(0,k.K0+k.p.q*(k.VL-k.VR));if(r.out==='repos')Q.head(ctx,W,'Aucune tension : rien ne bouge');else if(r.out==='colle')Q.head(ctx,W,[['Bornes inversées : '],['rien ne part',ROU]],['la force plaque la particule contre sa borne']);
   else if(r.out==='retour')Q.head(ctx,W,[['Champ contraire : '],['demi-tour à '+fr(r.xm*100,1)+' cm',ROU]],[mil(k.K0)+' eV au départ, il en faudrait '+mil(Math.abs(k.p.q)*U)+' pour traverser','pour traverser : '+mil(Math.abs(k.p.q)*U)+' eV au départ']);
   else Q.head(ctx,W,[['Sortie : '],[mil(s)+' eV',VE]],k.K0?[mil(k.K0)+(s>=k.K0?' + ':' − ')+mil(Math.abs(s-k.K0))+' eV, quelle que soit la distance']:[(Math.abs(k.p.q)===2?'2 charges × ':'1 charge × ')+mil(U)+' V, quelle que soit la distance']);}
 /* ---------- décor et objets ---------- */
 function plaque(x,cy,R,plus,dk){const c=plus?ROU:BL,w=15;ctx.save();const o=()=>{ctx.beginPath();ctx.ellipse(x,cy,w,R,0,0,TAU);};
   ctx.fillStyle=lin(x-w-8,0,x+w,0,dk?[[0,'#39485f'],[.5,'#8c9bb2'],[1,'#4a5a74']]:[[0,'#8f9bac'],[.5,'#e9eef4'],[1,'#a9b5c5']]);ctx.beginPath();ctx.ellipse(x-7,cy,w,R,0,Math.PI/2,Math.PI*1.5);ctx.lineTo(x,cy-R);ctx.ellipse(x,cy,w,R,0,-Math.PI/2,Math.PI/2);ctx.closePath();ctx.fill();
   ctx.fillStyle=lin(x-w,cy-R,x+w,cy+R,dk?[[0,'#a9b7cb'],[.55,'#6d7c94'],[1,'#47566e']]:[[0,'#ffffff'],[.5,'#d6dde7'],[1,'#a6b2c3']]);o();ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=3;o();ctx.stroke();
-  ctx.fillStyle=dk?'#0c1626':'#4b586b';ctx.beginPath();ctx.ellipse(x,cy,4.6,19,0,0,TAU);ctx.fill();ctx.restore();}
-function bulle(x,y,p){const r=p.r;ctx.fillStyle=rad(x,y,0,r*3,[[0,rgba(p.col,.42)],[1,rgba(p.col,0)]]);ctx.beginPath();ctx.arc(x,y,r*3,0,TAU);ctx.fill();ball(x,y,r,p.col);T(p.s,x,y,{s:p.s.length>1?13:17,w:800,c:'#ffffff'});}
+  ctx.fillStyle=dk?'#0c1626':'#4b586b';ctx.beginPath();ctx.ellipse(x,cy,6,23,0,0,TAU);ctx.fill();ctx.restore();}
+function bulle(x,y,p){const r=p.r;ctx.fillStyle=rad(x,y,0,r*2.3,[[0,rgba(p.col,.42)],[1,rgba(p.col,0)]]);ctx.beginPath();ctx.arc(x,y,r*2.3,0,TAU);ctx.fill();D.disc(ctx,x,y,r+2.4,'#ffffff');ball(x,y,r,p.col);T(p.s,x,y,{s:p.s.length>1?17:23,w:800,c:'#ffffff'});}
 function draw(){const mob=W<440,dk=C.dk,k=par(),r=trajet(k),p=k.p,x0=mob?20:30,x1=W-(mob?20:30),sc=(x1-x0)/(FIN+.0045-XB),X=x=>x0+(x-XB)*sc,cy=226,RT=74,RP=57,XL=X(0),XR=X(k.d),enc=C.ink;G={X,sc,cy,XR,x0};
   entete(k,r);
   /* générateur et fils */
@@ -551,7 +551,7 @@ function draw(){const mob=W<440,dk=C.dk,k=par(),r=trajet(k),p=k.p,x0=mob?20:30,x
   plaque(XL,cy,RP,k.gp,dk);plaque(XR,cy,RP,!k.gp,dk);
   /* particule, traînée, énergie affichée */
   const x=S_.x,ec=Math.max(0,Ecx(k,x)),ep=p.q*Vx(k,x),px=X(x),sz=mob?14:16;ctx.save();ctx.globalAlpha=al;const vmx=Math.max(1,Ecx(k,k.d),k.K0),tl=Math.min(px-X(useV0?-LIN:0),58*Math.sqrt(ec/vmx));if(tl>4){ctx.strokeStyle=lin(px-tl,0,px,0,[[0,rgba(p.col,0)],[1,rgba(p.col,.6)]]);ctx.lineWidth=p.r*1.1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(px-tl,cy);ctx.lineTo(px,cy);ctx.stroke();}
-  bulle(px,cy,p);if(x>Math.min(.006,k.d*.3)&&U>0){const f=Math.abs(k.VL-Vx(k,x));T(mil(f)+(f<1.5?' V franchi':' V franchis'),clamp(px,x0+62,x1-64),cy-p.r-15,{s:mob?14:15.5,w:800,c:dk?'#ffb454':OR,halo:dk?'rgba(16,28,48,.9)':true});}if(!demo.on){ctx.strokeStyle=dk?'#fff':p.col;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(px,cy,p.r+5,0,TAU);ctx.stroke();}ctx.restore();
+  bulle(px,cy,p);{const f=Math.abs(k.VL-Vx(k,x)),c=dk?'#ffb454':OR;T(mil(f)+' V',x1-2,gy-9,{s:mob?21:25,w:800,c,a:'right'});T(f<1.5?'franchi':'franchis',x1-2,gy+14,{s:mob?14:15.5,w:800,c,a:'right'});}if(!demo.on){ctx.strokeStyle=dk?'#fff':p.col;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(px,cy,p.r+6,0,TAU);ctx.stroke();}ctx.restore();
   /* poignée de la plaque de droite */
   if(!demo.on&&!touched||G.hd)grip(XR,cy+RP+2,enc,7);else if(!demo.on)grip(XR,cy+RP+2,enc,7);
   graphe(k,r,x,ec,ep,X,mob,enc);textes(k,r,ec,ep,x);}
@@ -572,7 +572,7 @@ function graphe(k,r,x,ec,ep,X,mob,enc){const y0=338,h=H-y0-10,x0=10,w=W-20;card(
 let wT=-1;
 function textes(k,r,ec,ep,x){if(demo.on&&clk-wT<.15&&wT>0)return;wT=clk;sync();const b=(c,t)=>'<b style="color:'+c+'">'+t+'</b>',p=k.p,z=Math.abs(p.q),s=Math.max(0,k.K0+p.q*(k.VL-k.VR)),v=Math.sqrt(2*s*qe/p.m);
   setHTML($('fml'),b(VE,'ΔEc = |q|·U')+' = '+(z>1?'2e':'e')+' × '+mil(U)+' V = '+b(VE,mil(z*U)+' eV')+' = '+sci(z*U*qe,2)+' J<br>'+b(OR,'E = U/d')+' = '+mil(U)+' V / '+fr(dc/100,3)+' m = '+b(OR,mil(U/dc*100)+' V/m')+' &nbsp;→&nbsp; a = |q|·E/m = '+sci(z*qe*U/(dc/100)/p.m,2)+' m/s²');
-  setHTML($('info'),(r.out==='sort'?'À la sortie : <b>v = √(2Ec/m) = '+sci(v,2)+' m/s</b>'+(v>2e7?' ('+fr(v/2.998e8*100,0)+' % de la vitesse de la lumière : la mécanique classique suffit encore)':'')+' ; traversée en <b>'+fT(r.tc)+'</b>. La distance d change E, l\'accélération et la durée, pas l\'énergie gagnée.':r.out==='retour'?'Le champ freine '+p.art+' : son énergie cinétique devient nulle à '+fr(r.xm*100,2)+' cm, puis elle la regagne en repartant vers la gauche.':r.out==='colle'?'La force électrique pousse '+p.art+' contre la plaque de gauche : rien ne démarre.':'Sans tension, pas de champ : aucune énergie gagnée.')+'<br>'+p.nom+' : q = '+(p.q<0?'−e':p.q>1?'+2e':'+e')+', m = '+sci(p.m,3)+' kg, e = 1,602·10⁻¹⁹ C. Un électronvolt (eV) est l\'énergie gagnée par une charge e sous 1 V. Le potentiel de la borne − est pris égal à 0 V. Mouvement très ralenti.');}
+  setHTML($('info'),(r.out==='sort'?'À la sortie : <b>v = √(2Ec/m) = '+sci(v,2)+' m/s</b>'+(v>2e7?' ('+fr(v/2.998e8*100,0)+' % de la vitesse de la lumière : la mécanique classique suffit encore)':'')+' ; traversée en <b>'+fT(r.tc)+'</b>. La distance d change E, l\'accélération et la durée, pas l\'énergie gagnée.':r.out==='retour'?'Le champ freine '+p.art+' : son énergie cinétique devient nulle à '+fr(r.xm*100,2)+' cm, puis la particule la regagne en repartant vers la gauche.':r.out==='colle'?'La force électrique pousse '+p.art+' contre la plaque de gauche : rien ne démarre.':'Sans tension, pas de champ : aucune énergie gagnée.')+'<br>'+p.nom+' : q = '+(p.q<0?'−e':p.q>1?'+2e':'+e')+', m = '+sci(p.m,3)+' kg, e = 1,602·10⁻¹⁹ C. Un électronvolt (eV) est l\'énergie gagnée par une charge e sous 1 V. Le potentiel de la borne − est pris égal à 0 V. Mouvement très ralenti.');}
 function sync(){[['uu',U],['dd',dc],['e0',E0]].forEach(q=>{if(Math.abs(+$(q[0]).value-q[1])>1e-6)$(q[0]).value=q[1];});$('uuv').textContent=mil(U)+' V';$('ddv').textContent=fr(dc,1)+' cm';$('e0v').textContent=mil(E0)+' eV';document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===pk));$('bV0').classList.toggle('on',useV0);$('bWrong').classList.toggle('on',inv);$('bPause').classList.toggle('on',paused);$('rowE0').hidden=!useV0;}
 /* toute action arrête la démo, aussi un geste dans le dessin : l'état libre se met en place */const arret_=demo.stop.bind(demo);demo.stop=()=>{const o=demo.on;arret_();if(o)apres();};function stop(){demo.stop();touched=true;}
 function apres(){dc=Math.round(dc*10)/10;al=1;tS=0;S_.max=null;}

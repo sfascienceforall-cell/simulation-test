@@ -1897,44 +1897,74 @@ var CZ = null;
 function czTable(N){ if (CZ && CZ.length > N) return CZ; var memo = new Int32Array(N + 1); memo[1] = 0; CZ = memo;
   for (var m = 2; m <= N; m++){ var n = m, s = 0; while (n >= m){ n = n % 2 ? 3 * n + 1 : n / 2; s++; } memo[m] = s + memo[n]; }
   return memo; }
+/* <v8 um-c11-collatz> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la règle en deux lignes, le nombre qui saute d'une ligne à l'autre, sa courbe qui se trace, et le nombre d'étapes de tous les départs jusqu'à N */
+var M = D.M, H = 620, FN = function(v){ return D.fx(v, 0); };
 SFA.sim({
   id: "um-c11-collatz", ch: "c11", tag: "Suites · problème ouvert",
   titre: "La conjecture de Collatz : la suite des grêlons",
   resume: "Si n est pair, divise par 2 ; s'il est impair, prends 3n + 1. Atteint-on toujours 1 ? Personne ne sait le démontrer.",
-  but: "Entre un entier de départ : regarde la montagne russe (rouge : 3n + 1, bleu : n/2), puis le nuage des temps de vol de tous les entiers jusqu'à N.",
-  aRetenir: "La suite de Collatz de 27 monte jusqu'à 9232 avant de retomber en 111 étapes. On l'a vérifiée pour tous les entiers jusqu'à environ 2,95·10²⁰ sans contre-exemple, mais personne ne sait prouver qu'elle atteint 1 pour tout n. Le motif en nuage des temps de vol ressemble à un hasard organisé. Proposée par Lothar Collatz en 1937 ; Paul Erdős aurait dit « les mathématiques ne sont pas encore prêtes pour de tels problèmes ».",
+  but: "Choisis un entier de départ et suis-le : il monte (orange, × 3 + 1) ou descend (bleu, ÷ 2). Glisse le doigt sur la courbe pour lire chaque étape, et touche le nuage du bas pour choisir un autre départ : il donne le nombre d'étapes de tous les entiers jusqu'à N.",
+  aRetenir: "La suite de Collatz de 27 monte jusqu'à 9232 avant de retomber à 1 en 111 étapes. On l'a vérifiée par ordinateur pour tous les entiers jusqu'à 2⁷¹, soit environ 2,36·10²¹, sans contre-exemple, mais personne ne sait prouver qu'elle atteint 1 pour tout n. Le motif en nuage des temps de vol ressemble à un hasard organisé. Proposée par Lothar Collatz en 1937 ; Paul Erdős aurait dit « les mathématiques ne sont pas encore prêtes pour de tels problèmes ».",
   piege: "Vérifier un milliard de cas ne démontre rien : une conjecture reste une conjecture tant qu'elle n'est pas prouvée pour tous les entiers.",
   build: function(k, S){
-    var c1 = k.canvas(280), c2 = k.canvas(220);
-    var inp = k.input("Départ n (entier de 1 à 10⁹)", 27, null, "number");
-    var logy = k.toggle("Échelle logarithmique en ordonnée", false);
-    var NN = k.slider("Nuage des temps de vol : entiers jusqu'à N", 200, 30000, 100, 5000, "");
-    [27, 97, 871, 6171, 77031, 837799].forEach(function(v){ k.button(String(v), function(){ inp.set(v); }); });
-    var ro = k.readouts(["Étapes jusqu'à 1", "Altitude maximale", "Étapes en 3n + 1", "Plus long vol jusqu'à N"]);
-    function nval(){ var v = Math.floor(parseFloat(inp.value)); if (!(v >= 1)) v = 1; if (v > 1e9) v = 1e9; return v; }
-    k.draw(function(){
-      var n = nval(), a = collatz(n), mx = Math.max.apply(null, a), odd = 0;
-      for (var i = 0; i < a.length - 1; i++) if (a[i] % 2) odd++;
-      var ctx = c1.ctx; c1.clear();
-      var ax = S.draw.axes(c1, {x0: 0, x1: Math.max(8, a.length - 1), y0: logy.value ? 0 : 0, y1: logy.value ? Math.log10(mx) * 1.08 + 0.1 : mx * 1.08, xl: "étape", l: 54, stepY: logy.value ? 1 : undefined});
-      // axe y log : on redessine les graduations
-      if (logy.value){ ctx.save(); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 52, c1.H - 30); ctx.fillStyle = "#5f6b7a"; ctx.font = "600 11px Mulish"; ctx.textAlign = "right"; for (var e = 0; e <= Math.log10(mx) + 0.01; e++){ ctx.fillText(e === 0 ? "1" : e === 1 ? "10" : "10" + String(e).split("").map(function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]; }).join(""), 48, ax.Y(e)); } ctx.restore(); }
-      function Y(v){ return ax.Y(logy.value ? Math.log10(v) : v); }
-      ctx.save(); ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.2; ctx.beginPath(); a.forEach(function(v, i){ i ? ctx.lineTo(ax.X(i), Y(v)) : ctx.moveTo(ax.X(i), Y(v)); }); ctx.stroke(); ctx.restore();
-      var rad = Math.max(1.6, Math.min(4, 400 / a.length));
-      a.forEach(function(v, i){ if (i < a.length - 1) S.draw.dot(c1, ax.X(i), Y(v), rad, v % 2 ? COL.red : COL.sky); else S.draw.dot(c1, ax.X(i), Y(v), rad + 2, COL.green); });
-      var imx = a.indexOf(mx); txt(c1, "max " + F(mx, 0), ax.X(imx), Y(mx) - 10, {color: COL.amber, size: 12});
-      // nuage
-      ctx = c2.ctx; c2.clear(); var N = NN.value, T = czTable(30000), best = 0, bm = 1;
-      for (var m = 1; m <= N; m++) if (T[m] > best){ best = T[m]; bm = m; }
-      var ax2 = S.draw.axes(c2, {x0: 0, x1: N, y0: 0, y1: Math.ceil(best * 1.1 / 50) * 50, xl: "m", yl: "étapes", l: 50});
-      var step = Math.max(1, Math.floor(N / 3000)); ctx.fillStyle = "rgba(30,63,143,.55)";
-      for (m = 1; m <= N; m += step) ctx.fillRect(ax2.X(m) - 0.8, ax2.Y(T[m]) - 0.8, 1.8, 1.8);
-      if (n <= N) S.draw.dot(c2, ax2.X(n), ax2.Y(T[n]), 5, COL.red);
-      ro.set(0, F(a.length - 1, 0)); ro.set(1, F(mx, 0)); ro.set(2, F(odd, 0)); ro.set(3, F(best, 0) + " (pour " + F(bm, 0) + ")");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = "", wake = 5, pas = 0, joue = false, CZS = {}, nu = {};
+    var inp = k.input("Départ n (entier de 1 à 10⁹)", 27, function(){ choix(); }, "number"), logy = k.toggle("Échelle logarithmique en ordonnée", false), NN = k.slider("Nuage des temps de vol : entiers jusqu'à N", 200, 30000, 100, 5000, "", function(){ fixe(); });
+    [27, 97, 871, 6171, 77031, 837799].forEach(function(v){ k.button(FN(v), function(){ inp.set(v); choix(); }); });
+    var demo = D.demo(k, function(){ NN.set(5000); joue = false; }), ro = k.readouts(["Étapes jusqu'à 1", "Altitude maximale", "Étapes en 3n + 1", "Plus long vol jusqu'à N"]), nt = D.note(k);
+    function nval(){ var v = Math.floor(parseFloat(inp.value)); if (!(v >= 1)) v = 1; return Math.min(v, 1e9); }
+    function suite(n){ if (!CZS[n]){ var a = collatz(n), m = 0, o = 0; a.forEach(function(v, i){ if (v > a[m]) m = i; if (v % 2 && i < a.length - 1) o++; }); CZS = {7: CZS[7], 27: CZS[27], 3711: CZS[3711]}; CZS[n] = {a: a, m: m, mx: a[m], o: o, e: a.length - 1}; } return CZS[n]; }
+    function choix(){ demo.stop(); pas = 0; joue = true; wake = 2; } function fixe(){ if (demo.on){ demo.stop(); pas = 1e9; joue = false; } wake = 2; }
+    /* ---- démo : départ 7, puis 27, puis tous les départs jusqu'à 5 000 ---- */
+    function etat(t){ return t < 8 ? {n: 7, p: D.clamp((t - 0.4) / 0.29, 0, 16), N: 0} : t >= 18.6 ? {n: 3711, p: 237 * D.u(t, 18.8, 22.8), N: 5000} : {n: 27, p: 111 * Math.pow(D.u(t, 8.5, 14.8), 1.25), N: 5000 * D.u(t, 16, 18.3)}; }
+    var TI = [[0, [["Arrive-t-on toujours à "], ["1", "RO"], [" ?"]], ""], [3.3, [["Pair : ÷ 2", "BL"], [", "], ["impair : × 3 + 1", "OR"]], ["et on recommence avec le résultat"]],
+      [5.3, [["7 arrive à "], ["1", "RO"], [" en 16 étapes"]], ["ensuite, la suite tourne en rond : 4, 2, 1, 4, 2, 1…", "ensuite elle tourne : 4, 2, 1, 4, 2, 1…"]],
+      [8.1, "Et si on part de 27 ?", ["la même règle, un départ à peine plus grand"]],
+      [13.3, [["27 monte à "], ["9 232", "RO"]], ["puis retombe à 1, après 111 étapes"]],
+      [18.6, [["Jusqu'à 5 000, "], ["tous y arrivent", "RO"]], ["le plus long : 3 711, en 237 étapes"]],
+      [23, [["Toujours ? "], ["Pas encore prouvé", "RO"]], ["vérifié jusqu'à 2,36 × 10^{21} environ, mais vérifier n'est pas démontrer", "vérifié jusqu'à 2,36 × 10^{21}, pas démontré"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, e){ var p = V.pt(e), A = G.A, B = G.B; if (!A) return; wake = 6; var z = p.y > A.T - 12 && p.y < A.B + 14 && p.x > A.L - 14 ? "a" : p.y > B.T - 12 && p.y < B.B + 14 && p.x > B.L - 14 ? "b" : ""; if (type === "move"){ c.cv.style.cursor = z ? (z === "a" ? "ew-resize" : "pointer") : "default"; return; } if (type === "down") drag = z; if (type === "up"){ drag = ""; return; }
+      if (drag === "a"){ if (demo.on){ inp.set(etat(demo.t).n); demo.stop(); } joue = false; pas = D.clamp(Math.round(A.ix(p.x)), 0, suite(nval()).e); } if (drag === "b"){ demo.stop(); var N = +NN.value, m = D.clamp(Math.round(B.ix(p.x)), 1, N), b = m, d = 1e9, T = czTable(30000), i, h = Math.max(1, Math.ceil(7 * N / (B.R - B.L))); for (i = Math.max(1, m - h); i <= Math.min(N, m + h); i++){ var q = Math.hypot(B.X(i) - p.x, B.Y(T[i]) - p.y); if (q < d){ d = q; b = i; } } inp.set(b); pas = 1e9; joue = false; } });
+    function pow(z){ return z < 4 ? FN(Math.pow(10, z)) : "10^{" + z + "}"; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), E = on ? etat(t) : {n: nval(), p: pas, N: +NN.value}, s = suite(E.n), a = s.a, p = Math.min(E.p, s.e), i0 = Math.min(Math.floor(p + 1e-9), s.e), fr = p - i0, v = a[i0], lg = logy.value, fini = i0 >= s.e, pair = v % 2 === 0, N = +NN.value;
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [[FN(E.n) + (fini ? " arrive à " : " : étape " + i0 + ", ")], [fini ? "1" : FN(v), "RO"]].concat(fini && s.e ? [[" en " + s.e + " étape" + (s.e > 1 ? "s" : "")]] : []), s.e ? ["après être monté à " + FN(s.mx) + ", en " + s.o + " étapes × 3 + 1 et " + (s.e - s.o) + " étapes ÷ 2", "maximum : " + FN(s.mx)] : ["on y est déjà"]);
+      /* la règle : deux lignes, l'accolade, la ligne employée en couleur */
+      var cx = W / 2, xb = cx - (mob ? 84 : 96), y1 = 102, y2 = 140, sz = mob ? 23 : 27, vif = !fini && (!on || t > 0.3), cb = vif && !pair ? "GR" : "BL", co = vif && pair ? "GR" : "OR"; function ligne(y, f, q, col, on2){ var w = M.T(ctx, f, xb + 16, y, {s: sz, c: on2 ? col : M.pale(ctx, col, vif ? 0.45 : 0)}); M.T(ctx, q, xb + 16 + (mob ? 84 : 102), y, {s: mob ? 17 : 19, st: "i", c: on2 ? col : M.pale(ctx, "GR", vif ? 0.4 : 0)}); return w; }
+      M.T(ctx, "*n* →", xb - 14, (y1 + y2) / 2, {s: sz, a: "right"}); D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.8; ctx.lineCap = "round"; var ym = (y1 + y2) / 2, t0 = y1 - 17, t1 = y2 + 17, x = xb; ctx.beginPath(); ctx.moveTo(x + 7, t0); ctx.quadraticCurveTo(x, t0, x, t0 + 10); ctx.lineTo(x, ym - 9); ctx.quadraticCurveTo(x, ym, x - 7, ym); ctx.quadraticCurveTo(x, ym, x, ym + 9); ctx.lineTo(x, t1 - 10); ctx.quadraticCurveTo(x, t1, x + 7, t1); ctx.stroke(); ctx.restore(); });
+      ligne(y1, "*n*/2", "si *n* est pair", "BL", vif && pair); ligne(y2, "3*n* + 1", "si *n* est impair", "OR", vif && !pair);
+      /* la chaîne : valeurs passées à gauche, valeur actuelle au centre, prochaine opération à droite */
+      var yc = 190, sv = mob ? 27 : 32, col = i0 === 0 ? "EN" : a[i0 - 1] % 2 ? "OR" : "BL", tv = FN(v); while (M.w(ctx, tv, sv, "b") > W * 0.44) sv -= 1; var wv = M.w(ctx, tv, sv, "b"), xc = cx + 6; M.T(ctx, tv, xc - wv / 2, yc, {s: sv, st: "b", c: fini ? "RO" : col});
+      var x = xc - wv / 2 - 12, j, al = 0.15; for (j = i0 - 1; j >= 0; j--){ var tx = FN(a[j]) + " →", w = M.w(ctx, tx, 18); if (x - w < 20){ if (j >= 0 && x - 18 > 16) M.T(ctx, "…", x, yc, {s: 18, c: "GR", a: "right"}); break; } M.T(ctx, tx, x, yc, {s: 18, a: "right", c: M.pale(ctx, j === 0 ? "EN" : a[j - 1] % 2 ? "OR" : "BL", al)}); al = Math.min(0.62, al + 0.14); x -= w + 9; }
+      if (!fini) M.T(ctx, pair ? "÷ 2" : "× 3 + 1", xc + wv / 2 + 14, yc, {s: mob ? 17 : 19, st: "i", c: pair ? "BL" : "OR"});
+      /* courbe : altitude à chaque étape */
+      var ym = lg ? Math.log10(s.mx) * 1.16 + 0.2 : 0, sy = lg ? 1 : D.nice(s.mx / 5), xm = Math.max(4, s.e), sx = D.nice(xm / 5), yt = [], xt = []; if (lg) for (j = 0; j <= ym; j += ym > 6 ? 2 : 1) yt.push([j, pow(j)]); else for (j = sy; j <= s.mx * 1.02; j += sy) yt.push([j, FN(j)]); if (!lg && yt.some(function(z){ return z[0] >= 1e6; })) yt = yt.map(function(z){ var e = Math.floor(Math.log10(sy)); return [z[0], D.nz(z[0] / Math.pow(10, e), 1) + "·10^{" + e + "}"]; }); for (j = Math.max(1, sx); j <= xm; j += Math.max(1, sx)) xt.push([j, FN(j)]);
+      var gL = 76, A = G.A = M.axes(ctx, {L: gL, R: W - 34, T: 244, B: 424, x0: 0, x1: xm, y0: 0, y1: lg ? ym : s.mx * 1.06, xt: xt, yt: yt, quad: true}), Yv = function(z){ return A.Y(lg ? Math.log10(z) : z); };
+      M.T(ctx, mob ? "valeur à chaque étape" : "valeur à chaque étape, départ " + FN(E.n), gL + 10, 230, {s: 15, st: "i", c: "GR"}); var pale = []; for (j = 0; j <= s.e; j++) pale.push([A.X(j), Yv(a[j])]);
+      D.raw(ctx, function(){ ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; ctx.lineWidth = s.e > 200 ? 1.8 : 2.6; [1, 0].forEach(function(im){ ctx.strokeStyle = M.col(ctx, im ? "OR" : "BL"); ctx.beginPath(); for (j = 0; j < i0; j++) if (a[j] % 2 === im){ ctx.moveTo(pale[j][0], pale[j][1]); ctx.lineTo(pale[j + 1][0], pale[j + 1][1]); } if (fr > 0 && a[i0] % 2 === im){ ctx.moveTo(pale[i0][0], pale[i0][1]); ctx.lineTo(D.lerp(pale[i0][0], pale[i0 + 1][0], fr), D.lerp(pale[i0][1], pale[i0 + 1][1], fr)); } ctx.stroke(); }); ctx.restore(); });
+      if (s.e <= 30) for (j = 0; j <= i0; j++) M.pt(ctx, pale[j][0], pale[j][1], j === 0 ? "EN" : a[j - 1] % 2 ? "OR" : "BL", 3.6);
+      if (i0 >= s.m && s.e > 1){ var tm = "maximum : " + FN(s.mx), wm = M.w(ctx, tm, 17, "b"), dr = pale[s.m][0] + 14 + wm > W - 16 && pale[s.m][0] - gL > W - 16 - pale[s.m][0]; M.pt(ctx, pale[s.m][0], pale[s.m][1], "RO", 5); if (lg) M.T(ctx, tm, D.clamp(pale[s.m][0], gL + wm / 2 + 8, W - 16 - wm / 2), pale[s.m][1] - 16, {s: 17, st: "b", c: "RO", a: "center"}); else M.T(ctx, tm, pale[s.m][0] + (dr ? -14 : 14), Math.max(A.T + 2, pale[s.m][1] + 2), {s: 17, st: "b", c: "RO", a: dr ? "right" : "left", mx: (dr ? pale[s.m][0] - gL - 20 : W - 30 - pale[s.m][0])}); }
+      var hx = fr > 0 ? D.lerp(pale[i0][0], pale[i0 + 1][0], fr) : pale[i0][0], hy = fr > 0 ? D.lerp(pale[i0][1], pale[i0 + 1][1], fr) : pale[i0][1]; if (!on) M.poi(ctx, hx, hy, fini ? "RO" : "EN", 7.5, T0); else if (fini) M.poi(ctx, hx, hy, "RO", 6.5, T0); else M.pt(ctx, hx, hy, "EN", 6.5);
+      /* nuage : nombre d'étapes pour tous les départs jusqu'à N ; image gardée en mémoire */
+      var T = czTable(30000), best = 0, bm = 1; for (j = 1; j <= N; j++) if (T[j] > best){ best = T[j]; bm = j; } var bt = best <= 120 ? 50 : 100, yy = []; for (j = bt; j <= best * 1.02; j += bt) yy.push([j, FN(j)]); var st = D.nice(N / 4.4), xx = []; for (j = st; j <= N; j += st) xx.push([j, FN(j)]);
+      var B = G.B = M.axes(ctx, {L: gL, R: W - 34, T: 482, B: 570, x0: 0, x1: N, y0: 0, y1: best * 1.24, xt: xx, yt: yy}); M.T(ctx, mob ? "étapes pour arriver à 1" : "nombre d'étapes pour arriver à 1, départ par départ", gL + 10, 468, {s: 15, st: "i", c: "GR"}); M.T(ctx, "départ *n*", W - 20, H - 14, {s: 15, st: "i", c: "GR", a: "right"});
+      var vu = on ? E.N : N, cle = [N, Math.round(W), D.dk(ctx), ctx.getTransform().a.toFixed(3)].join(); if (nu.k !== cle){ nu.k = cle; nu.L = [0, 1].map(function(q){ var cv = document.createElement("canvas"), r = ctx.getTransform().a, z = cv.getContext("2d"); cv.width = Math.round(W * r); cv.height = Math.round(H * r); z.scale(r, r); z.fillStyle = q ? M.col(ctx, "EN") : M.col(ctx, "CL"); z.globalAlpha = q ? 0.62 : 0.9; var pe = Math.max(1, Math.floor(N / 6000)), d = N < 900 ? 2.6 : N < 3000 ? 2 : 1.5; for (var m = 1; m <= N; m += pe) z.fillRect(B.X(m) - d / 2, B.Y(T[m]) - d / 2, d, d); return cv; }); }
+      D.raw(ctx, function(){ ctx.drawImage(nu.L[0], 0, 0, W, H); if (vu > 1){ ctx.save(); ctx.beginPath(); ctx.rect(0, 470, B.X(vu) + 1, 110); ctx.clip(); ctx.drawImage(nu.L[1], 0, 0, W, H); ctx.restore(); } });
+      var sb = !on || t >= 18.6; if (sb){ var px = B.X(bm), py = B.Y(best); M.pt(ctx, px, py, "RO", 4.5); var tt = FN(bm) + " : " + best + " étapes", wt = M.w(ctx, tt, 15, "b"); M.T(ctx, tt, D.clamp(px, gL + wt / 2 + 8, W - 16 - wt / 2), py - 14, {s: 15, st: "b", c: "RO", a: "center"}); } if (on && vu > 1 && vu < 4999) M.line(ctx, [[B.X(vu), B.T - 4], [B.X(vu), B.B]], "RO", 1.4);
+      if (!on && E.n <= N && E.n !== bm) M.poi(ctx, B.X(E.n), B.Y(T[E.n]), "EN", 5.5);
+      V.end();
+      var sait = !on || fini; ro.set(0, sait ? FN(s.e) : "?"); ro.set(1, !on || i0 >= s.m ? FN(s.mx) : "?"); ro.set(2, sait ? FN(s.o) : "?"); ro.set(3, !on || t >= 18.6 ? FN(best) + " (pour " + FN(bm) + ")" : "?");
+      nt(on && t >= 23 ? "Tous les départs essayés par ordinateur arrivent à 1, mais aucune démonstration ne couvre tous les entiers : c'est une conjecture." : fini && s.e ? "Départ " + FN(E.n) + " : " + s.o + " étape" + (s.o > 1 ? "s" : "") + " × 3 + 1 (orange) et " + (s.e - s.o) + " étape" + (s.e - s.o > 1 ? "s" : "") + " ÷ 2 (bleu) avant d'arriver à 1." : "Orange : le nombre est impair, il monte (3n + 1). Bleu : il est pair, il est divisé par 2.", ""); }
+    k.draw(function(){ wake = Math.max(wake, 1); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; render(); } else { if (joue){ var e = suite(nval()).e; pas += dt * Math.max(2.5, e / 7); if (pas >= e){ pas = e; joue = false; } wake = 1; } if ((wake -= dt) > 0 || drag) render(); } }).play();
   }
 });
+})();
+/* </v8 um-c11-collatz> */
 
 /* 10 ---------------------------------------------------------------- jeu du chaos */
 /* <v8 um-c11-jeu-du-chaos> */
@@ -2790,72 +2820,83 @@ SFA.sim({
 /* </v8 um-c11-mobius> */
 
 /* 19 ---------------------------------------------------------------- marche aléatoire */
+/* <v8 um-c11-marche-aleatoire> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma 2D plat » : une rue, un réverbère, des marcheurs ; la foule s'empile au-dessus de sa position, et dessous chaque trajet se trace dans la bande ±√n */
+var H = 620, NW = 400, TM = 400, ORA = "#e8741a", ORT = "#b35200", VE = D.GREEN;
+function mul(s){ return function(){ s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 SFA.sim({
   id: "um-c11-marche-aleatoire", ch: "c11", tag: "Probabilités · processus",
   titre: "La marche aléatoire : l'ivrogne et le √n",
   resume: "À chaque pas on part à gauche ou à droite au hasard : on s'éloigne en moyenne comme √n, et la foule dessine une cloche.",
-  but: "Lance des centaines de marcheurs : suis les trajectoires, la bande ±√n et l'histogramme des positions. Passe en 2 dimensions pour voir l'étalement et le retour à l'origine.",
+  but: "400 marcheurs partent du même réverbère. Glisse le curseur vert sur le graphique pour avancer ou reculer dans le temps, compare leur étalement à ±√n, puis passe en 2 dimensions pour voir la foule dans les rues d'une ville.",
   aRetenir: "Après n pas de ±1 équiprobables, la position a pour moyenne 0 et pour variance n : l'écart typique est √n (et non n). L'histogramme est une loi binomiale qui tend vers la loi normale N(0 ; √n) (moyenne 0, écart-type √n). En 2 dimensions, ⟨r²⟩ = n exactement. Pólya (1921) : en dimension 1 et 2, on revient à l'origine avec probabilité 1 (« tous les chemins mènent à Rome »), en dimension 3 seulement avec la probabilité ≈ 0,34. Le nom « marche aléatoire » vient de Karl Pearson (1905) ; le lien avec le mouvement brownien est établi par Einstein (1905).",
   piege: "Une marche équilibrée n'est pas « ramenée » vers 0 : elle ne retourne vers l'origine que par hasard. La distance typique grandit, mais plus lentement que le nombre de pas (√n).",
   build: function(k, S){
-    var c1 = k.canvas(260), c2 = k.canvas(190), NW = 1200, KEEP = 40, TMAX = 400;
-    var mode = k.seg("Espace", [["1", "1 dimension"], ["2", "2 dimensions"]], "1", function(){ reset(); });
-    var q = k.slider("Probabilité d'un pas vers la droite (1 dimension)", 0.3, 0.7, 0.01, 0.5, "", function(){ reset(); });
-    var sp = k.seg("Cadence", [[4, "lente"], [15, "normale"], [60, "rapide"]], 15);
-    var X, Y, hx, hy, t, back, ret, acc = 0, r2h;
-    function reset(){ X = new Float32Array(NW); Y = new Float32Array(NW); hx = []; hy = []; for (var i = 0; i < KEEP; i++){ hx.push([0]); hy.push([0]); } t = 0; ret = new Uint8Array(NW); r2h = [0]; }
-    function stepAll(){
-      var two = mode.value === "2";
-      for (var i = 0; i < NW; i++){
-        if (two){ var r = rnd(4); if (r === 0) X[i]++; else if (r === 1) X[i]--; else if (r === 2) Y[i]++; else Y[i]--; if (X[i] === 0 && Y[i] === 0) ret[i] = 1; }
-        else { X[i] += Math.random() < q.value ? 1 : -1; if (X[i] === 0) ret[i] = 1; }
-        if (i < KEEP){ hx[i].push(X[i]); hy[i].push(Y[i]); }
-      }
-      t++; var s = 0; for (i = 0; i < NW; i++) s += X[i] * X[i] + (two ? Y[i] * Y[i] : 0); r2h.push(s / NW);
-    }
-    var lp = k.loop(function(dt){ acc += dt * sp.value; while (acc >= 1){ acc -= 1; if (t < TMAX) stepAll(); } k.redraw(); });
-    k.button("▶ / ⏸", function(){ lp.running ? lp.pause() : lp.play(); }, true); k.button("Recommencer", reset);
-    k.button("+ 50 pas", function(){ for (var i = 0; i < 50 && t < TMAX; i++) stepAll(); });
-    var ro = k.readouts(["Pas n", "Moyenne observée", "Écart-type observé", "Théorie", "Ont déjà revisité l'origine"]);
-    reset();
-    k.draw(function(){
-      var two = mode.value === "2", ctx = c1.ctx; c1.clear(); var tv = Math.max(60, t * 1.05), sg = two ? 1 : 2 * Math.sqrt(q.value * (1 - q.value));
-      if (!two){
-        var yR = Math.max(12, 3.2 * Math.sqrt(tv) * sg + Math.abs(2 * q.value - 1) * tv * 1.05);
-        var ax = S.draw.axes(c1, {x0: 0, x1: tv, y0: -yR, y1: yR, xl: "n (pas)", yl: "position"});
-        ctx.fillStyle = "rgba(30,63,143,.09)"; ctx.beginPath(); for (var i = 0; i <= 120; i++){ var tt = tv * i / 120; ctx.lineTo(ax.X(tt), ax.Y((2 * q.value - 1) * tt + sg * Math.sqrt(tt))); } for (i = 120; i >= 0; i--){ tt = tv * i / 120; ctx.lineTo(ax.X(tt), ax.Y((2 * q.value - 1) * tt - sg * Math.sqrt(tt))); } ctx.closePath(); ctx.fill();
-        for (var w = KEEP - 1; w >= 0; w--){ ctx.strokeStyle = w === 0 ? COL.red : hsl(210 + w * 3, 55, 55, 0.35); ctx.lineWidth = w === 0 ? 2.4 : 1.1; ctx.beginPath(); hx[w].forEach(function(v, j){ j ? ctx.lineTo(ax.X(j), ax.Y(v)) : ctx.moveTo(ax.X(j), ax.Y(v)); }); ctx.stroke(); }
-        S.draw.line(c1, ax.X(0), ax.Y(0), ax.X(tv), ax.Y((2 * q.value - 1) * tv), COL.green, 1.4, [5, 4]);
-        txt(c1, "bande bleue : moyenne ± √(variance)", c1.W - 8, 12, {align: "right", color: COL.blue, size: 12});
-      } else {
-        var Rv = Math.max(8, 2.6 * Math.sqrt(Math.max(t, 1))), s = Math.min(c1.W, c1.H) / 2 / Rv * 0.95, cx = c1.W / 2, cy = c1.H / 2;
-        ctx.strokeStyle = "#e3e7ed"; ctx.lineWidth = 1; [Rv / 2.6, Rv / 1.3, Rv].forEach(function(rr){ ctx.beginPath(); ctx.arc(cx, cy, rr * s, 0, TAU); ctx.stroke(); });
-        for (i = KEEP; i < 400; i++) circ(ctx, cx + X[i] * s, cy + Y[i] * s, 1.8, "rgba(30,63,143,.45)");
-        for (w = 1; w < 6; w++){ ctx.strokeStyle = hsl(200 + w * 30, 60, 50, 0.6); ctx.lineWidth = 1.2; ctx.beginPath(); hx[w].forEach(function(v, j){ j ? ctx.lineTo(cx + v * s, cy + hy[w][j] * s) : ctx.moveTo(cx + v * s, cy + hy[w][j] * s); }); ctx.stroke(); }
-        ctx.strokeStyle = COL.red; ctx.lineWidth = 2.2; ctx.beginPath(); hx[0].forEach(function(v, j){ j ? ctx.lineTo(cx + v * s, cy + hy[0][j] * s) : ctx.moveTo(cx + v * s, cy + hy[0][j] * s); }); ctx.stroke();
-        circ(ctx, cx + X[0] * s, cy + Y[0] * s, 5, COL.red, "#fff", 1.5); circ(ctx, cx, cy, 4, COL.ink);
-        ctx.strokeStyle = COL.green; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Math.sqrt(t) * s, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-        txt(c1, "cercle vert : distance √n", c1.W - 8, 12, {align: "right", color: COL.green, size: 12});
-      }
-      ctx = c2.ctx; c2.clear();
-      if (!two){
-        var mu = (2 * q.value - 1) * t, va = 4 * q.value * (1 - q.value) * t, lo = Math.floor(mu - 4.2 * Math.sqrt(Math.max(va, 4)) - 3), hi = Math.ceil(mu + 4.2 * Math.sqrt(Math.max(va, 4)) + 3);
-        var cnt = {}, mx = 1; for (i = 0; i < NW; i++){ cnt[X[i]] = (cnt[X[i]] || 0) + 1; mx = Math.max(mx, cnt[X[i]]); }
-        var span = Math.max(20, hi - lo), ax2 = S.draw.axes(c2, {x0: -span / 2 + mu, x1: span / 2 + mu, y0: 0, y1: Math.max(mx, NW * 2 / Math.sqrt(TAU * Math.max(va, 1))) * 1.15, xl: "position", yl: "marcheurs", l: 50});
-        for (var x in cnt){ var xv = +x; ctx.fillStyle = "rgba(30,63,143,.65)"; ctx.fillRect(ax2.X(xv - 1) + 0.5, ax2.Y(cnt[x]), Math.max(1, ax2.X(xv + 1) - ax2.X(xv - 1) - 1), ax2.Y(0) - ax2.Y(cnt[x])); }
-        if (t > 0){ ctx.strokeStyle = COL.red; ctx.lineWidth = 2.2; ctx.beginPath(); for (i = 0; i <= 200; i++){ var xx = ax2.x0 + (ax2.x1 - ax2.x0) * i / 200, f = NW * 2 * Math.exp(-0.5 * Math.pow((xx - mu) / Math.sqrt(va), 2)) / Math.sqrt(TAU * va); i ? ctx.lineTo(ax2.X(xx), ax2.Y(f)) : ctx.moveTo(ax2.X(xx), ax2.Y(f)); } ctx.stroke(); }
-        txt(c2, "rouge : loi normale N(" + F(mu, 1) + " ; " + F(va, 1) + ")", c2.W - 8, 12, {align: "right", color: COL.red, size: 12});
-      } else {
-        var ax3 = S.draw.axes(c2, {x0: 0, x1: TMAX, y0: 0, y1: TMAX * 1.05, xl: "n", yl: "⟨r²⟩", stepX: 50, stepY: 100, l: 50});
-        S.draw.line(c2, ax3.X(0), ax3.Y(0), ax3.X(TMAX), ax3.Y(TMAX), COL.green, 1.8, [6, 4]); txt(c2, "théorie : ⟨r²⟩ = n", ax3.X(TMAX) - 6, ax3.Y(TMAX) + 16, {align: "right", color: COL.green, size: 12});
-        ctx.strokeStyle = COL.red; ctx.lineWidth = 2.2; ctx.beginPath(); r2h.forEach(function(v, j){ j ? ctx.lineTo(ax3.X(j), ax3.Y(v)) : ctx.moveTo(ax3.X(j), ax3.Y(v)); }); ctx.stroke();
-      }
-      var m = 0, sq = 0, rc = 0; for (i = 0; i < NW; i++){ m += X[i]; sq += X[i] * X[i] + (two ? Y[i] * Y[i] : 0); rc += ret[i]; } m /= NW;
-      ro.set(0, t); ro.set(1, two ? "(0 ; 0)" : F(m, 2)); ro.set(2, two ? "√⟨r²⟩ = " + F(Math.sqrt(sq / NW), 2) : F(Math.sqrt(Math.max(0, sq / NW - m * m)), 2)); ro.set(3, two ? "√n = " + F(Math.sqrt(t), 2) : "moy. " + F((2 * q.value - 1) * t, 2) + " ; σ " + F(Math.sqrt(4 * q.value * (1 - q.value) * t), 2)); ro.set(4, pct(rc / NW, 0));
-    });
-    lp.play();
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = false, X, Y, STA = [], nf = 0, cam = 20, marche = true;
+    var mode = k.seg("Espace", [["1", "1 dimension"], ["2", "2 dimensions"]], "1", function(){ stop(); tirer(Math.random); nf = 0; marche = true; }), q = k.slider("Probabilité d'un pas vers la droite (1 dimension)", 0.3, 0.7, 0.01, 0.5, "", function(){ stop(); tirer(Math.random); }), sp = k.seg("Cadence", [[4, "lente"], [15, "normale"], [60, "rapide"]], 15, function(){ stop(); });
+    k.button("▶ / ⏸", function(){ var on = demo.on; stop(); if (nf >= TM) nf = 0, marche = true; else marche = on ? false : !marche; }, true); k.button("Recommencer", function(){ stop(); tirer(Math.random); nf = 0; marche = true; }); k.button("+ 50 pas", function(){ stop(); nf = Math.min(TM, Math.floor(nf) + 50); });
+    var demo = D.demo(k, function(){ debut(); }), ro = k.readouts(["Pas n", "Moyenne observée", "Écart-type observé", "Théorie", "Ont déjà revisité l'origine"]), nt = D.note(k);
+    /* tous les trajets sont tirés d'un coup : X[marcheur × (TM + 1) + n] ; puis moyenne, écart-type et retours à l'origine pour chaque n */
+    function tirer(R){ var two = mode.value === "2", w, i, o, x, y, z, p = two ? 0.5 : +q.value, ret = new Int32Array(TM + 2); X = new Int16Array(NW * (TM + 1)); Y = two ? new Int16Array(NW * (TM + 1)) : null; for (w = 0; w < NW; w++){ x = y = 0; o = w * (TM + 1); var vu = false; for (i = 1; i <= TM; i++){ z = R(); if (two){ if (z < 0.25) x++; else if (z < 0.5) x--; else if (z < 0.75) y++; else y--; Y[o + i] = y; } else x += z < p ? 1 : -1; X[o + i] = x; if (!vu && !x && !y){ vu = true; ret[i]++; } } }
+      STA = []; var rc = 0; for (i = 0; i <= TM; i++){ var m = 0, my = 0, s = 0; for (w = 0; w < NW; w++){ x = X[w * (TM + 1) + i]; y = two ? Y[w * (TM + 1) + i] : 0; m += x; my += y; s += x * x + y * y; } rc += ret[i]; m /= NW; s /= NW; STA.push({m: m, my: my / NW, s: two ? Math.sqrt(s) : Math.sqrt(Math.max(0, s - m * m)), r2: s, rc: rc}); } }
+    function debut(){ mode.set("1"); q.set(0.5); tirer(mul(GRAINE)); marche = true; drive(0); }
+    var GRAINE = 35820;
+    function stop(){ if (demo.on){ nf = demo.t < 7.7 ? 0 : Math.round(nf); marche = true; } demo.stop(); }
+    function drive(t){ nf = t < 3.6 ? Math.max(0, (t - 0.4) * 2.8) : t < 7.2 ? 8.96 + 27.04 * Math.pow((t - 3.6) / 3.6, 1.3) : t < 7.7 ? 36 : t < 11.8 ? 100 * Math.pow(D.u(t, 8.2, 11.6), 1.7) : t < 15.6 ? 100 : t < 19.3 ? D.lerp(100, 400, D.u(t, 15.8, 19.1)) : 400; cam = t < 7.7 ? D.lerp(20, 36, D.ease(D.u(t, 3.8, 6.4))) : t < 15.6 ? D.lerp(36, 100, D.ease(D.u(t, 7.7, 9.4))) : D.lerp(100, 400, D.ease(D.u(t, 15.6, 18.6))); }
+    var TI = [[0, "Marcher au hasard : où arrive-t-on ?", ""],
+      [3.6, [["Un pas : "], ["gauche ou droite", ORT]], "à pile ou face, sans mémoire du pas précédent"],
+      [7.7, "On lance 400 marcheurs", ""],
+      [11.8, [["100 pas : "], ["10 pas d'écart", VE]], ["moyenne 0 : autant à gauche qu'à droite ; écart typique √100 = 10", "moyenne 0, écart typique √100 = 10"]],
+      [15.6, "Et avec 4 fois plus de pas ?", ""],
+      [19.3, [["400 pas : "], ["20 pas d'écart", VE]], ["4 fois plus de pas, seulement 2 fois plus loin : √400 = 20", "seulement 2 fois plus loin : √400 = 20"]],
+      [23.8, [["On arrive à "], ["√n pas du départ", VE]], ["n = nombre de pas ; et la foule dessine une cloche"]]];
+    c.pointer(function(type, e){ var p = V.pt(e), A = G.A, h = A && p.x > A.L - 12 && p.x < A.R + 14 && p.y > A.T - 14 && p.y < A.B + 26; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : "default"; return; } if (type === "down" && h){ stop(); drag = true; } if (drag && (type === "down" || type === "drag")){ nf = D.clamp(Math.round(A.ix(p.x)), 0, TM); marche = false; } if (type === "up") drag = false; });
+    /* marcheur de face, qui titube */
+    function bonhomme(ctx, x, y, s, a){ ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(a * 0.5) * 0.10); ctx.lineCap = "round"; ctx.lineWidth = s * 0.115; ctx.strokeStyle = "#24364f"; ctx.beginPath(); var w = Math.sin(a) * 0.14; ctx.moveTo(0, -s * 0.44); ctx.lineTo(-s * (0.07 + w), 0); ctx.moveTo(0, -s * 0.44); ctx.lineTo(s * (0.07 + w), 0); ctx.stroke(); ctx.strokeStyle = D.shade(ORA, -0.16); ctx.lineWidth = s * 0.09; ctx.beginPath(); ctx.moveTo(-s * 0.11, -s * 0.74); ctx.lineTo(-s * 0.22, -s * (0.50 - w * 0.6)); ctx.moveTo(s * 0.11, -s * 0.74); ctx.lineTo(s * 0.22, -s * (0.50 + w * 0.6)); ctx.stroke(); D.rr(ctx, -s * 0.15, -s * 0.82, s * 0.30, s * 0.42, s * 0.10); ctx.fillStyle = ORA; ctx.fill(); D.disc(ctx, 0, -s * 0.93, s * 0.105, "#f0c39a"); ctx.beginPath(); ctx.arc(0, -s * 0.95, s * 0.11, Math.PI, 0); ctx.fillStyle = "#4a3020"; ctx.fill(); ctx.restore(); }
+    function pos(w, nn, T){ var i = Math.floor(nn), f = nn - i, o = w * (TM + 1); return i >= TM ? T[o + TM] : D.lerp(T[o + i], T[o + i + 1], D.ease(f)); }
+    function rue(ctx, W, y0, yS, y1, u, cx, dk){ var i, xr = W / 2 / u, C = dk ? ["#14223a", "#1b2d4a", "#22375a", "#ffd75e"] : ["#eaf2fa", "#d3dfec", "#c7d5e5", "#eef4fa"]; ctx.fillStyle = C[0]; ctx.fillRect(10, y0, W - 20, yS - y0); for (i = -8; i <= 8; i++){ var bx = i * 17 - 8.5, hh = 11 + 7 * Math.abs(Math.sin(i * 2.3 + 1)) + (i === 0 ? 2 : 0), x = cx + bx * u, w = 16 * u, t; if (x > W || x + w < 0) continue; hh = Math.min(hh * u * 0.85 + 30, yS - y0 - 26 - 12 * Math.abs(Math.sin(i * 1.7))); ctx.fillStyle = C[1 + (i & 1)]; ctx.fillRect(x, yS - hh, w, hh); var nc = u > 9 ? 5 : u > 5.5 ? 4 : 3, cw = w / (nc * 2 + 1), nl = Math.floor((hh - 18) / 34), j, l; for (j = 0; j < nc; j++) for (l = 0; l < nl; l++){ ctx.fillStyle = dk ? ((i * 7 + j * 3 + l * 5) % 4 === 0 ? "#b0904a" : "#2c4468") : C[3]; ctx.fillRect(x + cw * (1 + 2 * j), yS - hh + 14 + l * 34, cw, 17); } }
+      ctx.fillStyle = dk ? "#3a4d6c" : "#aab6c5"; ctx.fillRect(10, yS, W - 20, y1 - yS); ctx.fillStyle = dk ? "#54698d" : "#e2e7ee"; ctx.fillRect(10, yS, W - 20, 7);
+      var hl = Math.max(74, 9 * u), lx = cx; ctx.strokeStyle = dk ? "#8fa5c4" : "#4b5b72"; ctx.lineCap = "round"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(lx, yS); ctx.lineTo(lx, yS - hl); ctx.stroke(); ctx.fillStyle = D.rad(ctx, lx, yS - hl - 6, 2, 34, [[0, "rgba(255,205,90,.75)"], [1, "rgba(255,205,90,0)"]]); ctx.beginPath(); ctx.arc(lx, yS - hl - 6, 34, 0, 6.2832); ctx.fill(); D.disc(ctx, lx, yS - hl - 6, 8, "#ffcf5a"); ctx.fillStyle = dk ? "#8fa5c4" : "#4b5b72"; ctx.fillRect(lx - 7, yS - 5, 14, 5); }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), two = mode.value === "2", p = two ? 0.5 : +q.value, n = Math.min(TM, Math.floor(nf + 1e-6)), st = STA[n], seul = on && t < 7.7, dr = 2 * p - 1, sg = 2 * Math.sqrt(p * (1 - p)), mu = dr * n, sn = sg * Math.sqrt(n), i, j, w, x, y, cx = W / 2, res = !on || t >= 11.8;
+      if (on) D.head(ctx, W, h[1], h[2], null, t < 0.3 ? 1 : D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [[D.fx(n, 0) + " pas : "], ["écart " + D.fx(st.s, 1), D.BLUE]], two ? ["on attend √n = √" + n + D.sg(Math.sqrt(n), 1) + D.nz(Math.sqrt(n), 1) + " pas du départ", "on attend √" + n + D.sg(Math.sqrt(n), 1) + D.nz(Math.sqrt(n), 1)] : p === 0.5 ? ["moyenne " + D.fx(st.m, 1) + " ; on attend 0 et √" + n + D.sg(sn, 1) + D.nz(sn, 1), "attendu : √" + n + D.sg(sn, 1) + D.nz(sn, 1)] : ["moyenne " + D.fx(st.m, 1) + " ; on attend " + D.nz(mu, 1) + " et un écart de " + D.fx(sn, 1), "attendu : moyenne " + D.nz(mu, 1) + ", écart " + D.fx(sn, 1)]);
+      var y0 = 92, y1 = two ? (mob ? 408 : 424) : (mob ? 366 : 374), yS = y1 - 62, xr = 3.1 * Math.sqrt(cam) * sg + Math.abs(dr) * cam, u = (W / 2 - 24) / xr, pas = D.nice(xr / 3.2), sN = Math.sqrt(n);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, y0, W - 20, y1 - y0, 12); ctx.clip();
+        if (!two){ rue(ctx, W, y0, yS, y1, u, cx, dk);
+          /* règle au sol */
+          for (i = -Math.floor(xr / pas) * pas; i <= xr; i += pas){ x = cx + i * u; if (x < 26 || x > W - 26) continue; D.line(ctx, [[x, yS + 8], [x, yS + 15]], dk ? "#dfe8f5" : "#33445c", 1.6); D.T(ctx, (i > 0 ? "+" : "") + D.fx(i, 0), x, yS + 25, {s: 13, w: 800, c: dk ? "#eef4fc" : "#1d2c42"}); }
+          if (seul){ x = cx + pos(0, nf, X) * u; var ht = Math.min(112, 4.9 * u), dir = n < TM ? X[n + 1] - X[n] : 0, fr = nf - n; bonhomme(ctx, x, yS + 5, ht, nf * Math.PI); if (t > 0.4 && t < 7.2 && n < 14) [-1, 1].forEach(function(z){ ctx.save(); ctx.globalAlpha = z === dir ? 1 : 0.28; D.arrow(ctx, x + z * ht * 0.30, yS - ht * 0.62, x + z * (ht * 0.30 + 34), yS - ht * 0.62, ORA, 4, 12); D.T(ctx, "1/2", x + z * (ht * 0.30 + 16), yS - ht * 0.62 - 15, {s: 15, w: 800, c: dk ? "#ffb877" : ORT}); ctx.restore(); }); }
+          else { /* la foule : un point par marcheur, empilé au-dessus de sa position */
+            var cn = {}, mx = 1, d = Math.min(2 * u * 0.94, 9), dy, hv = yS - y0 - 34; for (w = 0; w < NW; w++){ x = X[w * (TM + 1) + n]; cn[x] = (cn[x] || 0) + 1; mx = Math.max(mx, cn[x]); } dy = Math.min(d * 0.94, hv / mx); d = D.clamp(dy * 1.12, Math.min(d, 5), d); var mc = {}, xs = X[n]; for (w = NW - 1; w >= 0; w--){ x = X[w * (TM + 1) + n]; j = mc[x] = (mc[x] || 0) + 1; var px = cx + x * u; if (px < 12 || px > W - 12) continue; D.disc(ctx, px, yS - (j - 0.5) * dy - 1, d / 2, w === 0 ? ORA : (j + w) % 3 ? (dk ? "#6aa6ee" : "#2f74c0") : (dk ? "#8abcf5" : "#4b8dd4")); }
+            x = cx + xs * u; y = yS - cn[xs] * dy; D.disc(ctx, x, y + dy / 2 - 1, Math.max(4.4, d / 2 + 1.5), "#ffffff"); D.disc(ctx, x, y + dy / 2 - 1, Math.max(3, d / 2), ORA);
+            if (n >= 16 && (!on || t > 23.8)){ var K = []; for (i = 0; i <= 100; i++){ var z = mu + (-3.1 + 6.2 * i / 100) * sn; K.push([cx + z * u, yS - NW * 2 * Math.exp(-0.5 * Math.pow((z - mu) / sn, 2)) / (sn * 2.5066283) * dy]); } D.line(ctx, K, dk ? "#f2f6fc" : "#13233a", 2.4, [7, 5]); } }
+          /* écart typique */
+          if (!seul && n > 3 && res){ var xa = cx + (mu - sn) * u, xb = cx + (mu + sn) * u, yv = yS + 46, g = dk ? "#5fe0ae" : "#0b6b4f"; [xa, xb].forEach(function(z){ D.line(ctx, [[z, yS - 2], [z, yS + 16]], g, 2.6); D.line(ctx, [[z, yv - 9], [z, yv + 9]], g, 2.6); }); D.arrow(ctx, cx + mu * u, yv, xa, yv, g, 3, 10); D.arrow(ctx, cx + mu * u, yv, xb, yv, g, 3, 10); var tz = p === 0.5 ? "±√n" + D.sg(sn, 1) + "±" + D.nz(sn, 1) : "moyenne ± " + D.fx(sn, 1), tw = D.tw(ctx, tz, 15, 800); if (tw + 48 < xb - xa) { D.rr(ctx, cx + mu * u - tw / 2 - 6, yv - 10, tw + 12, 20, 6); ctx.fillStyle = dk ? "#3a4d6c" : "#aab6c5"; ctx.fill(); D.T(ctx, tz, cx + mu * u, yv + 0.5, {s: 15, w: 800, c: g}); } else D.T(ctx, tz, xb + 10 + tw > W - 20 ? xa - 10 : xb + 10, yv + 0.5, {s: 15, w: 800, c: g, a: xb + 10 + tw > W - 20 ? "right" : "left"}); } }
+        else { /* plan de la ville : carrefours aux positions entières (regroupés quand on dézoome) */
+          var cy = (y0 + y1) / 2, R2 = 2.35 * Math.sqrt(cam), v = ((y1 - y0) / 2 - 10) / R2, kk = v > 7 ? 1 : v > 3.4 ? 2 : 5, a = Math.ceil(W / 2 / v / kk) + 1; ctx.fillStyle = dk ? "#101d33" : "#f3f6fa"; ctx.fillRect(10, y0, W - 20, y1 - y0); ctx.fillStyle = dk ? "#1c2f4e" : "#dbe5f0"; for (i = -a; i < a; i++) for (j = -a; j < a; j++){ var bs = kk * v, m = Math.max(1.2, Math.min(3.4, bs * 0.15)); x = cx + i * bs; y = cy + j * bs; if (y > y1 || y + bs < y0) continue; if ((i * 5 + j * 11 + 99) % 13 === 0) ctx.fillStyle = dk ? "#1c4038" : "#cfe6d2"; ctx.fillRect(x + m, y + m, bs - 2 * m, bs - 2 * m); ctx.fillStyle = dk ? "#1c2f4e" : "#dbe5f0"; }
+          for (w = 1; w < NW; w++) D.disc(ctx, cx + pos(w, nf, X) * v, cy + pos(w, nf, Y) * v, Math.max(2.2, Math.min(3.6, v * 0.34)), dk ? "rgba(120,178,245,.85)" : "rgba(37,103,180,.72)"); var L2 = []; for (i = 0; i <= n; i++) L2.push([cx + X[i] * v, cy + Y[i] * v]); L2.push([cx + pos(0, nf, X) * v, cy + pos(0, nf, Y) * v]); D.line(ctx, L2, ORA, 2.2); D.disc(ctx, L2[n + 1][0], L2[n + 1][1], 6.5, "#ffffff"); D.disc(ctx, L2[n + 1][0], L2[n + 1][1], 5, ORA);
+          ctx.strokeStyle = dk ? "#5fe0ae" : "#0b6b4f"; ctx.lineWidth = 2.8; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(cx, cy, Math.sqrt(nf) * v, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); D.disc(ctx, cx, cy, 5, "#13233a"); D.disc(ctx, cx, cy, 2.6, "#ffcf5a"); if (n > 2){ var ya = cy - Math.sqrt(nf) * v - 15; D.T(ctx, "rayon √n" + D.sg(sN, 1) + D.nz(sN, 1), cx, ya < y0 + 14 ? cy + 20 : ya, {s: 15, w: 800, c: dk ? "#5fe0ae" : "#0b6b4f", halo: dk ? "#101d33" : "#ffffff", hw: 5}); } }
+        ctx.restore(); });
+      /* carte du bas */
+      D.card(ctx, 10, y1 + 8, W - 20, H - y1 - 18); var T = y1 + 47, B = H - 42, L = mob ? 50 : 54, R = W - 30, x1 = cam, tx = D.nice(x1 / 4), XT = [], A; for (i = 0; i <= x1 + 1e-6; i += tx) XT.push([i, D.fx(i, 0)]);
+      if (!two){ var py = D.nice(xr / 2.1); if (py > 0.88 * xr) py /= 2; A = G.A = D.plot(ctx, {L: L, R: R, T: T, B: B, x0: 0, x1: x1, y0: -xr, y1: xr, xt: XT, yt: [[-py, "−" + D.fx(py, 0)], [0, "0"], [py, D.fx(py, 0)]]}); D.T(ctx, "position", 24, T - 21, {s: 14, w: 700, c: D.MUT, a: "left"}); D.T(ctx, "nombre de pas n", R, B + 25, {s: 13.5, w: 700, c: D.MUT, a: "right"});
+        var nm = on ? n : TM, hb = [], ba = [], ee = on && t < 11.8 ? D.u(t, 11, 11.8) : 1; if (ee > 0 && !seul){ for (i = 0; i <= 90; i++){ var z = Math.min(x1, on ? Math.max(nf, 1) : x1) * Math.pow(i / 90, 2); hb.push([A.X(z), A.Y(dr * z + sg * Math.sqrt(z))]); ba.push([A.X(z), A.Y(dr * z - sg * Math.sqrt(z))]); } ctx.save(); ctx.globalAlpha = ee; D.raw(ctx, function(){ ctx.beginPath(); hb.concat(ba.slice().reverse()).forEach(function(P, i){ ctx[i ? "lineTo" : "moveTo"](P[0], P[1]); }); ctx.closePath(); ctx.fillStyle = dk ? "rgba(95,224,174,.16)" : "rgba(15,122,92,.13)"; ctx.fill(); }); D.line(ctx, hb, VE, 2.6); D.line(ctx, ba, VE, 2.6); ctx.restore(); }
+        ctx.save(); ctx.beginPath(); ctx.rect(A.L, A.T - 6, A.R - A.L + 2, A.B - A.T + 12); ctx.clip(); ctx.lineWidth = 1.1; if (!seul) for (w = 1; w < 32; w++){ var PP = [], sa = Math.max(1, Math.floor(x1 / 200)); for (i = 0; i <= Math.min(n, x1 + 1); i += sa) PP.push([A.X(i), A.Y(X[w * (TM + 1) + i])]); if (PP.length > 1) D.line(ctx, PP, dk ? "rgba(120,178,245,.34)" : "rgba(37,103,180,.26)", 1.1); }
+        var Q0 = []; for (i = 0; i <= Math.min(n, x1); i++) Q0.push([A.X(i), A.Y(X[i])]); Q0.push([A.X(Math.min(nf, x1)), A.Y(pos(0, nf, X))]); D.line(ctx, Q0, ORA, seul ? 3 : 2.2); ctx.restore(); D.disc(ctx, Q0[Q0.length - 1][0], Q0[Q0.length - 1][1], seul ? 6 : 4.5, ORA);
+        if (ee > 0.5 && !seul){ var xm = on ? Math.min(nf, x1) : x1, xl = A.X(xm) - 4; if (p === 0.5){ D.T(ctx, "+√n", xl, A.Y(Math.sqrt(xm)) - 13, {s: 15, w: 800, c: VE, a: "right", halo: true}); D.T(ctx, "−√n", xl, A.Y(-Math.sqrt(xm)) + 14, {s: 15, w: 800, c: VE, a: "right", halo: true}); } } }
+      else { var ym = x1 * 1.18, yy = D.nice(ym / 2.6), YT = []; for (i = 0; i <= ym; i += yy) YT.push([i, D.fx(i, 0)]); A = G.A = D.plot(ctx, {L: L, R: R, T: T, B: B, x0: 0, x1: x1, y0: 0, y1: ym, xt: XT, yt: YT}); D.T(ctx, mob ? "moyenne de r²" : "moyenne du carré de la distance, ⟨r²⟩", 24, T - 21, {s: 14, w: 700, c: D.BLUE, a: "left"}); D.T(ctx, "nombre de pas n", R, B + 25, {s: 13.5, w: 700, c: D.MUT, a: "right"}); D.line(ctx, [[A.X(0), A.Y(0)], [A.X(x1), A.Y(x1)]], VE, 2, [6, 4]); D.T(ctx, "théorie : ⟨r²⟩ = n", A.R, T - 21, {s: 14, w: 800, c: VE, a: "right"}); var K2 = []; for (i = 0; i <= Math.min(n, x1); i++) K2.push([A.X(i), A.Y(Math.min(ym, STA[i].r2))]); if (K2.length > 1) D.line(ctx, K2, D.BLUE, 2.6); D.disc(ctx, K2[K2.length - 1][0], K2[K2.length - 1][1], 4.5, D.BLUE); }
+      /* curseur du temps */
+      var xn = A.X(Math.min(nf, x1)); D.line(ctx, [[xn, A.T - 2], [xn, A.B]], on ? D.MUT : VE, 1.5, [3, 3]); if (!on){ D.appel(ctx, xn, A.T, 8, VE, T0); D.dot(ctx, xn, A.T, VE, 7.5); }
+      V.end();
+      ro.set(0, seul ? n : n); ro.set(1, seul ? "?" : two ? "(" + D.fx(st.m, 1) + " ; " + D.fx(st.my, 1) + ")" : D.fx(st.m, 2)); ro.set(2, seul || (on && !res) ? "?" : two ? "√⟨r²⟩ = " + D.fx(st.s, 2) : D.fx(st.s, 2)); ro.set(3, on && !res ? "?" : two ? "√n = " + D.fx(Math.sqrt(n), 2) : "moy. " + D.nz(mu, 2) + " ; σ " + D.fx(sn, 2)); ro.set(4, seul ? "?" : D.pc(st.rc / NW, 0));
+      nt(on && t < 7.7 ? "Un seul marcheur : son trajet est impossible à prévoir." : on && t < 11.8 ? "Un point = un marcheur, empilé au-dessus de sa position ; en orange, le marcheur suivi." : two ? "À chaque pas, un marcheur tire au hasard l'une des quatre rues. Le cercle vert a pour rayon √n." : p === 0.5 ? "Bande verte : ± √n. Environ 2 marcheurs sur 3 s'y trouvent quand n est grand ; l'écart double quand n est multiplié par 4." : "Pièce truquée : la foule dérive de 2p − 1 = " + D.nz(dr, 2) + " pas en moyenne à chaque pas, et s'étale quand même comme √n."); }
+    debut(); k.draw(rendu);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; debut(); } drive(demo.t); } else { if (marche && !drag && nf < TM) nf = Math.min(TM, nf + dt * sp.value); var c2 = nf <= 44 ? 50 : nf <= 92 ? 100 : nf <= 185 ? 200 : 400; if (!drag) cam += (c2 - cam) * Math.min(1, dt * 3); } rendu(); }).play();
   }
 });
+})();
+/* </v8 um-c11-marche-aleatoire> */
 
 /* 20 ---------------------------------------------------------------- Taylor */
 var TF = {

@@ -356,13 +356,6 @@ META["p3-c10-plongee"]={
   but:"Un objet est accroché à un dynamomètre, au-dessus d'un bécher gradué. Choisis la masse, le volume de l'objet et le liquide, puis descends l'objet dans le liquide (curseur, ou tire l'objet à la souris) : lis le dynamomètre et le volume de liquide déplacé.",
   aRetenir:"Un corps plongé dans un fluide reçoit une poussée verticale, vers le haut, égale au poids du fluide déplacé : Π = ρ<sub>liquide</sub>·V<sub>immergé</sub>·g. Lecture du dynamomètre = P − Π. L'objet flotte si sa masse volumique est inférieure à celle du liquide.",
   piege:"La poussée ne dépend pas du poids de l'objet, mais du volume immergé et du liquide : un gros objet léger flotte, une petite bille de plomb coule. Flotter ne dépend pas de la masse seule, mais du rapport masse / volume."};
-META["p3-c10-ludion"]={
-  id:"p3-c10-ludion", ch:"c10", tag:"Animation",
-  titre:"Le ludion : presser la bouteille, plonger le plongeur",
-  resume:"En pressant la bouteille, la bulle d'air du ludion se comprime : la poussée diminue, il descend.",
-  but:"Appuie sur la bouteille (pression supplémentaire) et regarde le volume d'air, la poussée, le poids et le mouvement du ludion.",
-  aRetenir:"Le ludion est une petite pipette qui contient de l'air et un peu d'eau. En pressant la bouteille, on augmente la pression dans l'eau, qui comprime la bulle d'air : de l'eau entre dans la pipette : le ludion (eau comprise) devient plus lourd alors que son volume extérieur, donc la poussée (constante ici, 13,7 mN), ne change pas : il coule. On relâche : la bulle se détend, il remonte. C'est le principe du sous-marin et de la vessie natatoire des poissons.",
-  piege:"La poussée d'Archimède ne vient pas de l'air de la bouteille, mais du volume d'eau déplacé par la pipette (verre + bulle). Une fois descendu un peu, le ludion s'enfonce de plus en plus vite : plus la pression est grande en profondeur, plus la bulle rétrécit. (Modèle simplifié, air = gaz parfait à température constante.)"};
 var LQ=[["0.92","Huile (0,92 g/cm³)"],["1.00","Eau douce (1,00 g/cm³)"],["1.03","Eau de mer (1,03 g/cm³)"],["1.24","Mer Morte (≈ 1,24 g/cm³)"],["13.6","Mercure (13,6 g/cm³)"]];
 function liqCols(r){ return r>5?["#d5dae2","#a3adbb"]:r>1.1?["#a2c0ee","#4d7fc6"]:r<0.95?["#f7e790","#e3c64c"]:["#b6d8f9","#5496dc"]; }
 function liqRGBA(r,a){ return r>5?"rgba(150,160,175,"+a+")":r>1.1?"rgba(70,120,200,"+a+")":r<0.95?"rgba(235,200,60,"+a+")":"rgba(90,160,240,"+a+")"; }
@@ -699,43 +692,69 @@ SFA.sim({
 })();
 /* </v8 p3-c10-bateau> */
 /* ---------- 3 · Ludion ---------- */
-SIM("p3-c10-ludion", function(k,S){
-  var c = mkc(k,1.0,1.25);
-  var dp = k.slider("Pression de la main (en plus)",0,60,2,0,"kPa");
-  var ro = k.readouts(["Volume d'air dans la pipette","Poids du ludion","Poussée d'Archimède","Bilan"]);
-  var nt = k.note("","");
-  var Vg=0.40, mg=0.90, Vc=1.00, Va0=0.62, p0=101.3, y=0, rho=1, ph=0, geo={};
-  k.button("Replacer le ludion en haut",function(){ y=0; });
-  function calc(){ var pk=p0+dp.value+9.81*y; var Va=Va0*p0/pk; if(Va>Vc) Va=Vc; var Vw=Vc-Va; var Pw=(mg+rho*Vw)*G, Pi=rho*(Vg+Vc)*G; return {Va:Va,Pw:Pw,Pi:Pi,net:Pi-Pw}; }
-  var lp=k.loop(function(dt){ ph+=dt; var r=calc(), v=clamp(-r.net*0.1,-0.12,0.12); y+=v*dt; if(y<0) y=0; if(y>0.20) y=0.20; k.redraw(); }); lp.play();
-  c.pointer(function(ty,p){ if(ty==="down"&&p.x>geo.bx-30&&p.x<geo.bx+geo.bw+30){ dp.set(50); k.redraw(); } if(ty==="up"){ dp.set(0); k.redraw(); } });
-  k.draw(function(){
-    paper(c,"#f9fafd","#eef2f8"); var W=c.W,H=c.H,f=fs(c), g=c.ctx, r=calc();
-    var bw=W*0.3, bx=W*0.16, top=30, bh=H-70, sc=bh*0.8/0.24; geo={bx:bx,bw:bw};
-    var sq=clamp(dp.value/60,0,1)*7;
-    /* bouteille (se déforme quand on presse) */
-    g.save(); g.beginPath(); g.moveTo(bx+bw*0.3,top-14); g.lineTo(bx+bw*0.3,top+8); g.quadraticCurveTo(bx,top+16,bx+sq,top+60); g.lineTo(bx+sq,top+bh-16); g.quadraticCurveTo(bx+sq,top+bh,bx+bw*0.25,top+bh); g.lineTo(bx+bw*0.75,top+bh); g.quadraticCurveTo(bx+bw-sq,top+bh,bx+bw-sq,top+bh-16); g.lineTo(bx+bw-sq,top+60); g.quadraticCurveTo(bx+bw,top+16,bx+bw*0.7,top+8); g.lineTo(bx+bw*0.7,top-14); g.closePath();
-    var gr=g.createLinearGradient(bx,0,bx+bw,0); gr.addColorStop(0,"rgba(120,180,245,.5)"); gr.addColorStop(0.5,"rgba(170,210,250,.35)"); gr.addColorStop(1,"rgba(110,170,240,.55)"); g.fillStyle=gr; g.fill(); g.strokeStyle=P.ink; g.lineWidth=2.6; g.stroke(); g.clip();
-    rect(c,bx,top-14,bw,22,"#fff",null,0,0); g.restore(); rect(c,bx+bw*0.28,top-20,bw*0.44,10,"#e24a3a","#7a2016",1.8,3);
-    ln(c,[bx+bw*0.3,top+22],[bx+bw*0.7,top+22],P.acc,1.5,[5,4]); chip(c,"air",bx+bw*0.5,top+34,P.grey,{size:f-3});
-    /* mains */
-    if(dp.value>0){ var al=dp.value/60; D.arrow(c,bx-40,top+bh*0.5,bx-4+sq,top+bh*0.5,P.red,2+al*3); D.arrow(c,bx+bw+40,top+bh*0.5,bx+bw+4-sq,top+bh*0.5,P.red,2+al*3); chip(c,F(dp.value,0)+" kPa",bx+bw/2,top+bh+16,P.red,{size:f-1}); }
-    else chip(c,"appuie sur la bouteille",bx+bw/2,top+bh+16,P.grey,{size:f-2});
-    /* ludion */
-    var lx=bx+bw/2, ly=top+44+y*sc, ph2=44; rect(c,lx-9,ly,18,ph2,"rgba(255,255,255,.8)",P.ink,2,8);
-    var ah=ph2*(r.Va/Vc); rect(c,lx-7,ly+3,14,Math.max(2,ah-3),"#f2f8ff",null,0,5); rect(c,lx-7,ly+ah,14,Math.max(0,ph2-ah-3),"rgba(80,150,235,.75)",null,0,4);
-    circ(c,lx,ly-6,8,"#e24a3a","#7a2016",1.8); ln(c,[lx-12,ly+ph2+2],[lx-12,ly+ph2-6],P.ink,2);
-    for(var i=0;i<4;i++){ var t=((ph*0.25+i/4)%1); circ(c,bx+bw*(0.2+0.6*((i*37)%10)/10),top+bh-t*bh*0.8,2,"rgba(255,255,255,.7)"); }
-    lab(c,"air",lx+34,ly+ah*0.45,P.grey,{size:f-2.5,align:"left",bg:false}); lab(c,"eau",lx+34,ly+ah+(ph2-ah)*0.5+2,P.acc,{size:f-2.5,align:"left",bg:false});
-    /* diagramme des forces */
-    var gx=W*0.66, gy=H*0.5; D.panel(c,W*0.54,8,W*0.44,H-16,{shadow:false,title:"Forces (mN)"});
-    var s=Math.min(4.2,(H*0.34)/Math.max(r.Pw,r.Pi)); fArrow(c,gx-6,gy,gx-6,gy+r.Pw*s,P.red,"",{}); fArrow(c,gx+34,gy,gx+34,gy-r.Pi*s,P.green,"",{});
-    chip(c,"P "+F(r.Pw,2),gx-6,gy+r.Pw*s+16,P.red,{size:f-2}); chip(c,"Π "+F(r.Pi,2),gx+34,gy-r.Pi*s-14,P.green,{size:f-2});
-    chip(c,r.net>0.005?"monte":r.net<-0.005?"descend":"équilibre",W*0.76,H-24,r.net>0.005?P.green:r.net<-0.005?P.red:P.grey,{size:f});
-    ro.set(0,F(r.Va,3)+" cm³"); ro.set(1,F(r.Pw,2)+" mN"); ro.set(2,F(r.Pi,2)+" mN"); ro.set(3,r.net>0.005?"monte":r.net<-0.005?"descend":"équilibre");
-    nt.set(Math.abs(r.net)<=0.005?"Poussée et poids s'équilibrent ("+F(r.Pi,2)+" mN) : le ludion reste immobile (équilibre instable : la moindre variation de pression le fait monter ou descendre).":r.net>0?"Poussée "+F(r.Pi,2)+" mN &gt; poids "+F(r.Pw,2)+" mN : le ludion <b>monte</b>. Relâche la pression : la bulle se détend et le ludion remonte.":"Poids "+F(r.Pw,2)+" mN &gt; poussée "+F(r.Pi,2)+" mN : le ludion <b>descend</b>. La bulle s'est comprimée ("+F(r.Va,3)+" cm³), de l'eau est entrée dans la pipette : il est plus lourd, alors que la poussée n'a pas changé.","ok");
-  });
+/* <v8 p3-c10-ludion> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la bouteille au trait, le ludion agrandi avec ses deux forces, et l'inégalité entre poids et poussée qui bascule */
+var M = D.M, H = 620, GT = 9.81, VG = 0.40, MG = 0.90, VC = 1.00, VA0 = 0.62, PA = 101.3, FON = 0.20;
+/* pression de la main (kPa) et profondeur y (m) : volume d'air, poids et poussée en mN */
+function etat(dp, y){ var va = Math.min(VC, VA0 * PA / (PA + dp + 9.81 * y)), vw = VC - va; return {va:va, vw:vw, P:(MG + vw) * GT, A:(VG + VC) * GT}; }
+function pas(dp, y, dt){ var r = etat(dp, y); return D.clamp(y + D.clamp((r.P - r.A) * 0.1, -0.12, 0.12) * dt, 0, FON); }
+SFA.sim({
+  id:"p3-c10-ludion", ch:"c10", tag:"Pour aller plus loin",
+  titre:"Le ludion : presser la bouteille, plonger le plongeur",
+  resume:"En pressant la bouteille, on comprime l'air du ludion : de l'eau y entre, il devient plus lourd et il plonge.",
+  but:"Appuie sur la bouteille et garde le doigt dessus : le ludion plonge. Relâche : il remonte. Avec la réglette, cherche la pression qui le garde immobile.",
+  aRetenir:"Le ludion est une petite pipette qui contient de l'air et un peu d'eau. En pressant la bouteille, on augmente la pression dans l'eau, qui comprime l'air : de l'eau entre dans la pipette. Le ludion (eau comprise) devient plus lourd alors que son volume extérieur, donc la poussée (constante ici, 13,7 mN), ne change pas : il coule. On relâche : l'air se détend, chasse l'eau, et il remonte. Un sous-marin plonge de la même façon, en remplissant d'eau ses réservoirs.",
+  piege:"La poussée d'Archimède ne vient pas de l'air de la bouteille, mais du volume d'eau déplacé par la pipette (verre, air et eau qu'elle contient). Une fois descendu un peu, le ludion s'enfonce de plus en plus facilement : la pression augmente avec la profondeur et comprime encore l'air. (Modèle simplifié, valeurs d'exemple, température constante.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, y = 0, G = null, tient = false, tab = [];
+    var dp = k.slider("Pression de la main (en plus)", 0, 60, 2, 0, "kPa", stop); k.button("Replacer le ludion en haut", function(){ stop(); y = 0; }); k.button("Presser à 50 kPa", function(){ stop(); dp.set(50); }, true);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Volume d'air dans la pipette", "Poids du ludion", "Poussée d'Archimède", "Bilan"]), nt = D.note(k), pr = 0;
+    function stop(){ demo.stop(); pr = +dp.value; }
+    /* démo : la pression suit un horaire, la profondeur est intégrée une fois pour toutes */
+    var HO = [[0.4, 0], [0.9, 50], [3.1, 50], [3.4, 0], [7.9, 0], [9.4, 22], [14.5, 22], [15.2, 50], [20.4, 50], [20.8, 0], [22.9, 0], [23.3, 50], [24.9, 50], [25.2, 0]];
+    function pd(t){ if (t <= HO[0][0]) return 0; for (var i = 1; i < HO.length; i++) if (t < HO[i][0]) return D.lerp(HO[i - 1][1], HO[i][1], D.ease(D.u(t, HO[i - 1][0], HO[i][0]))); return 0; }
+    (function(){ var z = 0, t; for (t = 0; t <= TF + 0.05; t += 0.02){ tab.push(z); z = pas(pd(t), z, 0.02); } })();
+    function drive(t){ pr = pd(t); var i = Math.min(tab.length - 2, Math.floor(t / 0.02)); y = D.lerp(tab[i], tab[i + 1], t / 0.02 - i); var a = Math.round(pr / 2) * 2; if (+dp.value !== a) dp.set(a); }
+    var TI = [[0, "Pourquoi le ludion plonge-t-il ?"], [3.4, [["On relâche : "], ["il remonte", "BL"]], ["l'eau le pousse plus fort que son poids"]], [7.9, "On presse un peu"], [10, [["De l'air comprimé, "], ["de l'eau en plus", "OR"]], ["l'eau entre par le bas : le ludion s'alourdit", "l'eau entre : le ludion s'alourdit"]],
+      [15.3, [["Trop lourd : "], ["il plonge", "OR"]], ["poids 14,6 mN, poussée 13,7 mN"]], [20.3, [["Il prend de l'eau, "], ["son poids change", "OR"]], ["pressé il plonge, relâché il remonte ; la poussée reste la même", "pressé il plonge, relâché il remonte"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), g = G, d = g && p.x > g[0] - 30 && p.x < g[1] + 22 && p.y > g[2] && p.y < g[3] + 12; if (type === "move"){ c.cv.style.cursor = d ? "pointer" : "default"; return; } if (type === "down" && d){ demo.stop(); tient = true; dp.set(50); pr = 50; } if (type === "up" && tient){ tient = false; dp.set(0); pr = 0; } });
+    /* ludion : pipette ouverte en bas, centrée en (x, y), de hauteur h ; fa = part d'air */
+    function corps(z, x, y, h, e){ var w = h * .21 - e, n = h * .065 - e * .6, t = y - h / 2 + e, b = y + h / 2; z.moveTo(x - n, b); z.lineTo(x - n, y + h * .37); z.bezierCurveTo(x - n, y + h * .31, x - w, y + h * .33, x - w, y + h * .22); z.lineTo(x - w, t + w); z.arc(x, t + w, w, Math.PI, 0); z.lineTo(x + w, y + h * .22); z.bezierCurveTo(x + w, y + h * .33, x + n, y + h * .31, x + n, y + h * .37); z.lineTo(x + n, b); }
+    function niveau(y, h, fa){ return y - h / 2 + h * (.035 + .80 * fa); }
+    function ludion(ctx, x, y, h, fa, gros){ var e = gros ? 6 : 2.4, yl = niveau(y, h, fa), i; M.zone(ctx, function(z){ corps(z, x, y, h, 0); z.closePath(); }, "FD", 1); ctx.save(); ctx.beginPath(); corps(ctx, x, y, h, e); ctx.closePath(); ctx.clip(); M.zone(ctx, function(z){ z.rect(x - h, yl, 2 * h, h); }, "BL", gros ? .26 : .5); M.zone(ctx, function(z){ z.rect(x - h, y - h, 2 * h, yl - y + h); }, "VE", gros ? .07 : .14); M.line(ctx, [[x - h, yl], [x + h, yl]], "BL", gros ? 2 : 1.4);
+      if (gros) for (i = 0; i < 20; i++){ var u = ((i * .618) % 1 - .5) * .32 * h + Math.sin(T0 * 2.1 + i * 1.9) * 4, v = y - h / 2 + e + 7 + (yl - y + h / 2 - e - 13) * ((i * .4142 + .1) % 1) + Math.cos(T0 * 1.8 + i * 2.7) * 3; M.zone(ctx, function(z){ z.arc(u + x, v, 2.5, 0, 7); }, "VE", 1); } ctx.restore();
+      D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = gros ? 2.3 : 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); corps(ctx, x, y, h, 0); ctx.stroke(); if (gros){ ctx.lineWidth = 1; ctx.beginPath(); corps(ctx, x, y, h, e); ctx.stroke(); } ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, r = etat(pr, y), d = r.P - r.A, h = D.titre(t, TI), su = on && t < 3.4, f1 = function(v){ return D.fx(v, 1); }, q = Math.abs(d) < .03 ? "=" : d < 0 ? "<" : ">", i;
+      var bouge = y > .002 && y < FON - .002, pos = y <= .002 ? "en haut" : y >= FON - .002 ? "au fond" : "";
+      M.page(ctx, W, H); if (on) M.head(ctx, W, h[1], h[2], h[0] ? D.u(t, h[0], h[0] + .3) : 1); else M.head(ctx, W, q === "=" ? [["Équilibre : "], ["il ne bouge plus", "VE"]] : d < 0 ? [["Plus léger : "], [pos === "en haut" ? "il flotte" : "il remonte", "BL"]] : [["Trop lourd : "], [pos === "au fond" ? "il reste au fond" : "il plonge", "OR"]], ["poids " + f1(r.P) + " mN, poussée " + f1(r.A) + " mN"]);
+      /* l'inégalité, et les valeurs dessous */
+      var xm = W / 2, dx = mob ? 74 : 92; M.T(ctx, "*P*", xm - dx, 112, {s:mob ? 40 : 46, c:"OR", a:"center"}); M.T(ctx, su ? "?" : q, xm, 112, {s:mob ? 38 : 44, a:"center"}); M.T(ctx, "*Π*", xm + dx, 112, {s:mob ? 40 : 46, c:"BL", a:"center"}); M.T(ctx, su ? "?" : f1(r.P) + " mN", xm - dx, 152, {s:mob ? 18 : 21, c:"OR", a:"center"}); M.T(ctx, f1(r.A) + " mN", xm + dx, 152, {s:mob ? 18 : 21, c:"BL", a:"center"});
+      /* bouteille */
+      var bx0 = mob ? 36 : 50, bx1 = mob ? 128 : 196, bt = 206, bb = mob ? 548 : 554, bw = bx1 - bx0, xb = (bx0 + bx1) / 2, sq = pr / 60 * (mob ? 8 : 11), ym = (bt + bb) / 2 + 16, yw = bt + 46; G = [bx0, bx1, bt, bb];
+      function bout(z, s){ var g = bw * .17, a = bx0, b = bx1; z.moveTo(xb - g, bt); z.lineTo(xb - g, bt + 18); z.bezierCurveTo(xb - g, bt + 40, a, bt + 40, a, bt + 78); z.bezierCurveTo(a, ym - 60, a + s, ym - 50, a + s, ym); z.bezierCurveTo(a + s, ym + 50, a, ym + 60, a, bb - 30); z.quadraticCurveTo(a, bb, a + 18, bb); z.lineTo(b - 18, bb); z.quadraticCurveTo(b, bb, b, bb - 30); z.bezierCurveTo(b, ym + 60, b - s, ym + 50, b - s, ym); z.bezierCurveTo(b - s, ym - 50, b, ym - 60, b, bt + 78); z.bezierCurveTo(b, bt + 40, xb + g, bt + 40, xb + g, bt + 18); z.lineTo(xb + g, bt); z.closePath(); }
+      ctx.save(); ctx.beginPath(); bout(ctx, sq); ctx.clip(); M.zone(ctx, function(z){ z.rect(0, yw, W, H); }, "BL", .13); var O = []; for (i = 0; i <= 30; i++) O.push([bx0 + bw * i / 30, yw + Math.sin(i * .7 + T0 * 2.4) * 1.1]); M.line(ctx, O, "BL", 1.6); [0.30, 0.40, 0.72, 0.82].forEach(function(u){ M.line(ctx, [[bx0 + 4 + sq, D.lerp(bt + 78, bb, u)], [bx0 + 15 + sq, D.lerp(bt + 78, bb, u) + 2]], M.pale(ctx, "EN", .55), 1.2); M.line(ctx, [[bx1 - 4 - sq, D.lerp(bt + 78, bb, u)], [bx1 - 15 - sq, D.lerp(bt + 78, bb, u) + 2]], M.pale(ctx, "EN", .55), 1.2); }); ctx.restore();
+      D.raw(ctx, function(){ ctx.save(); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 2.3; ctx.lineJoin = "round"; ctx.beginPath(); bout(ctx, sq); ctx.stroke(); ctx.restore(); }); var g = bw * .17 + 4; M.zone(ctx, function(z){ z.rect(xb - g, bt - 17, 2 * g, 18); }, "FD", 1); M.zone(ctx, function(z){ z.rect(xb - g, bt - 17, 2 * g, 18); }, "EN", .12); M.line(ctx, [[xb - g, bt + 1], [xb - g, bt - 17], [xb + g, bt - 17], [xb + g, bt + 1], [xb - g, bt + 1]], "EN", 2); for (i = 1; i < 6; i++) M.line(ctx, [[xb - g + 2 * g * i / 6, bt - 13], [xb - g + 2 * g * i / 6, bt - 3]], "EN", 1);
+      /* main : deux flèches, d'autant plus longues que l'on presse fort */
+      var lf = pr / 60 * (mob ? 22 : 32); if (lf > 2){ M.fl(ctx, bx0 + sq - 4 - lf, ym, bx0 + sq - 3, ym, "EN", 4, 13); M.fl(ctx, bx1 - sq + 4 + lf, ym, bx1 - sq + 3, ym, "EN", 4, 13); } M.T(ctx, pr > .5 ? "main : +" + D.fx(pr, 0) + " kPa" : on ? "relâchée" : "appuie ici", xb, bb + 17, {s:mob ? 14.5 : 16, st:"i", a:"center", c:pr > .5 ? "EN" : "GR"}); if (!on && pr < 1) M.poi(ctx, bx0, ym, "EN", 7, T0);
+      /* petit ludion, à sa place dans la bouteille */
+      var hl = mob ? 66 : 84, ly = D.lerp(yw + hl * .46, bb - 7 - hl / 2, y / FON) + (y < .002 ? Math.sin(T0 * 2.4) * 1.4 : 0), fa = r.va / VC;
+      /* loupe : le même ludion en grand, avec ses deux forces */
+      var hg = mob ? 176 : 204, xg = mob ? 210 : 310, yg = 374, ec = mob ? 9.6 : 11.6; M.line(ctx, [[xb + hl * .22, ly - hl / 2], [xg - hg * .20, yg - hg * .44]], "CL", 1.3, [5, 4]); M.line(ctx, [[xb + hl * .10, ly + hl / 2], [xg - hg * .08, yg + hg / 2]], "CL", 1.3, [5, 4]); ludion(ctx, xb, ly, hl, fa, 0); ludion(ctx, xg, yg, hg, fa, 1);
+      M.vec(ctx, xg, yg, xg, yg - r.A * ec, "BL", "Π", {w:4, s:mob ? 22 : 25, dx:-22, dy:10}); M.vec(ctx, xg, yg, xg, yg + r.P * ec, "OR", "P", {w:4, s:mob ? 22 : 25, dx:-22, dy:-8}); M.pt(ctx, xg, yg, "EN", 4.5);
+      /* repère : la longueur de la poussée, reportée vers le bas */
+      var yr = yg + r.A * ec; M.line(ctx, [[xg + 9, yr], [xg + (mob ? 32 : 40), yr]], "BL", 1.6, [4, 3]); M.T(ctx, "*Π*", xg + (mob ? 42 : 51), yr, {s:17, c:"BL", a:"center"});
+      /* air et eau */
+      var xt = xg + hg * .21 + 9, ya = yg - hg / 2, yl = niveau(yg, hg, fa), yo = yg + hg * .33; M.cote(ctx, xt + 4, ya + 6, xt + 4, yl, "", "VE"); M.T(ctx, "air", xt + 15, (ya + yl) / 2 - 9, {s:mob ? 15 : 17, c:"VE", st:"i"}); M.T(ctx, D.fx(r.va, 2) + " cm³", xt + 15, (ya + yl) / 2 + 10, {s:mob ? 15 : 17.5, c:"VE", mx:W - xt - 27}); M.T(ctx, "eau", xt + 15, yl + 24, {s:mob ? 15 : 17, c:"BL", st:"i"}); M.T(ctx, D.fx(r.vw, 2) + " cm³", xt + 15, yl + 43, {s:mob ? 15 : 17.5, c:"BL", mx:W - xt - 27});
+      M.leg(ctx, W, mob ? H - 24 : H - 19, [["*P* : poids du ludion", "OR"], ["*Π* : poussée de l'eau", "BL"], ["air enfermé", "VE"]], mob ? 14 : 15.5); V.end();
+      var bil = q === "=" ? "équilibre" : d < 0 ? (pos === "en haut" ? "flotte en haut" : "monte") : pos === "au fond" ? "reste au fond" : "descend"; ro.set(0, D.fx(r.va, 2) + " cm³"); ro.set(1, su ? "?" : D.fx(r.P, 2) + " mN"); ro.set(2, D.fx(r.A, 2) + " mN"); ro.set(3, su ? "?" : bil);
+      nt(su ? "Regarde l'eau à l'intérieur de la pipette pendant que la main presse la bouteille." : q === "=" ? "Poids et poussée se compensent : le ludion reste entre deux eaux. Cet équilibre est fragile : la moindre variation de pression le fait monter ou descendre." : "Poids = (0,90 + " + D.fx(r.vw, 2) + ") g × 9,81 ≈ " + D.fx(r.P, 2) + " mN ; poussée = 1,40 g d'eau déplacée × 9,81 ≈ " + D.fx(r.A, 2) + " mN. " + (d < 0 ? "La poussée l'emporte." : "Le poids l'emporte : de l'eau est entrée, et la poussée n'a pas changé.")); }
+    k.draw(render); k.loop(function(){ var dt = tick(), n; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var ci = tient ? 50 : +dp.value; pr += (ci - pr) * Math.min(1, dt * 9); if (Math.abs(ci - pr) < .05) pr = ci; for (n = 0; n < 4; n++) y = pas(pr, y, Math.min(dt, .1) / 4); } render(); }).play(); drive(0);
+  }
 });
+})();
+/* </v8 p3-c10-ludion> */
 
 /* ---------- 4 · Aile ---------- */
 function CL(a){ return a<=14 ? 0.1*(a+2) : Math.max(0.5,1.6-0.12*(a-14)); }

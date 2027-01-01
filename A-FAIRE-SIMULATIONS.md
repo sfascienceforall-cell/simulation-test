@@ -511,3 +511,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : um-c11-brachistochrone, p3-c02-atelier, p4-c01-referentiel (maquettes), um-c11-taylor, p3-c03-points, p4-c05-valise (manuel), um-c11-jeu-du-chaos, ma-injective-surjective (style 1).
 - Vague 11 : um-c11-buffon, ma-elasticite-demande, p3-c03-pile-citron, p3-c10-aile, p4-c03-astres, p4-c05-plan-incline ; retouche ph-astigmatisme.
 - Vague 11 : ma-quantificateurs-ordre, ma-accroissements-finis, p3-c02-court-circuit, p3-c10-bateau, p4-c03-lancer-vertical ; retouches pendule-2D-3D, el-interface-dielectrique.
+- Vague 11 : um-c11-collatz, um-c11-marche-aleatoire, p3-c04-code-couleur, p3-c10-ludion ; retouches potentiel-electronvolt, MCUA, circuit-rc.

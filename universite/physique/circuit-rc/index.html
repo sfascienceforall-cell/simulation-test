@@ -165,7 +165,7 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 .sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
 </style>
 <script src="../studio-sombre.js"></script>
-<canvas id="cv" style="width:100%;height:650px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Circuit RC au trait : une pile, un interrupteur à deux positions, une résistance et un condensateur. Dessous, la tension du condensateur et le courant se tracent en fonction du temps pendant la charge, puis pendant la décharge."></canvas>
+<canvas id="cv" style="width:100%;height:650px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Circuit RC au trait : une pile, un interrupteur à deux positions, une résistance et un condensateur. Dessous, la tension du condensateur et le courant se tracent en fonction du temps pendant la charge, ou pendant la décharge."></canvas>
 
 <div class="row">
   <button class="btn on" id="bDemo">▶ Relancer la démo</button>
@@ -483,7 +483,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const M=D.M,TF=27.4;
+const M=D.M,TF=24;
 design=w=>w<700?650:560;
 fond=()=>{if(!C.dk){ctx.fillStyle='#ffffff';ctx.fillRect(0,-OY,W,H+2*OY);}};
 let E=12,R=10,Cp=47,md='C',u0=0,t=0,pause=false,lent=true,clk=0,ph=0,TM=2.5,G={},st={},tire=false;   // R en kΩ, C en µF
@@ -494,20 +494,19 @@ const beau=v=>{const p=10**Math.floor(Math.log10(v));return[1,1.5,2,2.5,3,4,5,6,
 /* ---------- démonstration : tout se déduit de demo.t ---------- */
 const T1=.47;
 const TI=[[0,'Quand le condensateur est-il plein ?'],
- [3.3,[['Après '],['0,47 s','VE'],[' : '],['7,59 V','OR']],['63 % de 12 V : cette durée, c\'est *R*·*C*','63 % de 12 V, à *t* = *R*·*C*']],
- [6.7,'Puis de moins en moins vite',['moins de tension sur *R*, donc moins de courant','le courant faiblit']],
- [10,[['Après '],['5 fois 0,47 s','VE'],[' : '],['99 %','OR']],['11,92 V sur 12 V : il est presque plein']],
- [13.6,[['*R* × 2 : '],['deux fois plus lent','VE']],['*R*·*C* passe de 0,47 s à 0,94 s']],
- [18,[['Décharge : '],['le courant s\'inverse','BL']],['après 0,47 s, il reste 37 % : 4,41 V','37 % après 0,47 s']],
- [22.6,[['Plein après environ '],['5·*R*·*C*','VE']],['5 × 10 kΩ × 47 µF = 2,35 s']]];
-function drive(z){E=12;R=10;Cp=47;md='C';u0=0;TM=2.5;let al=1;const f=(a,b)=>clamp((z-a)/(b-a),0,1),lim=[13.6,18,22.6];
-  if(z<13.6)t=z<3.3?T1*f(.5,3.3):z<6.7?T1:T1+4*T1*f(6.7,10);else if(z<18){R=20;t=2.35*f(14,17);}else if(z<22.6){md='D';u0=12;t=2.35*f(18.5,21.6);}else t=2.35*f(23,25.4);
+ [3.3,[['Après '],['0,47 s','VE'],[' : '],['7,59 V','OR']],['63 % de 12 V']],
+ [6.7,'Puis de moins en moins vite'],
+ [10,[['Après '],['5 fois 0,47 s','VE'],[' : '],['99 %','OR']],['11,92 V sur 12 V']],
+ [13.6,[['*R* × 2 : '],['deux fois plus lent','VE']],['63 % après 0,94 s']],
+ [18,[['Plein après '],['2,35 s','VE']],['5 × *R*·*C* : plein à 99 %']]];
+function drive(z){E=12;R=10;Cp=47;md='C';u0=0;TM=2.5;let al=1;const f=(a,b)=>clamp((z-a)/(b-a),0,1),lim=[13.6,18];
+  if(z<13.6)t=z<3.3?T1*f(.5,3.3):z<6.7?T1:T1+4*T1*f(6.7,10);else if(z<18){R=20;t=2.35*f(14,17);}else t=2.35*f(18.2,19.7);
   lim.concat(TF).forEach(q=>{al=Math.min(al,z<q?1-seg(z,q-.2,q):q===TF?1:seg(z,q,q+.25));});
-  st={al,m:z>=13.6&&z<18?seg(t,.94,1.05):z>=18&&z<22.6?seg(t,T1,T1+.08):z>=22.6?1:seg(z,3.25,3.6),c5:z>=10&&z<13.6?seg(z,9.95,10.3):z>=22.6?seg(z,25.2,25.6):0,ref:z>=13.6&&z<18?1:0,pre:0};}
+  st={al,m:z>=13.6&&z<18?seg(t,.94,1.05):z>=18?seg(t,T1,T1+.08):seg(z,3.25,3.6),c5:z>=10&&z<13.6?seg(z,9.95,10.3):z>=18?seg(z,19.6,19.9):0,ref:z>=13.6&&z<18?1:0,pre:0};}
 const libre=()=>{st={al:1,m:1,c5:0,ref:0,pre:1};};
 
 /* ---------- textes du haut ---------- */
-function entete(){if(demo.on){const z=demo.t;let h=TI[0];TI.forEach(q=>{if(z>=q[0])h=q;});M.head(ctx,W,h[1],h[2],h[0]?seg(z,h[0],h[0]+.3):1);return;}
+function entete(){if(demo.on){const z=demo.t;let h=TI[0];TI.forEach(q=>{if(z>=q[0])h=q;});M.head(ctx,W,!h[0]&&W<310?'Plein : après combien de temps ?':h[1],h[2],h[0]?seg(z,h[0],h[0]+.3):1);return;}
   const a=tau(),c=md==='C';M.head(ctx,W,c?[['*R*·*C* = '],[fT(a),'VE'],[u0<.005?' : 63 % de '+nb(E,1)+' V':' : 63 % de l\'écart']]:[['Après '],[fT(a),'VE'],[' : il reste 37 %']],c?['presque plein après 5·*R*·*C* = '+fT(5*a)]:['presque vide après 5·*R*·*C* = '+fT(5*a)]);}
 function equation(y){const mob=W<440,c=md==='C',s=mob?25:34,u=uth(t),val=' = '+fV(u),lg=' = '+fV(c?E:u0),g=c?(u0<.005?[['*u*_{C}','OR'],' = ',['*E*','OR'],' (1 − e',['^{−*t*/*R**C*}','VE'],')']:[['*u*_{C}','OR'],' = ',['*E*','OR'],' + (*U*_{0} − ',['*E*','OR'],') e',['^{−*t*/*R**C*}','VE']]):[['*u*_{C}','OR'],' = *U*_{0} e',['^{−*t*/*R**C*}','VE']];
   let z=s,w=0;for(;z>14;z-=.5){w=M.eqb(ctx,g.concat([[lg,'OR']]),z).w;if(w<=W-26)break;}M.eq(ctx,g.concat([[val,'OR']]),(W-w)/2,y,{s:z,a:'left'});}
@@ -530,10 +529,10 @@ function schema(x0,y0,w,h){const mob=W<440,xL=x0+22,xR=x0+w-(mob?34:40),yT=y0,yB
   part(k<.004?0:clamp(.25+k,0,1),()=>{chev(P);if(B)chev(B);});if(k>=.004){const xa=(xr+rw+xR)/2;M.T(ctx,'*i*',xa,yT-17,{s:20,c:'BL',a:'center'});}}
 
 /* ---------- courbes ---------- */
-function courbes(x0,w,uT,uB,i0,iA){const mob=W<440,c=md==='C',L=x0+(mob?34:44),Rr=x0+w-(mob?20:26),Um=Math.max(E,u0,1e-9),a=tau(),sc=Um*1.1,X=s=>L+(Rr-L)*s/TM,Y=v=>uB-(uB-uT)*v/sc,Im=Um/R,Z=v=>i0-iA*v/Im,I=ith(t),tt=Math.min(t,TM);
+function courbes(x0,w,uT,uB,im,ia){const mob=W<440,c=md==='C',iA=ia*1.72,i0=c?im+ia*.78:im-ia*.72,/* charge : i > 0, axe en bas ; décharge : i < 0, axe en haut */L=x0+(mob?34:44),Rr=x0+w-(mob?20:26),Um=Math.max(E,u0,1e-9),a=tau(),sc=Um*1.1,X=s=>L+(Rr-L)*s/TM,Y=v=>uB-(uB-uT)*v/sc,Im=Um/R,Z=v=>i0-iA*v/Im,I=ith(t),tt=Math.min(t,TM);
   /* axes : la tension en haut, le courant en bas, même axe des temps */
-  M.fl(ctx,L-4,uB,Rr+12,uB,'EN',1.3,9);M.fl(ctx,L,uB+4,L,uT-12,'EN',1.3,9);M.fl(ctx,L-4,i0,Rr+12,i0,'EN',1.3,9);M.fl(ctx,L,i0+iA+6,L,i0-iA-10,'EN',1.3,9);M.T(ctx,'*u*_{C} (V)',L+10,uT-8,{s:16,c:'OR'});M.T(ctx,'*i* (mA)',L+10,i0-iA-14,{s:16,c:'BL'});
-  const pas=TM/5,dg=Math.max(0,1-Math.floor(Math.log10(pas)+1e-9));for(let j=1;j<=5;j++){const q=j*pas,x=X(q);M.line(ctx,[[x,uB-3.5],[x,uB+3.5]],'EN',1.2);M.line(ctx,[[x,i0-3],[x,i0+3]],'EN',1.1);if(Math.abs(x-X(a))>(mob?38:44)&&(st.c5<.5||Math.abs(x-X(5*a))>50))M.T(ctx,nb(q,dg)+(j===5?' s':''),x+(j===5?4:0),uB+15,{s:14,c:'GR',a:'center'});}M.T(ctx,'0',L-9,uB+2,{s:14,c:'GR',a:'right'});M.T(ctx,'0',L-9,i0,{s:14,c:'GR',a:'right'});M.T(ctx,nb(Um,1),L-9,Y(Um),{s:15,c:'OR',a:'right'});M.T(ctx,(c?'':'−')+nb(Im,Im<.0995?3:2),L-(mob?5:9),Z(c?Im:-Im),{s:mob?12.5:14,c:'BL',a:'right'});
+  M.fl(ctx,L-4,uB,Rr+12,uB,'EN',1.3,9);M.fl(ctx,L,uB+4,L,uT-12,'EN',1.3,9);M.fl(ctx,L-4,i0,Rr+12,i0,'EN',1.3,9);M.fl(ctx,L,im+ia+6,L,im-ia-10,'EN',1.3,9);M.T(ctx,'*u*_{C} (V)',L+10,uT-8,{s:16,c:'OR'});M.T(ctx,'*i* (mA)',L+10,im-ia-14,{s:16,c:'BL'});
+  const pas=TM/5,dg=Math.max(0,1-Math.floor(Math.log10(pas)+1e-9));for(let j=1;j<=5;j++){const q=j*pas,x=X(q);M.line(ctx,[[x,uB-3.5],[x,uB+3.5]],'EN',1.2);M.line(ctx,[[x,i0-3],[x,i0+3]],'EN',1.1);if(Math.abs(x-X(a))>(mob?38:44)&&(st.c5<.5||Math.abs(x-X(5*a))>50))M.T(ctx,nb(q,dg)+(j===5?' s':''),x+(j===5?(mob?-3:4):0),uB+15,{s:14,c:'GR',a:'center'});}M.T(ctx,'0',L-9,uB+2,{s:14,c:'GR',a:'right'});M.T(ctx,'0',L-9,i0,{s:14,c:'GR',a:'right'});M.T(ctx,nb(Um,1),L-9,Y(Um),{s:15,c:'OR',a:'right'});const li=(c?'':'−')+nb(Im,Im<.0995?3:2);M.T(ctx,li,L-(mob&&li.length>4?4:9),Z(c?Im:-Im),{s:14,c:'BL',a:'right',mx:L-x0-(mob?1:7)});
   M.line(ctx,[[L,Y(Um)],[Rr,Y(Um)]],M.pale(ctx,'OR',.35),1.2,[5,4]);
   const tr=(f,s0,s1,col,l,da)=>{const P=[],n=Math.max(2,Math.ceil((X(s1)-X(s0))/2));for(let j=0;j<=n;j++){const s=lerp(s0,s1,j/n);P.push([X(s),f(s)]);}M.line(ctx,P,col,l,da);};
   part(st.al,()=>{
@@ -543,8 +542,8 @@ function courbes(x0,w,uT,uB,i0,iA){const mob=W<440,c=md==='C',L=x0+(mob?34:44),R
     if(st.pre){tr(s=>Y(uth(s)),tt,TM,M.pale(ctx,'OR',.6),1.6,[5,5]);tr(s=>Z(ith(s)),tt,TM,M.pale(ctx,'BL',.6),1.6,[5,5]);}
     if(tt>0){tr(s=>Y(uth(s)),0,tt,'OR',3);tr(s=>Z(ith(s)),0,tt,'BL',3);}
     part(st.m,()=>{M.T(ctx,fT(a),xa,uB+(demo.on?15:21),{s:mob?15:17,c:'VE',a:'center',st:'b'});const q=c?'63 % : ':'37 % : ';M.T(ctx,q+fV(ut),xa+12,c?Y(ut)+(st.ref?28:14):Y(ut)-10,{s:mob?15.5:18,c:'VE'});M.pt(ctx,xa,Y(ut),'VE',5);});
-    part(st.c5,()=>{const x5=X(5*a);M.line(ctx,[[x5,Y(uth(5*a))],[x5,uB]],'VE',1.6,[4,4]);M.T(ctx,'2,35 s',Math.min(x5,Rr-14),uB+15,{s:mob?15:17,c:'VE',a:'center',st:'b'});M.pt(ctx,x5,Y(uth(5*a)),'VE',5);M.T(ctx,'99 % : '+fV(uth(5*a)),x5-4,Y(uth(5*a))+22,{s:mob?15.5:18,c:'VE',a:'right'});});
-    M.pt(ctx,X(tt),Y(uth(tt)),'OR',6);M.pt(ctx,X(tt),Z(ith(tt)),'BL',6);M.T(ctx,'*i* = '+fr(I,Im<.0995?3:2)+' mA',Rr,c?i0-iA*.62:i0-iA*.5,{s:mob?16:19,c:'BL',a:'right'});
+    part(st.c5,()=>{const x5=X(5*a);M.line(ctx,[[x5,Y(uth(5*a))],[x5,uB]],'VE',1.6,[4,4]);M.T(ctx,'2,35 s',Math.min(x5,Rr-14),uB+15,{s:mob?15:17,c:'VE',a:'center',st:'b'});M.pt(ctx,x5,Y(uth(5*a)),'VE',5);M.T(ctx,'99 % : '+fV(uth(5*a)),x5-13,Y(uth(5*a))+23,{s:mob?15.5:18,c:'VE',a:'right'});});
+    M.pt(ctx,X(tt),Y(uth(tt)),'OR',6);M.pt(ctx,X(tt),Z(ith(tt)),'BL',6);M.T(ctx,'*i* = '+fr(I,Im<.0995?3:2)+' mA',Rr,c?im-ia*.5:im+ia*.55,{s:mob?16:19,c:'BL',a:'right'});
   });
   G.a={L,Rr,uB,uT,X,sc};if(!demo.on){const xa=clamp(X(a),L,Rr);M.poi(ctx,xa,uB,'VE',7.5,touched?null:clk);G.h1=[xa,uB];if(c){M.poi(ctx,Rr-4,Y(E),'OR',7.5,touched?null:clk+.5);G.h2=[Rr-4,Y(E)];}else G.h2=null;}else G.h1=G.h2=null;}
 function draw(){M.page(ctx,W,H);entete();equation(W<700?113:116);const mob=W<440;if(W<700){schema(18,mob?184:182,W-36,mob?126:132);courbes(8,W-16,360,473,560,33);}else{schema(34,200,W*.46-40,230);courbes(W*.50,W*.50-20,196,346,446,46);}

@@ -420,48 +420,81 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c03-pente> */
+/* <v8 m3-c03-deuxpoints> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : l'escalier de A à B donne la montée par pas (a), puis la hauteur sur l'axe vertical (b) */
+var M = D.M, H = 620;
 SFA.sim({
   id:"m3-c03-deuxpoints", ch:"c03", tag:"À la souris", titre:"Deux points, une droite : trouve l'équation",
-  resume:"Déplace A et B sur la grille et vois la pente puis b se calculer.",
-  but:"Glisse les points A et B (ils se calent sur les nœuds de la grille). Lis les deux étapes du calcul.",
-  aRetenir:"Étape 1 : a = (y_B − y_A) ÷ (x_B − x_A). Étape 2 : on remplace dans y_A = a·x_A + b pour trouver b. Contrôle : B doit vérifier l'équation.",
-  piege:"Si x_A = x_B, la droite est verticale : ce n'est le graphique d'aucune fonction (pas de pente).",
-  build:function(k,S){
-    var c=k.canvas(0,{ratio:.95}), P=S.draw.palette;
-    var A={x:-2,y:-1}, B={x:2,y:3}, sel=null, ax;
-    function gcd(p,q){p=Math.abs(p);q=Math.abs(q);while(q){var t=p%q;p=q;q=t;}return p;}
-    function frac(n,d){ if(d<0){n=-n;d=-d;} var g=gcd(n,d)||1; n/=g;d/=g; return d===1?S.fmt(n,0):S.fmt(n,0)+"/"+d; }
-    function eqf(n,d,bn){ /* équation exacte avec fractions : y = (n/d)x + bn/d */
-      if(d<0){n=-n;d=-d;bn=-bn;} var g=gcd(n,d)||1, an=n/g, ad=d/g, g2=gcd(bn,d)||1, bb=bn===0?null:frac(bn,d), s="y = ";
-      if(an===0) return s+(bb===null?"0":bb);
-      var at=ad===1?(an===1?"":an===-1?"−":S.fmt(an,0)):S.fmt(an,0)+"/"+ad; s+=at+"x";
-      if(bn>0) s+=" + "+bb; else if(bn<0) s+=" − "+frac(-bn,d); return s; }
-    k.button("Exemple 1",function(){A.x=-2;A.y=-1;B.x=2;B.y=3;});
-    k.button("Exemple 2",function(){A.x=-3;A.y=4;B.x=3;B.y=-2;});
-    k.button("Pente non entière",function(){A.x=-4;A.y=-2;B.x=2;B.y=1;});
-    k.button("Verticale (piège)",function(){A.x=2;A.y=-3;B.x=2;B.y=4;});
-    var ro=k.readouts(["Pente a","Ordonnée b","Équation"]);
-    var nt=k.note("Glisse A ou B.");
-    c.pointer(function(t,p){
-      if(!ax) return;
-      if(t==="down"){ var dA=Math.hypot(p.x-ax.X(A.x),p.y-ax.Y(A.y)), dB=Math.hypot(p.x-ax.X(B.x),p.y-ax.Y(B.y)); sel=Math.min(dA,dB)<30?(dA<=dB?A:B):null; }
-      if((t==="down"||t==="drag")&&sel){ sel.x=Math.max(-6,Math.min(6,Math.round(ax.ix(p.x)))); sel.y=Math.max(-6,Math.min(6,Math.round(ax.iy(p.y)))); k.redraw(); }
-      if(t==="up") sel=null;
-    });
-    k.draw(function(){
-      c.clear(); ax=S.draw.axes(c,{x0:-7,x1:7,y0:-7,y1:7,xl:"x",yl:"y",stepX:1,stepY:1});
-      var vert=A.x===B.x;
-      if(vert){ S.draw.line(c,ax.X(A.x),ax.T,ax.X(A.x),ax.B,P.red,3); }
-      else{ var a=(B.y-A.y)/(B.x-A.x), b=A.y-a*A.x; S.draw.fn(c,ax,function(x){return a*x+b;},P.acc,3);
-        ro.set(0,frac(B.y-A.y,B.x-A.x)); ro.set(1,frac(A.y*(B.x-A.x)-(B.y-A.y)*A.x,B.x-A.x)); ro.set(2,eqf(B.y-A.y,B.x-A.x,A.y*(B.x-A.x)-(B.y-A.y)*A.x));
-        nt.set("a = ("+S.fmt(B.y,0)+" − "+(A.y<0?"("+S.fmt(A.y,0)+")":S.fmt(A.y,0))+") ÷ ("+S.fmt(B.x,0)+" − "+(A.x<0?"("+S.fmt(A.x,0)+")":S.fmt(A.x,0))+") = "+frac(B.y-A.y,B.x-A.x)+". Puis b = "+S.fmt(A.y,0)+" − a × "+(A.x<0?"("+S.fmt(A.x,0)+")":S.fmt(A.x,0))+" = "+frac(A.y*(B.x-A.x)-(B.y-A.y)*A.x,B.x-A.x)+".","ok"); }
-      if(vert){ ro.set(0,"indéfinie"); ro.set(1,"—"); ro.set(2,"x = "+S.fmt(A.x,0)); nt.set("A et B ont le même x : droite verticale, pas de fonction du premier degré. Déplace un point.","warn"); }
-      S.draw.dot(c,ax.X(A.x),ax.Y(A.y),8,P.red); S.draw.dot(c,ax.X(B.x),ax.Y(B.y),8,P.green);
-      S.draw.text(c,"A ("+S.fmt(A.x,0)+" ; "+S.fmt(A.y,0)+")",ax.X(A.x),ax.Y(A.y)-16,{size:12,color:P.red,bg:"rgba(255,255,255,.85)"});
-      S.draw.text(c,"B ("+S.fmt(B.x,0)+" ; "+S.fmt(B.y,0)+")",ax.X(B.x),ax.Y(B.y)-16,{size:12,color:P.green,bg:"rgba(255,255,255,.85)"});
-    });
+  resume:"Un escalier de A à B donne la pente a ; l'endroit où la droite coupe l'axe vertical donne b.",
+  but:"Attrape A ou B (ils se calent sur la grille) : l'escalier, les deux calculs et l'équation y = ax + b suivent. Essaie une droite qui descend, puis une droite verticale.",
+  aRetenir:"Étape 1 : a = (y_B − y_A) ÷ (x_B − x_A), la montée pour un pas vers la droite. Étape 2 : b = y_A − a × x_A, la hauteur de la droite en x = 0. Contrôle : les coordonnées de B doivent vérifier l'équation.",
+  piege:"Garde le même ordre en haut et en bas : (y_B − y_A) avec (x_B − x_A). Si x_A = x_B, la droite est verticale : ce n'est la représentation graphique d'aucune fonction (pas de pente).",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 22.4, T0 = 0, G = {}, sel = null, wake = 5, A = {x:-2, y:-3}, B = {x:1, y:3};
+    function pose(a, b, p, q){ return function(){ demo.stop(); A.x = a; A.y = b; B.x = p; B.y = q; wake = 3; render(); }; }
+    k.button("Pente 1", pose(-2, -1, 2, 3)); k.button("Droite qui descend", pose(-3, 4, 3, -2)); k.button("Pente non entière", pose(-4, -2, 2, 1)); k.button("Verticale (piège)", pose(2, -3, 2, 4));
+    var demo = D.demo(k, function(){ depart(); }), ro = k.readouts(["Pente a", "Ordonnée à l'origine b", "Équation"]), nt = D.note(k);
+    function depart(){ A.x = -2; A.y = -3; B.x = 1; B.y = 3; }
+    var TI = [[0, [["Quelle droite passe par "], ["A"], [" et "], ["B"], [" ?"]]],
+      [3.4, "On monte de A à B en escalier"],
+      [7.4, [["Un pas à droite : "], ["2 vers le haut", "BL"]], ["6 de montée en 3 pas, donc la pente *a* vaut 2", "6 de montée en 3 pas : *a* = 2"]],
+      [12.4, [["La droite coupe l'axe "], ["en 1", "OR"]], ["sa hauteur en *x* = 0, c'est le nombre *b*", "hauteur en *x* = 0 : c'est *b*"]],
+      [17, [["C'est la droite "], ["*y* = 2*x* + 1", "RO"]], ["deux points suffisent : on trouve *a*, puis *b*", "deux points suffisent : *a*, puis *b*"]]];
+    function gcd(p, q){ p = Math.abs(p); q = Math.abs(q); while (q){ var t = p % q; p = q; q = t; } return p || 1; }
+    function fr(n, d){ if (d < 0){ n = -n; d = -d; } var g = gcd(n, d); return [n / g, d / g]; }
+    function tx(q){ return D.fx(q[0], 0) + (q[1] === 1 ? "" : "/" + q[1]); }
+    function par(v){ return v < 0 ? "(" + D.fx(v, 0) + ")" : D.fx(v, 0); }
+    /* morceau de formule pour un nombre positif ou nul [n, d] */
+    function nb(q, col){ var n = D.fx(Math.abs(q[0]), 0); return q[1] === 1 ? [n, col] : {f:[n, "" + q[1]], c:col}; }
+    function sig(q){ return q[0] < 0 ? "−" : ""; }
+    c.pointer(function(type, q){ var p = V.pt(q), a = G.a; if (!a) return; var dA = Math.hypot(p.x - a.X(A.x), p.y - a.Y(A.y)), dB = Math.hypot(p.x - a.X(B.x), p.y - a.Y(B.y)), n = Math.min(dA, dB) < 30 ? (dA <= dB ? A : B) : null; wake = 5;
+      if (type === "move"){ c.cv.style.cursor = n ? "grab" : "default"; return; } if (type === "down" && n){ demo.stop(); sel = n; }
+      if (type === "drag" && sel){ sel.x = D.clamp(Math.round(a.ix(p.x)), -6, 6); sel.y = D.clamp(Math.round(a.iy(p.y)), -6, 6); } if (type === "up") sel = null; render(); });
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dx = B.x - A.x, dy = B.y - A.y, conf = !dx && !dy, vert = !dx, a = vert ? null : fr(dy, dx), b = vert ? null : fr(A.y * dx - dy * A.x, dx), va = vert ? 0 : dy / dx, vb = vert ? 0 : A.y - va * A.x, ka = !on || t >= 7.4, kb = !on || t >= 12.4, kf = !on || t >= 17;
+      M.page(ctx, W, H); var E = [["*y* = ", "EN"]];
+      if (!vert){ if (!ka) E.push(["? ", "BL"], ["*x*", "EN"]); else if (a[0]){ if (a[0] < 0) E.push(["−", "BL"]); if (a[1] !== 1 || Math.abs(a[0]) !== 1) E.push(nb(a, "BL")); E.push(["*x*", "EN"]); }
+        if (!kb) E.push([" + ", "EN"], ["?", "OR"]); else if (b[0] || !a[0]){ if (a[0]) E.push([b[0] < 0 ? " − " : " + ", "EN"]); else if (b[0] < 0) E.push(["−", "OR"]); E.push(nb(b, "OR")); } }
+      var pl = vert ? "x = " + D.fx(A.x, 0) : "y = " + (a[0] ? (Math.abs(a[0]) === 1 && a[1] === 1 ? sig(a) : a[1] === 1 ? tx(a) : "(" + tx(a) + ")") + "x" : "") + (b[0] || !a[0] ? (a[0] ? (b[0] < 0 ? " − " : " + ") + tx([Math.abs(b[0]), b[1]]) : tx(b)) : "");
+      if (on) M.head(ctx, W, h[1], h[2], t < 0.05 ? 1 : D.u(t, h[0], h[0] + 0.25) * 0.9 + 0.1);
+      else if (conf) M.head(ctx, W, "A et B sont au même endroit", ["une infinité de droites passent par ce point", "écarte un des deux points"]);
+      else if (vert) M.head(ctx, W, [["Droite verticale : "], ["pas de pente", "RO"]], ["0 pas vers la droite : on ne peut pas diviser par 0", "0 pas à droite : division par 0"]);
+      else { var n = Math.abs(dx), up = dx > 0 ? dy : -dy, s1 = n > 1 ? " pas" : " pas"; M.head(ctx, W, up === 0 ? "La droite est horizontale" : [["Un pas à droite : "], [tx([Math.abs(a[0]), a[1]]) + (up > 0 ? " vers le haut" : " vers le bas"), "BL"]], up === 0 ? "aucune montée : la pente *a* vaut 0" : [D.fx(Math.abs(up), 0) + (up > 0 ? " de montée" : " de descente") + " en " + n + s1 + ", donc *a* = " + tx(a), "*a* = " + tx(a)]); }
+      /* l'équation, puis les deux calculs */
+      if (vert) M.eq(ctx, conf ? [["?", "GR"]] : [["*x* = " + D.fx(A.x, 0), "RO"]], W / 2, 110, {s:mob ? 36 : 42}); else M.eq(ctx, E, W / 2, 110, {s:mob ? 36 : 42, mx:W - 40});
+      if (kf && on){ var bw = M.eqb(ctx, E, mob ? 36 : 42).w / 2 + 14, za = D.u(t, 17, 17.5); ctx.save(); ctx.globalAlpha *= za; M.line(ctx, [[W / 2 - bw, 139], [W / 2 + bw, 139]], "RO", 2.4); ctx.restore(); }
+      var s = mob ? 18.5 : 22, y1 = 505, y2 = 546; if (!vert && ka){ var l1 = [["*a*", "BL"], [" = "]]; if (!mob) l1.push({f:["*y*_{B} − *y*_{A}", "*x*_{B} − *x*_{A}"]}, [" = "]); l1.push({f:[D.fx(B.y, 0) + " − " + par(A.y), D.fx(B.x, 0) + " − " + par(A.x)]}, [" = "], {f:[D.fx(dy, 0), D.fx(dx, 0)]}, [" = "], [sig(a), "BL"], nb(a, "BL")); M.eq(ctx, l1, W / 2, y1, {s:s, mx:W - 30}); }
+      if (!vert && !ka){ var zz = Math.floor(D.clamp((t - 3.7) / 1.1, 0, 3) + 0.001); M.eq(ctx, [["*a*", "BL"], [" = "], {f:["montée", "pas à droite"]}, [" = "], {f:zz ? ["" + 2 * zz, "" + zz] : ["?", "?"]}], W / 2, y1, {s:s, mx:W - 30}); }
+      if (!vert && !kb) M.eq(ctx, [["*b*", "OR"], [" = hauteur en *x* = 0 : ?"]], W / 2, y2, {s:s, mx:W - 30});
+      if (!vert && kb){ var l2 = [["*b*", "OR"], [" = "]]; if (!mob) l2.push(["*y*_{A} − *a* × *x*_{A} = "]); l2.push([D.fx(A.y, 0) + " − "], a[0] < 0 || a[1] !== 1 ? {p:[[sig(a), "BL"], nb(a, "BL")]} : nb(a, "BL"), [" × " + par(A.x) + " = "], [sig(b), "OR"], nb(b, "OR")); M.eq(ctx, l2, W / 2, y2 + (a[1] !== 1 || b[1] !== 1 ? 4 : 0), {s:s, mx:W - 30}); }
+      if (vert && !conf) M.eq(ctx, [["*a*", "BL"], [" = "], {f:["*y*_{B} − *y*_{A}", "*x*_{B} − *x*_{A}"]}, [" = "], {f:[D.fx(dy, 0), ["0", "RO"]]}, ["  : impossible", "RO"]], W / 2, y1, {s:s, mx:W - 30});
+      /* le repère : grille carrée, plus large que haute si la place le permet */
+      var T = 158, Bo = 470, U = Math.min((Bo - T) / 12.4, (W - 56) / 12.2), xr = Math.max(6.1, Math.min(9.4, Math.floor((W - 64) / 2 / U) + 0.3)), N = []; for (var i = -Math.floor(xr); i <= xr; i++) N.push([i, i % 2 || !i ? null : D.fx(i, 0)]);
+      var LB = [[A, "A", B], [B, "B", A]].map(function(o){ var X = W / 2 + o[0].x * U, Y = T + (6.2 - o[0].y) * U, s2 = mob ? 16 : 18, t2 = o[1] + " (" + D.fx(o[0].x, 0) + " ; " + D.fx(o[0].y, 0) + ")", w2 = M.w(ctx, t2, s2, "b"), dr = vert ? X + 16 + w2 < W - 6 : o[0].x > o[2].x, d = (va >= 0 ? -1 : 1) * (dr ? -1 : 1), e = Math.max(0, 14 - 9 * Math.abs(va)), x = dr ? X + 14 : X - 14 - w2, y = vert ? Y : Y + d * e;
+        if (dr && x + w2 > W - 6){ x = X - 14 - w2; y = Y - d * Math.max(e, 8); } if (x < 6){ x = 6; y = Y + (dr ? -d : d) * 21; } if (y < T - 2) y = Y + 20; if (y > T + 12.4 * U + 2) y = Y - 20; return {n:o[1], t:t2, s:s2, X:X, Y:Y, x:x, y:y, w:w2}; });
+      function libre(x, y, w){ return LB.every(function(l){ return x + w < l.x - 2 || x - w > l.x + l.w + 2 || Math.abs(y - l.y) > 15; }); }
+      N = N.map(function(n){ return [n[0], n[1] && libre(W / 2 + n[0] * U, T + 6.2 * U + 15, 9) ? n[1] : null]; }); var yt = []; for (i = -6; i <= 6; i++) yt.push([i, i % 2 || !i || (kb && !vert && Math.abs(i - vb) < 0.9) || (on && i === -2) || !libre(W / 2 - 15, T + (6.2 - i) * U, 9) ? null : D.fx(i, 0)]);
+      var P = G.a = M.axes(ctx, {L:W / 2 - xr * U, R:W / 2 + xr * U, T:T, B:T + 12.4 * U, x0:-xr, x1:xr, y0:-6.2, y1:6.2, quad:true, xt:N, yt:yt, s:mob ? 13 : 14, nx:"*x*", ny:"*y*"});
+      var clip = function(fn){ ctx.save(); ctx.beginPath(); ctx.rect(P.L, P.T - 2, P.R - P.L, P.B - P.T + 4); ctx.clip(); fn(); ctx.restore(); };
+      /* la droite : au départ elle cherche, en pivotant autour de A */
+      var se = on && t < 3.4; if (!conf) clip(function(){ if (vert) M.line(ctx, [[P.X(A.x), P.T], [P.X(A.x), P.B]], "RO", 3); else { var an = Math.atan(va) + (se ? 0.62 * Math.cos(t * 2.35) * (1 - D.ease(D.u(t, 1.9, 3.1))) : 0), q = [P.X(A.x), P.Y(A.y)], ca = Math.cos(an) * 900, sa = Math.sin(an) * 900; if (se && t < 3.1) M.line(ctx, [[q[0] - ca, q[1] + sa], [q[0] + ca, q[1] - sa]], "GR", 2, [8, 6]); else M.line(ctx, [[q[0] - ca, q[1] + sa], [q[0] + ca, q[1] - sa]], "EN", 3); } });
+      /* l'escalier du point de gauche au point de droite : un pas, puis la montée */
+      if (!vert){ var g = dx > 0 ? A : B, n2 = Math.abs(dx), z = on ? D.clamp((t - 3.7) / 1.1, 0, n2) : n2; for (i = 0; i < n2 && z > i; i++){ var u = Math.min(1, (z - i) * 2), w = D.clamp((z - i) * 2 - 1, 0, 1), X0 = P.X(g.x + i), X1 = P.X(g.x + i + 1), Y0 = P.Y(g.y + va * i), Y1 = P.Y(g.y + va * (i + 1)); M.line(ctx, [[X0, Y0], [D.lerp(X0, X1, u), Y0]], "GR", 2); if (w > 0 && va) M.fl(ctx, X1, Y0, X1, D.lerp(Y0, Y1, w), "BL", 2.8, Math.min(9, Math.abs(Y1 - Y0) * 0.6));
+            if (w >= 1 && va && (on || (i === 0 && (n2 > 1 || Math.abs(va) >= 1.5)))){ var ym = on ? (Y0 + Y1) / 2 : Y0 + (va > 0 ? 5 : -5); if (Math.abs(ym - P.ay) < 12) ym = P.ay + (on || va < 0 ? -13 : 14); var la = (on ? "+" : "*a* = ") + (on ? D.nz(Math.abs(va), 2) : tx(a)), xa = X1 + (on ? 5 : 9); if (!on && xa < P.ax + 4 && xa + M.w(ctx, la, 18) > P.ax - 26) continue; M.T(ctx, (on ? "+" : "*a* = ") + (on ? D.nz(Math.abs(va), 2) : tx(a)), X1 + (on ? 5 : 9), ym + (on && i === n2 - 1 ? 6 : 0), {s:on ? 16 : 18, c:"BL"}); } } }
+      /* b : hauteur sur l'axe vertical */
+      if (!vert && kb && Math.abs(vb) <= 6.2){ var q = [P.X(0), P.Y(vb)], ab = on ? D.u(t, 12.4, 12.9) : 1, le = va > 0 || (va === 0); ctx.save(); ctx.globalAlpha *= ab; if (vb) M.line(ctx, [[q[0], P.Y(0)], q], "OR", 4); M.pt(ctx, q[0], q[1], "OR", 6.5); if (on && t < 17) M.cercle(ctx, q[0], q[1], 10 + 3 * Math.abs(Math.sin(t * 3)), "OR", 1.6); M.T(ctx, "*b* = " + tx(b), q[0] + (le && va ? -16 : 14), q[1] - (va === 0 ? 16 : Math.abs(vb) < 0.45 ? 17 : 7), {s:mob ? 17 : 19, c:"OR", a:le && va ? "right" : "left"}); ctx.restore(); }
+      /* les deux points, à attraper */
+      LB.forEach(function(l){ if (!on) M.poi(ctx, l.X, l.Y, "EN", 8, l.n === "B" ? T0 : null); else M.pt(ctx, l.X, l.Y, "EN", 7); M.T(ctx, l.t, l.x, l.y, {s:l.s, st:"b"}); });
+      M.leg(ctx, W, mob ? H - 28 : H - 24, [["*a* : montée pour un pas à droite", "BL"], ["*b* : hauteur en *x* = 0", "OR"]], mob ? 14.5 : 16); V.end();
+      ro.set(0, conf ? "—" : vert ? "n'existe pas" : ka ? tx(a) : "?"); ro.set(1, vert ? "—" : kb ? tx(b) : "?"); ro.set(2, conf ? "—" : vert ? pl : kf ? pl : "?");
+      nt(conf ? "Deux points distincts sont nécessaires : écarte A ou B." : vert ? "A et B ont la même abscisse : la droite est verticale, ce n'est pas la représentation d'une fonction." : on && !kf ? "Attrape A ou B quand tu veux : la démo s'arrête et tout se recalcule." : "Contrôle avec B : " + (a[0] ? (a[1] === 1 ? tx(a) : "(" + tx(a) + ")") + " × " + par(B.x) + (b[0] ? (b[0] < 0 ? " − " : " + ") + tx([Math.abs(b[0]), b[1]]) : "") + " = " + D.fx(B.y, 0) : "y = " + D.fx(B.y, 0)) + ", c'est bien son ordonnée.", conf || vert ? "warn" : ""); }
+    k.draw(function(){ wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; render(); } else if ((wake -= dt) > 0 || sel) render(); }).play();
   }
 });
+})();
+/* </v8 m3-c03-deuxpoints> */
 SFA.sim({
   id:"m3-c03-tarifs", ch:"c03", tag:"Comparer deux tarifs", titre:"Abonnement ou paiement à l'acte ?",
   resume:"Deux droites de coût : à partir de combien de trajets l'abonnement devient-il avantageux ?",

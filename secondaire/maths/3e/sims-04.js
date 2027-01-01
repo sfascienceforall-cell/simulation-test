@@ -354,41 +354,73 @@ SFA.sim({
     });
   }
 });
+/* <v8 m3-c04-levier> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : vrai levier de table (règle en bois, colonne, aiguille), qui oscille et se stabilise ; dessous, l'équation m₁ × d₁ = m₂ × d */
+var H = 612, BL = "#1f63b0", OR = "#d9760f", ORx = "#a85a00", VE = "#0f7a5c";
 SFA.sim({
   id:"m3-c04-levier", ch:"c04", tag:"Physique et équations", titre:"Le levier : une équation du 1er degré",
-  resume:"Deux masses sur une barre : l'équilibre donne m₁·d₁ = m₂·d₂.",
-  but:"Règle les masses (curseurs) et fais glisser les deux poids le long de la barre jusqu'à l'équilibre. Vérifie avec l'équation.",
-  aRetenir:"À l'équilibre, m₁ × d₁ = m₂ × d₂. Si on connaît m₁, d₁ et m₂, on trouve d₂ = m₁ × d₁ ÷ m₂ : c'est une équation du 1er degré.",
-  piege:"Une masse plus lourde se place plus près du pivot, pas plus loin : le produit masse × distance doit être égal des deux côtés.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:.62}), P=S.draw.palette, T=S.draw.tint;
-    var m1=k.slider("Masse m₁",1,10,1,3,"kg"), d1=k.slider("Distance d₁",1,5,0.5,4,"m"), m2=k.slider("Masse m₂",1,10,1,2,"kg"), d2=k.slider("Distance d₂",0.5,6,0.5,3,"m");
-    var ro=k.readouts(["m₁ × d₁","m₂ × d₂","d₂ pour l'équilibre"]); var nt=k.note("");
-    var geo={h:[]};
-    M3.drag(c,function(){return geo.h;},function(id,p){ var dd=Math.abs(p.x-c.W/2)/geo.u; if(id==="1") d1.set(M3.snap(dd,0.5,1,5)); else d2.set(M3.snap(dd,0.5,0.5,6)); k.redraw(); });
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, M1=m1.value,D1=d1.value,M2=m2.value,D2=d2.value, t1=M1*D1, t2=M2*D2, fs=M3.sz(c,12.5);
-      var ang=Math.max(-0.2,Math.min(0.2,(t2-t1)/(t1+t2)*0.5)), cx=c.W/2, py=c.H*0.4, u=(c.W/2-26)/6.4; geo.u=u*Math.cos(ang);
-      function Q(dist,side){ return {x:cx+side*dist*u*Math.cos(ang), y:py+side*dist*u*Math.sin(ang)}; }
-      ctx.fillStyle="#b9c3d1"; ctx.beginPath(); ctx.moveTo(cx,py); ctx.lineTo(cx-20,c.H-14); ctx.lineTo(cx+20,c.H-14); ctx.closePath(); ctx.fill();
-      var a=Q(6.4,-1), b=Q(6.4,1); S.draw.line(c,a.x,a.y,b.x,b.y,"#8a6a43",11);
-      S.draw.line(c,a.x,a.y,b.x,b.y,"#b48a55",7);
-      ctx.save(); ctx.font="700 "+(fs-1)+"px Mulish,system-ui"; ctx.fillStyle="#fff"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      for(var i=1;i<=6;i++){ [-1,1].forEach(function(sd){ var q=Q(i,sd); S.draw.line(c,q.x,q.y-5,q.x,q.y+5,"#6e5230",1.6); ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(ang); ctx.fillText(i,0,0); ctx.restore(); }); }
+  resume:"Deux masses sur une règle : où accrocher la seconde pour que tout s'équilibre ? Une équation le dit.",
+  but:"Attrape un crochet et fais glisser la masse le long de la règle jusqu'à l'équilibre, ou change les masses avec les curseurs. Compare avec la distance donnée par l'équation.",
+  aRetenir:"À l'équilibre, m₁ × d₁ = m₂ × d₂. Si on connaît m₁, d₁ et m₂, la distance cherchée d vérifie m₂ × d = m₁ × d₁, donc d = (m₁ × d₁) ÷ m₂ : c'est une équation du 1er degré.",
+  piege:"Une masse plus lourde se place plus près du pivot, pas plus loin : c'est le produit masse × distance qui doit être égal des deux côtés. La masse de la règle ne compte pas ici : elle est centrée sur le pivot.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24.4, T0 = 0, G = {}, drag = null, th = null, om = 0, v = {m1:3, d1:4, m2:2, d2:3};
+    var m1 = k.slider("Masse m₁", 1, 10, 1, 3, "kg", stop), d1 = k.slider("Distance d₁", 1, 5, 0.5, 4, "m", stop), m2 = k.slider("Masse m₂", 1, 10, 1, 2, "kg", stop), d2 = k.slider("Distance d₂", 0.5, 6, 0.5, 3, "m", stop);
+    var demo = D.demo(k, function(){ m1.set(3); d1.set(4); m2.set(2); th = null; drive(0); }), ro = k.readouts(["m₁ × d₁", "m₂ × d₂", "d₂ pour l'équilibre"]), nt = D.note(k);
+    function stop(){ demo.stop(); lire(); }
+    function lire(){ v = {m1:+m1.value, d1:+d1.value, m2:+m2.value, d2:+d2.value}; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ var x = va(t, [[3.5, 3], [6.2, 5], [14.3, 5], [15.8, 6]]); v = {m1:3, d1:4, m2:2, d2:x}; d2.set(Math.round(x * 2) / 2); }
+    var TI = [[0, "Où accrocher 2 kg pour équilibrer ?"], [3.4, "On éloigne les 2 kg du pivot"],
+      [6.8, [["12", BL], [" à gauche, "], ["10", ORx], [" à droite"]], ["masse × distance : ça penche encore à gauche", "masse × distance : il manque 2"]],
+      [10.4, [["Il faut 2 × "], ["d", ORx], [" = 12"]], ["l'équilibre donne une équation, d est l'inconnue", "une équation : d est l'inconnue"]],
+      [14.2, [["d", ORx], [" = 12 ÷ 2 : on accroche à 6 m"]]],
+      [17.6, [["Équilibre : "], ["d = 6 m", VE]], ["3 × 4 = 2 × 6 : 12 de chaque côté"]]];
+    c.pointer(function(type, e){ var p = V.pt(e), best = null, bd = 34; (G.h || []).forEach(function(h){ var d = Math.min(Math.hypot(p.x - h[1], p.y - h[2]), Math.abs(p.x - h[1]) < h[4] / 2 + 6 && p.y > h[2] && p.y < h[3] ? 8 : 99); if (d < bd){ bd = d; best = h[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best ? "ew-resize" : "default"; return; } if (type === "down" && best){ stop(); drag = best; }
+      if (type === "drag" && drag){ var z = Math.round((drag === 1 ? G.cx - p.x : p.x - G.cx) / G.u * 2) / 2; if (drag === 1) d1.set(D.clamp(z, 1, 5)); else d2.set(D.clamp(z, 0.5, 6)); lire(); } if (type === "up") drag = null; });
+    function but(){ var a = v.m1 * v.d1, b = v.m2 * v.d2; return D.clamp((b - a) / (a + b) * 0.5, -0.17, 0.17); }
+    function pas(dt){ var i, a = but(), h = dt / 8; if (th === null){ th = demo.on ? a * 0.45 : a; om = 0; } for (i = 0; i < 8; i++){ om += (-26 * (th - a) - 2.1 * om) * h; th += om * h; } }
+    function nb(x){ return D.nz(x, 2); }
+    function masse(ctx, x, y, m, col, dk){ var w = 37 + m * (c.W < 420 ? 2.2 : 3), h = 35 + m * 2.9, t = y + 30; D.line(ctx, [[x, y], [x, t]], dk ? "#c9d6ea" : "#5f6b7a", 1.8); D.raw(ctx, function(){ var k = dk ? D.shade(col, -0.05) : col; ctx.strokeStyle = dk ? "#c9d6ea" : "#5f6b7a"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, t + 4, 5, Math.PI * 0.9, Math.PI * 2.3); ctx.stroke(); D.rr(ctx, x - 6, t + 7, 12, 8, 2); ctx.fillStyle = D.lin(ctx, x - 6, 0, x + 6, 0, [[0, "#7f8b9a"], [0.4, "#e6ebf1"], [1, "#6c7787"]]); ctx.fill();
+        ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 9; ctx.shadowOffsetY = 4; D.rr(ctx, x - w / 2, t + 14, w, h, 7); ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, D.shade(k, -0.22)], [0.28, D.shade(k, 0.32)], [0.55, k], [1, D.shade(k, -0.34)]]); ctx.fill(); ctx.restore(); D.rr(ctx, x - w / 2, t + 14, w, 5, 3); ctx.fillStyle = "rgba(255,255,255,.30)"; ctx.fill(); D.T(ctx, m + " kg", x, t + 15 + h / 2 + 1, {s:16, w:800, c:"#ffffff"}); }); return [t + 14 + h, w]; }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, hh = D.titre(t, TI), dk = D.dk(ctx), A = v.m1 * v.d1, B = v.m2 * v.d2, need = A / v.m2, bal = Math.abs(A - B) < 1e-9, mouv = on && ((t > 3.4 && t < 6.8) || (t > 14.2 && t < 17.6)), kd = !on || t >= 14.2, ke = !on || t >= 10.4, kp = !on || t >= 6.8;
+      if (on && !hh[2]){ D.card(ctx, 10, 10, W - 20, 72); var bg = typeof hh[1] === "string" ? [[hh[1]]] : hh[1], sz = mob ? 23 : 27; while (sz > 15 && D.segW(ctx, bg, sz) > W - 46) sz -= 0.5; D.seg(ctx, bg, 24, 47, sz, "left"); } else if (on) D.head(ctx, W, hh[1], hh[2], null, D.u(t, hh[0], hh[0] + 0.3) * 0.9 + 0.1); else D.head(ctx, W, bal ? [["Équilibre : "], [nb(A) + " = " + nb(B), VE]] : "Ça penche à " + (A > B ? "gauche" : "droite"), bal ? nb(v.m1) + " × " + nb(v.d1) + " = " + nb(v.m2) + " × " + nb(v.d2) : [[nb(A) + " à gauche, " + nb(B) + " à droite : masse × distance", nb(A) + " à gauche, " + nb(B) + " à droite"]][0]);
+      var yt = 92, yb = 382, cx = W / 2, py = 170, u = (W / 2 - 24) / 6.45, L = 6.35 * u, a = th || 0, ca = Math.cos(a), sa = Math.sin(a), e = 24; G.cx = cx; G.u = u * ca; D.card(ctx, 10, yt, W - 20, yb - yt, 14);
+      D.raw(ctx, function(){ /* fond de labo : mur clair et paillasse */
+        ctx.save(); D.rr(ctx, 10.5, yt + 0.5, W - 21, yb - yt - 1, 14); ctx.clip(); ctx.fillStyle = dk ? D.lin(ctx, 0, yt, 0, yb, [[0, "#1a2a44"], [1, "#22365a"]]) : D.lin(ctx, 0, yt, 0, yb, [[0, "#f7fafd"], [1, "#e3ebf4"]]); ctx.fillRect(0, yt, W, yb - yt); ctx.fillStyle = dk ? D.lin(ctx, 0, yb - 46, 0, yb, [[0, "#3a4f72"], [1, "#2a3b58"]]) : D.lin(ctx, 0, yb - 46, 0, yb, [[0, "#d7dfe9"], [1, "#b9c5d4"]]); ctx.fillRect(0, yb - 46, W, 46); ctx.fillStyle = dk ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.8)"; ctx.fillRect(0, yb - 46, W, 1.6);
+        /* ombres des masses sur la paillasse */
+        [[-v.d1, v.m1], [v.d2, v.m2]].forEach(function(z){ var x = cx + z[0] * u * ca, r = 20 + z[1] * 2; ctx.fillStyle = D.rad(ctx, x, 0, 0, r, [[0, dk ? "rgba(0,0,0,.40)" : "rgba(25,45,75,.24)"], [1, "rgba(25,45,75,0)"]]); ctx.save(); ctx.translate(0, yb - 24); ctx.scale(1, 0.22); ctx.fillRect(x - r, -r, 2 * r, 2 * r); ctx.restore(); });
+        /* pied et colonne en acier */
+        ctx.save(); ctx.shadowColor = "rgba(15,27,45,.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; D.rr(ctx, cx - 54, yb - 34, 108, 13, 5); ctx.fillStyle = D.lin(ctx, cx - 54, 0, cx + 54, 0, [[0, "#47566b"], [0.35, "#8d9bb0"], [1, "#3a475a"]]); ctx.fill(); ctx.restore();
+        ctx.fillStyle = D.lin(ctx, cx - 7, 0, cx + 7, 0, [[0, "#7f8da0"], [0.35, "#f4f7fa"], [0.7, "#aab6c6"], [1, "#6c7a8e"]]); ctx.fillRect(cx - 6.5, py + 4, 13, yb - 34 - py - 4); D.rr(ctx, cx - 13, yb - 44, 26, 11, 3); ctx.fillStyle = D.lin(ctx, cx - 13, 0, cx + 13, 0, [[0, "#5d6c82"], [0.4, "#c9d3df"], [1, "#4c5a6f"]]); ctx.fill(); ctx.restore(); });
+      /* cadran de l'aiguille */
+      var R = 92; D.raw(ctx, function(){ ctx.save(); ctx.beginPath(); ctx.arc(cx, py, R + 9, Math.PI / 2 - 0.34, Math.PI / 2 + 0.34); ctx.arc(cx, py, R - 9, Math.PI / 2 + 0.34, Math.PI / 2 - 0.34, true); ctx.closePath(); ctx.fillStyle = dk ? "#0f1b30" : "#ffffff"; ctx.fill(); ctx.strokeStyle = dk ? "#5d7aa3" : "#9aa8ba"; ctx.lineWidth = 1.2; ctx.stroke(); for (var i = -4; i <= 4; i++){ var q = Math.PI / 2 + i * 0.07; ctx.strokeStyle = i ? (dk ? "#8fa5c4" : "#8794a5") : VE; ctx.lineWidth = i ? 1.2 : 2.6; ctx.beginPath(); ctx.moveTo(cx + Math.cos(q) * (R + 6), py + Math.sin(q) * (R + 6)); ctx.lineTo(cx + Math.cos(q) * (R - (i ? 1 : 5)), py + Math.sin(q) * (R - (i ? 1 : 5))); ctx.stroke(); } ctx.strokeStyle = "#c8372d"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(cx - Math.sin(a) * (R + 2), py + Math.cos(a) * (R + 2)); ctx.stroke(); ctx.restore(); });
+      /* la règle en bois, dans son propre repère */
+      ctx.save(); ctx.translate(cx, py); ctx.rotate(a); D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; D.rr(ctx, -L, -e / 2, 2 * L, e, 4); ctx.fillStyle = D.lin(ctx, 0, -e / 2, 0, e / 2, [[0, "#f0cf9c"], [0.18, "#dfae6c"], [0.8, "#c98f4c"], [1, "#9c6a33"]]); ctx.fill(); ctx.restore(); ctx.save(); D.rr(ctx, -L, -e / 2, 2 * L, e, 4); ctx.clip(); ctx.strokeStyle = "rgba(120,74,28,.20)"; ctx.lineWidth = 1; for (var i = 0; i < 4; i++){ ctx.beginPath(); for (var x = -L; x <= L; x += 14) ctx.lineTo(x, -e / 2 + 4 + i * 4.4 + Math.sin(x * 0.016 + i * 1.9) * 1.5); ctx.stroke(); } ctx.restore();
+        for (i = -12; i <= 12; i++) if (i){ var X = i * u / 2, g = i % 2 ? 4 : 7; ctx.strokeStyle = "#5b3d1b"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(X, -e / 2); ctx.lineTo(X, -e / 2 + g); ctx.stroke(); if (!(i % 2)) D.T(ctx, "" + Math.abs(i / 2), X, 1.5, {s:mob ? 11.5 : 12.8, w:800, c:"#4a3013"}); } });
+      /* cotes des distances, au-dessus de la règle */
+      [[-v.d1, "d₁", BL, v.d1], [v.d2, "d₂", dk ? OR : ORx, v.d2]].forEach(function(z){ var x = z[0] * u, y = -e / 2 - 15, tx = z[1] + " = " + nb(Math.round(z[3] * 2) / 2) + " m", s = z[0] < 0 ? -1 : 1, r = z[3] * u; D.line(ctx, [[x, y - 6], [x, -e / 2 - 2]], z[2], 1.4); if (r > 30) D.arrow(ctx, s * 6, y, x, y, z[2], 2, 8); D.T(ctx, mouv && z[0] > 0 ? "d₂" : tx, s * Math.max(r / 2, 38), y - 12, {s:mob ? 14 : 15, w:800, c:z[2]}); }); D.line(ctx, [[0, -e / 2 - 24], [0, -e / 2]], D.MUT, 1.2);
       ctx.restore();
-      S.draw.dot(c,cx,py,8,P.ink);
-      var p1=Q(D1,-1), p2=Q(D2,1);
-      function weight(p,m,col,name){ var w=22+m*3.4, h=18+m*3, top=p.y+30; S.draw.line(c,p.x,p.y,p.x,top,"#6a7686",1.6);
-        S.draw.rrect(c,p.x-w/2,top,w,h,6); ctx.fillStyle=col; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle="#fff"; ctx.stroke();
-        S.draw.text(c,m+" kg",p.x,top+h/2,{size:fs,color:"#fff"}); S.draw.text(c,name,p.x,top+h+14,{size:fs,color:col,math:true,italic:true}); }
-      weight(p1,M1,P.acc,"m₁"); weight(p2,M2,P.red,"m₂");
-      geo.h=[{id:"1",x:p1.x,y:p1.y,r:30},{id:"2",x:p2.x,y:p2.y,r:30}];
-      M3.handle(c,p1.x,p1.y,P.acc,false,7); M3.handle(c,p2.x,p2.y,P.red,false,7);
-      var need=t1/M2, bal=Math.abs(t1-t2)<1e-9;
-      S.draw.label(c,bal?"Équilibre":"Ça penche "+(t1>t2?"à gauche":"à droite"),cx,22,{color:bal?P.green:P.amber,size:M3.sz(c,15)});
-      ro.set(0,S.fmt(t1,1)); ro.set(1,S.fmt(t2,1)); ro.set(2,S.fmt(need,2)+" m");
-      if(bal) nt.set("Équilibre : "+S.fmt(M1,0)+" × "+S.fmt(D1,1)+" = "+S.fmt(M2,0)+" × "+S.fmt(D2,1)+" = "+S.fmt(t1,1)+".","ok");
-      else nt.set((t1>t2?"Ça penche à gauche : ":"Ça penche à droite : ")+S.fmt(t1,1)+" ≠ "+S.fmt(t2,1)+". Équation à résoudre : "+S.fmt(M1,0)+" × "+S.fmt(D1,1)+" = "+S.fmt(M2,0)+" × d, donc d = "+S.fmt(need,2)+(need>6?" (hors de la barre : essaie une autre masse).":(need<0.5?" (trop près du pivot : essaie une autre masse).":"."))+"","warn");
-    });
+      /* axe du pivot */
+      D.raw(ctx, function(){ D.disc(ctx, cx, py, 8.5, "#39465a"); D.disc(ctx, cx - 1.5, py - 1.8, 6, "#9fb0c4"); D.disc(ctx, cx - 2.4, py - 2.8, 2.4, "#ffffff"); });
+      /* masses pendues : le fil reste vertical */
+      G.h = []; [[1, -v.d1, v.m1, BL], [2, v.d2, v.m2, OR]].forEach(function(z){ var x = cx + z[1] * u * ca, y = py + z[1] * u * sa + e / 2 * ca, r = masse(ctx, x, y + 6, z[2], z[3], dk); D.dot(ctx, x, y + 5, z[3], 5.5); if (!on && !drag) D.appel(ctx, x, y + 5, 8, z[3], T0); G.h.push([z[0], x, y, r[0], r[1]]); });
+      /* carte du bas : les deux produits, puis l'équation */
+      var y0 = 392, Hc = H - y0 - 12, cB = "#1a5fa8"; D.card(ctx, 10, y0, W - 20, Hc, 14); var s = mob ? 17 : 21, yl = y0 + 30, rv = nb(Math.round(v.d2 * 2) / 2), sgn = !kp || mouv ? "?" : bal ? "=" : A > B ? ">" : "<", sc = !kp || mouv ? D.MUT : bal ? VE : D.RED;
+      D.seg(ctx, [[v.m1 + " × " + nb(v.d1) + (kp ? " = " + nb(A) : ""), cB]], W * 0.25, yl, s, "center"); D.seg(ctx, [[v.m2 + " × " + (mouv ? "d₂" : rv) + (kp && !mouv ? " = " + nb(v.m2 * Math.round(v.d2 * 2) / 2) : ""), ORx]], W * 0.75, yl, s, "center"); D.T(ctx, sgn, cx, yl, {s:26, w:800, c:sc});
+      var bw = W / 2 - 42, mx = Math.max(A, B), yB = y0 + 55, hb = 24; D.raw(ctx, function(){ D.rr(ctx, cx - 6 - bw, yB, bw, hb, 5); ctx.fillStyle = dk ? "#22344f" : "#edf1f6"; ctx.fill(); D.rr(ctx, cx + 6, yB, bw, hb, 5); ctx.fill(); [[-1, A, BL], [1, B, OR]].forEach(function(z){ var w = bw * z[1] / mx, x = z[0] < 0 ? cx - 6 - w : cx + 6; D.rr(ctx, x, yB, w, hb, 5); ctx.fillStyle = D.lin(ctx, 0, yB, 0, yB + hb, [[0, D.shade(z[2], 0.25)], [1, D.shade(z[2], -0.1)]]); ctx.fill(); }); }); if (A >= B - 1e-9) D.line(ctx, [[cx + 6 + bw * A / mx, yB - 5], [cx + 6 + bw * A / mx, yB + hb + 5]], cB, 2, [4, 3]);
+      D.fit(ctx, ["masse × distance de chaque côté (kg·m)", "masse × distance (kg·m)"], cx, yB + hb + 17, W - 60, {s:13, w:700, c:D.MUT}); D.line(ctx, [[28, y0 + 114], [W - 28, y0 + 114]], dk ? "rgba(150,180,230,.25)" : "#dfe5ec", 1.2);
+      var ye = y0 + 141; if (ke) D.eq(ctx, [["équilibre : ", D.MUT], [v.m1 + " × " + nb(v.d1), cB], [" = ", D.INK], [v.m2 + " × ", ORx], ["d", ORx]], cx, ye, {s:mob ? 17 : 20, a:"center", mx:W - 50}); else D.T(ctx, "équilibre : ?", cx, ye, {s:mob ? 17 : 20, w:800, c:D.MUT});
+      if (kd) D.eq(ctx, [["d", ORx], [" = " + nb(A) + " ÷ " + v.m2 + D.sg(need, 2) + nb(need) + " m", VE]], cx, ye + 35, {s:mob ? 20 : 24, a:"center", mx:W - 50}); else D.T(ctx, "d = ?", cx, ye + 35, {s:mob ? 20 : 24, w:800, c:ORx});
+      V.end();
+      ro.set(0, kp ? nb(A) : "?"); ro.set(1, !kp ? "?" : mouv ? "…" : nb(v.m2 * v.d2)); ro.set(2, kd ? nb(need) + " m" : "?");
+      nt(on && !kd ? "Attrape un crochet quand tu veux : la démo s'arrête et la règle réagit." : bal || (on && t > 17.6) ? "Équilibre : " + v.m1 + " × " + nb(v.d1) + " = " + v.m2 + " × " + nb(need) + " = " + nb(A) + "." : "Équation à résoudre : " + v.m1 + " × " + nb(v.d1) + " = " + v.m2 + " × d, donc d" + D.sg(need, 2) + nb(need) + " m" + (need > 6 ? " : hors de la règle, prends une masse plus lourde." : need < 0.5 ? " : trop près du pivot, prends une masse plus légère." : Math.abs(need * 2 - Math.round(need * 2)) > 1e-9 ? " : entre deux crans de la règle." : "."), !on && bal ? "ok" : ""); }
+    k.draw(function(){ if (!demo.on) lire(); if (th === null) pas(0.016); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; th = null; } drive(demo.t); } pas(Math.min(0.1, dt)); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m3-c04-levier> */

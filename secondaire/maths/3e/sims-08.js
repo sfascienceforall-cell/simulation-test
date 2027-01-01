@@ -488,100 +488,133 @@ SFA.sim({
 });
 })();
 /* </v8 m3-c08-dissection> */
+/* <v8 m3-c08-spirale> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 3 (schéma plat animé) : la spirale se construit triangle après triangle, puis la dernière hypoténuse se pose sur une règle à la même échelle */
+var H = 620, NM = 16;
 SFA.sim({
   id:"m3-c08-spirale", ch:"c08", tag:"Racines carrées", titre:"La spirale de Théodore : construire √2, √3, √4…",
-  resume:"Chaque nouveau triangle rectangle de côté 1 fabrique la racine carrée suivante.",
-  but:"Augmente le nombre de triangles (ou lance la construction pas à pas). Lis la longueur de la dernière hypoténuse et repère les carrés parfaits : les points dorés tombent sur des longueurs entières.",
-  aRetenir:"Quand les côtés de l'angle droit mesurent √k et 1, l'hypoténuse vaut √(k + 1), car (√k)² + 1² = k + 1. Les longueurs √2, √3, √5… se construisent à la règle et au compas.",
-  piege:"√3 ≈ 1,732 n'est pas égal à 1,732 : les décimales de √3 ne s'arrêtent jamais. On l'écrit √3 pour la valeur exacte.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:1.05}), P=S.draw.palette, T=S.draw.tint;
-    var n=k.slider("Nombre de triangles",1,16,1,6,"");
-    var lp=k.loop(function(dt){ acc+=dt; if(acc>0.55){ acc=0; if(n.value>=16){ lp.pause(); } else n.set(n.value+1); k.redraw(); } }), acc=0;
-    k.button("Construire pas à pas",function(){ n.set(1); acc=0; lp.play(); k.redraw(); },true);
-    var ro=k.readouts(["Dernière hypoténuse","Valeur approchée","Carré parfait ?"]); var nt=k.note("");
-    window.M3.fit(c,0.72,1.05);
-    k.draw(function(){
-      c.clear(); var N=n.value, ctx=c.ctx, pts=[], phi=0, fs=M3.sz(c,13);
-      for(var j=1;j<=N+1;j++){ pts.push([Math.sqrt(j)*Math.cos(phi),Math.sqrt(j)*Math.sin(phi)]); phi+=Math.atan(1/Math.sqrt(j)); }
-      var xs=pts.map(function(p){return p[0];}).concat([0]), ys=pts.map(function(p){return p[1];}).concat([0]);
-      var mnx=Math.min.apply(null,xs), mxx=Math.max.apply(null,xs), mny=Math.min.apply(null,ys), mxy=Math.max.apply(null,ys);
-      var sc=Math.min((c.W-64)/(mxx-mnx),(c.H-64)/(mxy-mny)), ox=c.W/2-(mnx+mxx)/2*sc, oy=c.H/2+(mny+mxy)/2*sc;
-      function Tt(p){ return [ox+p[0]*sc, oy-p[1]*sc]; }
-      var o=Tt([0,0]);
-      for(var i=0;i<N;i++){ var p=Tt(pts[i]),q=Tt(pts[i+1]), last=i===N-1, hue=P.acc;
-        ctx.beginPath(); ctx.moveTo(o[0],o[1]); ctx.lineTo(p[0],p[1]); ctx.lineTo(q[0],q[1]); ctx.closePath();
-        ctx.fillStyle=last?T(P.red,.26):T(i%2?P.teal:P.acc,.10+0.05*(i%3)); ctx.fill(); ctx.strokeStyle=last?P.red:T(P.acc,.75); ctx.lineWidth=last?2.6:1.4; ctx.lineJoin="round"; ctx.stroke();
-        /* angle droit au sommet p */
-        var ux=(o[0]-p[0]), uy=(o[1]-p[1]), vx=(q[0]-p[0]), vy=(q[1]-p[1]), lu=Math.hypot(ux,uy), lv=Math.hypot(vx,vy), sz=Math.min(8,sc*0.18);
-        if(sz>3){ ctx.beginPath(); ctx.moveTo(p[0]+ux/lu*sz,p[1]+uy/lu*sz); ctx.lineTo(p[0]+ux/lu*sz+vx/lv*sz,p[1]+uy/lu*sz+vy/lv*sz); ctx.lineTo(p[0]+vx/lv*sz,p[1]+vy/lv*sz); ctx.strokeStyle=last?P.red:T(P.acc,.8); ctx.lineWidth=1.2; ctx.stroke(); } }
-      var lastp=Tt(pts[N]), prev=Tt(pts[N-1]);
-      S.draw.line(c,o[0],o[1],lastp[0],lastp[1],P.red,3.4);
-      for(i=0;i<=N;i++){ var pp=Tt(pts[i]), kk=i+1, rt=Math.round(Math.sqrt(kk)), perf=rt*rt===kk;
-        var ang=Math.atan2(-(pp[1]-o[1]),pp[0]-o[0]), off=(c.W<430?15:19);
-        if(perf){ S.draw.glow(c,pp[0],pp[1],16,P.yellow,.7); S.draw.dot(c,pp[0],pp[1],5.5,P.amber); }
-        else S.draw.dot(c,pp[0],pp[1],3,i===N?P.red:P.acc);
-        if(N<=11||perf||i===N) S.draw.label(c,"√"+kk,pp[0]+Math.cos(ang)*off,pp[1]-Math.sin(ang)*off,{color:perf?P.amber:i===N?P.red:P.acc,size:fs-2,math:true}); }
-      var m1=Tt([pts[N-1][0],pts[N-1][1]]);
-      S.draw.label(c,"1",(m1[0]+lastp[0])/2+(lastp[0]-m1[0])*0.0+Math.cos(Math.atan2(-(lastp[1]-m1[1]),lastp[0]-m1[0])+Math.PI/2)*13,(m1[1]+lastp[1])/2-Math.sin(Math.atan2(-(lastp[1]-m1[1]),lastp[0]-m1[0])+Math.PI/2)*13,{color:P.ink,size:fs-2});
-      S.draw.dot(c,o[0],o[1],4.5,P.ink);
-      var m=N+1, rt2=Math.round(Math.sqrt(m)), perfect=rt2*rt2===m;
-      ro.set(0,"√"+m); ro.set(1,perfect?S.fmt(rt2,0):S.fmt(Math.sqrt(m),4)+"…"); ro.set(2,perfect?"oui : √"+m+" = "+rt2:"non : irrationnel");
-      nt.set(perfect?"√"+m+" = "+rt2+" : un carré parfait, la longueur est un nombre entier.":"Triangle n°"+N+" : côtés √"+N+" et 1, hypoténuse √"+N+"² + 1² = √"+m+". Ses décimales ne s'arrêtent jamais : on garde √"+m+" pour la valeur exacte.",perfect?"ok":"");
-    });
+  resume:"Chaque nouveau triangle rectangle de côté 1 fabrique la racine carrée suivante : six triangles donnent √7.",
+  but:"Ajoute des triangles avec le curseur, ou attrape le point rouge et fais-le tourner. La dernière hypoténuse est posée sur la règle, à la même échelle : lis sa longueur. Les points dorés sont les carrés parfaits, leur longueur est un nombre entier.",
+  aRetenir:"Quand les côtés de l'angle droit mesurent √k et 1, l'hypoténuse vaut √(k + 1), car (√k)² + 1² = k + 1. Les longueurs √2, √3, √5… se construisent à la règle et à l'équerre.",
+  piege:"√3 ≈ 1,732 n'est pas égal à 1,732 : les décimales de √3 ne s'arrêtent jamais. On garde √3 pour la valeur exacte.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {}, drag = false, wake = 4, nv = 6, cam = 6, rep = 1, flash = 0, PH = [0], PT = [[1, 0]], j;
+    for (j = 1; j <= NM; j++){ PH.push(PH[j - 1] + Math.atan(1 / Math.sqrt(j))); PT.push([Math.sqrt(j + 1) * Math.cos(PH[j]), Math.sqrt(j + 1) * Math.sin(PH[j])]); }
+    var nk = k.slider("Nombre de triangles", 1, NM, 1, 6, "", function(){ stop(); }); k.button("Ajouter un triangle", function(){ stop(); nk.set(+nk.value >= NM ? 1 : +nk.value + 1); }, true);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Dernière hypoténuse", "Valeur approchée", "Carré parfait ?"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); nk.set(D.clamp(Math.ceil(nv - 1e-6), 1, NM)); } rep = 1; wake = 4; }
+    /* ---- démo : nv = nombre de triangles tracés (avec la partie en cours), cam = cadrage, rep = report sur la règle ---- */
+    function drive(t){ var e = function(a, b){ return D.u(t, a, b); }, F = t > TF - 0.5; flash = t < 3.2 ? e(0.3, 2.7) * 7.2 : -1; rep = t < 16.9 || F ? 0 : D.ease(e(16.9, 18.4));
+      if (t < 3.2 || F){ nv = 6; cam = 6; } else { nv = e(3.5, 4.9) + e(7.6, 9.3) + e(10.3, 11.1) + e(11.3, 12.1) + e(12.3, 13.1) + e(13.3, 14.3); cam = D.lerp(6, 1, D.ease(e(3.2, 3.9))) + D.ease(e(7.1, 8)) + 4 * D.ease(e(9.9, 13.3)); } nk.set(D.clamp(Math.floor(nv + 1e-6), 1, NM)); }
+    var TI = [[0, "Comment tracer √{7} sans calculatrice ?", "", "Tracer √{7} sans calculatrice ?"], [3.2, "On part de deux côtés de 1"], [5, [["Hypoténuse : "], ["√{2}", "#c8372d"]], "1² + 1² = 2"], [7.3, "On ajoute 1, à angle droit"], [9.9, "Chaque triangle donne la racine suivante", "", "À chaque fois, la racine suivante"], [14.4, [["Six triangles : voilà "], ["√{7}", "#c8372d"]], "(√{6})² + 1² = 6 + 1 = 7"], [18.5, [["√{7} ≈ 2,65", "#c8372d"], [" : tracée, pas calculée"]], ["une règle, une équerre et six triangles suffisent", "une règle et une équerre suffisent"]]];
+    /* ---- cadrage : boîte des sommets pour n triangles, même unité pour la figure et pour la règle ---- */
+    function boite(n){ var x0 = 0, x1 = 1, y0 = 0, y1 = 0, i; for (i = 0; i <= n; i++){ x0 = Math.min(x0, PT[i][0]); x1 = Math.max(x1, PT[i][0]); y0 = Math.min(y0, PT[i][1]); y1 = Math.max(y1, PT[i][1]); } return [x0, x1, y0, y1]; }
+    function cadre(z, W){ var a = Math.floor(z), f = z - a, b = Math.min(NM, a + 1), A = boite(a), B = boite(b), E = A.map(function(v, i){ return D.lerp(v, B[i], f); }), L = Math.sqrt(D.lerp(a, b, f) + 1); return {u:Math.min((W - (W < 420 ? 82 : 96) - 34 * D.u(z, 12, 15) - 26 * D.u(z, 6, 7)) / (E[1] - E[0]), 272 / (E[3] - E[2]), (W - 80) / (L * 1.12)), cx:(E[0] + E[1]) / 2, cy:(E[2] + E[3]) / 2}; }
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.g; if (!g) return; wake = 4; var d = Math.hypot(p.x - g.px, p.y - g.py), zone = p.y > 92 && p.y < 446; if (type === "move"){ c.cv.style.cursor = d < 26 ? "grab" : "default"; return; }
+      if (type === "down" && (d < 30 || (zone && Math.hypot(p.x - g.ox, p.y - g.oy) > 20))){ stop(); drag = true; } if (type === "up") drag = false;
+      if (drag && (type === "down" || type === "drag")){ var a = Math.atan2(g.oy - p.y, p.x - g.ox), n0 = +nk.value, b = 1, bd = 9, i; if (a < 0) a += 2 * Math.PI; if (type === "drag" && n0 > 8 && a < 0.5) a = 2 * Math.PI; if (type === "drag" && n0 <= 4 && a > 5.2) a = 0; for (i = 1; i <= NM; i++) if (Math.abs(PH[i] - a) < bd){ bd = Math.abs(PH[i] - a); b = i; } nk.set(b); } });
+    function carre(n){ var r = Math.round(Math.sqrt(n)); return r * r === n ? r : 0; }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, dk = D.dk(ctx), full = Math.floor(nv + 1e-6), fr = nv - full, n = on ? Math.max(1, full) : +nk.value, m = n + 1, pf = carre(m), val = Math.sqrt(m), i, RO = "#c8372d", OCR = dk ? "#e8b64a" : "#c98a12", tx = D.sg(val, 2) + D.nz(val, 2);
+      if (on) D.head(ctx, W, mob && h[3] || h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [[n + " triangle" + (n > 1 ? "s" : "") + " : "], ["√{" + m + "}" + tx, pf ? "#a86e00" : RO]], pf ? m + " est un carré parfait : la longueur est un entier" : n === 1 ? "1² + 1² = 2" : "(√{" + n + "})² + 1² = " + n + " + 1 = " + m);
+      var K = cadre(D.clamp(cam, 1, NM), W), u = K.u, ox = W / 2 - K.cx * u, oy = 269 + K.cy * u, X = function(p){ return [ox + p[0] * u, oy - p[1] * u]; }, O = X([0, 0]), y1 = 452;
+      D.card(ctx, 10, 92, W - 20, 352); D.card(ctx, 10, y1, W - 20, H - y1 - 10);
+      function tri(a, b, L, al, der){ ctx.save(); ctx.globalAlpha *= al; var A = X(a), B = X(b); D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(O[0], O[1]); ctx.lineTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.closePath(); var cb = der ? (dk ? "#e0574b" : "#d9473b") : L % 2 ? (dk ? "#3f7cc4" : "#2f6fb5") : (dk ? "#5fa0d8" : "#5b9bd0"); ctx.fillStyle = D.lin(ctx, O[0], O[1], (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, [[0, D.rgba(cb, 0.10)], [1, D.rgba(cb, der ? 0.42 : 0.50)]]); ctx.fill(); }); ctx.restore(); }
+      /* triangles terminés */
+      for (i = 1; i <= full; i++){ var fl = on && flash >= 0 ? Math.max(0, 1 - Math.abs(flash - i) / 0.9) : 0, der = i === full && fr < 0.02; tri(PT[i - 1], PT[i], i, 1, der && !fl); if (fl > 0){ ctx.save(); ctx.globalAlpha = fl * 0.5; tri(PT[i - 1], PT[i], i, 1, true); ctx.restore(); } }
+      /* triangle en cours : le côté de 1 pousse à angle droit, puis l'hypoténuse */
+      var a = Math.min(full, NM), s1 = D.ease(D.u(fr, 0, 0.5)), s2 = D.ease(D.u(fr, 0.5, 1)), nf = D.u(fr, 0, 0.02);
+      if (fr > 0 && full < NM){ if (s2 > 0) tri(PT[full], PT[full + 1], full + 1, s2, true); }
+      if (on && full === 0 && fr > 0 && fr < 1){ var g0 = D.ease(D.u(fr, 0, 0.22)); s1 = D.ease(D.u(fr, 0.25, 0.55)); D.line(ctx, [O, [O[0] + u * g0, O[1]]], D.BLUE, 4); }
+      for (i = 0; i <= full; i++){ if (i === 0 && full === 0 && on) continue; var Q0 = X(PT[i]); D.line(ctx, [O, Q0], i === full && full > 0 && fr < 0.02 ? RO : D.BLUE, i === full && full > 0 && fr < 0.02 ? 4.2 : i === 0 ? 3 : 1.6); if (i > 0) D.line(ctx, [X(PT[i - 1]), Q0], "#13233a", 2.8); }
+      if (fr > 0.0 && full < NM){ var A0 = PT[full], B0 = PT[full + 1], E1 = [A0[0] + (B0[0] - A0[0]) * s1, A0[1] + (B0[1] - A0[1]) * s1]; if (s1 > 0) D.line(ctx, [X(A0), X(E1)], "#13233a", 3); if (s2 > 0) D.line(ctx, [O, X([B0[0] * s2, B0[1] * s2])], RO, 4.2);
+        /* équerre posée sur l'hypoténuse précédente */
+        if (full > 0 && fr < 0.999){ var lA = Math.hypot(A0[0], A0[1]), ux = A0[0] / lA, uy = A0[1] / lA, vx = B0[0] - A0[0], vy = B0[1] - A0[1], q = function(r, s){ return X([A0[0] - ux * r + vx * s, A0[1] - uy * r + vy * s]); }, ae = Math.min(D.u(fr, 0, 0.1), 1 - D.u(fr, 0.72, 0.95)), r1 = Math.min(0.9, lA * 0.72); if (ae > 0) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= ae; ctx.beginPath(); [q(0, 0), q(r1, 0), q(0, 1.16)].forEach(function(p, z){ if (z) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); [q(r1 * 0.22, 0.28), q(r1 * 0.22, 0.64), q(r1 * 0.5, 0.28)].forEach(function(p, z){ if (z) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = dk ? "rgba(232,182,74,.30)" : "rgba(224,160,40,.34)"; ctx.fill("evenodd"); ctx.strokeStyle = dk ? "#e8b64a" : "#b87a10"; ctx.lineWidth = 1.6; ctx.lineJoin = "round"; ctx.stroke(); for (var z = 1; z < 12; z++) D.line(ctx, [q(0, z / 10), q(0.05 + (z % 5 ? 0 : 0.05), z / 10)], dk ? "#e8b64a" : "#8f5c05", 1.1); ctx.restore(); }); } }
+      /* angles droits */
+      for (i = 1; i <= full + (fr > 0.5 ? 1 : 0) && i <= NM; i++){ var P0 = PT[i - 1], P1 = PT[i], l0 = Math.hypot(P0[0], P0[1]), sz = Math.min(11, u * 0.16) / u, e0 = [-P0[0] / l0 * sz, -P0[1] / l0 * sz], e1 = [(P1[0] - P0[0]) * sz, (P1[1] - P0[1]) * sz]; if (sz * u > 5) D.line(ctx, [X([P0[0] + e0[0], P0[1] + e0[1]]), X([P0[0] + e0[0] + e1[0], P0[1] + e0[1] + e1[1]]), X([P0[0] + e1[0], P0[1] + e1[1]])], "#13233a", 1.3); }
+      /* côtés de longueur 1, racines le long des rayons ou au bout */
+      var fs = mob ? 14.5 : 16.5, ful = fr < 0.02; for (i = 1; i <= full; i++) if (u > 44 || i === full){ var mi = [(PT[i - 1][0] + PT[i][0]) / 2, (PT[i - 1][1] + PT[i][1]) / 2], nx = -(PT[i - 1][0]), nl = Math.hypot(mi[0], mi[1]), Z = X(mi); D.T(ctx, "1", Z[0] + mi[0] / nl * 12, Z[1] - mi[1] / nl * 12, {s:fs, w:800, c:D.INK}); } if ((full > 0 || !on || fr > 0.25) && full < 15){ var Zb = X([0.5, 0]); D.T(ctx, "1", Zb[0], Zb[1] + 15, {s:fs, w:800, c:D.INK}); }
+      if (fr > 0.55 && full < NM){ var mj = [(PT[full][0] + PT[full + 1][0]) / 2, (PT[full][1] + PT[full + 1][1]) / 2], ml = Math.hypot(mj[0], mj[1]), Zj = X(mj); D.T(ctx, "1", Zj[0] + mj[0] / ml * 12, Zj[1] - mj[1] / ml * 12, {s:fs, w:800, c:D.INK}); }
+      for (i = 1; i <= full; i++){ var P = X(PT[i]), cr = carre(i + 1), der2 = i === full && ful, lr = PT[i], rl = Math.hypot(lr[0], lr[1]), ofs = mob ? 21 : 25, tl = "√{" + (i + 1) + "}" + (cr && (u > 44 || der2) ? " = " + cr : ""), w = D.tw(ctx, tl, fs, 800), ca = lr[0] / rl, sa = lr[1] / rl, gx = P[0] + ca * (ofs - 8 + w * 0.5 * Math.abs(ca)), gy = P[1] - sa * ofs; if (u <= 44 && !cr && !der2 && i % 2) { D.disc(ctx, P[0], P[1], 2.6, D.BLUE); continue; }
+        var gc = D.clamp(gx, 22 + w / 2, W - 22 - w / 2); if (i === full && Math.abs(gc - gx) > 2){ gy = P[1] + (ca < 0 ? 21 : -21); gc = D.clamp(P[0], 22 + w / 2, W - 22 - w / 2); } D.T(ctx, tl, gc, gy, {s:der2 ? fs + 2.5 : fs, w:800, c:cr ? OCR : der2 ? RO : D.BLUE, halo:true}); if (cr) D.raw(ctx, function(){ D.disc(ctx, P[0], P[1], 11, D.rgba(OCR, 0.25)); D.disc(ctx, P[0], P[1], 6, OCR); }); else D.disc(ctx, P[0], P[1], der2 ? 5 : 3.2, der2 ? RO : D.BLUE); }
+      if (on && full === 0) D.disc(ctx, O[0], O[1], 4.5, D.INK); D.disc(ctx, O[0], O[1], 4.5, D.INK); var PP = X(PT[Math.max(1, Math.min(NM, Math.round(nv)))]); G.g = {ox:O[0], oy:O[1], px:PP[0], py:PP[1]}; if (!on && ful){ D.appel(ctx, PP[0], PP[1], 9, RO, T0); D.dot(ctx, PP[0], PP[1], RO, 7); }
+      /* carte du bas : le calcul de Pythagore, puis la règle */
+      var vu = !on || (t >= 4.9 && t < TF - 0.5) , q7 = on && t < 3.2, nc = on ? Math.max(1, Math.floor(nv + 1e-6)) : n, xl = 34, yr = y1 + 92; if (vu) D.eq(ctx, (nc === 1 ? ["1² + 1² = "] : [{p:["√{" + nc + "}"], e:"2"}, " + 1² = " + nc + " + 1 = "]).concat([["" + (nc + 1), RO]]), W / 2, y1 + 27, {s:mob ? 18 : 21, a:"center", c:D.INK}); else D.T(ctx, q7 ? "√{7} = ?" : "1² + 1² = ?", W / 2, y1 + 27, {s:mob ? 18 : 21, w:800, c:D.MUT});
+      D.raw(ctx, function(){ var xr = W - 24, hr = 38, z, pas = u > 42 ? 0.1 : 0.5; D.rr(ctx, xl - 12, yr, xr - xl + 12, hr, 4); ctx.fillStyle = dk ? "#33445f" : D.lin(ctx, 0, yr, 0, yr + hr, [[0, "#fbf0d4"], [1, "#eed9a6"]]); ctx.fill(); ctx.strokeStyle = dk ? "#6d83a8" : "#c9a75e"; ctx.lineWidth = 1.2; ctx.stroke(); for (z = 0; xl + z * u < xr - 3; z = Math.round((z + pas) * 10) / 10){ var ent = Math.abs(z - Math.round(z)) < 1e-6, x = xl + z * u; D.line(ctx, [[x, yr], [x, yr + (ent ? 15 : Math.abs(z * 2 - Math.round(z * 2)) < 1e-6 ? 11 : 6.5)]], dk ? "#dfe8f5" : "#5a4415", ent ? 1.8 : 1.1); if (ent && x < xr - 6) D.T(ctx, "" + z, x, yr + 26, {s:14, w:800, c:dk ? "#dfe8f5" : "#5a4415"}); } });
+      if (rep > 0 && ful){ var th = PH[n], t1 = th <= 3.5 ? 0 : 2 * Math.PI, an = D.lerp(th, t1, rep), sx = D.lerp(O[0], xl, rep), sy = D.lerp(O[1], yr - 4, rep), ex = sx + Math.cos(an) * val * u, ey = sy - Math.sin(an) * val * u; D.line(ctx, [[sx, sy], [ex, ey]], RO, 5); D.disc(ctx, sx, sy, 3.5, RO); D.disc(ctx, ex, ey, 3.5, RO); if (rep > 0.995) D.T(ctx, "√{" + m + "}" + tx, D.clamp(ex, 78, W - 62), yr - 22, {s:mob ? 16 : 18, w:800, c:pf ? OCR : RO}); }
+      V.end();
+      var gt = !on || (t >= 5 && t < TF - 0.5); ro.set(0, gt ? "√" + m : "?"); ro.set(1, !gt || (on && n === 6 && t < 18.5) ? "?" : pf ? D.nz(val, 0) + " (exact)" : "≈ " + D.fx(val, 3)); ro.set(2, gt ? (pf ? "oui : √" + m + " = " + pf : "non") : "?");
+      nt(!gt ? "Il faut seulement une règle et une équerre." : pf ? "√" + m + " = " + pf + " : " + m + " est un carré parfait, la longueur est un nombre entier." : "Triangle n° " + n + " : côtés de l'angle droit √" + n + " et 1, hypoténuse √" + m + ". Ses décimales ne s'arrêtent jamais : on garde √" + m + " pour la valeur exacte.", gt && pf ? "ok" : ""); }
+    k.draw(function(){ wake = 4; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); return; } flash = -1; var n = +nk.value, d = n - nv, v = Math.max(1.5, Math.abs(d) * 2.4) * dt; nv = Math.abs(d) <= v ? n : nv + (d > 0 ? v : -v); if (d < 0 && nv < n + 1) nv = n; cam += (n - cam) * Math.min(1, dt * 4.5); if (Math.abs(n - cam) < 0.01) cam = n; if (Math.abs(d) > 0.001 || cam !== n || drag) wake = 2; if ((wake -= dt) > 0) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m3-c08-spirale> */
+/* <v8 m3-c08-encadrement> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style 1 (labo épuré clair) : une loupe posée sur une règle d'acier grossit 10 fois, 100 fois… autour de √2 ; le trait rouge ne tombe jamais sur une graduation */
+var H = 604;
 SFA.sim({
   id:"m3-c08-encadrement", ch:"c08", tag:"Irrationnels", titre:"Encadrer une racine carrée décimale par décimale",
-  resume:"On resserre l'encadrement de √2 : la précision augmente sans jamais finir ni se répéter.",
-  but:"Choisis un nombre et augmente le nombre de décimales : à chaque ligne, on zoome sur la case qui contient la racine (le point noir). Active le mode jeu et touche toi-même la bonne case pour deviner la décimale suivante. Compare les carrés des bornes avec le nombre de départ.",
-  aRetenir:"Un encadrement donne une valeur approchée : par défaut (borne basse) et par excès (borne haute). Pour √2, aucun encadrement ne devient jamais une égalité : √2 est irrationnel.",
-  piege:"Une calculatrice affiche 1,41421356… : c'est un arrondi. Jamais « √2 = 1,414 ». Mais attention : √9 = 3 est exact, c'est un carré parfait.",
-  build:function(k,S){
-    var M3=window.M3, c=k.canvas(0,{ratio:1.0}), P=S.draw.palette, T=S.draw.tint;
-    var N=k.select("Nombre",[[2,"√2"],[3,"√3"],[5,"√5"],[7,"√7"],[10,"√10"],[9,"√9 (carré parfait)"]],2);
-    var d=k.slider("Nombre de décimales",0,6,1,2,"");
-    var gm=k.toggle("Mode jeu : devine la décimale suivante",false);
-    var ro=k.readouts(["Borne basse","Borne haute","Carré de la borne basse","Carré de la borne haute"]); var nt=k.note("");
-    var flash=null, score=0, geo={};
-    function digit(r,i){ return Math.floor(r*Math.pow(10,i)+1e-9)%10; }
-    c.pointer(function(t,p){
-      if(t!=="down"||!gm.value||!geo.rows) return;
-      var n=+N.value, r=Math.sqrt(n), D=d.value;
-      if(Math.round(r)*Math.round(r)===n||D>=6){ return; }
-      var g=geo; if(p.y<g.y1||p.y>g.y1+g.bh||p.x<g.L||p.x>g.R) return;
-      var j=Math.min(9,Math.floor((p.x-g.L)/g.cw)), right=digit(r,D+1);
-      if(j===right){ score++; flash={j:j,ok:true,at:Date.now()}; d.set(D+1); nt.set("Bien vu ! Chiffre "+j+" : √"+n+" = "+S.fmt(Math.floor(r*Math.pow(10,D+1)+1e-9)/Math.pow(10,D+1),D+1)+"… Total : "+score+" bonne(s) réponse(s).","ok"); }
-      else { flash={j:j,ok:false,at:Date.now()}; nt.set("Non : la racine n'est pas dans la case "+j+" ("+(j<right?"elle est plus à droite":"elle est plus à gauche")+").","warn"); }
-      k.redraw(); setTimeout(function(){ flash=null; k.redraw(); },900);
-    });
-    window.M3.fit(c,0.72,1.0);
-    k.draw(function(){
-      c.clear(); var ctx=c.ctx, n=+N.value, D=d.value, r=Math.sqrt(n), p=Math.pow(10,D), perfect=Math.round(r)*Math.round(r)===n, fs=M3.sz(c,13), game=gm.value&&!perfect&&D<6;
-      var lo=perfect?r:Math.floor(r*p+1e-9)/p, hi=perfect?r:lo+1/p;
-      var rows=D+1+(game?1:0), top=10, rh=Math.min(74,(c.H-36)/rows), L=18, R=c.W-18, cw=(R-L)/10, bh=Math.min(26,rh-30);
-      geo={L:L,R:R,cw:cw,bh:bh,rows:rows,y1:0};
-      for(var i=0;i<rows;i++){
-        var q=Math.pow(10,i), li=Math.floor(r*q+1e-9)/q, hv=li+1/q, parentLo=i===0?0:Math.floor(r*Math.pow(10,i-1)+1e-9)/Math.pow(10,i-1);
-        var y=top+i*rh, by=y+20, idx=Math.round((li-parentLo)*q), cur=(i===D)&&!game, ask=(game&&i===D+1);
-        if(ask){ geo.y1=by; S.draw.text(c,"Où est √"+n+" ? Touche la bonne case",L,y+8,{size:fs,color:P.amber,align:"left",weight:800}); }
-        else S.draw.text(c,(i===0?"Unités":i+(i===1?" décimale":" décimales"))+" :  "+S.fmt(li,i)+" < √"+n+" < "+S.fmt(hv,i),L,y+8,{size:fs,color:cur||(game&&i===D)?P.ink:P.grey,align:"left",weight:cur?800:600});
-        for(var j=0;j<10;j++){
-          var on=!ask&&(j===idx), fx=ask&&flash&&flash.j===j;
-          S.draw.rrect(c,L+j*cw+1,by,cw-2,bh,5);
-          ctx.fillStyle=fx?T(flash.ok?P.green:P.red,.35):on?T(cur?P.red:P.acc,cur?0.5:0.4):ask?T(P.amber,.14):"#f1f4f8"; ctx.fill();
-          if(on||fx||ask){ ctx.lineWidth=on||fx?2:1.2; ctx.strokeStyle=fx?(flash.ok?P.green:P.red):on?(cur?P.red:P.acc):T(P.amber,.7); ctx.stroke(); }
-          if(ask||(i===D&&!game)||true){ var dg=ask?"":""; }
-          if(bh>=18) S.draw.text(c,S.fmt(parentLo+j/q*1+ (i===0?0:0),i===0?0:i)+"",L+j*cw+cw/2,by+bh/2+3,{size:Math.max(9,fs-4),color:on?P.ink:"#a5aebb",weight:on?800:600});
-        }
-        if(!ask){ var frac=((r-parentLo)*q)/10, px=L+frac*(R-L); ctx.fillStyle=P.ink; ctx.beginPath(); ctx.moveTo(px,by+3); ctx.lineTo(px-5,by-6); ctx.lineTo(px+5,by-6); ctx.closePath(); ctx.fill(); }
-        if(i<rows-1&&!(game&&i===D)){ ctx.save(); ctx.strokeStyle=T(P.acc,0.4); ctx.setLineDash([3,4]); ctx.lineWidth=1.5; var nx=L+idx*cw; ctx.beginPath(); ctx.moveTo(nx,by+bh); ctx.lineTo(L,y+rh+20); ctx.moveTo(nx+cw,by+bh); ctx.lineTo(R,y+rh+20); ctx.stroke(); ctx.restore(); }
-      }
-      if(perfect) S.draw.label(c,"√"+n+" = "+S.fmt(r,0)+" exactement",c.W/2,c.H-14,{color:P.green,size:fs});
-      else if(!game) S.draw.label(c,"√"+n+" ≈ "+S.fmt(r,Math.min(9,D+4))+"…",c.W/2,c.H-14,{color:P.acc,size:fs-1});
-      ro.set(0,S.fmt(lo,D)); ro.set(1,S.fmt(hi,D)); ro.set(2,S.fmt(lo*lo,2*D+1)); ro.set(3,S.fmt(hi*hi,2*D+1));
-      if(!game||!nt._set) {}
-      if(!flash) nt.set(perfect?"√"+n+" = "+S.fmt(r,0)+" exactement : à chaque niveau le nombre tombe pile sur un trait.":game?"Mode jeu : touche la case de la ligne ambre où tu penses que se trouve √"+n+".":"Largeur de l'encadrement : "+S.fmt(1/p,D)+". Les carrés des bornes entourent "+n+" sans jamais l'égaler.",perfect?"ok":"");
-    });
+  resume:"À la loupe, √2 tombe toujours entre deux graduations : 1,4 et 1,5, puis 1,41 et 1,42, puis 1,414 et 1,415…",
+  but:"Grossis avec + et − (ou avec le curseur) : chaque grossissement par 10 donne une décimale de plus. Glisse le repère violet pour essayer un nombre : son carré est-il plus petit ou plus grand que 2 ? Choisis ensuite √9 et regarde la différence.",
+  aRetenir:"Un encadrement donne une valeur approchée : par défaut (borne basse) et par excès (borne haute). Pour √2, aucun encadrement ne devient jamais une égalité : √2 est irrationnel, ses décimales ne s'arrêtent pas et ne se répètent pas.",
+  piege:"Une calculatrice affiche 1,414213562 : c'est un arrondi. On n'écrit jamais « √2 = 1,414 ». Mais √9 = 3 est exact : 9 est un carré parfait.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, drag = false, wake = 4, z = 0, xt = null;
+    var Nk = k.select("Nombre", [[2, "√2"], [3, "√3"], [5, "√5"], [7, "√7"], [10, "√10"], [9, "√9 (carré parfait)"]], 2, function(){ stop(); xt = null; z = 0; }), dk0 = k.slider("Nombre de décimales", 0, 6, 1, 2, "", function(){ stop(); xt = null; });
+    k.button("Grossir 10 fois", function(){ zoom(1); }, true); var demo = D.demo(k, function(){ Nk.set(2); drive(0); }), ro = k.readouts(["Borne basse", "Borne haute", "Carré de la borne basse", "Carré de la borne haute"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); dk0.set(D.clamp(Math.round(z), 0, 6)); xt = null; } wake = 4; }
+    function zoom(s){ stop(); xt = null; var v = +dk0.value + s; dk0.set(v > 6 ? 0 : v < 0 ? 0 : v); }
+    function drive(t){ var e = function(a, b){ return D.ease(D.u(t, a, b)); }; z = e(6, 7.5) + e(10.6, 12) + e(13.6, 14.9) + e(15.9, 17) + e(17.8, 18.8) + e(19.5, 20.5) - 6 * e(TF - 0.9, TF); if (t > TF - 0.9) z = 6 * (1 - e(TF - 0.9, TF)); dk0.set(D.clamp(Math.round(z), 0, 6)); }
+    var TI = [[0, "Quelle est la dernière décimale de √{2} ?", "", "La dernière décimale de √{2} ?"], [3.2, "√{2} est entre 1 et 2", "car 1² = 1 et 2² = 4 : il faut un carré égal à 2"], [6, "On grossit 10 fois"], [7.7, "√{2} est entre 1,4 et 1,5", ["car 1,4² = 1,96 et 1,5² = 2,25", "1,4² = 1,96 et 1,5² = 2,25"]], [10.6, "On grossit encore, et encore…"], [20.7, "Il n'y a pas de dernière décimale", ["√{2} ne tombe jamais pile sur une graduation", "jamais pile sur une graduation"]]];
+    /* ---- gestes : + et −, repère à essayer ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), g = G.g, b = null; if (!g) return; wake = 4; g.B.forEach(function(o){ if (Math.hypot(p.x - o[0], p.y - o[1]) < 24) b = o; }); var l = Math.hypot(p.x - g.cx, p.y - g.cy) < g.R;
+      if (type === "move"){ c.cv.style.cursor = b ? "pointer" : l ? "ew-resize" : "default"; return; } if (type === "down"){ if (b){ zoom(b[2]); return; } if (l){ stop(); drag = true; } } if (type === "up") drag = false;
+      if (drag && (type === "down" || type === "drag") && Math.abs(z - dk0.value) < 0.05){ var d = +dk0.value, P = Math.pow(10, d + 1), lim = (g.R - 16) / (g.u * Math.pow(10, d)), v = Math.round((g.r + D.clamp((p.x - g.cx) / (g.u * Math.pow(10, d)), -lim, lim)) * P) / P; xt = Math.max(0, v); } });
+    function acier(ctx, x0, y0, w, h, n){ ctx.fillStyle = D.lin(ctx, 0, y0, 0, y0 + h, n ? [[0, "#5b6b86"], [0.5, "#48576f"], [1, "#36445a"]] : [[0, "#f3f5f8"], [0.45, "#dfe4ea"], [1, "#c3cad3"]]); ctx.fillRect(x0, y0, w, h); ctx.strokeStyle = n ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.beginPath(); for (var i = 3; i < h; i += 5){ ctx.moveTo(x0, y0 + i); ctx.lineTo(x0 + w, y0 + i); } ctx.stroke(); ctx.fillStyle = n ? "#7d8fae" : "#ffffff"; ctx.fillRect(x0, y0, w, 1.6); ctx.fillStyle = "rgba(30,45,70,.35)"; ctx.fillRect(x0, y0 + h - 1.6, w, 1.6); }
+    function bouton(ctx, x, y, s, act, n){ D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(20,40,70,.3)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 2; D.disc(ctx, x, y, 17, act ? "#1a5fa8" : n ? "#33445f" : "#c9d1db"); ctx.restore(); D.line(ctx, [[x - 7, y], [x + 7, y]], "#ffffff", 3); if (s > 0) D.line(ctx, [[x, y - 7], [x, y + 7]], "#ffffff", 3); }); }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, n = D.dk(ctx), N = +Nk.value, r = Math.sqrt(N), pf = Math.round(r) * Math.round(r) === N, d = D.clamp(Math.round(z), 0, 6), P = Math.pow(10, d), lo = pf ? r : Math.floor(r * P + 1e-9) / P, hi = pf ? r : (Math.floor(r * P + 1e-9) + 1) / P, net = D.clamp(1 - Math.abs(z - d) * 4, 0, 1), BL = D.BLUE, OR = "#b4560a", RO = "#c8372d", nom = "√{" + N + "}", f = function(v){ return D.fx(v, d); }, i, j;
+      var carre = function(v){ var q = v * v, e = Math.round(q * 1e7) / 1e7; return [Math.abs(q - e) < 1e-11 ? " = " : " ≈ ", D.nz(e, 7)]; }, cL = carre(lo), cH = carre(hi), vu = !on || (t >= 3.2 && net > 0.9 && t < TF - 0.9);
+      if (on) D.head(ctx, W, mob && h[3] || h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else if (pf) D.head(ctx, W, [[nom + " = " + D.nz(r, 0) + " ", "#0f7a5c"], ["exactement"]], "pile sur le trait, à tous les grossissements"); else D.head(ctx, W, [[nom + (d ? " commence par " : " est entre ")], [d ? f(lo) : f(lo) + " et " + f(hi), BL]], d ? ["encadré entre " + f(lo) + " et " + f(hi) + ", à " + D.nz(1 / P, d) + " près", "entre " + f(lo) + " et " + f(hi)] : "car " + D.nz(lo * lo, 0) + " < " + N + " < " + D.nz(hi * hi, 0));
+      /* banc, règle d'acier à l'échelle 1, loupe */
+      var x0 = 10, y0 = 92, w0 = W - 20, h0 = 362, cx = W / 2, R = Math.min(156, W / 2 - 24), cy = y0 + R + 14, uo = W / 3.1, u = R * 0.86, Z = Math.pow(10, z), hv = on ? Math.sin(T0 * 1.3) * 2 : 0; cy += hv; G.g = {cx:cx, cy:cy, R:R, u:u, r:r, B:[[x0 + 30, y0 + h0 - 30, -1], [x0 + 74, y0 + h0 - 30, 1]]};
+      D.card(ctx, x0, y0, w0, h0);
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, x0, y0, w0, h0, 12); ctx.clip(); ctx.fillStyle = n ? "#1a2539" : "#edf1f5"; ctx.fillRect(x0, y0, w0, h0);
+        var yr = y0 + R + 14 - 48, xa = Math.max(x0 - 4, cx - r * uo - 14); ctx.save(); ctx.shadowColor = "rgba(20,35,60,.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5; ctx.fillStyle = "#b9c1cb"; ctx.fillRect(xa, yr, W - xa, 96); ctx.restore(); acier(ctx, xa, yr, W - xa, 96, n); var tk = n ? "#e3ebf7" : "#27364d";
+        for (i = 0; i <= 60; i++){ var v = i / 10, x = cx + (v - r) * uo; if (x < xa || x > W) continue; D.line(ctx, [[x, yr], [x, yr + (i % 10 ? (i % 5 ? 13 : 19) : 30)]], tk, i % 10 ? 1.2 : 2); if (i % 10 === 0 && Math.abs(x - cx) > R + 14 && x < W - 22 && x > 24) D.T(ctx, "" + v, x, yr + 44, {s:17, w:800, c:tk}); }
+        /* manche et cercle de la loupe */
+        var a = 0.86, ca = Math.cos(a), sa = Math.sin(a), B0 = R + 8, B1 = R + 210; ctx.save(); ctx.shadowColor = "rgba(15,25,45,.4)"; ctx.shadowBlur = 12; ctx.shadowOffsetX = 4; ctx.shadowOffsetY = 7; D.line(ctx, [[cx + ca * B0, cy + sa * B0], [cx + ca * (B0 + 30), cy + sa * (B0 + 30)]], n ? "#8d9db8" : "#8996a8", 15); D.line(ctx, [[cx + ca * (B0 + 30), cy + sa * (B0 + 30)], [cx + ca * B1, cy + sa * B1]], n ? "#15294a" : "#1f3557", 27); ctx.beginPath(); ctx.arc(cx, cy, R + 8, 0, 6.2832); ctx.fillStyle = "#8996a8"; ctx.fill(); ctx.restore(); D.line(ctx, [[cx + ca * (B0 + 34) - sa * 6, cy + sa * (B0 + 34) + ca * -6 + 0], [cx + ca * B1 - sa * 6, cy + sa * B1 - ca * 6]], "rgba(255,255,255,.16)", 4);
+        ctx.beginPath(); ctx.arc(cx, cy, R + 9, 0, 6.2832); ctx.fillStyle = D.lin(ctx, cx - R, cy - R, cx + R, cy + R, n ? [[0, "#b7c4d9"], [0.5, "#6b7c98"], [1, "#3b4961"]] : [[0, "#ffffff"], [0.35, "#aeb8c5"], [0.7, "#74818f"], [1, "#d5dbe2"]]); ctx.fill(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.save(); ctx.clip();
+        /* vue grossie, toujours centrée sur la racine */
+        var hb = R * 0.62, yb = cy - hb; ctx.fillStyle = n ? "#22304a" : "#fbfcfe"; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); acier(ctx, cx - R, yb, 2 * R, hb * 2, n); var X = function(v){ return cx + (v - r) * u * Z; };
+        if (!pf && net > 0){ ctx.save(); ctx.globalAlpha = net; var xl = X(lo), xh = X(hi); ctx.fillStyle = n ? "rgba(255,214,90,.20)" : "rgba(255,206,64,.34)"; ctx.fillRect(xl, yb, xh - xl, hb * 2); ctx.restore(); }
+        for (j = 8; j >= 0; j--){ var q = Math.pow(10, j), s = u * Z / q; if (s < 5.5) continue; var i0 = Math.ceil((r - R / (u * Z)) * q - 1e-6), i1 = Math.floor((r + R / (u * Z)) * q + 1e-6), g = D.clamp(Math.log(s / 5.5) / Math.LN10 / 1.38, 0, 1), L = D.lerp(6, hb * 0.86, g), lw = D.lerp(0.7, 3, g); for (i = Math.max(0, i0); i <= i1; i++){ x = X(i / q); D.line(ctx, [[x, yb], [x, yb + L]], n ? "#e3ebf7" : "#27364d", lw); } }
+        if (net > 0){ ctx.save(); ctx.globalAlpha = net; var i2 = Math.ceil((r - R * 0.98 / (u * Z)) * P - 1e-6), i3 = Math.floor((r + R * 0.98 / (u * Z)) * P + 1e-6), fz = mob ? 15 : 17; for (i = Math.max(0, i2); i <= i3; i++){ var vv = i / P, tv = D.fx(vv, d), wv = D.tw(ctx, tv, fz, 800), xv = X(vv), bas = Math.abs(vv - lo) < 1e-9, haut = Math.abs(vv - hi) < 1e-9, yl = yb + hb * 1.16; if (!bas && !haut && Math.abs(xv - cx) + wv / 2 > R * 0.94) continue; if (bas && pf) xv = cx + wv / 2 + 9; if (bas && !pf) xv = Math.min(xv, cx - wv / 2 - 7); if (haut && !pf) xv = Math.max(xv, cx + wv / 2 + 7); if (bas && !pf && xv - wv / 2 < cx - R * 0.95) xv = cx - R * 0.95 + wv / 2; if (haut && !pf && xv + wv / 2 > cx + R * 0.95) xv = cx + R * 0.95 - wv / 2; D.T(ctx, tv, xv, yl, {s:fz, w:800, c:pf && bas ? (n ? "#5fd39a" : "#0f7a5c") : bas ? (n ? "#8fc0ff" : BL) : haut ? (n ? "#ffb070" : OR) : (n ? "#a9b7cc" : "#6b7788"), halo:n ? "#3f4d65" : "rgba(226,231,237,.95)", hw:5}); } ctx.restore(); }
+        /* la racine : un trait qui reste aussi fin */
+        D.line(ctx, [[cx, cy - R * 0.80], [cx, cy + R * 0.50]], n ? "#ff8a80" : RO, 2.4); D.T(ctx, nom, cx, cy - R * 0.80 - 1, {s:mob ? 19 : 22, w:800, c:n ? "#ff8a80" : RO, halo:n ? "#22304a" : "#ffffff", hw:8});
+        /* repère à essayer */
+        if (!on && net > 0.95){ var dx = d + 1, xq = xt == null ? Math.round((Math.floor(r * P + 1e-9) / P + (pf ? 0.3 : 0.2) / P) * P * 10) / (P * 10) : xt, px = D.clamp(X(xq), cx - R + 14, cx + R - 14), sq = xq * xq, eq = Math.abs(sq - N) < 1e-11, VI = n ? "#b79bff" : "#6236c4", yk = cy + R * 0.66, t1 = D.fx(xq, dx), tt = t1 + "²" + (eq ? " = " + N : d < 3 ? (Math.abs(sq - Math.round(sq * 1e4) / 1e4) < 1e-11 ? " = " : " ≈ ") + D.nz(sq, 4) : "") + (eq ? "" : sq < N ? " < " + N : " > " + N); D.line(ctx, [[px, yb], [px, yb + hb * 1.16 - 13]], VI, 2, [5, 4]); D.line(ctx, [[px, yb + hb * 1.16 + 13], [px, yk]], VI, 2, [5, 4]); D.appel(ctx, px, yk, 8, VI, T0); D.disc(ctx, px, yk, 8, "#ffffff"); ctx.strokeStyle = VI; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, yk, 8, 0, 6.2832); ctx.stroke(); D.T(ctx, tt, cx, cy + R * 0.84, {s:mob ? 13.5 : 15, w:800, c:VI, halo:n ? "#22304a" : "#fbfcfe", hw:5}); }
+        /* verre : bord assombri et reflet */
+        ctx.fillStyle = D.rad(ctx, cx, cy, R * 0.72, R, [[0, "rgba(20,40,70,0)"], [1, "rgba(20,40,70,.26)"]]); ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R); ctx.beginPath(); ctx.ellipse(cx - R * 0.46, cy - R * 0.60, R * 0.34, R * 0.13, -0.72, 0, 6.2832); ctx.fillStyle = "rgba(255,255,255," + (n ? 0.10 : 0.55) + ")"; ctx.fill(); ctx.restore(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.strokeStyle = "rgba(25,40,65,.55)"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore(); });
+      /* grossissement, + et − */
+      bouton(ctx, x0 + 30, y0 + h0 - 30, -1, z > 0.5, n); bouton(ctx, x0 + 74, y0 + h0 - 30, 1, z < 5.5, n); D.T(ctx, net > 0.5 ? (d ? D.pick(ctx, ["grossi " + D.fx(P, 0) + " fois", "× " + D.fx(P, 0)], mob ? 14 : 15.5, 800, W / 2 - 118) : "taille réelle") : "on grossit…", x0 + 14, y0 + 21, {s:mob ? 14 : 15.5, w:800, c:D.INK, a:"left"});
+      /* carte du bas : les deux bornes et leurs carrés */
+      var yc = 464, hc = H - yc - 10, xg = W * (mob ? 0.215 : 0.22), xd = W - xg, sb = mob ? 20 : 27, ya = yc + 42; D.card(ctx, 10, yc, W - 20, hc); if (!pf) D.T(ctx, "trop petit", xg, yc + 17, {s:13.5, w:700, c:BL}); if (!pf) D.T(ctx, "trop grand", xd, yc + 17, {s:13.5, w:700, c:OR});
+      var nn = vu && !(on && t < 3.2); if (pf){ D.T(ctx, nom + " = " + D.nz(r, 0), W / 2, ya + 2, {s:sb + 2, w:800, c:D.GREEN}); D.T(ctx, "carré parfait : 3² = 9", W / 2, ya + 36, {s:mob ? 14 : 15.5, w:800, c:D.INK}); }
+      else { D.T(ctx, nn ? f(lo) : "?", xg, ya, {s:sb, w:800, c:BL}); D.T(ctx, "<", (xg + W / 2) / 2 + (mob ? 13 : 12), ya, {s:sb - 2, w:700, c:D.MUT}); D.T(ctx, nom, W / 2, ya, {s:sb + 1, w:800, c:RO}); D.T(ctx, "<", (xd + W / 2) / 2 - (mob ? 13 : 12), ya, {s:sb - 2, w:700, c:D.MUT}); D.T(ctx, nn ? f(hi) : "?", xd, ya, {s:sb, w:800, c:OR});
+        var sc = mob ? (d > 3 ? 12.3 : 13) : 15; D.T(ctx, nn ? "carré" + cL[0] + cL[1] : "carré : ?", xg, ya + 31, {s:sc, w:700, c:BL}); D.T(ctx, "carré = " + N, W / 2, ya + 31, {s:sc, w:700, c:RO}); D.T(ctx, nn ? "carré" + cH[0] + cH[1] : "carré : ?", xd, ya + 31, {s:sc, w:700, c:OR}); }
+      D.T(ctx, pf ? "aucun encadrement à faire : la valeur est exacte" : nn ? "largeur de l'encadrement : " + D.nz(1 / P, d) : "largeur de l'encadrement : ?", W / 2, ya + 62, {s:mob ? 13 : 14.5, w:700, c:D.MUT}); V.end();
+      ro.set(0, pf ? "3 (exact)" : nn ? f(lo) : "?"); ro.set(1, pf ? "3 (exact)" : nn ? f(hi) : "?"); ro.set(2, nn ? (cL[0] === " ≈ " ? "≈ " : "") + cL[1] : "?"); ro.set(3, nn ? (cH[0] === " ≈ " ? "≈ " : "") + cH[1] : "?");
+      nt(pf ? "√9 = 3 exactement : à chaque grossissement, le trait rouge tombe pile sur la graduation." : on && t > 20.7 ? "La loupe le montre sur six décimales ; une démonstration prouve que √2 n'est égal à aucune fraction, donc que ses décimales ne s'arrêtent jamais." : nn ? "Largeur de l'encadrement : " + D.nz(1 / P, d) + ". Les carrés des deux bornes entourent " + N + " sans jamais l'égaler." : "√" + N + " est le nombre positif dont le carré vaut " + N + ".", pf ? "ok" : ""); }
+    k.draw(function(){ wake = 4; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); return; } var v = +dk0.value, e = v - z; if (e){ z += D.clamp(e, -dt * Math.max(0.9, Math.abs(e) * 1.6), dt * Math.max(0.9, Math.abs(e) * 1.6)); if (Math.abs(v - z) < 0.002) z = v; wake = 2; } if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m3-c08-encadrement> */

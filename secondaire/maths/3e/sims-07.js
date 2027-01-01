@@ -435,7 +435,7 @@ var D = SFA.LX8;
 /* refonte du 01/01/2027, style 1 (labo épuré clair) : de vrais carreaux de céramique que l'on pose autour d'un point ; il faut exactement 360° */
 var H = 610;
 SFA.sim({
-  id:"m3-c07-pavage", ch:"c07", tag:"Pavage", titre:"Quels polygones réguliers recouvrent le plan ?",
+  id:"m3-c07-pavage", ch:"c07", tag:"Pavage", titre:"Quels polygones recouvrent le plan ?",
   resume:"Trois pentagones autour d'un point laissent un trou de 36°. Trois hexagones font 360° pile : le sol est recouvert.",
   but:"Choisis un carreau en bas du dessin ou avec le curseur. Clique dans le trou pour poser un carreau de plus, clique sur un carreau pour l'enlever : le total des angles doit faire exactement 360°. Passe ensuite en « Sol entier ».",
   aRetenir:"L'angle d'un polygone régulier à n côtés vaut 180° × (n − 2) ÷ n. Il recouvre le plan à lui seul seulement si un nombre entier de copies fait exactement 360° : triangle (6 × 60°), carré (4 × 90°), hexagone (3 × 120°).",

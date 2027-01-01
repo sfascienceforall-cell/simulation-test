@@ -487,7 +487,7 @@ X.M = M; X.Q = Q;
 })(window.SFA && SFA.LX8);
 
 const D=SFA.LX8;
-const Q=D.Q,TF=25,EPS0=8.854e-12,RA=Math.PI/180;
+const Q=D.Q,TF=25.6,EPS0=8.854e-12,RA=Math.PI/180;
 design=w=>620;
 fond=()=>{if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#d3e6f8'],[1,'#aecdeb']]);ctx.fillRect(0,-OY,W,H+2*OY);}};
 const PRE=[[2.2,6,'huile','verre'],[1,6,'air','verre'],[2.2,3.5,'huile','plexiglas']];
@@ -496,17 +496,16 @@ let e1=2.2,e2=6,th=40,E1=100,modeD=false,pre=0,clk=0,G={},mem={},st={};const orb
 function phys(){const s=Math.sin(th*RA),c=Math.cos(th*RA),Et=E1*s,N1=E1*c,N2=N1*e1/e2,k=EPS0*1e9;return{Et,N1,N2,E2:Math.hypot(Et,N2),t2:Math.atan2(Et,N2)/RA,Dt1:k*e1*Et,Dt2:k*e2*Et,Dn:k*e1*N1,sg:k*(N2-N1)};}
 const noms=()=>{const p=PRE[pre];return[Math.abs(e1-p[0])<1e-6?p[2]:Math.abs(e1-1)<1e-6?'air':'milieu 1',Math.abs(e2-p[1])<1e-6?p[3]:'milieu 2'];},eg=()=>Math.abs(e1-e2)<1e-6;
 const part=(o,f)=>{if(o<=.01)return;ctx.save();ctx.globalAlpha*=o;f();ctx.restore();};
-const VE='#0f7a5c',BL='#1a5fa8',ROU='#c8372d',VIO='#5b3fc0',AMB=[226,164,52],CY=[120,192,204],ra=(c,a)=>'rgba('+c.join(',')+','+a+')';
+const VE='#0f7a5c',BL='#1a5fa8',ROU='#c8372d',VIO='#5b3fc0',AMB=[226,164,52],OIL=[240,204,128],CY=[120,192,204],ra=(c,a)=>'rgba('+c.join(',')+','+a+')';
 /* ---------- démo ---------- */
-const TI=[[0,'Pourquoi le champ se brise-t-il ?'],
+const TI=[[0,['Huile, verre : pourquoi','le champ électrique se plie-t-il ?']],
  [3.2,[['Le long de la surface : '],['inchangé',VE]],['64,3 kV/m dans l\'huile et dans le verre']],
- [7,[['Vers le bas : '],['2,7 fois plus faible',BL]],['des charges − arrêtent une partie des lignes']],
- [11.2,[['La flèche se couche : '],['40° → 66,4°',ROU]],['tan θ₁ / tan θ₂ = ε₁ / ε₂']],
- [15.2,'On remet le champ vertical'],
- [17,'Champ vertical : aucune cassure'],
- [20,[['Seule '],['sa part verticale',BL],[' change']],['voilà pourquoi il se brise : 40° → 66,4°']]];
-function drive(t){e1=2.2;e2=6;E1=100;pre=0;modeD=false;th=40*(1-ease(seg(t,15.4,16.9))+ease(seg(t,19.6,20.5)));
-  const z=1-seg(t,TF-.4,TF);st={bt:seg(t,3.3,3.9)*z,bn:seg(t,7.1,7.7)*z,ch:seg(t,7.1,8.6)*z,an:seg(t,11.2,11.7)*z,e2:1};}
+ [8.2,[['Vers le bas : '],['2,7 fois plus faible',BL]],['des charges − arrêtent une partie des lignes']],
+ [13,[['La flèche se couche : '],['40° → 66,4°',ROU]],['tan θ₁ / tan θ₂ = ε₁ / ε₂']],
+ [17.6,'Champ vertical : aucune cassure'],
+ [21,[['Seule '],['sa part verticale',BL],[' change']],['voilà pourquoi le champ se plie']]];
+function drive(t){e1=2.2;e2=6;E1=100;pre=0;modeD=false;th=40*(1-ease(seg(t,16.9,17.8))+ease(seg(t,20.3,21.1)));
+  const z=1-seg(t,TF-.4,TF);st={bt:seg(t,3.3,3.9)*z,bn:seg(t,8.3,8.9)*z,ch:seg(t,8.3,9.8)*z,an:seg(t,13,13.5)*z,e2:1};}
 const libre=()=>{st={bt:1,bn:1,ch:1,an:1,e2:1};};
 /* ---------- maquette ---------- */
 const A=1.14,B=.40;let ZI=.46,ZT=.97,HT=1.08,LV=.47;
@@ -514,7 +513,7 @@ const cam=()=>({a:-.42+orb.a*(orb.a<0?.5:1),e:-.20+orb.e*(orb.e<0?.55:1)});
 const PTS=[];[-1.3,1.3].forEach(a=>[-.56,.56].forEach(b=>PTS.push([a,b,-.2])));[-A,A].forEach(a=>[-B,B].forEach(b=>PTS.push([a,b,1.08])));
 function coupe(x,c,dx,dc,lo,hi){let s0=0,s1=9;const k=(p,q)=>{if(Math.abs(p)<1e-9)return q>=0;const r=q/p;if(p>0)s1=Math.min(s1,r);else s0=Math.max(s0,r);return true;};return k(dx,A-x)&&k(-dx,x+A)&&k(dc,hi-c)&&k(-dc,c-lo)&&s1>s0+1e-4?[s0,s1]:null;}
 /* lignes : leur écart perpendiculaire suit l'intensité ; celles de E s'arrêtent en partie sur les charges de l'interface, celles de D passent toutes */
-function lignes(p){const s1=Math.sin(th*RA),c1=Math.cos(th*RA),s2=Math.sin(p.t2*RA),c2=Math.cos(p.t2*RA),e0=.2*(100/E1)/c1,e=e0*(modeD?1:Math.max(1,.075/(e0*e2/e1))),f=modeD?e:e*e2/e1,T1=s1/c1,T2=s2/Math.max(c2,1e-3),lo=-A-ZI*T2-.02,hi=A+(ZT-ZI)*T1+.02,gr=(s,a,b)=>{const o=[];for(let i=Math.ceil(a/s);i<=b/s&&o.length<300;i++)o.push(i*s);return o;},pas=(X,s)=>[...new Set(X.map(x=>Math.round(x/s)))].map(i=>i*s);
+function lignes(p){const s1=Math.sin(th*RA),c1=Math.cos(th*RA),s2=Math.sin(p.t2*RA),c2=Math.cos(p.t2*RA),e0=.33*(100/E1)/c1,e=e0*(modeD?1:Math.max(1,.075/(e0*e2/e1))),f=modeD?e:e*e2/e1,T1=s1/c1,T2=s2/Math.max(c2,1e-3),lo=-A-ZI*T2-.02,hi=A+(ZT-ZI)*T1+.02,gr=(s,a,b)=>{const o=[];for(let i=Math.ceil(a/s);i<=b/s&&o.length<300;i++)o.push(i*s);return o;},pas=(X,s)=>[...new Set(X.map(x=>Math.round(x/s)))].map(i=>i*s);
   let X1=gr(e,lo,hi),X2=gr(f,lo,hi);if(!modeD){if(f>e+1e-9)X2=pas(X2,e);else if(f<e-1e-9)X1=pas(X1,f);}
   const u=[],v=[];X1.forEach(x=>{const r=coupe(x,ZI,-s1,c1,ZI,ZT);if(r)u.push([x,-s1,c1,r]);});X2.forEach(x=>{const r=coupe(x,ZI,s2,-c2,0,ZI);if(r)v.push([x,s2,-c2,r]);});return[u,v];}
 function trace(Y,L,b,al,w,col,sens,pts){const ds=.17,o=(clk*.16)%ds;L.forEach(l=>{const P=r=>Y.I(l[0]+l[1]*r,b,ZI+l[2]*r);part(al,()=>D.line(ctx,[P(l[3][0]),P(l[3][1])],col,w));if(!pts)return;
@@ -524,22 +523,21 @@ function bloc(Y,z0,z1,c,a,dessus){const f=(P,k)=>{ctx.beginPath();P.forEach((p,i
 const CH=[];for(let i=0;i<9;i++)for(let j=0;j<4;j++)CH.push([-1.02+i*.255+(j%2?.09:0),-.30+j*.2,(i*7+j*13)%36]);
 function signe(x,y,r,neg){D.disc(ctx,x,y,r,neg?'#2a62d6':'#d23a32');ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(1.2,r*.34);ctx.beginPath();ctx.moveTo(x-r*.55,y);ctx.lineTo(x+r*.55,y);if(!neg){ctx.moveTo(x,y-r*.55);ctx.lineTo(x,y+r*.55);}ctx.stroke();}
 function fleche3(Y,p,q,c,w){const a=Y.I(...p),b=Y.I(...q);if(Math.hypot(b[0]-a[0],b[1]-a[1])<3)return;arrow(a[0],a[1],b[0],b[1],'#ffffff',w+3.4,w*3.1+6);arrow(a[0],a[1],b[0],b[1],c,w,w*3.1+3);}
-function entete(p){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});Q.head(ctx,W,h[1],h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
+function entete(p){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});if(h===TI[0]){if(W>=700)Q.head(ctx,W,h[1].join(' '));else{let s=W<420?25:29;while(s>15&&Math.max(...h[1].map(q=>tw(q,s,900)))>W-32)s-=.5;h[1].forEach((q,i)=>T(q,W/2,32+i*(s+4),{s,w:900,c:C.dk?'#ffffff':'#10305c'}));}return;}Q.head(ctx,W,h[1],h[2],seg(t,h[0],h[0]+.3)*(t>16.7&&t<17.6?1-seg(t,16.7,16.95):t>20.1&&t<21?1-seg(t,20.1,20.35):1));return;}
   const a=fz(th,0)+'° → '+fz(rd(p.t2,1),1)+'°',r=e1/e2;if(th<.5)Q.head(ctx,W,'Champ vertical : aucune cassure',[eg()?'même milieu : rien ne change':'mais son intensité passe de '+fr(E1)+' à '+fz(rd(p.E2,1),1)+' kV/m']);
   else if(eg())Q.head(ctx,W,'Mêmes milieux : aucune cassure',['ε₁ = ε₂ : le champ continue tout droit']);
   else Q.head(ctx,W,[[e2>e1?'La flèche se couche : ':'La flèche se redresse : '],[a,ROU]],modeD?['lignes de D : elles passent toutes, Dₙ se conserve','lignes de D : elles passent toutes']:['Eₜ inchangée ; Eₙ '+(r<1?'divisée par '+fz(rd(1/r,2),2):'multipliée par '+fz(rd(r,2),2))]);}
-function draw(){const mob=W<440,kz=mob?1.28:1;ZI=.46*kz;ZT=.97*kz;HT=1.08*kz;LV=.47*(mob?1.15:1);PTS.forEach((q,i)=>{if(i>3)q[2]=HT;});const dk=C.dk,p=phys(),nm=noms(),S=Math.min((W-14)/3.16,W>700?178:168),Y=Q.cadre(S,W*.5,mob?292:322,dk,cam(),PTS,W,mob?92:84,398),I=Y.I,enc=dk?'#eaf1fb':'#10243f',lc=modeD?VIO:'#d4552a';G.Y=Y;
+function draw(){const mob=W<440,kz=mob?1.28:1;ZI=.46*kz;ZT=.97*kz;HT=1.08*kz;LV=.47*(mob?1.15:1);PTS.forEach((q,i)=>{if(i>3)q[2]=HT;});const dk=C.dk,p=phys(),nm=noms(),S=Math.min((W-14)/3.16,W>700?178:168),Y=Q.cadre(S,W*.5,mob?292:322,dk,cam(),PTS,W,mob?103:107,400),I=Y.I,enc=dk?'#eaf1fb':'#10243f',lc=modeD?VIO:'#d4552a';G.Y=Y;
   Q.calque(mem,ctx,W,H,'k'+S.toFixed(1),x=>{Y.socle(x,-1.3,1.3,-.56,.56,{sol:'carrelage',ep:.13,pas:.26});Y.poly(x,[[-A+.06,-B+.06,0],[A+.1,-B+.06,0],[A+.1,B+.1,0],[-A+.06,B+.1,0]],dk?'#000814':'#3b2a17',.2);});
   /* fond de la cuve, puis l'interface */
   const L=lignes(p),air=e1<1.05;
-  ctx.save();Y.poly(ctx,[[-A,-B,0],[A,-B,0],[A,-B,ZI],[-A,-B,ZI]],ra(CY,.55),1);Y.poly(ctx,[[-A,-B,0],[-A,B,0],[-A,B,ZI],[-A,-B,ZI]],ra(CY,.42),1);if(!air){Y.poly(ctx,[[-A,-B,ZI],[A,-B,ZI],[A,-B,ZT],[-A,-B,ZT]],ra(AMB,.40),1);Y.poly(ctx,[[-A,-B,ZI],[-A,B,ZI],[-A,B,ZT],[-A,-B,ZT]],ra(AMB,.32),1);}
+  ctx.save();Y.poly(ctx,[[-A,-B,0],[A,-B,0],[A,-B,ZI],[-A,-B,ZI]],ra(CY,.55),1);Y.poly(ctx,[[-A,-B,0],[-A,B,0],[-A,B,ZI],[-A,-B,ZI]],ra(CY,.42),1);if(!air){Y.poly(ctx,[[-A,-B,ZI],[A,-B,ZI],[A,-B,ZT],[-A,-B,ZT]],ra(OIL,dk?.26:.34),1);Y.poly(ctx,[[-A,-B,ZI],[-A,B,ZI],[-A,B,ZT],[-A,-B,ZT]],ra(OIL,dk?.20:.26),1);}
   Y.poly(ctx,[[-A,-B,ZI],[A,-B,ZI],[A,B,ZI],[-A,B,ZI]],dk?'rgba(130,205,215,.42)':'rgba(214,244,247,.72)',1);ctx.restore();
-  trace(Y,L[1],-.3,.30,1.6,lc,1);trace(Y,L[0],-.3,.30,1.6,lc,-1);
   /* charges liées nettes de l'interface */
   const nb=Math.round(clamp(Math.abs(p.sg)/.43*18,Math.abs(p.sg)>.004?2:0,36));part(st.ch,()=>CH.forEach(c=>{if(c[2]<nb){const q=I(c[0],c[1],ZI),r=Math.max(4.2,S*.032);signe(q[0],q[1],r,p.sg<0);}}));
   /* lame de verre et huile, en volume */
-  bloc(Y,0,ZI,CY,dk?.20:.26);if(!air)bloc(Y,ZI,ZT,AMB,dk?.16:.20,true);
-  trace(Y,L[1],0,1,2.1,lc,1,true);trace(Y,L[0],0,1,2.1,lc,-1,true);
+  bloc(Y,0,ZI,CY,dk?.20:.26);if(!air)bloc(Y,ZI,ZT,OIL,dk?.12:.16,true);
+  trace(Y,L[1],0,.8,1.5,lc,1,true);trace(Y,L[0],0,.8,1.5,lc,-1,true);
   const ar=dk?'rgba(200,225,245,.75)':'rgba(50,110,130,.75)',a2=dk?'rgba(200,225,245,.32)':'rgba(50,110,130,.30)',se=(u,v,c,w)=>D.line(ctx,[I(...u),I(...v)],c,w);
   se([-A,-B,0],[-A,-B,HT],a2,1.2);se([-A,-B,0],[A,-B,0],a2,1.2);se([-A,-B,0],[-A,B,0],a2,1.2);
   [[[-A,B],[A,B]],[[A,B],[A,-B]]].forEach(z=>[0,ZI,HT].forEach((c,i)=>se([...z[0],c],[...z[1],c],ar,i===1?2.2:1.5)));[[-A,B],[A,B],[A,-B]].forEach(z=>se([...z,0],[...z,HT],ar,1.5));[[[-A,-B],[A,-B]],[[-A,-B],[-A,B]]].forEach(z=>se([...z[0],HT],[...z[1],HT],ar,1.5));
@@ -548,13 +546,13 @@ function draw(){const mob=W<440,kz=mob?1.28:1;ZI=.46*kz;ZT=.97*kz;HT=1.08*kz;LV=
   const s1=Math.sin(th*RA),c1=Math.cos(th*RA),O=[0,0,ZI],mx=Math.max(E1,p.E2),l1=LV,l2=Math.min(.56,LV*p.E2/E1),q1=[-l1*s1,0,ZI+l1*c1],q2=[l2*Math.sin(p.t2*RA),0,ZI-l2*Math.cos(p.t2*RA)];
   ctx.save();ctx.setLineDash([5,4]);se([0,0,.06],[0,0,HT+.02],dk?'#dbe6f5':'#33475f',1.8);ctx.restore();
   Y.plan(ctx,O,[1,0,0],[0,0,1],z=>{z.lineWidth=.016;z.strokeStyle=dk?'#ff9a90':ROU;[[Math.PI/2,Math.PI/2+th*RA,.25],[-Math.PI/2,-Math.PI/2+p.t2*RA,.22]].forEach((a,i)=>{if(th<1)return;z.save();z.globalAlpha*=i?st.an:1;z.beginPath();z.arc(0,0,a[2],a[0],a[1]);z.stroke();z.restore();});});
-  fleche3(Y,q1,O,dk?'#eaf1fb':'#10243f',4.2);fleche3(Y,O,q2,dk?'#eaf1fb':'#10243f',4.2);
-  const g1=I(...q1),g2=I(...q2);G.g1=g1;if(!demo.on)grip(g1[0],g1[1],BL,8);else{D.disc(ctx,g1[0],g1[1],4,enc);}
-  const fl=mob?16:18;T(modeD?'D_{1}':'E_{1}',g1[0]-(mob?15:18),g1[1]+(th>55?-13:-2),{s:fl,w:800,c:enc,halo:dk?'rgba(20,35,60,.9)':'rgba(255,255,255,.92)'});T(modeD?'D_{2}':'E_{2}',g2[0]+(mob?13:16),g2[1]+(th<12?6:-9),{s:fl,w:800,c:enc,halo:dk?'rgba(20,35,60,.9)':'rgba(255,255,255,.92)'});
+  fleche3(Y,q1,O,dk?'#eaf1fb':'#10243f',mob?5.4:6.2);fleche3(Y,O,q2,dk?'#eaf1fb':'#10243f',mob?5.4:6.2);
+  const g1=I(...q1),g2=I(...q2);G.g1=g1;if(!demo.on)grip(g1[0],g1[1],BL,8);else{D.disc(ctx,g1[0],g1[1],5,enc);}
+  const fl=mob?19:22;T(modeD?'D_{1}':'E_{1}',g1[0]-(mob?17:21),g1[1]+(th>55?-13:-2),{s:fl,w:800,c:enc,halo:dk?'rgba(20,35,60,.9)':'rgba(255,255,255,.92)'});T(modeD?'D_{2}':'E_{2}',g2[0]+(mob?16:20),g2[1]+(th<12?6:-9),{s:fl,w:800,c:enc,halo:dk?'rgba(20,35,60,.9)':'rgba(255,255,255,.92)'});
   entete(p);
   const ou=I(.86,B,ZT-.13),ov=I(.86,B,.16),hi=I(A,-B,HT);
   Q.tag(ctx,Math.min(W-(mob?62:72),hi[0]+70),Math.max(mob?94:96,hi[1]-(mob?26:10)),[[nm[0]+' : εᵣ = '+fz(e1,1),'#9a5a06',mob?13:14.5]],ou[0],ou[1],W);Q.tag(ctx,Math.min(W-(mob?62:78),hi[0]+60),380,[[nm[1]+' : εᵣ = '+fz(e2,1),'#1d6f78',mob?13:14.5]],ov[0],ov[1],W);
-  if(nb&&!modeD)part(st.ch*(demo.on?(demo.t<11.2||demo.t>20.5?1:0):1),()=>{const z=I(-.62,0,ZI);Q.tag(ctx,mob?84:104,mob?104:100,[['charges : '+(p.sg>0?'+':'')+fr(p.sg,2)+' µC/m²',p.sg<0?'#2a62d6':'#c02a22',mob?12.5:14]],z[0],z[1],W);});
+  if(nb&&!modeD)part(st.ch*(demo.on?(demo.t<13||demo.t>21?1:0):1),()=>{const z=I(-A,B,ZI),c=p.sg<0?'#2a62d6':'#c02a22',lx=Math.max(20,z[0]-(mob?11:18));D.line(ctx,[[lx,88],[lx,z[1]],[z[0],z[1]]],dk?'#8fb4ff':c,1.8);D.disc(ctx,z[0],z[1],4,dk?'#8fb4ff':c);Q.tag(ctx,mob?84:98,mob?86:87,[['charges : '+(p.sg>0?'+':'')+fr(p.sg,2)+' µC/m²',p.sg<0?'#2a62d6':'#c02a22',mob?12.5:14]],null,null,W);});
   if(!orb.fait&&!SD_())orb.conseil(ctx,mob?92:100,386,clk);
   carteBas(p,nm,mob);textes(p);}
 const SD_=()=>document.body.classList.contains('sfa-studio');

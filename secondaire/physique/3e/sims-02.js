@@ -351,13 +351,6 @@ META["p3-c02-materiaux"]={
   but:"Choisis un matériau, fais un pronostic, puis regarde si la lampe s'allume.",
   aRetenir:"Un matériau conduit s'il possède des charges mobiles : des électrons libres dans les métaux et le graphite, des ions dans l'eau salée. Un isolant n'en possède (presque) pas.",
   piege:"« L'eau conduit » est incomplet : l'eau très pure conduit à peine, c'est le sel dissous (les ions) qui fait conduire. Et ce ne sont pas des électrons qui traversent l'eau salée.",};
-META["p3-c02-court-circuit"]={
-  id:"p3-c02-court-circuit", ch:"c02", tag:"Danger",
-  titre:"Le court-circuit : un fil en dérivation sur la lampe",
-  resume:"Branche un fil aux bornes de la lampe : elle s'éteint, mais la pile débite énormément.",
-  but:"Ajoute un fil en parallèle de la lampe et change sa résistance. Observe qui reçoit le courant.",
-  aRetenir:"Un court-circuit offre au courant un chemin presque sans résistance : la lampe n'est plus parcourue par du courant, mais l'intensité dans la pile devient très grande et la pile (ou le fil) chauffe fortement.",
-  piege:"Lampe éteinte ne veut pas dire « pas de courant » : en court-circuit, le courant dans le circuit est maximal. Cause fréquente d'incendies.",};
 /* ---------- outils du chapitre : composants tournés, courant le long d'un circuit ---------- */
 var OPT=[["fil","Fil"],["p1","Pile 1,5 V (sens ↻)"],["p2","Pile 1,5 V (sens ↺)"],["l","Lampe 3 V – 0,3 A"],["so","Interrupteur ouvert"],["sf","Interrupteur fermé"],["is","Morceau de plastique"]];
 var OPTN={fil:"fil",p1:"pile ↻",p2:"pile ↺",l:"lampe",so:"interr. ouvert",sf:"interr. fermé",is:"plastique"};
@@ -638,45 +631,89 @@ SFA.sim({
 /* </v8 p3-c02-microscope> */
 
 /* ---------- 4 · Court-circuit ---------- */
-SIM("p3-c02-court-circuit", function(k,S){
-  var c = mkc(k,0.72,0.95);
-  var on = k.toggle("Ajouter le fil de court-circuit", false);
-  var Rf = k.slider("Résistance du fil", 0.05, 20, 0.05, 0.1, "Ω");
-  var ro = k.readouts(["Intensité dans la pile","Intensité dans la lampe","Intensité dans le fil","Chaleur dans la pile"]);
-  var nt = k.note("","");
-  var E=4.5, r=1.5, Rl=15, ph=0, hit=null;
-  c.pointer(function(t,p){ if(t==="down"&&hit&&Math.hypot(p.x-hit[0],p.y-hit[1])<40){ on.set(!on.value); k.redraw(); } });
-  var lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  k.draw(function(){
-    paper(c); var W=c.W,H=c.H,f=fs(c), o=on.value;
-    var Rp = o ? Rl*Rf.value/(Rl+Rf.value) : Rl, I=E/(r+Rp), U=I*Rp, Il=U/Rl, If=o?U/Rf.value:0, Pj=r*I*I;
-    var x0=W*0.12,x1=W*0.88,y0=H*0.2,y1=H*0.64, lx=x0+(x1-x0)*0.62, yb=(y0+y1)/2+8, xa=lx-46, xb=lx+46;
-    var hot=Math.min(1,Pj/12);
-    wire(c,rectPath(x0,y0,x1,y1),WC,3.4);
-    if (hot>0.05) D.glow(c,x0,(y0+y1)/2,70,"#ff5b3a",0.15+0.5*hot);
-    pile(c,x0,(y0+y1)/2,-Math.PI/2,true);
-    chip(c,"pile 4,5 V",x0+4,y1+26,P.grey,{size:f-1});
-    rect(c,lx-26,y0-16,52,32,BG); ln(c,[lx-34,y0],[lx-17,y0]); ln(c,[lx+17,y0],[lx+34,y0]); lamp(c,lx,y0,16,Math.pow(Il/0.3,2)*0.9,false);
-    /* fil de court-circuit en dérivation avec interrupteur */
-    var shCol=o?(If>2?"#d6361f":"#e07a1f"):"#c9d1dc", shW=o?3.4+Math.min(4,If*0.9):2.4;
-    wire(c,[[xa,y0],[xa,yb],[xb,yb],[xb,y0]],shCol,shW);
-    hit=[lx,yb]; sw(c,lx,yb,o,40); resis(c,lx,yb+34,46,F(Rf.value,2)+" Ω",o?"#c0321d":"#9aa6b8");
-    chip(c,o?"fil de court-circuit":"fil ouvert (clique)",lx,yb-24,o?P.red:P.grey,{size:f-1});
-    /* courants : points mobiles dans chaque branche */
-    var nI=Math.round(clamp(I*5,2,26)), nl=Math.round(clamp(Il*30,0,10)), nf=Math.round(clamp(If*5,0,14)), spd=0.12+Math.min(0.35,I*0.12);
-        flow(c,[[x0,y0],[xa,y0]],-ph*spd,Math.max(2,Math.round(nI/3)),"#3d78e0",3.2);
-    flow(c,[[xb,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]],-ph*spd,nI,"#3d78e0",3.2);
-    if (nl>0) flow(c,[[xa,y0],[xb,y0]],-ph*spd,Math.max(1,Math.round(nl/3)),"#3d78e0",3);
-    if (o&&nf>0) flow(c,[[xb,y0],[xb,yb],[xa,yb],[xa,y0]],ph*spd,nf,"#3d78e0",3.2);
-    /* barres des intensités */
-    var by=H*0.8, bw=Math.min(W*0.7,380), bx=W/2-bw/2;
-    lab(c,"Intensités (échelle 0 → 3 A)",W/2,by-16,P.grey,{weight:700,size:f-0.5});
-    [["pile",I,P.acc],["lampe",Il,P.amber],["fil",If,P.red]].forEach(function(q,i){ var y=by+i*20; lab(c,q[0],bx-8,y,P.ink,{align:"right",size:f-1}); bar(c,bx,y-5,bw,10,q[1]/3,q[2]); lab(c,F(q[1],2)+" A",bx+bw+8,y,q[2],{align:"left",size:f-1}); });
-    ro.set(0,F(I,2)+" A"); ro.set(1,F(Il*1000,0)+" mA"); ro.set(2,F(If,2)+" A"); ro.set(3,F(Pj,1)+" W");
-    if (!o) nt.set("Sans le fil : la lampe est parcourue par "+F(Il*1000,0)+" mA et brille. (Pile 4,5 V avec une petite résistance interne de 1,5 Ω, lampe de 15 Ω : modèle simplifié.)","ok");
-    else if (Pj>5) nt.set("<b>Court-circuit :</b> la lampe est éteinte (seulement "+F(Il*1000,0)+" mA) mais la pile débite "+F(I,1)+" A et dégage "+F(Pj,0)+" W de chaleur dans sa propre résistance : elle s'échauffe dangereusement.","warn");
-    else nt.set("Le fil a une résistance assez grande ("+F(Rf.value,2)+" Ω) : le courant se partage entre la lampe et le fil. Diminue la résistance du fil pour voir le court-circuit.","warn");
-  });
+/* <v8 p3-c02-court-circuit> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : une vraie pile plate, une vraie lampe, un fil à pinces qu'on pose en dérivation ; électrons à la vitesse de chaque branche */
+var H = 600, TAU = 6.2832, CE = "#1f5fbf", CP = "#1a5fa8", CL = "#a85a00", CF = "#c8372d", nz = D.nz, E0 = 4.5, RI = 1.5, RL = 15;
+SFA.sim({
+  id:"p3-c02-court-circuit", ch:"c02", tag:"Danger",
+  titre:"Le court-circuit : un fil en dérivation sur la lampe",
+  resume:"Pose un fil entre les deux bornes de la lampe : elle s'éteint, mais la pile débite énormément et chauffe.",
+  but:"Attrape la pince du fil et pose-la sur le câble du bas (ou clique dessus). Change ensuite la résistance du fil. Observe qui reçoit le courant, et combien la pile chauffe.",
+  aRetenir:"Un court-circuit offre au courant un chemin presque sans résistance : la lampe n'est presque plus traversée, mais l'intensité dans la pile devient très grande, et la pile (ou le fil) chauffe fortement.",
+  piege:"Lampe éteinte ne veut pas dire « pas de courant » : en court-circuit, le courant dans la pile est maximal. C'est une cause fréquente d'incendie. (Modèle simplifié : pile de 4,5 V avec une résistance interne de 1,5 Ω, lampe de 15 Ω.)",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, drag = false, f = 0, R = 0.1, x = [0, 0, 0], lum = 1, chaud = 0, dr = null;
+    var on = k.toggle("Poser le fil de court-circuit", false, function(){ stop(1); }), Rf = k.slider("Résistance du fil", 0.05, 20, 0.05, 0.1, "Ω", function(){ stop(); });
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Intensité dans la pile", "Intensité dans la lampe", "Intensité dans le fil", "Chaleur dans la pile"]), nt = D.note(k);
+    function stop(z){ if (demo.on){ if (!z) on.set(f > 0.5); Rf.set(Math.round(Rf.value * 20) / 20); } demo.stop(); R = +Rf.value; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ f = va(t, [[1.9, 0], [3.1, 1], [27.3, 1], [28.3, 0]]); R = Math.exp(va(t, [[15.4, Math.log(0.1)], [17, Math.log(10)], [20.6, Math.log(10)], [21.8, Math.log(0.1)]])); if (Math.abs(R - 10) < 1e-6) R = 10; Rf.set(R); var z = f > 0.99; if (on.value !== z) on.set(z); }
+    var TI = [[0, "Un simple fil peut-il éteindre la lampe ?"],
+      [3.2, [["Oui : "], ["la lampe s'éteint", CF]], ["le courant passe par le fil, presque sans résistance", "le courant passe par le fil"]],
+      [7.2, [["Dans la pile : "], ["10 fois plus", CF]], ["0,27 A avant, 2,8 A maintenant"]],
+      [11.2, [["Et la pile chauffe : "], ["12 W", CF]], ["environ 100 fois plus qu'avant"]],
+      [15.2, [["Fil de 10 Ω : "], ["courant partagé", "#0f7a5c"]], ["0,36 A dans le fil, 0,24 A dans la lampe"]],
+      [21.9, [["Court-circuit : "], ["la pile en danger", CF]], ["lampe éteinte, mais courant énorme : risque d'incendie", "lampe éteinte, mais courant énorme"]]];
+    function calc(o, r){ var rp = o ? RL * r / (RL + r) : RL, I = E0 / (RI + rp), U = I * rp; return {I:I, L:U / RL, F:o ? U / r : 0, P:RI * I * I}; }
+    c.pointer(function(type, q){ var p = V.pt(q), g = G, h = g.p && Math.hypot(p.x - g.p[0], p.y - g.p[1]) < 34; if (type === "move"){ c.cv.style.cursor = h ? "grab" : "default"; return; }
+      if (type === "down" && h){ stop(); drag = true; G.d = [p.x, p.y]; G.was = on.value; dr = null; } if (type === "drag" && drag){ if (Math.hypot(p.x - G.d[0], p.y - G.d[1]) > 5 || dr != null){ dr = D.clamp((p.y - g.a[1]) / (g.b[1] - g.a[1]), 0, 1); f = dr; on.set(f > 0.86); } }
+      if (type === "up" && drag){ if (dr == null) on.set(!G.was); drag = false; dr = null; } });
+    /* ---- objets ---- */
+    function cable(ctx, P, chaudF){ var dk = D.dk(ctx), b = D.mix(dk ? "#8fa8cb" : "#8797ab", "#c2301a", chaudF || 0), i = D.mix(dk ? "#2b3d59" : "#eaf0f6", "#ff8a4a", chaudF || 0); D.raw(ctx, function(){ function tr(w, col){ ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (var j = 1; j < P.length - 1; j++) ctx.arcTo(P[j][0], P[j][1], P[j + 1][0], P[j + 1][1], 14); ctx.lineTo(P[P.length - 1][0], P[P.length - 1][1]); ctx.lineWidth = w; ctx.strokeStyle = col; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); } ctx.save(); if (!dk){ ctx.shadowColor = "rgba(20,40,70,.20)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 4; } tr(14, b); ctx.restore(); tr(10, i); }); }
+    function lon(P){ var s = 0, i; for (i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s; }
+    function sur(P, s){ for (var i = 1; i < P.length; i++){ var l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (s <= l || i === P.length - 1){ var u = Math.min(1, s / l), a = [D.lerp(P[i - 1][0], P[i][0], u), D.lerp(P[i - 1][1], P[i][1], u)]; return a; } s -= l; } }
+    function elec(ctx, P, ph, m){ var L = lon(P), d = 21, s; D.raw(ctx, function(){ for (s = ((ph % d) + d) % d; s < L; s += d){ var p = sur(P, s); D.disc(ctx, p[0], p[1], 4.6, D.dk(ctx) ? "#8fbcff" : CE); D.line(ctx, [[p[0] - 2.1, p[1]], [p[0] + 2.1, p[1]]], D.dk(ctx) ? "#10213c" : "#ffffff", 1.5); } }); }
+    function pince(ctx, p, a, o, col){ D.raw(ctx, function(){ ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a); D.rr(ctx, -30, -7, 21, 14, 5); ctx.fillStyle = D.lin(ctx, 0, -7, 0, 7, [[0, D.shade(col, 0.28)], [1, D.shade(col, -0.22)]]); ctx.fill(); [-1, 1].forEach(function(z){ ctx.beginPath(); ctx.moveTo(-12, z * 6); ctx.lineTo(6, z * (o + 4)); ctx.lineTo(9, z * o); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fillStyle = z < 0 ? "#c9d2dc" : "#8e9bab"; ctx.fill(); }); ctx.restore(); }); }
+    function pile(ctx, x0, y0, w, h, q){ var dk = D.dk(ctx), e = w * 0.15, j; D.raw(ctx, function(){ ctx.save(); ctx.translate(x0 + w * 0.55, y0 + h + 3); ctx.scale(1, 0.1); ctx.fillStyle = D.rad(ctx, 0, 0, w * 0.3, w * 0.8, [[0, "rgba(10,25,50,.36)"], [1, "rgba(10,25,50,0)"]]); ctx.beginPath(); ctx.arc(0, 0, w * 0.8, 0, TAU); ctx.fill(); ctx.restore();
+        if (q > 0.02){ ctx.fillStyle = D.rad(ctx, x0 + w / 2, y0 + h / 2, w * 0.3, w * 0.95, [[0, "rgba(255,80,40," + 0.5 * q + ")"], [1, "rgba(255,80,40,0)"]]); ctx.fillRect(x0 - w * 0.5, y0 - h * 0.4, w * 2, h * 1.7); }
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + e, y0 - e * 0.55); ctx.lineTo(x0 + w + e, y0 - e * 0.55); ctx.lineTo(x0 + w, y0); ctx.closePath(); ctx.fillStyle = dk ? "#5d7aa3" : "#56688a"; ctx.fill(); ctx.beginPath(); ctx.moveTo(x0 + w, y0); ctx.lineTo(x0 + w + e, y0 - e * 0.55); ctx.lineTo(x0 + w + e, y0 + h - e * 0.55); ctx.lineTo(x0 + w, y0 + h); ctx.closePath(); ctx.fillStyle = D.mix("#1b2c4a", "#8f2415", q * 0.8); ctx.fill();
+        D.rr(ctx, x0, y0, w, h, 5); ctx.save(); ctx.clip(); ctx.fillStyle = D.lin(ctx, x0, 0, x0 + w, 0, [[0, D.mix("#2b4473", "#d2492d", q * 0.85)], [0.35, D.mix("#3d5d99", "#ee6a45", q * 0.85)], [1, D.mix("#263c66", "#bd3a20", q * 0.85)]]); ctx.fillRect(x0, y0, w, h); ctx.fillStyle = D.lin(ctx, x0, 0, x0 + w, 0, [[0, "#e9a52f"], [0.35, "#ffcf66"], [1, "#d8911f"]]); ctx.fillRect(x0, y0 + h * 0.60, w, h * 0.055); ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(x0 + w * 0.1, y0, w * 0.1, h); ctx.restore(); });
+      D.raw(ctx, function(){ D.T(ctx, "4,5 V", x0 + w * 0.5, y0 + h * 0.40, {s:w * 0.235, w:900, c:"#ffffff"}); D.T(ctx, "pile plate", x0 + w * 0.5, y0 + h * 0.775, {s:Math.min(15, w * 0.118), w:700, c:"#ffffff"}); }); }
+    function lame(ctx, px, y0, y1){ D.raw(ctx, function(){ D.rr(ctx, px - 7, y1, 14, y0 - y1 + 3, 3); ctx.fillStyle = D.lin(ctx, px - 7, 0, px + 7, 0, [[0, "#a77f2c"], [0.4, "#f2d389"], [1, "#9a7224"]]); ctx.fill(); }); }
+    function badge(ctx, px, py, s){ D.raw(ctx, function(){ D.disc(ctx, px, py, 11.4, "#ffffff"); D.disc(ctx, px, py, 10, s > 0 ? "#d2301f" : CE); D.line(ctx, [[px - 5, py], [px + 5, py]], "#ffffff", 2.8); if (s > 0) D.line(ctx, [[px, py - 5], [px, py + 5]], "#ffffff", 2.8); }); }
+    function lampe(ctx, px, yb, r, L){ var dk = D.dk(ctx), y1 = yb - 24, y2 = y1 - r * 0.52, py = y2 - r * 0.84, j; D.raw(ctx, function(){ ctx.save(); ctx.translate(px + 4, yb + 3); ctx.scale(1, 0.1); ctx.fillStyle = D.rad(ctx, 0, 0, r * 0.4, r * 1.15, [[0, "rgba(10,25,50,.36)"], [1, "rgba(10,25,50,0)"]]); ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, TAU); ctx.fill(); ctx.restore();
+        if (L > 0.01){ var z = r * (1.5 + 1.0 * Math.min(1, L)); ctx.save(); ctx.globalAlpha = Math.min(1, 0.25 + L); D.disc(ctx, px, py, z, D.rad(ctx, px, py, r * 0.6, z, [[0, "rgba(255,200,50,.75)"], [0.5, "rgba(255,205,60,.26)"], [1, "rgba(255,205,60,0)"]])); ctx.restore(); }
+        D.rr(ctx, px - r * 0.82, y1, r * 1.64, 24, 6); ctx.fillStyle = D.lin(ctx, 0, y1, 0, yb, [[0, dk ? "#6b7f9f" : "#5d6b80"], [1, dk ? "#3b4d6a" : "#2e3a4c"]]); ctx.fill(); ctx.fillStyle = D.lin(ctx, px - r * 0.4, 0, px + r * 0.4, 0, [[0, "#9a7224"], [0.35, "#f6dc98"], [1, "#8c6a22"]]); D.rr(ctx, px - r * 0.38, y2, r * 0.76, y1 - y2 + 1, 3); ctx.fill(); for (j = 1; j < 5; j++) D.line(ctx, [[px - r * 0.39, y2 + j * (y1 - y2) / 5], [px + r * 0.39, y2 + j * (y1 - y2) / 5 - 2]], "rgba(90,62,10,.55)", 1.4);
+        ctx.beginPath(); ctx.moveTo(px - r * 0.37, y2 + 1); ctx.bezierCurveTo(px - r * 0.40, py + r * 0.95, px - r * 0.72, py + r * 0.86, px - r * 0.86, py + r * 0.51); ctx.arc(px, py, r, 2.606, 0.5355); ctx.bezierCurveTo(px + r * 0.72, py + r * 0.86, px + r * 0.40, py + r * 0.95, px + r * 0.37, y2 + 1); ctx.closePath(); var a = D.mix(dk ? "#9fb6d6" : "#f8fbfd", "#fffbe2", Math.min(1, L * 1.6)), b = D.mix(dk ? "#46608a" : "#c3d1df", "#ffc42a", Math.min(1, L * 1.4)); ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = D.rad(ctx, px - r * 0.25, py - r * 0.3, r * 0.1, r * 1.45, [[0, a], [0.5, D.mix(a, b, 0.35)], [1, b]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "rgba(215,230,255,.85)" : "rgba(75,100,130,.65)"; ctx.lineWidth = 1.8; ctx.stroke();
+        var fy = py + r * 0.06, pc = dk ? "#22324c" : "#75828f"; [-1, 1].forEach(function(z){ D.line(ctx, [[px + z * r * 0.13, y2], [px + z * r * 0.15, py + r * 0.55], [px + z * r * 0.36, fy]], pc, 2); }); var Z = []; for (j = 0; j <= 10; j++) Z.push([px - r * 0.36 + j * r * 0.072, fy - (j % 2 ? r * 0.15 : 0)]); if (L > 0.05) D.line(ctx, Z, "rgba(255,150,30,.55)", 8); D.line(ctx, Z, L > 0.02 ? D.mix("#c8501a", "#ffffff", Math.min(1, L * 1.1)) : dk ? "#22324c" : "#6d7a8a", 2.6);
+        ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.ellipse(px - r * 0.48, py - r * 0.48, r * 0.12, r * 0.28, 0.75, 0, TAU); ctx.fill(); }); return py - r; }
+    /* ---- image ---- */
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, dm = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), ox = f > 0.97, o = calc(ox, R), i;
+      x[0] += o.I * 112 * dt; x[1] += o.L * 112 * dt; x[2] += o.F * 112 * dt; var b0 = Math.pow(o.L / 0.3, 2); lum += (b0 - lum) * Math.min(1, dt * 10); chaud += (D.clamp((o.P - 0.3) / 9, 0, 1) - chaud) * Math.min(1, dt * 1.1);
+      var hF = ox ? D.clamp(o.F * o.F * R / 0.8, 0, 1) * D.clamp(o.F / 1.5, 0, 1) : 0, sI = function(v){ return v < 0.0995 && v > 0 ? D.fx(v * 1000, 0) + " mA" : D.fx(v, 2) + " A"; }, sP = nz(o.P, o.P < 9.95 ? 1 : 0) + " W";
+      if (dm && !h[2]){ var bs = mob ? 23 : 27, B = [[h[1]]]; D.head(ctx, W, "", ""); while (bs > 15 && D.segW(ctx, B, bs) > W - 46) bs -= 0.5; D.seg(ctx, B, 24, 46.5, bs, "left"); } else if (dm) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.25));
+      else D.head(ctx, W, !ox ? [["Sans le fil : "], ["la lampe brille", D.GREEN]] : o.P > 5 ? [["Court-circuit : "], [sI(o.I) + " dans la pile", CF]] : "Le courant se partage", !ox ? [sI(o.I) + " dans la lampe et dans la pile"] : o.P > 5 ? ["la lampe ne reçoit que " + sI(o.L) + " : elle s'éteint", "la lampe ne reçoit que " + sI(o.L)] : [sI(o.F) + " dans le fil, " + sI(o.L) + " dans la lampe"]);
+      /* plan de travail */
+      var yb = 424; D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, yb, 0, H, [[0, dk ? "#1d2b42" : "#d6dee8"], [1, dk ? "#131e33" : "#c6d0dc"]]); ctx.fillRect(-300, yb - 8, W + 600, H); D.line(ctx, [[-300, yb - 8], [W + 300, yb - 8]], dk ? "#3a4c6b" : "#b5c1cf", 1.3); });
+      /* géométrie */
+      var w = Math.min(W * 0.335, 165), h1 = w * 1.02, bx = W * 0.035, by = yb - h1, p1 = bx + w * 0.27, p2 = bx + w * 0.80, yr = 112, yn = 212, xl = W * 0.495, xn = W * 0.585, r = Math.min(W * 0.142, 74), lx = W * 0.775, xr = W - (mob ? 17 : 22), yt = yb - 12;
+      var Cr = [[lx + r * 0.72, yt], [xr, yt], [xr, yr], [xl, yr]], Cr2 = [[xl, yr], [p1, yr], [p1, by - 24]], Cn = [[p2, by - 34], [p2, yn], [xl, yn]], Cn2 = [[xl, yn], [xn, yn], [xn, yt], [lx - r * 0.72, yt]];
+      var A = [xl, yr], B1 = [xl, yn], f1 = D.ease(f), P0 = [D.lerp(xl + (mob ? 22 : 30), xl, f1), D.lerp(yr + 66, yn, f1)], L1 = []; for (i = 0; i <= 14; i++){ var u = i / 14, bo = Math.sin(Math.PI * u) * (mob ? 11 : 15); L1.push([D.lerp(A[0], P0[0], u) + bo * (1 - 0.25 * f1), D.lerp(A[1], P0[1], u)]); } G.a = [xl, yr + 66]; G.b = B1; G.p = P0;
+      /* pile, lampe, câbles */
+      pile(ctx, bx, by, w, h1, chaud); lame(ctx, p1, by - w * 0.03, by - 26); lame(ctx, p2, by - w * 0.03, by - 38); var ht = lampe(ctx, lx, yb, r, lum);
+      cable(ctx, [[lx + r * 0.72, yt], [xr, yt], [xr, yr], [p1, yr], [p1, by - 24]]); cable(ctx, [[p2, by - 34], [p2, yn], [xn, yn], [xn, yt], [lx - r * 0.72, yt]]);
+      /* électrons : de la borne − vers la borne +, dans chaque branche */
+      elec(ctx, Cn, x[0]); elec(ctx, Cn2, x[1]); elec(ctx, Cr, x[1]); elec(ctx, Cr2, x[0]);
+      if (hF > 0.02) D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = 0.5 * hF; D.line(ctx, L1, "#ff6a2a", 30); ctx.restore(); });
+      cable(ctx, L1, hF); if (ox) elec(ctx, L1.slice().reverse(), x[2]); pince(ctx, A, -Math.PI / 2, 5, "#c8372d"); pince(ctx, [P0[0], P0[1]], D.lerp(0.9, Math.PI / 2, f1), ox ? 5 : 8, "#c8372d"); D.raw(ctx, function(){ [[lx - r * 0.72, yt], [lx + r * 0.72, yt]].forEach(function(p){ D.disc(ctx, p[0], p[1], 6.5, "#8c6a22"); D.disc(ctx, p[0] - 1, p[1] - 1, 4.6, "#f2d389"); }); });
+      badge(ctx, p1, by + h1 * 0.15, 1); badge(ctx, p2, by + h1 * 0.15, -1);
+      if (!dm && !drag) D.appel(ctx, P0[0], P0[1], 15, CF, T0);
+      /* chaleur de la pile */
+      if (chaud > 0.05) D.raw(ctx, function(){ for (i = 0; i < 4; i++){ var q = (T0 * 0.5 + i * 0.27) % 1, hx = [p1 + (p2 - p1) * 0.36, p1 + (p2 - p1) * 0.68, p2 + w * 0.17, bx + w * 0.09][i], hy = by - w * 0.05 - q * 15; ctx.save(); ctx.globalAlpha = Math.sin(Math.PI * q) * chaud; ctx.strokeStyle = dk ? "#ff8a66" : "#e0452f"; ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.beginPath(); for (var g = 0; g <= 10; g++) ctx[g ? "lineTo" : "moveTo"](hx + Math.sin(g * 0.8 + T0 * 4 + i) * 2.8, hy - g * 2); ctx.stroke(); ctx.restore(); } });
+      /* intensités à côté de chaque branche */
+      var fs = mob ? 15 : 17, ch = !dm || t >= 11.2; D.T(ctx, "électrons", p1 + 15, yr + 20, {s:14, w:700, c:CE, a:"left"}); D.T(ctx, "lampe", lx, yr + 26, {s:14, w:700, c:D.MUT, halo:true}); D.T(ctx, sI(o.L), lx, yr + 46, {s:fs, w:900, c:CL, halo:true}); var tx = xl - (mob ? 15 : 20); D.T(ctx, "fil", tx, yr + 34, {s:14, w:700, c:D.MUT, a:"right"}); D.T(ctx, ox ? sI(o.F) : "0 A", tx, yr + 54, {s:fs, w:900, c:CF, a:"right"});
+      /* carte : la pile fournit ce que la lampe et le fil reçoivent */
+      var x0 = 12, y0 = 440, w0 = W - 24, h0 = H - y0 - 12; D.card(ctx, x0, y0, w0, h0); var gx = x0 + 62, gw = w0 - 62 - (mob ? 74 : 88), sc = gw / 3, yy = [y0 + 28, y0 + 58, y0 + 88]; function bar(y, a, v, col, n, s){ D.T(ctx, n, gx - 10, y, {s:15, w:800, a:"right"}); D.raw(ctx, function(){ D.rr(ctx, gx, y - 8, gw, 16, 5); ctx.fillStyle = dk ? "#22324c" : "#edf1f6"; ctx.fill(); if (v > 0){ D.rr(ctx, gx + a * sc, y - 8, Math.max(2.5, v * sc), 16, Math.min(5, v * sc / 2)); ctx.fillStyle = D.nt(ctx, col); ctx.fill(); } }); D.T(ctx, s, x0 + w0 - 14, y, {s:mob ? 15 : 16.5, w:900, c:col, a:"right"}); }
+      bar(yy[0], 0, o.I, CP, "pile", sI(o.I)); bar(yy[1], 0, o.L, CL, "lampe", sI(o.L)); bar(yy[2], o.L, o.F, CF, "fil", ox ? sI(o.F) : "0 A"); D.line(ctx, [[gx + o.I * sc, yy[0] - 12], [gx + o.I * sc, yy[2] + 12]], CP, 1.4, [4, 3]);
+      D.fit(ctx, ["pile = lampe + fil : rien ne se perd", "pile = lampe + fil"], x0 + 16, y0 + 122, w0 - 150, {s:14, w:700, c:D.MUT, a:"left"}); D.T(ctx, "chaleur : " + (ch ? sP : "?"), x0 + w0 - 14, y0 + 122, {s:mob ? 15 : 16.5, w:900, c:ch && o.P > 5 ? CF : D.MUT, a:"right"}); V.end();
+      ro.set(0, D.fx(o.I, 2) + " A"); ro.set(1, D.fx(o.L * 1000, 0) + " mA"); ro.set(2, ox ? D.fx(o.F, 2) + " A" : "0 A"); ro.set(3, ch ? D.fx(o.P, 1) + " W" : "?");
+      nt(dm && t < 11.2 ? "Chaque bille bleue est un électron : il part de la borne − et revient par la borne +. (Pile de 4,5 V, lampe de 15 Ω : modèle simplifié, électrons bien plus lents en vrai.)" : !ox ? "Sans le fil : la lampe est parcourue par " + D.fx(o.L * 1000, 0) + " mA et brille. (Pile de 4,5 V avec une petite résistance interne de 1,5 Ω, lampe de 15 Ω : modèle simplifié.)" : o.P > 5 ? "<b>Court-circuit :</b> la lampe est éteinte (seulement " + D.fx(o.L * 1000, 0) + " mA), mais la pile débite " + D.fx(o.I, 1) + " A et dégage " + D.fx(o.P, 0) + " W dans sa propre résistance : elle s'échauffe dangereusement. Ne le fais jamais." : "Ce fil résiste assez (" + nz(R, 2) + " Ω) : le courant se partage entre la lampe et lui. Diminue sa résistance pour retrouver le court-circuit.", !ox ? "ok" : "warn"); }
+    k.draw(function(){ render(0); }); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { R = +Rf.value; if (dr == null){ var z = on.value ? 1 : 0; f += D.clamp(z - f, -dt * 2.6, dt * 2.6); } } render(dt); }).play(); drive(0);
+  }
 });
+})();
+/* </v8 p3-c02-court-circuit> */
 
 })();

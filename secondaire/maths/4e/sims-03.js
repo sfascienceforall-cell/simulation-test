@@ -378,40 +378,86 @@ SFA.sim({
 /* </v8 m4-c03-abc> */
 
 /* ---------- forme canonique ---------- */
+/* <v8 m4-c03-canonique> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : h en orange sur l'axe des x, k en vert sur l'axe des y, a en bleu ; le sommet se lit dans l'équation */
+var M = D.M, H = 620, nz = function(v){ return D.nz(v, 2); };
 SFA.sim({
   id:"m4-c03-canonique", ch:"c03", tag:"Classique",
   titre:"Forme canonique : place le sommet, lis les coefficients",
-  resume:"Place le sommet (h ; k) et l'ouverture a : la forme développée apparaît.",
-  but:"Fais varier h, k et a dans y = a(x − h)² + k. Regarde b = −2ah et c = ah² + k de la forme développée y = ax² + bx + c.",
+  resume:"Place le sommet (h ; k) et l'ouverture a : l'équation s'écrit toute seule, sous sa forme canonique et sous sa forme développée.",
+  but:"Attrape le sommet rouge pour changer h et k, la poignée bleue pour changer a. Regarde l'équation y = a(x − h)² + k, puis b = −2ah et c = ah² + k de la forme développée y = ax² + bx + c.",
   aRetenir:"a(x − h)² + k = ax² − 2ah·x + (ah² + k). Le sommet est (h ; k). Inversement, h = −b/(2a) et k = f(h).",
   piege:"Dans a(x − h)², l'abscisse du sommet est h, avec le signe changé : (x + 3)² a son sommet en x = −3. Et (x − h)² = x² − 2hx + h², pas x² + h².",
-  build:function(k,S){
-    var c=k.canvas(0,{ratio:.78});
-    var a=k.slider("a",-3,3,0.5,1,"");
-    var h=k.slider("h (abscisse du sommet)",-5,5,0.5,2,"");
-    var kk=k.slider("k (ordonnée du sommet)",-6,6,0.5,-1,"");
-    var ro=k.readouts(["Forme canonique","Forme développée","b = −2ah","c = ah² + k"]);
-    var nt=k.note("","");
-    var M=window.M4, geo={};
-    M.grab(c,function(){ return geo.ax?[{id:"v",x:geo.ax.X(h.value),y:geo.ax.Y(kk.value),r:26}]:[]; },
-      function(id,px,py){ h.set(M.clamp(Math.round(geo.ax.ix(px)*2)/2,-5,5)); kk.set(M.clamp(Math.round(geo.ax.iy(py)*2)/2,-6,6)); k.redraw(); });
-    k.draw(function(){
-      var A=a.value,H=h.value,K=kk.value;
-      c.clear();
-      var ax=geo.ax=S.draw.axes(c,{x0:-8,x1:8,y0:-8,y1:8,xl:"x",yl:"y",stepX:2,stepY:2});
-      if(A===0){ ro.set(0,"y = "+S.fmt(K)); ro.set(1,"droite horizontale"); ro.set(2,"—"); ro.set(3,"—"); nt.set("a = 0 : plus de parabole.","warn"); S.draw.fn(c,ax,function(){return K;},P.acc,3); return; }
-      var f=function(x){return A*(x-H)*(x-H)+K;};
-      S.draw.line(c,ax.X(H),ax.T,ax.X(H),ax.B,P.grey,1.5,[5,4]);
-      S.draw.fn(c,ax,f,P.acc,3);
-      M.handle(c,ax.X(H),ax.Y(K),P.red,6.5); M.lab(c,"sommet ("+S.fmt(H,1)+" ; "+S.fmt(K,1)+")",ax.X(H)+(H>3?-62:62),ax.Y(K)+(A>0?20:-20),P.red,{size:11});
-      var B=-2*A*H, C=A*H*H+K;
-      var ca=(A===1?"":(A===-1?"−":S.fmt(A)))+"(x "+(H<0?"+ "+S.fmt(-H):(H>0?"− "+S.fmt(H):""))+")²"; if(H===0) ca=(A===1?"":(A===-1?"−":S.fmt(A)))+"x²";
-      ro.set(0,"y = "+ca+(K===0?"":(K<0?" − "+S.fmt(-K):" + "+S.fmt(K))));
-      ro.set(1,"y = "+eq(A,B,C)); ro.set(2,S.fmt(B,2)); ro.set(3,S.fmt(C,2));
-      nt.set("Vérification : en x = 0, y = "+S.fmt(C,2)+" (c) ; en x = "+S.fmt(H)+", y = "+S.fmt(K)+" (k).","ok");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {dt:0.05}, drag = null, vu = false, wake = 5, win = null, v = {};
+    var a = k.slider("a", -3, 3, 0.5, 1, "", stop), h = k.slider("h (abscisse du sommet)", -5, 5, 0.5, 2, "", stop), kk = k.slider("k (ordonnée du sommet)", -6, 6, 0.5, -1, "", stop);
+    var demo = D.demo(k, function(){ drive(0); }), ro = k.readouts(["Forme canonique", "Forme développée", "b = −2ah", "c = ah² + k"]), nt = D.note(k);
+    function lire(){ v = {a:+a.value, h:+h.value, k:+kk.value}; }
+    function stop(){ demo.stop(); lire(); wake = 2; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ; une seule lettre bouge à la fois ---- */
+    function drive(t){ v = {a:va(t, [[21, 1], [22.3, 3], [22.9, 3], [24.3, 0.5]]), h:va(t, [[2.7, 0], [4.9, 2], [16.7, 2], [19, -3]]), k:va(t, [[6.6, 0], [8.2, -1]])}; a.set(Math.round(v.a * 2) / 2); h.set(Math.round(v.h * 2) / 2); kk.set(Math.round(v.k * 2) / 2); }
+    var TI = [[0, "Lire le sommet, sans calcul ?", ["dans la forme canonique, tout est écrit"]],
+      [2.5, [["(*x* − 2)^{2}", "OR"], [" : 2 à droite"]], ["le sommet glisse jusqu'en *x* = 2"]],
+      [6.4, [["− 1", "VE"], [" : 1 vers le bas"]], ["le sommet descend en *y* = −1"]],
+      [9.2, [["Le sommet est "], ["(2 ; −1)", "RO"]], ["il est écrit dans l'équation"]],
+      [12, "On développe : même courbe", ["*b* = −2*ah* = −4, et *c* = *ah*^{2} + *k* = 3"]],
+      [16.5, [["(*x* + 3)^{2}", "OR"], [" : 3 à gauche !"]], ["le signe trompe : *x* + 3 = *x* − (−3)"]],
+      [20.8, [["*a*", "BL"], [" resserre ou ouvre"]], ["le sommet ne bouge pas"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, best = null, bd = 28; if (!A) return; wake = 4;
+      (G.p || []).forEach(function(z){ var d = Math.hypot(p.x - z[1], p.y - z[2]); if (d < bd){ bd = d; best = z[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best ? "grab" : "default"; return; } if (type === "down" && best){ stop(); drag = best; vu = true; }
+      if (type === "drag" && drag){ if (drag === "s"){ h.set(D.clamp(Math.round(A.ix(p.x) * 2) / 2, -5, 5)); kk.set(D.clamp(Math.round(A.iy(p.y) * 2) / 2, -6, 6)); } else { var n = D.clamp(Math.round((A.iy(p.y) - v.k) * 2) / 2, -3, 3); a.set(n === 0 ? v.a > 0 ? 0.5 : -0.5 : n); } lire(); }
+      if (type === "up"){ drag = null; wake = 2; } render(); });
+    /* ---- les deux écritures ---- */
+    function sgn(z){ return z < 0 ? " − " : " + "; }
+    function cano(A, HH, K){ var L = ["*y* = "]; if (!A){ L.push([nz(K), "VE"]); return L; } if (A !== 1) L.push([A === -1 ? "−" : nz(A), "BL"]); if (!HH) L.push("*x*^{2}"); else L.push({p:["*x*", [(HH > 0 ? " − " : " + ") + nz(Math.abs(HH)), "OR"]], e:"2"}); if (K) L.push([sgn(K) + nz(Math.abs(K)), "VE"]); return L; }
+    function dev(A, B, C){ var t = A ? (A === 1 ? "" : A === -1 ? "−" : nz(A)) + "*x*^{2}" : ""; if (B) t += (t ? sgn(B) : B < 0 ? "−" : "") + (Math.abs(B) === 1 ? "" : nz(Math.abs(B))) + "*x*"; if (C || !t) t += t ? sgn(C) + nz(Math.abs(C)) : nz(C); return t; }
+    function plat(L){ return L.map(function(q){ return typeof q === "string" ? q : q.p ? "(" + plat(q.p) + ")²" : q[0]; }).join("").replace(/\*/g, "").replace("^{2}", "²"); }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, ti = D.titre(t, TI), mob = W < 420, r = function(z, n){ return Math.round(z * n) / n; }, al = on ? Math.min(D.u(t, 0, 0.25), 1 - D.u(t, 25.5, 25.9)) : 1;
+      var A0 = on ? r(v.a, 10) : v.a, H0 = on ? r(v.h, 10) : v.h, K0 = on ? r(v.k, 10) : v.k, B = r(-2 * A0 * H0, 1000), C = r(A0 * H0 * H0 + K0, 1000), nul = !A0, f = function(x){ return v.a * (x - v.h) * (x - v.h) + v.k; }, bas = v.a > 0;
+      M.page(ctx, W, H); if (on) M.head(ctx, W, ti[1], ti[2], D.u(t, ti[0], ti[0] + 0.3)); else M.head(ctx, W, nul ? "*a* = 0 : une droite horizontale" : [["Le sommet est "], ["(" + nz(H0) + " ; " + nz(K0) + ")", "RO"]], nul ? "sans le terme en *x*^{2}, plus de parabole" : bas ? ["*a* > 0 : ouverte vers le haut, *k* est le minimum"] : ["*a* < 0 : ouverte vers le bas, *k* est le maximum"]);
+      /* forme canonique en grand ; dessous, la forme générale ou la forme développée */
+      var s = mob ? 33 : 40, gen = ["*y* = ", ["*a*", "BL"], {p:["*x* − ", ["*h*", "OR"]], e:"2"}, " + ", ["*k*", "VE"]], L1 = on && t < 2.5 ? gen : cano(A0, H0, K0), ec = !on || t >= 12 && t < 16.5; ctx.save(); ctx.globalAlpha *= al;
+      if (on) M.eq(ctx, L1, W / 2 - M.eqb(ctx, t < 2.5 ? gen : cano(1, 2, -1), s).w / 2 - (t >= 20.8 ? s * 0.5 : 0), 114, {s:s, a:"left"}); else M.eq(ctx, L1, W / 2, 114, {s:s, mx:W - 36});
+      ctx.save(); if (on) ctx.globalAlpha *= ec ? D.u(t, 12.2, 12.8) * (1 - D.u(t, 16.1, 16.5)) : D.u(t, 2.7, 3.1); if (ec) M.eq(ctx, nul ? [["la forme canonique n'existe que si *a* ≠ 0", "GR"]] : [["développée : ", "GR"], "*y* = " + dev(A0, B, C)], W / 2, 156, {s:mob ? 20 : 23, mx:W - 36}); else if (t >= 2.5) M.eq(ctx, gen, W / 2, 156, {s:mob ? 20 : 23}); ctx.restore();
+      /* repère à la même échelle sur les deux axes ; il suit le sommet s'il s'éloigne, et reste figé pendant qu'on glisse */
+      var T = 196, Bt = H - 60, L = 24, R = W - 30, n0 = Math.min(-1.2, bas ? v.k - 1.2 : v.k - 3.4), n1 = Math.max(1.2, bas ? v.k + 3.4 : v.k + 1.2), hi = Math.max(6.4, n1), lo = Math.min(-3, n0); if (hi > 6.4) lo = Math.min(n0, hi - 9.4); else if (lo < -3) hi = Math.max(n1, lo + 9.4);
+      var U = Math.min((Bt - T) / (hi - lo), (R - L) / 8.8), hx = (R - L) / U / 2, mg = 1 + (mob ? 92 : 102) / U, xm = on ? -Math.max(0, 3 + mg - hx) * D.ease(D.u(t, 16.7, 19)) : v.h >= 0 ? Math.max(0, v.h + mg - hx) : Math.min(0, v.h - mg + hx), g = [U, (hi + lo) / 2, xm]; if (!win || on) win = g; else if (!drag) win = win.map(function(z, i){ var d = (g[i] - z) * Math.min(1, G.dt * 9); return Math.abs(d) < 0.001 ? g[i] : z + d; });
+      U = win[0]; var ym = win[1]; xm = win[2]; hx = (R - L) / U / 2; var hy = (Bt - T) / U / 2, px = function(x){ return (L + R) / 2 + (x - xm) * U; }, py = function(y){ return (T + Bt) / 2 - (y - ym) * U; }, X0 = px(0), Y0 = py(0), sx = px(v.h), sy = py(v.k), cd = v.h < 0 ? -1 : 1;
+      /* étiquettes d'abord, pour effacer les graduations qui les toucheraient */
+      var ls = mob ? 17.5 : 19, tS = "*S*(" + nz(H0) + " ; " + nz(K0) + ")", tH = "*h* = " + nz(H0), tK = "*k* = " + nz(K0), tA = "*a* = " + nz(A0), wS = M.w(ctx, tS, ls), wH = M.w(ctx, tH, ls), wK = M.w(ctx, tK, ls), wA = M.w(ctx, tA, ls), yS = !on && Math.abs(Y0 - sy) < 45 && (bas ? v.k >= 0 : v.k <= 0) ? Y0 + (bas ? 41 : -41) : sy + (bas ? 21 : -21), yH = Y0 + (on ? t < 7.3 ? 20 : -19 : v.k > 0 || (v.k === 0 && bas) ? 20 : -19), aH = on ? Math.max(1 - D.u(t, 6.4, 6.6), D.u(t, 7.9, 8.2)) : 1, xH = (bas ? v.k < 0 : v.k > 0) && Math.abs(sx - X0) > wH + 30 ? D.lerp(sx, (X0 + sx) / 2, D.ease(D.u(Math.abs(v.a), 1.2, 1.9))) : sx, xK = X0 - cd * 14, vh = (on ? Math.abs(v.h) > 0.25 && t > 2.7 : v.h !== 0) && !nul, vk = (on ? Math.abs(v.k) > 0.1 && t > 6.5 : v.k !== 0) && !nul, xA = px(v.h + cd), yA = py(v.k + v.a), vA = !nul && (!on || t >= 20.8);
+      var BO = [[sx - wS / 2, yS - 12, sx + wS / 2, yS + 12]]; if (vh) BO.push([xH - wH / 2, yH - 12, xH + wH / 2, yH + 12], [sx - 3, Math.min(Y0, sy), sx + 3, Math.max(Y0, sy)]); if (vk) BO.push(cd > 0 ? [xK - wK, sy - 12, xK, sy + 12] : [xK, sy - 12, xK + wK, sy + 12]); if (vA) BO.push(cd > 0 ? [xA - 4, Math.min(sy, yA) - 14, xA + 12 + wA, Math.max(sy, yA) + 8] : [xA - 12 - wA, Math.min(sy, yA) - 14, xA + 4, Math.max(sy, yA) + 8]);
+      var pas = U < 24 ? 2 : 1, lab = function(i, x, y){ if (!i || i % 2) return null; if (x < L + 14) return null; var z = (x - px(0)) / U, d = nul ? 99 : Math.min(Math.abs(f(z) - (py(0) - y) / U) * U / Math.sqrt(1 + Math.pow(2 * v.a * (z - v.h), 2)), 99); if (d < 12) return null; return BO.some(function(q){ return x + 14 > q[0] && x - 14 < q[2] && y + 9 > q[1] && y - 9 < q[3]; }) ? null : D.fx(i, 0); }, gx = [], gy = [], i;
+      for (i = Math.ceil((xm - hx) / pas) * pas; i <= xm + hx; i += pas) gx.push([i, lab(i, px(i), Y0 + 15)]); for (i = Math.ceil((ym - hy) / pas) * pas; i <= ym + hy; i += pas) gy.push([i, lab(i, X0 - 17, py(i))]);
+      var A = G.A = M.axes(ctx, {L:L, R:R, T:T, B:Bt, x0:xm - hx, x1:xm + hx, y0:ym - hy, y1:ym + hy, quad:true, xt:gx, yt:gy, nx:"*x*", ny:"*y*"});
+      /* parabole de départ y = ax², l'axe de symétrie, puis la parabole */
+      if (!nul && (v.h || v.k)) M.courbe(ctx, function(x){ return v.a * x * x; }, A, xm - hx, xm + hx, M.pale(ctx, "EN", 0.68), 1.5, [3, 4]);
+      if (!nul && (!on || t >= 9.2)) M.line(ctx, [[sx, T], [sx, Bt]], M.pale(ctx, "RO", 0.35), 1.2, [6, 5]);
+      var q = on ? D.ease(D.u(t, 0.1, 1.5)) : 1; M.courbe(ctx, f, A, xm - hx, xm - hx + 2 * hx * q, "EN", 3);
+      /* h sur l'axe des x, k sur l'axe des y, rabattus sur le sommet */
+      if (vk && (vh || on)){ M.line(ctx, [[sx, Y0], [sx, sy]], "GR", 1.3, [4, 4]); M.line(ctx, [[X0, sy], [sx, sy]], "GR", 1.3, [4, 4]); }
+      if (vh){ M.line(ctx, [[X0, Y0], [sx, Y0]], "OR", 4.5); M.pt(ctx, sx, Y0, "OR", 5.5); ctx.save(); ctx.globalAlpha *= aH; M.T(ctx, tH, xH, yH, {s:ls, c:"OR", a:"center", fond:1}); ctx.restore(); }
+      if (vk){ M.line(ctx, [[X0, Y0], [X0, sy]], "VE", 4.5); M.pt(ctx, X0, sy, "VE", 5.5); M.T(ctx, tK, xK, sy, {s:ls, c:"VE", a:cd > 0 ? "right" : "left", fond:1}); }
+      /* c : là où la courbe coupe l'axe vertical */
+      var yc = py(C), vc = !nul && ec && yc > T + 8 && yc < Bt - 8 && Math.abs(yc - sy) > 26 && Math.abs(yc - Y0) > 14; if (vc){ ctx.save(); if (on) ctx.globalAlpha *= D.u(t, 12.6, 13.1); M.pt(ctx, X0, yc, "EN", 5); M.T(ctx, "*c* = " + nz(C), X0 - cd * 14, yc, {s:ls - 1, a:cd > 0 ? "right" : "left", fond:1}); ctx.restore(); }
+      /* a : un pas à côté du sommet, la courbe a monté de a */
+      G.p = []; if (vA){ var ya = D.clamp(yA, T, Bt); ctx.save(); if (on) ctx.globalAlpha *= D.u(t, 20.8, 21.1); M.fl(ctx, sx, sy, xA, sy, "GR", 1.6, 8); M.fl(ctx, xA, sy, xA, ya, "BL", 3, 11); M.T(ctx, tA, xA + cd * 12, D.lerp(sy, ya, 0.55), {s:ls, c:"BL", a:cd > 0 ? "left" : "right", fond:1}); if (!on){ M.poi(ctx, xA, ya, "BL", 7); G.p.push(["a", xA, ya]); } ctx.restore(); }
+      if (!nul && (!on || t > 0.9)){ if (on) M.pt(ctx, sx, sy, "RO", 7); else { M.poi(ctx, sx, sy, "RO", 8.5, vu ? null : T0); } if (!on || t >= 9.2) M.T(ctx, tS, sx, yS, {s:ls, c:"RO", a:"center", fond:1}); } if (!on && !nul) G.p.push(["s", sx, sy]);
+      ctx.restore(); M.leg(ctx, W, H - 22, [["*a* : ouverture", "BL"], ["*h* : abscisse", "OR"], ["*k* : ordonnée", "VE"]], mob ? 14 : 16.5); V.end();
+      /* cases */
+      var P = function(z){ return z < 0 ? "(" + nz(z) + ")" : nz(z); }; ro.set(0, nul ? "y = " + nz(K0) : plat(cano(A0, H0, K0))); ro.set(1, nul ? "droite horizontale" : "y = " + plat([dev(A0, B, C)])); ro.set(2, nul ? "—" : "−2 × " + P(A0) + " × " + P(H0) + " = " + nz(B)); ro.set(3, nul ? "—" : nz(A0) + " × " + P(H0) + "²" + sgn(K0) + nz(Math.abs(K0)) + " = " + nz(C));
+      nt(nul ? "a = 0 : plus de parabole, la courbe est la droite y = " + nz(K0) + "." : on ? "En pointillés, la parabole de départ y = ax², de sommet (0 ; 0)." : "Vérification : en x = 0, y = " + nz(C) + " (c) ; en x = " + nz(H0) + ", y = " + nz(K0) + " (k).", nul ? "warn" : ""); }
+    drive(0); k.draw(function(){ if (!demo.on) lire(); wake = 2; render(); });
+    k.loop(function(){ var dt = tick(); G.dt = dt; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); } else if ((wake -= dt) > 0 || !vu || drag) render(); }).play();
   }
 });
+})();
+/* </v8 m4-c03-canonique> */
 
 /* ---------- parabole par trois points ---------- */
 SFA.sim({

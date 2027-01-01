@@ -145,50 +145,64 @@ var PRE = {
   deux:[0,3,6,8,5,2,2,5,8,6,3],
   haut:[0,0,0,1,2,3,5,8,10,8,4]
 };
+/* <v8 m4-c10-histogramme> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : une bille par note, dans onze tubes ; douze billes passent à 10, la moyenne les suit, la médiane ne bouge pas ; la boîte à moustaches se lit sous les tubes */
+var H = 620, RO = D.RED, VE = D.GREEN, BL = "#2a6fb8", OR = "#e08a1e", f2 = function(v){ return D.nz(v, 2); }, PR = {sym:[0, 1, 2, 4, 6, 8, 6, 4, 2, 1, 0], droite:[0, 6, 9, 8, 6, 4, 2, 1, 1, 0, 0], deux:[0, 3, 6, 8, 5, 2, 2, 5, 8, 6, 3], haut:[0, 0, 0, 1, 2, 3, 5, 8, 10, 8, 4]}, FIN = [0, 1, 2, 4, 6, 8, 1, 0, 0, 0, 12];
 SFA.sim({
   id:"m4-c10-histogramme", ch:"c10", tag:"Classique",
   titre:"Construire une série et lire ses paramètres",
-  resume:"Dessine un diagramme en barres de notes sur 10 : moyenne, médiane, quartiles et écart-type se recalculent.",
-  but:"Touche ou fais glisser sur le graphique pour fixer l'effectif de chaque note (de 0 à 10). Observe la moyenne (trait rouge), la médiane (trait vert) et l'écart-type. Essaie de faire une moyenne égale à la médiane, puis très différente.",
-  aRetenir:"Moyenne = somme des valeurs / effectif. Médiane : valeur du milieu de la série ordonnée. Quartiles Q₁ et Q₃ : médianes des deux moitiés. Écart interquartile = Q₃ − Q₁. Écart-type σ = √(moyenne des carrés des écarts à la moyenne) : il mesure la dispersion.",
+  resume:"Une bille par note, onze tubes de 0 à 10 : moyenne, médiane, quartiles et écart-type se recalculent à chaque bille.",
+  but:"Touche un tube, ou glisse de bas en haut, pour choisir combien d'élèves ont cette note. Suis la moyenne (repère rouge), la médiane (repère vert) et l'écart-type. Essaie d'obtenir une moyenne égale à la médiane, puis très différente.",
+  aRetenir:"Moyenne = somme des valeurs / effectif. Médiane : valeur du milieu de la série ordonnée. Quartile Q₁ : plus petite valeur de la série telle qu'au moins 25 % des données lui soient inférieures ou égales ; Q₃ : pareil avec 75 %. Écart interquartile = Q₃ − Q₁. Écart-type σ = √(moyenne des carrés des écarts à la moyenne) : il mesure la dispersion.",
   piege:"L'écart-type n'est pas la moyenne des écarts : on élève les écarts au carré avant de faire la moyenne, puis on prend la racine. Et pour la médiane, on ordonne d'abord la série.",
-  build:function(k,S){
-    var M=window.M4, c=k.canvas(0,{ratio:.78});
-    var cnt=PRE.sym.slice(), ax=null;
-    k.button("Symétrique",function(){ cnt=PRE.sym.slice(); });
-    k.button("Étalée à droite",function(){ cnt=PRE.droite.slice(); });
-    k.button("Deux bosses",function(){ cnt=PRE.deux.slice(); });
-    k.button("Beaucoup de bonnes notes",function(){ cnt=PRE.haut.slice(); });
-    k.button("Tout effacer",function(){ cnt=cnt.map(function(){return 0;}); });
-    var ro=k.readouts(["Effectif n","Moyenne","Médiane","Mode","Q₁ ; Q₃","Étendue","Écart interquartile","Écart-type σ"]);
-    var nt=k.note("Touche ou glisse sur le graphique pour fixer l'effectif de chaque note (0 à 12). Quartiles : médiane des deux moitiés (médiane exclue si n est impair).","");
-    c.pointer(function(t,p){ if(!ax||t==="move")return; var i=Math.round(ax.ix(p.x)); if(i<0||i>10)return; cnt[i]=Math.max(0,Math.min(12,Math.round(ax.iy(p.y)))); k.redraw(); });
-    k.draw(function(){
-      c.clear(); ax=S.draw.axes(c,{x0:-0.6,x1:10.6,y0:0,y1:15.5,xl:"note",yl:"effectif",stepX:1,stepY:3,l:40});
-      var ctx=c.ctx, bw=ax.X(0.42)-ax.X(0);
-      cnt.forEach(function(n,i){
-        ctx.fillStyle="rgba(30,63,143,.05)"; ctx.fillRect(ax.X(i)-bw,ax.Y(12),2*bw,ax.Y(0)-ax.Y(12));
-        if(n>0){ var g=ctx.createLinearGradient(0,ax.Y(n),0,ax.Y(0)); g.addColorStop(0,S.draw.tint(P.acc,.85)); g.addColorStop(1,S.draw.tint(P.acc,.45)); ctx.fillStyle=g; ctx.fillRect(ax.X(i)-bw,ax.Y(n),2*bw,ax.Y(0)-ax.Y(n)); ctx.strokeStyle=P.acc; ctx.lineWidth=1.5; ctx.strokeRect(ax.X(i)-bw,ax.Y(n),2*bw,ax.Y(0)-ax.Y(n));
-          S.draw.text(c,String(n),ax.X(i),ax.Y(n)-9,{size:10.5,weight:800,color:P.acc}); } });
-      var vals=[]; cnt.forEach(function(n,i){ for(var j=0;j<n;j++) vals.push(i); });
-      var n=vals.length;
-      if(!n){ ["—","—","—","—","—","—","—","—"].forEach(function(s,i){ ro.set(i,s); }); ro.set(0,"0"); M.hint(c,"Touche le graphique pour construire ta série."); return; }
-      var m=mean(vals), md=med(vals), q=quart(vals), s=sd(vals), mx=Math.max.apply(null,cnt), modes=[]; cnt.forEach(function(v,i){ if(v===mx) modes.push(i); });
-      S.draw.line(c,ax.X(m),ax.Y(12.6),ax.X(m),ax.B,P.red,2.5); S.draw.line(c,ax.X(md),ax.Y(12.6),ax.X(md),ax.B,P.green,2.5,[6,4]);
-      var tri=function(x,col){ ctx.save(); ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(x,ax.B-1); ctx.lineTo(x-6,ax.B-12); ctx.lineTo(x+6,ax.B-12); ctx.closePath(); ctx.fill(); ctx.restore(); };
-      tri(ax.X(m),P.red); tri(ax.X(md),P.green);
-      /* boîte à moustaches en haut */
-      var by=ax.Y(14.4), mn=vals[0], mxv=vals[n-1];
-      S.draw.line(c,ax.X(mn),by,ax.X(mxv),by,P.ink,2);
-      S.draw.line(c,ax.X(mn),by-7,ax.X(mn),by+7,P.ink,2); S.draw.line(c,ax.X(mxv),by-7,ax.X(mxv),by+7,P.ink,2);
-      ctx.save(); ctx.fillStyle=S.draw.tint(P.violet,.25); ctx.strokeStyle=P.violet; ctx.lineWidth=2; ctx.fillRect(ax.X(q[0]),by-9,ax.X(q[1])-ax.X(q[0]),18); ctx.strokeRect(ax.X(q[0]),by-9,ax.X(q[1])-ax.X(q[0]),18); ctx.restore();
-      S.draw.line(c,ax.X(md),by-9,ax.X(md),by+9,P.green,3);
-      S.draw.legend(c,[[P.red,"moyenne "+F(m,2)],[P.green,"médiane "+F(md,1),true],[P.violet,"boîte Q₁–Q₃"]],ax.R-8,ax.Y(12.2),{align:"right"});
-      ro.set(0,String(n)); ro.set(1,F(m,2)); ro.set(2,F(md,1)); ro.set(3,modes.length>3?"plusieurs":modes.join(" ; ")); ro.set(4,F(q[0],1)+" ; "+F(q[1],1));
-      ro.set(5,F(vals[n-1]-vals[0],0)); ro.set(6,F(q[1]-q[0],1)); ro.set(7,F(s,2));
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = false, vu = false, sur = null, cnt = PR.sym.slice(), B = [];
+    [["Symétrique", "sym"], ["Étalée à droite", "droite"], ["Deux bosses", "deux"], ["Beaucoup de bonnes notes", "haut"]].forEach(function(b){ k.button(b[0], function(){ demo.stop(); cnt = PR[b[1]].slice(); verse(); }); }); k.button("Tout vider", function(){ demo.stop(); cnt = cnt.map(function(){ return 0; }); B = []; });
+    var demo = D.demo(k, function(){ vu = false; }), ro = k.readouts(["Effectif n", "Moyenne", "Médiane", "Mode", "Q₁ ; Q₃", "Étendue", "Écart interquartile", "Écart-type σ"]), nt = D.note(k);
+    /* ---- billes de la démo : tout vient du temps ---- */
+    var SQ = [], MIG = []; (function(){ var L = [], q = PR.sym.map(function(){ return 0; }); PR.sym.forEach(function(n, i){ for (var j = 0; j < n; j++) L.push(i); }); L = L.map(function(v, i){ return [v, (i * 0.61803 + 0.13) % 1]; }).sort(function(a, b){ return a[1] - b[1]; }); L.forEach(function(z, j){ SQ.push({c:z[0], r:q[z[0]]++, s:-2.1 + j * 0.2, m:-1}); });
+      [[9, 0], [8, 1], [8, 0], [7, 3], [7, 2], [7, 1], [7, 0], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1]].forEach(function(z, i){ SQ.forEach(function(b){ if (b.c === z[0] && b.r === z[1]) b.m = i; }); }); })();
+    function demoPos(t){ var y0 = G.yT - G.d * 0.62; return SQ.map(function(b){ var u = (t - b.s) / 0.5, y = G.yr(b.r), x = b.c, m; if (u < 0) return null; if (u < 1) y = D.lerp(y0, y, u * u); if (b.m >= 0){ m = (t - 11.5 - b.m * 0.19) / 0.7; if (m >= 1){ x = 10; y = G.yr(b.m); } else if (m > 0){ if (m < 0.32) y = D.lerp(G.yr(b.r), y0, D.ease(m / 0.32)); else if (m < 0.68){ x = D.lerp(b.c, 10, D.ease((m - 0.32) / 0.36)); y = y0; } else { x = 10; y = D.lerp(y0, G.yr(b.m), Math.pow((m - 0.68) / 0.32, 2)); } } } return [x, y]; }); }
+    /* ---- billes de l'élève : chute libre dans le tube ---- */
+    function verse(){ B = []; cnt.forEach(function(n, i){ for (var j = 0; j < n; j++) B.push({c:i, r:j, y:null, v:0, w:j * 0.06 + ((i * 7) % 11) * 0.03}); }); }
+    function pose(i, n){ cnt[i] = n; B = B.filter(function(b){ return b.c !== i || b.r < n; }); var h = B.filter(function(b){ return b.c === i; }).length; for (var j = h; j < n; j++) B.push({c:i, r:j, y:null, v:0, w:(j - h) * 0.05}); }
+    function prends(){ var t = demo.t; demo.stop(); cnt = (t < 11.5 ? PR.sym : t >= 14.3 ? FIN : SQ.reduce(function(a, b){ a[b.m >= 0 && t > 11.5 + b.m * 0.19 ? 10 : b.c]++; return a; }, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])).slice(); B = []; cnt.forEach(function(n, i){ for (var j = 0; j < n; j++) B.push({c:i, r:j, y:-1, v:0, w:0}); }); }
+    c.pointer(function(type, q){ var p = V.pt(q); if (!G.d) return; var i = Math.round((p.x - G.x0) / G.pas), ok = i >= 0 && i <= 10 && p.y > G.yT - 12 && p.y < G.yB + 26, n = D.clamp(Math.ceil((G.yB - 8 - p.y) / G.d), 0, 12); sur = ok && !demo.on ? [i, n] : null; if (type === "move"){ c.cv.style.cursor = ok ? "pointer" : "default"; return; }
+      if (type === "down" && ok){ drag = true; if (demo.on) prends(); vu = true; } if (drag && type !== "up" && i >= 0 && i <= 10){ sur = [i, n]; if (cnt[i] !== n) pose(i, n); } if (type === "up"){ drag = false; sur = null; } });
+    function calc(q){ var v = [], i, j, n, m, s = 0, md; q.forEach(function(z, i){ for (j = 0; j < z; j++) v.push(i); }); n = v.length; if (!n) return null; m = v.reduce(function(a, b){ return a + b; }, 0) / n; v.forEach(function(z){ s += (z - m) * (z - m); }); md = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; var mx = Math.max.apply(null, q), mo = []; q.forEach(function(z, i){ if (z === mx) mo.push(i); }); return {n:n, m:m, md:md, s:Math.sqrt(s / n), q1:v[Math.ceil(n / 4) - 1], q3:v[Math.ceil(3 * n / 4) - 1], a:v[0], b:v[n - 1], mo:mo}; }
+    function tete(ctx, W, big, small, al){ var mob = W < 420, s = mob ? 24 : 29; if (typeof big === "string") big = [[big]]; D.card(ctx, 10, 10, W - 20, 72); while (s > 15 && D.segW(ctx, big, s) > W - 48) s -= 0.5; ctx.save(); if (al != null) ctx.globalAlpha *= al; D.seg(ctx, big, 24, small ? 37.5 : 47, s, "left"); if (small) D.fit(ctx, small, 24, 65, W - 46, {s:mob ? 14 : 15.5, w:700, a:"left", c:D.MUT}); ctx.restore(); }
+    var TI = [[0, "Moyenne = médiane, toujours ?"], [3.6, "34 notes, une bille par note"], [7, [["Série symétrique : "], ["5", RO], [" et "], ["5", VE]]], [11.4, "Douze notes montent à 10"], [14.4, [["Moyenne 6,1", RO], [", "], ["médiane 5", VE]]], [18.6, [["Médiane", VE], [" : "], ["17 avant", D.BLUE], [", "], ["17 après", D.OTX]]], [22.6, [["Non : "], ["la moyenne", RO], [" suit les extrêmes"]]]];
+    function bille(ctx, x, y, r, col){ ctx.fillStyle = D.rad(ctx, x - r * 0.34, y - r * 0.38, r * 0.08, r * 1.25, [[0, D.shade(col, 0.62)], [0.45, col], [1, D.shade(col, -0.30)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); D.disc(ctx, x - r * 0.36, y - r * 0.40, r * 0.17, "rgba(255,255,255,.85)"); }
+    function render(dt){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), i, j, pas = G.pas = (W - 28 - (mob ? 20 : 26)) / 11, d = G.d = Math.min(pas - 7, 24.5), x0 = G.x0 = W / 2 - 5 * pas, yT = G.yT = 92 + d + 13, yB = G.yB = yT + 12 * d + 8, X = function(v){ return x0 + v * pas; }, r = d / 2 - 0.4; G.yr = function(j){ return yB - 5 - d / 2 - j * d; };
+      var bouge = on && t > 11.4 && t < 14.4, avant = on && t < 7, q = on ? (t < 14.3 ? PR.sym : FIN) : cnt, Z = calc(q), L = on ? demoPos(t) : null, mv = Z ? Z.m : 0; if (bouge) mv = L.reduce(function(a, b){ return a + b[0]; }, 0) / 34;
+      if (on) tete(ctx, W, h[1], null, D.u(t, h[0], h[0] + 0.25)); else if (!Z) tete(ctx, W, "Aucune note", "touche un tube pour y mettre des billes"); else tete(ctx, W, [["Moyenne " + f2(Z.m), RO], [", "], ["médiane " + f2(Z.md), VE]], Math.abs(Z.m - Z.md) < 1e-9 ? "elles sont au même endroit" : Z.m > Z.md ? ["la moyenne est tirée vers les notes hautes", "moyenne tirée vers le haut"] : ["la moyenne est tirée vers les notes basses", "moyenne tirée vers le bas"]);
+      var y1 = yB + 17, y2 = y1 + (mob ? 25 : 22), y3 = y2 + (mob ? 25 : 22), yc = y3 + 16; D.card(ctx, 14, 92, W - 28, yc - 92);
+      /* onze tubes de verre */
+      D.raw(ctx, function(){ for (i = 0; i <= 10; i++){ var a = X(i) - d / 2 - 2.6, w = d + 5.2, hv = sur && sur[0] === i; ctx.beginPath(); ctx.moveTo(a, yT); ctx.lineTo(a, yB - w * 0.42); ctx.quadraticCurveTo(a, yB, a + w / 2, yB); ctx.quadraticCurveTo(a + w, yB, a + w, yB - w * 0.42); ctx.lineTo(a + w, yT); ctx.fillStyle = D.lin(ctx, a, 0, a + w, 0, dk ? [[0, "rgba(150,185,235,.20)"], [0.3, "rgba(150,185,235,.06)"], [1, "rgba(150,185,235,.16)"]] : [[0, "rgba(120,150,190,.24)"], [0.3, "rgba(190,210,235,.16)"], [1, "rgba(120,150,190,.20)"]]); ctx.fill(); ctx.strokeStyle = hv ? (dk ? "#7db2ff" : "#1a5fa8") : dk ? "rgba(170,200,240,.45)" : "rgba(90,120,160,.45)"; ctx.lineWidth = hv ? 2 : 1.2; ctx.stroke(); D.line(ctx, [[a - 2, yT], [a + w + 2, yT]], ctx.strokeStyle, 2); } });
+      if (Z && !on && !bouge && sur){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha = 0.5; if (sur[1] > 0 && sur[1] > cnt[sur[0]]){ ctx.setLineDash([3, 3]); ctx.strokeStyle = dk ? "#7db2ff" : "#1a5fa8"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(sur[0]), G.yr(sur[1] - 1), r, 0, 6.2832); ctx.stroke(); } ctx.restore(); }); }
+      /* billes ; au moment du partage, la première moitié de la série reste bleue, la seconde passe en orange */
+      var pt = on ? D.u(t, 18.6, 19.2) * (1 - D.u(t, 22.4, 22.9)) : 0; D.raw(ctx, function(){ var R = []; if (on) L.forEach(function(b){ if (b) R.push([b[0], b[1]]); }); else B.forEach(function(b){ if (b.y === -1) b.y = G.yr(b.r); if (b.w > 0){ b.w -= dt; return; } if (b.y === null) b.y = yT - d * 0.6; var g = G.yr(b.r); b.v += 2600 * dt; b.y += b.v * dt; if (b.y >= g){ b.y = g; b.v = b.v > 260 ? -b.v * 0.22 : 0; } R.push([b.c, b.y]); });
+        if (pt > 0) R.sort(function(a, b){ return a[0] - b[0] || b[1] - a[1]; }); R.forEach(function(b, n){ bille(ctx, X(b[0]), b[1], r, pt > 0 && n >= R.length / 2 ? D.mix(BL, OR, pt) : dk ? "#4b8fd8" : BL); }); });
+      /* graduation et repères */
+      for (i = 0; i <= 10; i++) D.T(ctx, String(i), X(i), y1, {s:mob ? 14 : 15.5, w:800, c:D.INK});
+      var rep = function(v, y, nom, val, cc, al){ if (al <= 0) return; ctx.save(); ctx.globalAlpha *= al; var x = X(v), tx = nom + (val ? " " + val : ""), w = D.tw(ctx, tx, 15, 800), dr = x + 13 + w < W - 24; ctx.fillStyle = cc; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x - 7.5, y + 5); ctx.lineTo(x + 7.5, y + 5); ctx.closePath(); ctx.fill(); D.T(ctx, tx, dr ? x + 13 : x - 13, y - 1, {s:15, w:800, c:cc, a:dr ? "left" : "right"}); ctx.restore(); }, ap = on ? D.u(t, 7, 7.5) * (1 - D.u(t, 26.6, 27)) : 1;
+      if (Z){ if (on && t > 22.6 && t < 26.6) D.appel(ctx, X(mv), y2 - 1, 7, RO, T0); rep(mv, y2, "moyenne", bouge ? "" : f2(on ? Math.round(mv * 10) / 10 : mv), RO, ap); rep(Z.md, y3, "médiane", bouge ? "" : f2(Z.md), VE, ap); if (on && t < 7){ ctx.save(); ctx.globalAlpha = 1 - D.u(t, 6.6, 7); D.T(ctx, "note sur 10", W / 2, (y2 + y3) / 2, {s:15, w:700, c:D.MUT}); ctx.restore(); } }
+      if (!on && !vu && Z){ var i0 = Z.mo[0]; D.raw(ctx, function(){ D.appel(ctx, X(i0), G.yr(cnt[i0] - 1), r + 1, dk ? "#cfe0f6" : "#10305c", T0); }); }
+      /* boîte à moustaches, dans l'alignement des tubes */
+      var c0 = yc + 10, hc = H - c0 - 14, yb = c0 + hc * 0.36, yt = c0 + hc * 0.79, e = mob ? 13 : 14; D.card(ctx, 14, c0, W - 28, hc); var ab = bouge || avant ? 0 : on ? D.u(t, t < 11 ? 7.2 : 14.4, t < 11 ? 7.9 : 15) * ap : 1;
+      if (Z && ab > 0){ ctx.save(); ctx.globalAlpha *= ab; D.line(ctx, [[X(Z.a), yb], [X(Z.q1), yb]], D.INK, 2.4); D.line(ctx, [[X(Z.q3), yb], [X(Z.b), yb]], D.INK, 2.4); [Z.a, Z.b].forEach(function(v){ D.line(ctx, [[X(v), yb - 8], [X(v), yb + 8]], D.INK, 2.4); }); var bw = Math.max(4, X(Z.q3) - X(Z.q1)), bx = (X(Z.q1) + X(Z.q3)) / 2 - bw / 2; D.raw(ctx, function(){ D.rr(ctx, bx, yb - e, bw, 2 * e, 4); ctx.fillStyle = D.lin(ctx, 0, yb - e, 0, yb + e, dk ? [[0, "#3d6ea8"], [1, "#274a78"]] : [[0, "#e4eefa"], [1, "#b9d2ee"]]); ctx.fill(); ctx.strokeStyle = dk ? "#8fbcf5" : "#1a5fa8"; ctx.lineWidth = 2; ctx.stroke(); }); D.line(ctx, [[X(Z.md), yb - e], [X(Z.md), yb + e]], VE, 4);
+        D.fit(ctx, ["au moins la moitié des notes : de Q_{1} = " + Z.q1 + " à Q_{3} = " + Z.q3, "au moins la moitié : de Q_{1} = " + Z.q1 + " à Q_{3} = " + Z.q3, "de Q_{1} = " + Z.q1 + " à Q_{3} = " + Z.q3], W / 2, yt, W - 56, {s:mob ? 14.5 : 15.5, w:800, c:D.BLUE}); ctx.restore(); }
+      else D.T(ctx, !Z ? "pas encore de série" : bouge ? "la série change" : "notes d'exemple, sur 10", W / 2, c0 + hc / 2, {s:16, w:700, c:D.MUT}); V.end();
+      var vals = !Z ? ["0", "—", "—", "—", "—", "—", "—", "—"] : avant ? [t < 3.6 ? "?" : "34", "?", "?", "?", "?", "?", "?", "?"] : bouge ? ["34", "…", "…", "…", "…", "…", "…", "…"] : [String(Z.n), f2(Z.m), f2(Z.md), Z.mo.length > 3 ? "plusieurs" : Z.mo.join(" ; "), Z.q1 + " ; " + Z.q3, String(Z.b - Z.a), String(Z.q3 - Z.q1), f2(Z.s)]; vals.forEach(function(v, n){ ro.set(n, v); });
+      nt(!Z ? "Touche un tube : chaque bille est la note d'un élève." : on ? (t < 7 ? "Notes d'exemple, sur 10. Chaque bille est la note d'un élève, rangée dans le tube de sa note." : t < 11.4 ? "Série symétrique autour de 5 : la moyenne et la médiane tombent au même endroit." : t < 14.4 ? "On remplace douze bonnes notes par des 10, sans toucher aux autres." : "Le milieu de la série rangée n'a pas changé : la médiane reste 5. La somme des notes, elle, a grandi.") : "Moyenne = somme des notes ÷ " + Z.n + D.sg(Z.m, 2) + f2(Z.m) + ". Médiane : milieu de la série rangée. Q₁ : au moins 25 % des notes ; Q₃ : au moins 75 %.", ""); }
+    verse(); k.draw(function(){ render(0); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } render(Math.min(dt, 0.033)); }).play();
   }
 });
+})();
+/* </v8 m4-c10-histogramme> */
 
 /* ---------- valeur extrême ---------- */
 var BASE=[1.8,2.0,2.1,2.2,2.3,2.4,2.6,2.8,3.0];

@@ -392,38 +392,84 @@ SFA.sim({
 })();
 /* </v8 m6-c04-riemann> */
 
+/* <v8 m6-c04-aire-entre-courbes> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « schéma plat » : la surface entre f et g est découpée en tranches verticales ; chaque tranche tombe sur l'axe du bas sans changer de hauteur : l'aire devient celle sous f − g */
+var H = 620, NT = 30, CF = D.BLUE, CG = "#c8640c", CA = D.GREEN;
 SFA.sim({
   id:"m6-c04-aire-entre-courbes", ch:"c04", tag:"Classique",
   titre:"Aire entre deux courbes",
-  resume:"Déplace la parabole g : trouve les intersections, la courbe du dessus et l'aire.",
-  but:"La courbe f(x) = 4 − x² est fixe. Règle g(x) = x² + p·x + q avec les curseurs ou en tirant les deux poignées rouges : l'aire colorée est calculée avec une primitive de f − g entre les abscisses d'intersection.",
-  aRetenir:"Aire = ∫<sub>a</sub><sup>b</sup> (courbe du dessus − courbe du dessous) dx, où a et b sont les abscisses d'intersection. On trouve a et b en résolvant f(x) = g(x). Pour p = −2 et q = 0, les courbes se coupent en x = −1 et x = 2 et l'aire vaut 9.",
-  piege:"Si tu inverses les courbes (dessous − dessus), tu obtiens un résultat négatif : une aire géométrique n'est jamais négative. Et on n'intègre pas f seule moins g seule sans regarder laquelle est au-dessus.",
-  build:function(k,S){
-    var c=M6.canvas(k,.78,340), P=S.draw.palette;
-    var p=k.slider("p (g(x) = x² + p·x + q)",-3,3,0.1,-2,"",null);
-    var q=k.slider("q",-4,2,0.1,0,"",null);
-    var ro=k.readouts(["Abscisses d'intersection","∫ (f − g)","∫ (g − f)","Aire géométrique"]);
-    var ax=null;
-    k.draw(function(){
-      c.clear(); var pp=p.value, qq=q.value, fs=M6.fs(c,12);
-      var disc=pp*pp-8*(qq-4); var sq=Math.sqrt(disc), r1=(-pp-sq)/4, r2=(-pp+sq)/4;
-      var f=function(x){return 4-x*x;}, g=function(x){return x*x+pp*x+qq;};
-      ax=S.draw.axes(c,{x0:-3.5,x1:3.5,y0:-6,y1:6,xl:"x",yl:"y",stepX:1,stepY:2});
-      S.draw.area(c,ax,f,r1,r2,P.green,0.3,g);
-      S.draw.fn(c,ax,f,P.mat,3); S.draw.fn(c,ax,g,P.red,3);
-      [r1,r2].forEach(function(r){ S.draw.line(c,ax.X(r),ax.Y(f(r)),ax.X(r),ax.Y(0),P.violet,1.2,[3,3]); S.draw.dot(c,ax.X(r),ax.Y(f(r)),6,P.violet); S.draw.label(c,S.fmt(r,2),ax.X(r),ax.Y(0)+(f(r)>0?16:-16),{color:P.violet,size:fs}); });
-      S.draw.legend(c,[[P.mat,"f(x) = 4 − x²"],[P.red,"g(x) = x² + p·x + q"]],ax.R-8,ax.T+4,{align:"right"});
-      var H=function(x){return -2*x*x*x/3-pp*x*x/2+(4-qq)*x;};
-      var I=H(r2)-H(r1);
-      var mx=(r1+r2)/2, my=(f(mx)+g(mx))/2; S.draw.label(c,"aire "+S.fmt(Math.abs(I),2),ax.X(mx),ax.Y(my),{color:P.green,size:M6.fs(c,13)});
-      M6.handle(S,c,ax.X(0),ax.Y(g(0)),P.red,false,8); M6.handle(S,c,ax.X(2),ax.Y(g(2)),P.red,false,8);
-      ro.set(0,S.fmt(r1,3)+" et "+S.fmt(r2,3)); ro.set(1,S.fmt(I,3)); ro.set(2,S.fmt(-I,3)); ro.set(3,S.fmt(Math.abs(I),3));
-    });
-    M6.drag(c,function(){ return ax?[{x:ax.X(0),y:ax.Y(q.value)},{x:ax.X(2),y:ax.Y(4+2*p.value+q.value)}]:[]; },function(i,pt){ var v=ax.iy(pt.y);
-      if(i===0) q.set(M6.clamp(Math.round(v*10)/10,-4,2)); else p.set(M6.clamp(Math.round((v-4-q.value)/2*10)/10,-3,3)); k.redraw(); },{r:30});
+  resume:"Découpe la surface en tranches, pose-les sur l'axe : leur hauteur est f − g, leur aire totale est l'intégrale de f − g.",
+  but:"La courbe f(x) = 4 − x² est fixe. Règle g(x) = x² + p·x + q avec les curseurs, ou tire les deux poignées orange. Glisse dans le graphe du bas pour déplacer la tranche : sa hauteur est f(x) − g(x).",
+  aRetenir:"Aire = ∫<sub>a</sub><sup>b</sup> (courbe du dessus − courbe du dessous) dx, où a et b sont les abscisses d'intersection. On trouve a et b en résolvant f(x) = g(x). Pour p = −2 et q = 0, les courbes se coupent en x = −1 et x = 2 et l'aire vaut 9 unités d'aire.",
+  piege:"Si tu inverses les courbes (dessous − dessus), tu obtiens un résultat négatif : une aire géométrique n'est jamais négative. Regarde toujours quelle courbe est au-dessus avant d'intégrer la différence.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 22.5, T0 = 0, G = {}, drag = null, xs = 1, libre = true, vue = null, chute = 1;
+    var p = k.slider("p (g(x) = x² + p·x + q)", -3, 3, 0.1, -2, "", function(){ stop(1); }), q = k.slider("q", -4, 2, 0.1, 0, "", function(){ stop(1); });
+    var demo = D.demo(k, function(){ p.set(-2); q.set(0); libre = true; }), ro = k.readouts(["Abscisses d'intersection", "∫ (f − g)", "∫ (g − f)", "Aire géométrique"]), nt = D.note(k);
+    function stop(tombe){ if (demo.on || tombe && !drag) chute = tombe ? 0 : 1; demo.stop(); }
+    var TI = [[0, [["Quelle aire entre les deux courbes ?"]], ""],
+      [3.5, [["Elles se croisent en "], ["−1 et 2", D.RED]], "là, 4 − x^{2} = x^{2} − 2x"],
+      [7.4, [["Une tranche : "], ["f", CF], [" − "], ["g", CG]], "en x = 1, sa hauteur est 3 − (−1) = 4"],
+      [11.4, [["On pose les tranches sur l'axe"]], ""],
+      [16.6, [["Aire entre les courbes : "], ["9", CA]], ["l'intégrale du dessus moins le dessous, de −1 à 2", "intégrale du dessus moins le dessous"]]];
+    c.pointer(function(type, z){ var m = V.pt(z), best = null, bd = 30; if (!G.X) return;
+      (G.h || []).forEach(function(h){ var d = Math.hypot(m.x - h[1], m.y - h[2]); if (d < bd){ bd = d; best = h[0]; } }); if (!best && m.y > G.yb - 200 && m.y > G.ym && m.y < G.yb + 24) best = "x";
+      if (type === "move"){ c.cv.style.cursor = best ? (best === "x" ? "ew-resize" : "grab") : "default"; return; }
+      if (type === "down" && best){ stop(0); drag = best; if (best === "x") libre = false; }
+      if ((type === "down" || type === "drag") && drag){ var y = G.iy(m.y); if (drag === "q") q.set(D.clamp(Math.round(y * 10) / 10, -4, 2)); if (drag === "p"){ var xp = D.clamp((m.x - G.X(0)) / (G.X(1) - G.X(0)), 0.6, 2.6); p.set(D.clamp(Math.round((y - xp * xp - +q.value) / xp * 10) / 10, -3, 3)); } if (drag === "x") xs = G.ix(m.x); rendu(); }
+      if (type === "up") drag = null; });
+    function ga(P, Q){ function co(v, l){ if (Math.abs(v) < 1e-9) return ""; var a = Math.abs(v); return (v < 0 ? " − " : " + ") + (l && Math.abs(a - 1) < 1e-9 ? "" : D.nz(a, 1)) + l; } return "x^{2}" + co(P, "x") + co(Q, ""); }
+    function rendu(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), P = +p.value, Q = +q.value, i;
+      var dl = P * P - 8 * (Q - 4), sq = Math.sqrt(dl), r1 = (-P - sq) / 4, r2 = (-P + sq) / 4, A = dl * sq / 24, f = function(x){ return 4 - x * x; }, g = function(x){ return x * x + P * x + Q; }, e = function(x){ return f(x) - g(x); };
+      var dit = !on || t >= 3.5, res = !on || t >= 16.6, n2 = function(v){ return D.nz(v, 2); }, eg = function(v, d){ return D.sg(v, d == null ? 2 : d); };
+      if (on) D.head(ctx, W, h[1], h[2], null, 0.3 + 0.7 * D.u(t, h[0], h[0] + 0.25)); else D.head(ctx, W, [["Aire entre les courbes" + eg(A)], [n2(A), CA]], ["intégrale de f − g, de " + n2(r1) + " à " + n2(r2), "∫ (f − g) de " + n2(r1) + " à " + n2(r2)]);
+      D.card(ctx, 10, 92, W - 20, H - 102);
+      /* même échelle verticale en haut et en bas : une tranche garde sa hauteur quand elle tombe */
+      var bas = Math.min(g(D.clamp(-P / 2, r1, r2)), f(r1), f(r2), 0) - 0.95, hx = dl / 8 + 0.35, vc = {b:bas, h:hx}; if (!vue) vue = vc; var vb = on ? bas : vue.b, vh = on ? hx : vue.h;
+      var L = 34, R = W - 34, yT = 130, yB = H - 110, GA = 24, U = (yB - yT - GA) / (4.3 - vb + vh), X0 = W / 2, ux = (R - L) / 7, X = function(x){ return X0 + x * ux; }, y0 = yT + 4.3 * U, Y = function(y){ return y0 - y * U; }, Z = function(y){ return yB - y * U; };
+      G.X = X; G.ix = function(z){ return D.clamp((z - X0) / ux, r1, r2); }; G.iy = function(z){ return (y0 - z) / U; }; G.yb = yB; G.ym = yB - vh * U; if (!on && G.iy && !drag) xs = D.clamp(xs, r1, r2);
+      var ym = Y(vb);
+      D.T(ctx, "f(x) = 4 − x^{2}", 26, 112, {s:mob ? 14.5 : 16.5, w:800, c:CF, a:"left"}); D.T(ctx, "g(x) = " + ga(P, Q), W - 26, 112, {s:mob ? 14.5 : 16.5, w:800, c:CG, a:"right"});
+      /* axes */
+      D.line(ctx, [[L - 8, Y(0)], [R + 4, Y(0)]], "#8a95a3", 1.5); D.arrow(ctx, R - 4, Y(0), R + 14, Y(0), "#8a95a3", 1.5, 8); D.line(ctx, [[X(0), ym - 6], [X(0), yT]], "#8a95a3", 1.2); D.T(ctx, "x", R + 12, Y(0) + 14, {s:14, w:700, c:D.MUT});
+      for (i = -3; i <= 3; i++) D.line(ctx, [[X(i), Y(0) - 3], [X(i), Y(0) + 3]], "#8a95a3", 1.2);
+      /* tranches : u = avancement de la chute, un peu décalé de la gauche vers la droite */
+      var dx = (r2 - r1) / NT, peint = on ? D.lerp(r1, r2, D.ease(D.u(t, 0.25, 3.1))) : r2, tb = on ? D.u(t, 11.6, 16.2) : chute;
+      function quad(x0, x1, u, al){ var a = D.ease(u), q = [[X(x0), D.lerp(Y(f(x0)), Z(e(x0)), a)], [X(x1), D.lerp(Y(f(x1)), Z(e(x1)), a)], [X(x1), D.lerp(Y(g(x1)), Z(0), a)], [X(x0), D.lerp(Y(g(x0)), Z(0), a)]]; ctx.beginPath(); q.forEach(function(z, j){ ctx[j ? "lineTo" : "moveTo"](z[0], z[1]); }); ctx.closePath(); ctx.fillStyle = D.rgba(CA, al); ctx.fill(); if (al > 0.2){ D.line(ctx, [q[0], q[3]], D.rgba(CA, 0.55), 1); D.line(ctx, [q[1], q[2]], D.rgba(CA, 0.55), 1); } }
+      for (i = 0; i < NT; i++){ var a0 = r1 + i * dx, a1 = Math.min(a0 + dx, peint); if (a1 <= a0) break; var u = D.clamp((tb - 0.72 * i / NT) / 0.28, 0, 1); quad(a0, a1, 0, u > 0 || !on ? 0.16 : 0.34); if (u > 0) quad(a0, a1, u, 0.36); }
+      /* courbes, coupées au cadre */
+      function courbe(fn, col, tr, yh, yl, w, xa, xb){ var L1 = [], j, x, y; ctx.save(); ctx.beginPath(); ctx.rect(L - 10, yh, R - L + 20, yl - yh); ctx.clip(); for (j = 0; j <= 140; j++){ x = xa + (xb - xa) * j / 140; y = tr(fn(x)); L1.push([X(x), D.clamp(y, yh - 300, yl + 300)]); } D.line(ctx, L1, col, w); ctx.restore(); }
+      courbe(f, CF, Y, yT - 2, ym - 2, 3.4, -3.6, 3.6); courbe(g, CG, Y, yT - 2, ym - 2, 3.4, -3.6, 3.6);
+      /* graphe du bas : hauteur f − g */
+      D.line(ctx, [[L - 8, Z(0)], [R + 4, Z(0)]], D.INK, 1.8); D.arrow(ctx, R - 4, Z(0), R + 14, Z(0), D.INK, 1.8, 9); for (i = -3; i <= 3; i++){ D.line(ctx, [[X(i), Z(0) - 3], [X(i), Z(0) + 3]], D.INK, 1.4); D.T(ctx, D.fx(i, 0), X(i), Z(0) + 15, {s:13, w:700, c:D.MUT}); }
+      var tp = on ? D.u(t, 11.4, 12) : 1; ctx.save(); ctx.globalAlpha *= 0.35 + 0.65 * tp; courbe(e, CA, Z, Z(vh) - 4, Z(0) + 1, on ? 1.5 + 1.7 * D.u(t, 15.6, 16.4) : 3.2, r1, on ? D.lerp(r1, r2, tb < 0.05 ? 1 : 1) : r2); ctx.restore();
+      var gl = X(r1) - 26, dr = W - 26 - X(r2), lx = gl > dr ? 26 : W - 26; D.T(ctx, Math.max(gl, dr) > 122 ? "hauteur f − g" : "f − g", lx, Z(0) - 15, {s:14, w:800, c:CA, a:lx < W / 2 ? "left" : "right"});
+      /* croisements */
+      var oc = on ? D.u(t, 3.5, 3.9) : 1; if (oc > 0){ ctx.save(); ctx.globalAlpha *= oc; [r1, r2].forEach(function(r, j){ D.line(ctx, [[X(r), Y(f(r))], [X(r), Z(0)]], D.rgba(D.RED, 0.75), 1.4, [4, 4]); D.dot(ctx, X(r), Y(f(r)), D.RED, 6.5); var haut = f(r) > 0.45; D.T(ctx, n2(r), X(r) + (j ? 1 : -1) * (haut ? 15 : 20), haut ? Y(0) + 17 : Y(f(r)) + (Math.abs(f(r)) < 0.5 ? 17 : j ? 4 : 19), {s:15.5, w:800, c:D.RED, halo:true}); }); ctx.restore(); }
+      /* tranche suivie */
+      var xx = on ? (t < 7.4 ? peint : 1) : xs, ot = on ? (t < 3.3 ? 1 : t < 7.4 ? 0 : Math.min(D.u(t, 7.4, 7.8), 1 - D.u(t, 11.3, 11.6))) : 1;
+      if (ot > 0 && e(xx) > 0.02){ ctx.save(); ctx.globalAlpha *= ot; var fl = e(xx) * U > 26, dbl = function(yy0, yy1, w){ if (fl){ D.arrow(ctx, X(xx), (yy0 + yy1) / 2, X(xx), yy1, CA, w, 11); D.arrow(ctx, X(xx), (yy0 + yy1) / 2, X(xx), yy0, CA, w, 11); } else D.line(ctx, [[X(xx), yy0], [X(xx), yy1]], CA, w); };
+        dbl(Y(g(xx)), Y(f(xx)), on && t < 3.4 ? 2.6 : 4); if (!on) dbl(Z(0), Z(e(xx)), 4);
+        if (!on || t > 7.4){ var s = xx > (r1 + r2) / 2 + 0.01 ? -1 : 1, yl = (Y(f(xx)) + Y(g(xx))) / 2; if (on) D.T(ctx, "4", X(xx) - 15, yl, {s:22, w:800, c:CA}); D.disc(ctx, X(xx), Y(f(xx)), 4.5, CF); D.disc(ctx, X(xx), Y(g(xx)), 4.5, CG); if (on){ D.T(ctx, "f = 3", X(xx) + 10, Y(f(xx)) - 12, {s:16, w:800, c:CF, a:"left", halo:true}); D.T(ctx, "g = −1", X(xx), Y(g(xx)) + 17, {s:16, w:800, c:CG, halo:true}); }
+          else { D.dot(ctx, X(xx), Z(e(xx)), CA, 7); if (!drag && !libre) D.appel(ctx, X(xx), Z(e(xx)), 8, CA, T0); D.T(ctx, D.sg(xx, 2) === " = " && D.sg(e(xx), 2) === " = " ? n2(e(xx)) : n2(e(xx)), X(xx) + s * 13, Z(e(xx) / 2), {s:17, w:800, c:CA, a:s > 0 ? "left" : "right", halo:true}); } }
+        ctx.restore(); }
+      /* poignées de g */
+      G.h = []; var xh = g(2) > 4.05 ? (-P + Math.sqrt(P * P - 4 * (Q - 4.05))) / 2 : 2; if (!on){ [["q", 0, g(0)], ["p", xh, g(xh)]].forEach(function(z){ var hy = D.clamp(Y(z[2]), yT + 4, ym - 8); D.dot(ctx, X(z[1]), hy, CG, 8.5); D.disc(ctx, X(z[1]), hy, 3.2, CG); G.h.push([z[0], X(z[1]), hy]); if (!drag) D.appel(ctx, X(z[1]), hy, 9, CG, T0); }); }
+      /* formule */
+      var M = D.M, br = dit ? n2(r1) : "?", ba = dit ? n2(r2) : "?", al = on ? 0.45 + 0.55 * D.u(t, 16.4, 16.9) : 1; ctx.save(); ctx.globalAlpha *= on ? D.u(t, 3.5, 4) * al : 1; if (!on || t > 3.5) M.eq(ctx, [{g:"∫", b:br, h:ba}, ["\u200a(", "EN"], ["*f*", "BL"], [" − ", "EN"], ["*g*", "OR"], [") d*x*", "EN"], [res ? eg(A) + n2(A) : " = ?", "VE"]], W / 2, H - 55, {s:25, mx:W - 50}); ctx.restore();
+      V.end();
+      ro.set(0, dit ? D.nz(r1, 3) + " et " + D.nz(r2, 3) : "?"); ro.set(1, res ? D.nz(A, 3) : "?"); ro.set(2, res ? D.nz(-A, 3) : "?"); ro.set(3, res ? D.nz(A, 3) + " u.a." : "?");
+      nt(on ? (t < 3.5 ? "La surface verte est comprise entre les deux courbes, d'un croisement à l'autre." : t < 7.4 ? "On cherche où f(x) = g(x) : 4 − x² = x² − 2x, soit 2x² − 2x − 4 = 0, donc x = −1 ou x = 2." : t < 16.6 ? "Entre −1 et 2, f est au-dessus de g : une tranche a pour hauteur f(x) − g(x) = −2x² + 2x + 4." : "Une primitive de −2x² + 2x + 4 est −2x³/3 + x² + 4x. Entre −1 et 2 : 20/3 − (−7/3) = 9 unités d'aire.") : "En x" + eg(xs) + n2(xs) + " : f(x) − g(x)" + eg(e(xs)) + n2(e(xs)) + ". Les tranches du haut et du bas ont la même hauteur, donc la même aire. Si tu inverses, g − f donne " + n2(-A) + " : le signe est faux pour une aire."); }
+    k.draw(rendu);
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; vue = null; }
+      else { if (chute < 1) chute = Math.min(1, chute + dt / 1.5); var P = +p.value, Q = +q.value, dl = P * P - 8 * (Q - 4), sq = Math.sqrt(dl), r1 = (-P - sq) / 4, r2 = (-P + sq) / 4, gg = function(x){ return x * x + P * x + Q; }, b = Math.min(gg(D.clamp(-P / 2, r1, r2)), 4 - r1 * r1, 4 - r2 * r2, 0) - 0.95, a = Math.min(1, dt * 5); if (vue){ vue.b += (b - vue.b) * a; vue.h += (dl / 8 + 0.35 - vue.h) * a; } if (libre && !drag) xs = (r1 + r2) / 2 + (r2 - r1) * 0.42 * Math.sin(T0 * 0.7); }
+      rendu(); }).play();
   }
 });
+})();
+/* </v8 m6-c04-aire-entre-courbes> */
 
 SFA.sim({
   id:"m6-c04-aire-algebrique", ch:"c04", tag:"Aire algébrique",

@@ -345,44 +345,95 @@ function relation(l1, l2){
   if (norm(cr) < 1e-9){ var same = norm(cross(w, d1)) < 1e-9; return same ? "conf" : "para"; }
   return Math.abs(dot(w, cr)) < 1e-9 ? "sec" : "gauches";
 }
+/* <v8 m5-c09-cube-droites> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style labo épuré : un cube en tiges d'acier sur un plateau tournant ; deux droites ont l'air de se couper, puis le plateau tourne */
+var H = 620, PI = Math.PI, RA = PI / 180, OR = "#d9650f", BL = "#1a5fa8", VE = "#0f7a5c";
+var VX = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]], NM = "ABCDEFGH", LN = {AB:[0,1], BC:[1,2], CD:[2,3], DA:[3,0], EF:[4,5], FG:[5,6], GH:[6,7], HE:[7,4], AE:[0,4], BF:[1,5], CG:[2,6], DH:[3,7], AC:[0,2], BD:[1,3], EG:[4,6], FH:[5,7], AF:[0,5], AG:[0,6], BH:[1,7], CE:[2,4]};
+var FC = [[[0,3,2,1],[0,0,-1]], [[4,5,6,7],[0,0,1]], [[0,1,5,4],[0,-1,0]], [[3,7,6,2],[0,1,0]], [[0,4,7,3],[-1,0,0]], [[1,2,6,5],[1,0,0]]], AR = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function di(a, b){ return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; } function ps(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; } function pv(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; } function no(a){ return Math.sqrt(ps(a, a)); } function pt(a, d, t){ return [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t]; }
+/* position relative : r = conf, para, sec ou gauches ; P et Q = points les plus proches ; e = écart en arêtes */
+function rela(l1, l2){ var A = VX[LN[l1][0]], u = di(VX[LN[l1][1]], A), B = VX[LN[l2][0]], v = di(VX[LN[l2][1]], B), n = pv(u, v), w = di(B, A), a, b, c, d, e, den, s, t, P, R;
+  if (no(n) < 1e-9){ e = no(pv(w, u)) / no(u); s = ps(di(pt(B, v, 0.5), A), u) / ps(u, u); return {r:e < 1e-9 ? "conf" : "para", P:pt(A, u, s), Q:pt(B, v, 0.5), e:e}; }
+  a = ps(u, u); b = ps(u, v); c = ps(v, v); d = ps(u, w); e = ps(v, w); den = a * c - b * b; s = (c * d - b * e) / den; t = (b * d - a * e) / den; P = pt(A, u, s); R = pt(B, v, t); return {r:Math.abs(ps(w, n)) < 1e-9 ? "sec" : "gauches", P:P, Q:R, e:no(di(R, P))}; }
 SFA.sim({
   id:"m5-c09-cube-droites", ch:"c09", tag:"Classique",
   titre:"Cube tournant : parallèles, sécantes ou gauches ?",
-  resume:"Choisis deux droites du cube et fais-le tourner : leur position relative est exacte.",
-  but:"Choisis les droites d₁ (rouge) et d₂ (bleue), puis fais tourner le cube (glisse à la souris ou au doigt). Sur le dessin, elles peuvent paraître sécantes sans l'être. Ou lance le défi : devine la relation avant de tourner le cube.",
-  aRetenir:"Deux droites de l'espace sont soit coplanaires (parallèles ou sécantes), soit <b>gauches</b> (aucun plan ne les contient). Deux droites sans point commun ne sont pas forcément parallèles. Les droites sont prolongées à l'infini.",
+  resume:"Deux droites du cube ont l'air de se couper : fais tourner le plateau, leur vraie position apparaît.",
+  but:"Choisis les droites d₁ (orange) et d₂ (bleue), puis fais tourner le cube : glisse à la souris ou au doigt. Sur le dessin, elles peuvent paraître sécantes sans l'être. Tu peux aussi tirer deux droites au hasard, chercher leur position, puis afficher la réponse.",
+  aRetenir:"Deux droites de l'espace sont soit coplanaires (parallèles ou sécantes), soit non coplanaires, on dit aussi <b>gauches</b> (aucun plan ne les contient). Deux droites sans point commun ne sont pas forcément parallèles. Les droites sont prolongées à l'infini.",
   piege:"Sur un dessin, deux droites peuvent se croiser sans se couper : seul le raisonnement (ou une rotation) lève le doute. « Pas de point commun » ne veut pas dire « parallèles ».",
   build:function(k, S){
-    var c = k.canvas(440, {studio:true}), keys = Object.keys(LN), opts = keys.map(function(q){ return [q, "(" + q + ")"]; });
-    var pending = false, score = [0, 0], answered = null;
-    var s1 = k.select("Droite d₁ (rouge)", opts, "AB", function(){ pending = false; }), s2 = k.select("Droite d₂ (bleue)", opts, "CG", function(){ pending = false; });
-    var rt = rotCtl(k, c, {yaw:-30, pitch:25});
-    var auto = k.loop(function(dt){ rt.ys.set(((rt.ys.value + dt * 40 + 180) % 360) - 180); k.redraw(); });
-    k.button("▶ Faire tourner", function(){ auto.play(); }, true); k.button("Arrêter", function(){ auto.pause(); rt.stop(); });
-    k.button("🎯 Défi : question !", function(){
-      var want = ["para", "sec", "gauches"][Math.floor(Math.random() * 3)], a, b, t = 0;
-      do { a = keys[Math.floor(Math.random() * keys.length)]; b = keys[Math.floor(Math.random() * keys.length)]; t++; } while (relation(a, b) !== want && t < 500);
-      s1.set(a); s2.set(b); pending = true; answered = null;
-    });
-    ["para:Parallèles", "sec:Sécantes", "gauches:Gauches"].forEach(function(q){ var v = q.split(":")[0];
-      k.button(q.split(":")[1], function(){ if (!pending) return; var r = relation(s1.value, s2.value); score[1]++; if (r === v) score[0]++; answered = {ok:r === v, r:r}; pending = false; }); });
-    var ro = k.readouts(["Relation", "Score du défi"]); var nt = k.note("", "ok");
-    k.draw(function(){
-      c.clear(); var vw = view(c, rt.yaw(), rt.pitch());
-      drawCube(c, vw);
-      [[s1.value, P.red], [s2.value, P.acc]].forEach(function(q, qi){ var a = V[LN[q[0]][0]], b = V[LN[q[0]][1]], d = sub(b, a), e0 = [a[0] - 0.6*d[0], a[1] - 0.6*d[1], a[2] - 0.6*d[2]], e1 = [b[0] + 0.6*d[0], b[1] + 0.6*d[1], b[2] + 0.6*d[2]]; seg3(c, vw, e0, e1, S.draw.tint(q[1], 0.55), 2.6, [7, 4]); seg3(c, vw, a, b, q[1], 4.5);
-        var m = vw.pt(e1); S.draw.label(c, "d" + (qi ? "₂" : "₁"), m[0], m[1] - 12, {color:q[1], size:13}); });
-      hint(c, pending ? "Observe, tourne le cube, puis réponds avec les boutons" : "↻ glisse pour tourner le cube");
-      var r = relation(s1.value, s2.value);
-      var txt = {conf:"confondues (même droite)", para:"parallèles (distinctes)", sec:"sécantes (un seul point commun)", gauches:"gauches (non coplanaires)"}[r];
-      ro.set(0, pending ? "à deviner…" : txt); ro.set(1, score[0] + " / " + score[1]);
-      var msg = {conf:"Ce sont deux noms pour la même droite.", para:"Même direction, aucun point commun : elles sont dans un même plan et ne se coupent pas.", sec:"Elles sont dans un même plan et se coupent en un point.", gauches:"Directions différentes, aucun point commun : aucun plan ne contient les deux droites. Fais tourner le cube : sur le dessin elles peuvent sembler se couper, mais ce n'est qu'un effet de perspective."}[r];
-      if (pending) nt.set("<b>Défi :</b> les droites (" + s1.value + ") et (" + s2.value + ") sont-elles parallèles, sécantes ou gauches ? Tourne le cube avant de répondre.", "warn");
-      else if (answered) nt.set((answered.ok ? "<b>Bravo !</b> " : "<b>Pas tout à fait.</b> ") + "(" + s1.value + ") et (" + s2.value + ") : <b>" + txt + "</b>. " + msg, answered.ok ? "ok" : "warn");
-      else nt.set("(" + s1.value + ") et (" + s2.value + ") : <b>" + txt + "</b>. " + msg, r === "gauches" ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, keys = Object.keys(LN), opts = keys.map(function(q){ return [q, "(" + q + ")"]; }), st = {y:20, p:14, vy:0, vp:0}, last = null, cache = false, wake = 4;
+    var s1 = k.select("Droite d₁ (orange)", opts, "AB", function(){ cache = false; stop(); }), s2 = k.select("Droite d₂ (bleue)", opts, "CG", function(){ cache = false; stop(); });
+    var ry = k.slider("Rotation", -180, 180, 5, -30, "°", function(){ stop(); st.y = +ry.value; st.vy = st.vp = 0; }), rp = k.slider("Inclinaison", -80, 80, 5, 25, "°", function(){ stop(); st.p = +rp.value; st.vy = st.vp = 0; }), au = k.toggle("Rotation automatique", false, function(){ stop(); });
+    k.button("Tirer deux droites", function(){ stop(); var w = ["para", "sec", "gauches"][Math.floor(Math.random() * 3)], a, b, n = 0; do { a = keys[Math.floor(Math.random() * keys.length)]; b = keys[Math.floor(Math.random() * keys.length)]; n++; } while (rela(a, b).r !== w && n < 800); s1.set(a); s2.set(b); cache = true; wake = 2; }, true);
+    k.button("Voir la réponse", function(){ stop(); cache = false; wake = 2; });
+    var demo = D.demo(k, function(){ s1.set("AB"); s2.set("CG"); cache = false; if (au.value) au.set(false); demo.on = true; drive(0); }), ro = k.readouts(["Position relative", "Point commun", "Plan commun", "Plus petit écart"]), nt = D.note(k);
+    function stop(){ demo.stop(); wake = 3; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function regle(){ ry.set(Math.round((((st.y + 180) % 360 + 360) % 360 - 180) / 5) * 5); rp.set(Math.round(st.p / 5) * 5); }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ st.y = va(t, [[0, 24], [1.7, 15], [3.4, 24], [7, -62], [11.4, -50], [15.2, -28], [18.8, -34], [22, 24], [26, 24]]); st.p = va(t, [[0, 14], [3.4, 14], [7, 24], [18.8, 24], [22, 14]]); st.vy = st.vp = 0; regle(); }
+    var TI = [[0, "Ces deux droites se coupent-elles ?"],
+      [3.4, "On fait tourner le cube"],
+      [7.2, [["Non : "], ["une arête les sépare", VE]], ["(AB) passe par B, (CG) passe par C"]],
+      [11.2, "Ont-elles un plan commun ?", ["on fait pivoter un plan autour de (AB)"]],
+      [15.2, [["Non : "], ["(CG) ne fait que le percer", D.RED]], ["un seul point à la fois, jamais toute la droite"]],
+      [18.8, [["Ni sécantes, ni parallèles", D.RED]], ["elles sont non coplanaires : le dessin trompait", "non coplanaires : le dessin trompait"]]];
+    c.cv.style.cursor = "grab"; c.cv.style.touchAction = "pan-y";
+    c.pointer(function(type, q){ var p = V.pt(q); if (type === "down"){ stop(); last = p; st.vy = st.vp = 0; if (au.value) au.set(false); c.cv.style.cursor = "grabbing"; } else if (type === "drag" && last){ var a = (p.x - last.x) * 0.55, b = (p.y - last.y) * 0.4; st.y += a; st.p = D.clamp(st.p + b, -80, 80); st.vy = st.vy * 0.5 + a * 15; st.vp = st.vp * 0.5 + b * 15; last = p; regle(); wake = 3; } else if (type === "up"){ last = null; c.cv.style.cursor = "grab"; } });
+    /* tronçon de tige : bouts coupés net et un peu prolongés, pour que les tronçons se raccordent sans marque */
+    function tige(ctx, p, q, w, col, halo){ D.raw(ctx, function(){ var l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / l * 0.8, uy = (q[1] - p[1]) / l * 0.8, nx = -uy / 0.8, ny = ux / 0.8; if (nx + ny > 0){ nx = -nx; ny = -ny; } ctx.save(); ctx.lineCap = "butt"; function tr(cc, e, k){ ctx.strokeStyle = cc; ctx.lineWidth = e; ctx.beginPath(); ctx.moveTo(p[0] - ux + nx * k, p[1] - uy + ny * k); ctx.lineTo(q[0] + ux + nx * k, q[1] + uy + ny * k); ctx.stroke(); } if (halo) tr(halo, w + 7, 0); tr(D.shade(col, -0.24), w, 0); tr(col, w * 0.72, w * 0.07); tr(D.shade(col, 0.45), w * 0.24, w * 0.20); ctx.restore(); }); }
+    function enveloppe(P){ P = P.slice().sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; }); function m(L){ var o = []; L.forEach(function(p){ while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); }); o.pop(); return o; } return m(P).concat(m(P.slice().reverse())); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), l1 = s1.value, l2 = s2.value, R = rela(l1, l2), r = R.r, sec = r === "sec", qui = cache && !on, TR = {conf:"Confondues", para:"Parallèles", sec:"Sécantes", gauches:"Non coplanaires (gauches)"}[r];
+      var nI = -1; if (sec) VX.forEach(function(p, i){ if (no(di(p, R.P)) < 1e-6) nI = i; }); var nomI = nI >= 0 ? NM[nI] : "le centre " + (Math.abs(R.P[2] - 0.5) < 1e-6 && Math.abs(R.P[0] - 0.5) < 1e-6 && Math.abs(R.P[1] - 0.5) < 1e-6 ? "du cube" : "d'une face"), ec = D.nz(R.e, 2), ecT = (Math.abs(R.e - 1) < 1e-9 ? "1 arête" : "≈ " + ec + " arête");
+      if (on) D.head(ctx, W, h[1], h[2] || [""], null, D.u(t, h[0], h[0] + 0.3)); else if (qui) D.head(ctx, W, "Quelle est leur position ?", ["tourne le cube, puis affiche la réponse"]); else D.head(ctx, W, [[TR, r === "gauches" ? D.RED : r === "conf" ? D.INK : VE]], [r === "gauches" ? "aucun point commun, aucun plan commun" : r === "para" ? "un plan commun, aucun point commun" : sec ? "un plan commun, un point commun : " + nomI : "deux noms pour la même droite"]);
+      /* ---- projection : légère perspective, le cube tourne autour de son axe vertical ---- */
+      var ys = st.y * RA, pp = st.p * RA, cy = Math.cos(ys), sy = Math.sin(ys), cp = Math.cos(pp), sp = Math.sin(pp), sc = Math.min((W - 52) / 1.98, 186), X0 = W / 2, Y0 = 342;
+      function P3(p){ var x = p[0] - 0.5, y = p[1] - 0.5, z = p[2] - 0.45, x1 = x * cy - y * sy, y1 = x * sy + y * cy, d = y1 * cp - z * sp, f = 1 / (1 + d / 7); return [X0 + x1 * sc * f, Y0 - (y1 * sp + z * cp) * sc * f, d, f]; }
+      function cerc(rr, z, a0, a1, n){ var L = []; for (var i = 0; i <= n; i++){ var a = a0 + (a1 - a0) * i / n; L.push(P3([0.5 + rr * Math.cos(a), 0.5 + rr * Math.sin(a), z])); } return L; }
+      function chemin(L){ ctx.beginPath(); L.forEach(function(p, i){ ctx[i ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.closePath(); }
+      /* plateau tournant gradué (il s'efface quand on regarde par-dessous) */
+      var ap = D.clamp((st.p + 4) / 12, 0.10, 1), zb = -0.44; function plateau(){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= ap; var b = cerc(1.0, zb - 0.09, 0, 2 * PI, 72), h0 = cerc(1.0, zb, 0, 2 * PI, 72), g, i; if (!dk){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.28)"; ctx.shadowBlur = 20; ctx.shadowOffsetY = 12; chemin(b); ctx.fillStyle = "#8b98a8"; ctx.fill(); ctx.restore(); }
+          g = D.lin(ctx, X0 - 1.0 * sc, 0, X0 + 1.0 * sc, 0, dk ? [[0, "#2a3b56"], [0.35, "#5d7398"], [1, "#22314a"]] : [[0, "#9aa7b7"], [0.35, "#e9eef4"], [1, "#8593a5"]]); chemin(enveloppe(b.concat(h0))); ctx.fillStyle = g; ctx.fill(); chemin(h0); ctx.fillStyle = D.lin(ctx, 0, Y0, 0, Y0 + sc, dk ? [[0, "#22324d"], [1, "#2d4164"]] : [[0, "#eef2f7"], [1, "#fbfcfe"]]); ctx.fill(); ctx.strokeStyle = dk ? "#5f789f" : "#b9c5d3"; ctx.lineWidth = 1.2; ctx.stroke();
+          for (i = 0; i < 72; i++){ var a = i * PI / 36, q = cerc(0.965, zb, a, a, 1)[0], q1 = cerc(i % 6 ? 0.93 : 0.885, zb, a, a, 1)[0]; ctx.strokeStyle = dk ? "#7f97bb" : "#8b98a8"; ctx.lineWidth = i % 6 ? 0.8 : 1.5; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke(); }
+          /* ombre du cube sur le plateau */ ctx.filter = "blur(" + (sc * 0.035).toFixed(1) + "px)"; chemin([[0.04, 0.04], [1.10, 0.04], [1.10, 1.10], [0.04, 1.10]].map(function(z){ return P3([z[0], z[1], zb]); })); ctx.fillStyle = dk ? "rgba(0,6,18,.5)" : "rgba(30,50,80,.17)"; ctx.fill(); ctx.restore(); }); }
+      if (st.p >= 0) plateau();
+      /* ---- objets, du fond vers l'avant ---- */
+      var L = [], hal = on && t < 5 ? null : dk ? "#14213a" : "#f0f3f7", acier = dk ? "#8fa3bf" : "#93a1b3", we = Math.max(4, sc * 0.030), wd = Math.max(6, sc * 0.046), E = 0.34;
+      function seg(A, B, n, w, col, ho, dec, fl){ for (var i = 0; i < n; i++){ var a = P3(pt(A, di(B, A), i / n)), b = P3(pt(A, di(B, A), (i + 1) / n)); (function(a, b){ L.push([(a[2] + b[2]) / 2 - (dec || 0), function(){ tige(ctx, a, b, w * (a[3] + b[3]) / 2, col, ho); }, fl]); })(a, b); } }
+      FC.forEach(function(f){ var q = f[0].map(function(i){ return P3(VX[i]); }), d = (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, av = d < P3([0.5, 0.5, 0.5])[2]; L.push([d + (av ? -0.02 : 0.02), function(){ D.raw(ctx, function(){ chemin(q); ctx.fillStyle = dk ? "rgba(120,165,225,.07)" : "rgba(95,150,210," + (av ? 0.07 : 0.10) + ")"; ctx.fill(); }); }]); });
+      /* une arête portée par d₁ ou d₂ n'est pas redessinée en acier */ AR.forEach(function(e){ if ([l1, l2].some(function(l){ var z = LN[l]; return z[0] === e[0] && z[1] === e[1] || z[0] === e[1] && z[1] === e[0]; })) return; seg(VX[e[0]], VX[e[1]], 6, we, acier, null); });
+      VX.forEach(function(p){ var q = P3(p); L.push([q[2] - 0.03, function(){ D.raw(ctx, function(){ var rr = we * 1.25 * q[3]; D.disc(ctx, q[0], q[1], rr, D.rad(ctx, q[0] - rr * 0.35, q[1] - rr * 0.4, 0, rr * 1.5, dk ? [[0, "#e6eefb"], [0.5, "#8fa3bf"], [1, "#3c4f6e"]] : [[0, "#ffffff"], [0.5, "#a9b6c6"], [1, "#5b6a7e"]])); }); }]); });
+      var CC = [dk ? "#ff9d54" : OR, dk ? "#6fabff" : BL], BO = [l1, l2].map(function(l, i){ var A = VX[LN[l][0]], u = di(VX[LN[l][1]], A), a = pt(A, u, -E), b = pt(A, u, 1 + E), e1 = pt(A, u, 1); seg(a, A, 5, wd * 0.52, CC[i], hal, 0.035, i + 1); seg(A, e1, 14, wd, CC[i], hal, 0.045, i + 1); seg(e1, b, 5, wd * 0.52, CC[i], hal, 0.035, i + 1); return [a, b]; });
+      /* plan commun (ou plan qui pivote autour de d₁ pendant la démo) */
+      /* fl : droites contenues dans le plan (3 = les deux, 1 = d₁) ; elles se dessinent toujours par-dessus lui */
+      function nappe(Q3, col, al, fl){ var q = enveloppe(Q3.map(P3)), d = Q3.reduce(function(s, p){ return s + P3(p)[2]; }, 0) / Q3.length; L.forEach(function(o){ if (o[2] && (o[2] & fl) && o[0] > d) o[0] = d; }); L.push([d + 0.01, function(){ D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; ctx.beginPath(); ctx.rect(0, 88, W, H); ctx.clip(); chemin(q); ctx.fillStyle = D.rgba(col, dk ? 0.26 : 0.20); ctx.fill(); ctx.strokeStyle = D.rgba(col, 0.75); ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }); }]); }
+      var mont = !qui && (!on || t >= 7.2); if (!on && !qui && (r === "para" || sec)) { /* deux arêtes sécantes : un parallélogramme complet ; sinon l'enveloppe des deux droites */ var PL = BO[0].concat(BO[1]); if (sec && nI >= 0 && Math.abs(no(di(VX[LN[l1][1]], VX[LN[l1][0]])) - 1) < 1e-9 && Math.abs(no(di(VX[LN[l2][1]], VX[LN[l2][0]])) - 1) < 1e-9){ PL = []; BO[0].forEach(function(p){ BO[1].forEach(function(q){ PL.push([p[0] + q[0] - R.P[0], p[1] + q[1] - R.P[1], p[2] + q[2] - R.P[2]]); }); }); } nappe(PL, VE, 1, 3); }
+      var perce = null; if (on && t >= 11.4 && t < 18.9){ var th = va(t, [[11.4, 0], [13.2, 40], [15.2, 12], [17, 42], [18.9, 20]]) * RA, al = Math.min(D.u(t, 11.4, 12), 1 - D.u(t, 18.5, 18.9)), lo = 1.24 / Math.cos(th), z1 = function(x, s){ return [x, s * Math.cos(th), s * Math.sin(th)]; }; nappe([z1(-0.3, -0.2), z1(1.3, -0.2), z1(1.3, lo), z1(-0.3, lo)], VE, al, 1); perce = [1, 1, Math.tan(th)]; var qp = P3(perce); L.push([qp[2] - 0.3, function(){ D.dot(ctx, qp[0], qp[1], D.RED, 6.5); }]); }
+      /* plus petit écart entre les deux droites */
+      if (mont && !(on && t >= 11.2 && t < 18.8) && (r === "gauches" || r === "para")){ var a = P3(R.P), b = P3(R.Q); if (r === "gauches") L.push([Math.min(a[2], b[2]) - 0.3, function(){ var z = on ? Math.min(1, D.u(t, 7.2, 7.8)) : 1; ctx.save(); ctx.globalAlpha *= z; D.line(ctx, [a, b], VE, 4); D.disc(ctx, a[0], a[1], 5.5, VE); D.disc(ctx, b[0], b[1], 5.5, VE); ctx.restore(); }]); }
+      if (!on && !qui && sec){ var qi = P3(R.P); L.push([-9, function(){ D.dot(ctx, qi[0], qi[1], D.RED, 7.5); D.appel(ctx, qi[0], qi[1], 9, D.RED, T0); }]); }
+      L.sort(function(a, b){ return b[0] - a[0]; }).forEach(function(o){ o[1](); }); if (st.p < 0) plateau();
+      /* noms des sommets et des droites */
+      var ce = P3([0.5, 0.5, 0.5]), OC = []; VX.forEach(function(p, i){ var q = P3(p), x = q[0] - ce[0], y = q[1] - ce[1], l = Math.hypot(x, y) || 1, uy = y / l, ux = x / l; if (l < 12){ ux = 0.8; uy = -0.6; } OC.push([q[0] + ux * 19, q[1] + uy * 17]); D.T(ctx, NM[i], q[0] + ux * 19, q[1] + uy * 17, {s:16, w:800, c:D.INK, halo:true}); });
+      [l1, l2].forEach(function(l, i){ var b = P3(BO[i][1]), a = P3(BO[i][0]), q = b, g = P3(pt(BO[i][1], di(BO[i][1], BO[i][0]), 0.07)); if (b[1] < 104 || b[0] < 26 || b[0] > W - 26){ q = a; g = P3(pt(BO[i][0], di(BO[i][0], BO[i][1]), 0.07)); } /* le nom se décale s'il tombe sur une autre lettre */ var px = D.clamp(g[0], 24, W - 24), py = D.clamp(g[1], 98, H - 62), ok = [[0, 0], [20, 0], [-20, 0], [0, -20], [0, 20], [22, -20], [-22, -20], [38, 0], [-38, 0]].filter(function(z){ var X = px + z[0], Z = py + z[1]; return X > 22 && X < W - 22 && Z > 96 && OC.every(function(o){ return Math.abs(o[0] - X) > 17 || Math.abs(o[1] - Z) > 16; }); })[0] || [0, 0]; px += ok[0]; py += ok[1]; OC.push([px, py]); D.T(ctx, i ? "d₂" : "d₁", px, py, {s:17, w:900, c:i ? BL : D.OTX, halo:true}); });
+      if (on && t < 3.4){ /* point où l'image se croise */ var d1 = P3([0, 0, 0]), d2 = P3([1, 0, 0]), e1 = P3([1, 1, -E]), e2 = P3([1, 1, 1]), A1 = d2[0] - d1[0], B1 = e1[0] - e2[0], C1 = e1[0] - d1[0], A2 = d2[1] - d1[1], B2 = e1[1] - e2[1], C2 = e1[1] - d1[1], s0 = (C1 * B2 - C2 * B1) / (A1 * B2 - A2 * B1), xi = d1[0] + A1 * s0, yi = d1[1] + A2 * s0; ctx.save(); ctx.strokeStyle = D.RED; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(xi, yi, 17 + 2 * Math.sin(T0 * 4), 0, 6.2832); ctx.stroke(); ctx.restore(); D.T(ctx, "?", xi + 30, yi - 20, {s:26, w:900, c:D.RED, halo:true}); }
+      if (on && t >= 7.3 && t < 11.2){ var mb = P3([1, 0.5, 0]); D.tag(ctx, "[BC] : 1 arête", D.clamp(mb[0] + 8, 80, W - 80), mb[1] + 30, {s:14, c:VE}); }
+      /* pied de page : les deux droites */
+      var yb = H - 24; D.tag(ctx, "d₁ = (" + l1 + ")", 20, yb, {s:15, c:D.OTX, a:"left"}); D.tag(ctx, "d₂ = (" + l2 + ")", 20 + D.tagW(ctx, "d₁ = (" + l1 + ")", 15) + 8, yb, {s:15, c:BL, a:"left"}); if (!SFA.studio) D.T(ctx, mob ? "glisse : tourne" : "glisse pour tourner le cube", W - 20, yb, {s:13, w:700, c:D.MUT, a:"right"}); V.end();
+      /* cases et note */
+      var q0 = function(s, x){ return qui || on && t < s ? "?" : x; }; ro.set(0, q0(18.8, TR.toLowerCase())); ro.set(1, q0(7.2, r === "conf" ? "toute la droite" : sec ? nomI : "aucun")); ro.set(2, q0(15.2, r === "gauches" ? "aucun" : r === "conf" ? "une infinité" : "un seul")); ro.set(3, q0(7.2, r === "gauches" || r === "para" ? ecT : "0"));
+      nt(on ? (t < 7.2 ? "Une image est plate : deux droites peuvent s'y croiser sans se toucher dans l'espace." : t < 11.2 ? "Le segment [BC] va d'une droite à l'autre : elles ne se rencontrent jamais." : "Deux droites sont coplanaires si un même plan les contient toutes les deux.") : qui ? "Les droites (" + l1 + ") et (" + l2 + ") sont-elles parallèles, sécantes ou non coplanaires ? Fais tourner le cube avant de répondre." : "(" + l1 + ") et (" + l2 + ") : <b>" + TR.toLowerCase() + "</b>. " + {conf:"Ce sont deux noms pour la même droite.", para:"Même direction, aucun point commun : elles sont dans un même plan et ne se coupent pas.", sec:"Elles sont dans un même plan et se coupent en un point : " + nomI + ".", gauches:"Directions différentes, aucun point commun : aucun plan ne contient les deux droites. Le segment vert est le plus court chemin de l'une à l'autre."}[r], qui ? "warn" : ""); }
+    k.draw(function(){ wake = Math.max(wake, 1); render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); return; }
+      if (au.value && !last){ st.y += dt * 28; regle(); wake = 1; } else if (!last && Math.abs(st.vy) + Math.abs(st.vp) > 3){ st.y += st.vy * dt; st.p = D.clamp(st.p + st.vp * dt, -80, 80); var z = Math.pow(0.05, dt); st.vy *= z; st.vp *= z; regle(); wake = 1; } if ((wake -= dt) > 0 || last || rela(s1.value, s2.value).r === "sec") render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c09-cube-droites> */
 
 /* 2. Section plane d'un cube */
 function sectionPoly(n, d){
@@ -612,35 +663,97 @@ SFA.sim({
 /* </v8 m5-c09-cavaliere> */
 
 /* 4. Droites gauches */
+/* <v8 m5-c09-gauches> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : une route au sol et un pont ; vues du ciel elles se croisent, mais elles n'ont pas de point commun ; on pose le pont au sol (sécantes), on le relève (gauches), on l'aligne (parallèles) */
+var Q = D.Q, H = 620, PI = Math.PI, RA = PI / 180, OR = "#d9650f", OT = "#b85200", BL = "#1f66b5", VE = "#0f7a5c", CR = "#c8372d", U = 0.60, a0 = -1.25, a1 = 1.25, b0 = -0.72, b1 = 1.34, LR = 0.12;
 SFA.sim({
   id:"m5-c09-gauches", ch:"c09", tag:"Pour aller plus loin",
   titre:"De sécantes à gauches à parallèles",
-  resume:"d₁ est fixe, d₂ glisse : à quel moment passe-t-on de sécantes à gauches ?",
-  but:"d₁ (rouge) est l'axe horizontal du sol. d₂ (bleue) est à la hauteur h et tourne d'un angle φ. Trouve les valeurs de h et φ qui rendent les droites sécantes, gauches, puis parallèles (essaie les boutons, puis tourne la scène).",
-  aRetenir:"Si h = 0, d₂ est dans le plan du sol, comme d₁ : sécantes (φ ≠ 0) ou parallèles (φ = 0). Si h ≠ 0 et φ ≠ 0, aucun plan ne contient les deux droites : gauches, à distance h l'une de l'autre. Si h ≠ 0 et φ = 0, elles sont parallèles dans deux plans horizontaux.",
+  resume:"Une route au sol, un pont à la hauteur h : à quel moment passe-t-on de sécantes à gauches ?",
+  but:"d₁ (orange) est une route au sol. d₂ (bleue) est à la hauteur h et tourne d'un angle φ. Attrape la poignée du milieu du pont pour changer h, celle du bout pour changer φ, et glisse ailleurs pour tourner la maquette. Trouve les valeurs de h et de φ qui rendent les droites sécantes, gauches, puis parallèles.",
+  aRetenir:"Si h = 0, d₂ est dans le plan du sol, comme d₁ : sécantes (φ ≠ 0) ou parallèles (φ = 0). Si h ≠ 0 et φ ≠ 0, aucun plan ne contient les deux droites : elles sont non coplanaires (gauches), à distance h l'une de l'autre. Si h ≠ 0 et φ = 0, elles sont parallèles, dans deux plans horizontaux différents, mais un plan oblique les contient toutes les deux.",
   piege:"Gauches ne veut pas dire « loin » : pour h très petit mais non nul, les droites restent gauches. Et il suffit que h = 0 pour les rendre coplanaires.",
   build:function(k, S){
-    var c = k.canvas(440);
-    var h = k.slider("Hauteur h de d₂", 0, 2, 0.25, 1, "", function(){ pre.set(""); }), ph = k.slider("Angle φ de d₂", 0, 90, 15, 45, "°", function(){ pre.set(""); });
-    var pre = k.seg("Cas types", [["s", "Sécantes"], ["g", "Gauches"], ["p", "Parallèles"]], "g", function(v){ var q = {s:[0, 45], g:[1, 45], p:[1, 0]}[v]; h.set(q[0]); ph.set(q[1]); });
-    var rt = rotCtl(k, c, {yaw:-35, pitch:30});
-    var ro = k.readouts(["Relation", "Distance entre les droites"]); var nt = k.note("", "ok");
-    k.draw(function(){
-      c.clear(); var H = h.value, f = ph.value * PI / 180, ctx = c.ctx, R = 3;
-      var vw = view(c, rt.yaw(), rt.pitch(), Math.min(c.W * 0.105, c.H * 0.15), {ctr:[0, 0, 0.8], D:14});
-      var sq = function(z, col, edge){ var pp = [[-R, -R, z], [R, -R, z], [R, R, z], [-R, R, z]].map(vw.pt); poly(c, pp, col, edge, 1.4); };
-      var gridG = function(z){ ctx.save(); ctx.strokeStyle = "rgba(138,149,163,.35)"; ctx.lineWidth = 1; for (var t = -R + 1; t < R; t += 1){ var a = vw.pt([t, -R, z]), b = vw.pt([t, R, z]), a2 = vw.pt([-R, t, z]), b2 = vw.pt([R, t, z]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); } ctx.restore(); };
-      var para = Math.abs(Math.sin(f)) < 1e-9, rel = para ? "parallèles" : H === 0 ? "sécantes" : "gauches";
-      var dv = [Math.cos(f), Math.sin(f), 0], p0 = [0, 1, H];
-      var up = function(){ if (H > 0){ sq(H, S.draw.tint(P.acc, 0.1), S.draw.tint(P.acc, 0.5)); S.draw.label(c, "plan z = h", vw.pt([R, R, H])[0] - 4, vw.pt([R, R, H])[1] + 16, {color:P.acc, align:"right", size:11}); } seg3(c, vw, [p0[0] - 3.6 * dv[0], p0[1] - 3.6 * dv[1], H], [p0[0] + 3.6 * dv[0], p0[1] + 3.6 * dv[1], H], P.acc, 4.5); var e = vw.pt([p0[0] + 3.6 * dv[0], p0[1] + 3.6 * dv[1], H]); S.draw.label(c, "d₂", e[0], e[1] - 12, {color:P.acc, size:13}); };
-      var low = function(){ sq(0, "rgba(138,149,163,.16)", "rgba(138,149,163,.6)"); gridG(0); seg3(c, vw, [-R, 0, 0], [R, 0, 0], P.red, 4.5); var e = vw.pt([R, 0, 0]); S.draw.label(c, "d₁", e[0] + 14, e[1], {color:P.red, size:13}); };
-      var perp = function(){ if (rel === "gauches"){ var x0 = -Math.cos(f) / Math.sin(f); if (Math.abs(x0) <= R){ seg3(c, vw, [x0, 0, 0], [x0, 0, H], P.green, 3.5, [5, 3]); var m = vw.pt([x0, 0, H / 2]); S.draw.label(c, "h = " + F(H, 2), m[0] + 14, m[1], {color:P.green, align:"left", size:12}); } } };
-      if (rt.pitch() >= 0){ low(); perp(); up(); } else { up(); perp(); low(); }
-      hint(c);
-      var dist = para ? Math.sqrt(1 + H * H) : H;
-      ro.set(0, rel); ro.set(1, rel === "sécantes" ? "0 (point commun)" : F(dist, 2));
-      nt.set(rel === "sécantes" ? "h = 0 : d₂ est dans le plan du sol avec d₁ ; sa direction diffère (φ ≠ 0) : elles se coupent au point d'abscisse " + F(-Math.cos(f) / Math.sin(f), 2) + "." : rel === "gauches" ? "h > 0 et φ ≠ 0 : pas de point commun, pas parallèles, aucun plan commun. La distance entre les droites est h (segment vert, mesuré verticalement)." : "Même direction : parallèles. Elles sont dans un même plan, à distance " + F(dist, 2) + ".", rel === "gauches" ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26.5, T0 = 0, G = {}, mem = {}, tient = null, orb = Q.orbite(c), v = {h:1, f:45, e:0.72, r:0}, vis = {h:1, f:45, e:0, r:0};
+    function libre(){ stop(); pre.set(""); }
+    var hs = k.slider("Hauteur h de d₂", 0, 2, 0.25, 1, "", libre), ph = k.slider("Angle φ de d₂", 0, 90, 15, 45, "°", libre);
+    var pre = k.seg("Cas types", [["s", "Sécantes"], ["g", "Gauches"], ["p", "Parallèles"]], "g", function(z){ stop(); var q = {s:[0, 45], g:[1, 45], p:[1, 0]}[z]; hs.set(q[0]); ph.set(q[1]); pre.set(z); });
+    var ciel = k.toggle("Regarder du ciel", false, stop), demo = D.demo(k, function(){ orb.remet(); ph.set(45); if (ciel.value) ciel.set(false); demo.on = true; drive(0); }), ro = k.readouts(["Position relative", "Point commun", "Plan commun", "Distance entre les droites"]), nt = D.note(k);
+    function stop(){ if (demo.on) vis = {h:v.h, f:v.f, e:v.e}; demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ; e = hauteur de la caméra (0,72 : presque à la verticale) ---- */
+    function drive(t){ v = {h:va(t, [[11.3, 1], [13.6, 0], [18.2, 0], [20.2, 1]]), f:45, e:va(t, [[3.5, 0.72], [6.5, -0.10], [11.2, -0.06], [13.6, 0.06], [18.2, 0.06], [20.4, -0.10], [24.8, -0.10], [26.4, 0.72]])}; hs.set(Math.round(v.h * 4) / 4); ph.set(45); pre.set(v.h > 0.99 ? "g" : v.h < 0.01 ? "s" : ""); }
+    var TI = [[0, "Ces deux routes se rencontrent-elles ?"],
+      [3.4, "On descend pour mieux voir"],
+      [6.6, [["Non : "], ["la bleue est un pont", BL]], ["droites gauches : aucun plan ne les contient toutes les deux", "gauches : aucun plan ne les contient"]],
+      [11.2, "On pose le pont au sol"],
+      [13.7, [["Au sol : "], ["elles se coupent", CR]], ["droites sécantes, toutes les deux dans le plan du sol", "sécantes, dans le plan du sol"]],
+      [18.1, "On relève le pont"],
+      [20.3, [["Pont : non. "], ["Carrefour : oui.", CR]], ["gauches si h ≠ 0, sécantes si h = 0"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), z = null; if (!demo.on) (G.po || []).forEach(function(o){ if (Math.hypot(p.x - o[1], p.y - o[2]) < 26) z = o[0]; }); if (orb.geste(type, p, z || tient || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = z ? "grab" : p.y < G.yc ? "move" : "default"; return; }
+      if (type === "down" && z){ tient = {q:z, y:p.y, h:+hs.value}; } if (type === "drag" && tient){ pre.set(""); if (tient.q === "h") hs.set(D.clamp(Math.round((tient.h + (tient.y - p.y) / (G.Y.vz * U)) * 4) / 4, 0, 2)); else { var w = G.Y.inv(p.x, p.y, +hs.value * U), g = Math.atan2(w[1] - U, w[0]) / RA; if (G.bout < 0) g += g < 0 ? 180 : -180; ph.set(D.clamp(Math.round(g / 15) * 15, 0, 90)); } } if (type === "up") tient = null; });
+    function part(ctx, o, f){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); f(); ctx.restore(); } }
+    /* d₂ coupée aux bords de la maquette : deux paramètres le long de sa direction */
+    function borne(f){ var ca = Math.cos(f), sa = Math.sin(f), lo = -9, hi = 9; [[0, ca, a0, a1], [U, sa, b0, b1]].forEach(function(z){ if (Math.abs(z[1]) < 1e-9) return; var p = (z[2] - z[0]) / z[1], q = (z[3] - z[0]) / z[1]; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); }); return [lo, hi]; }
+    /* voiture : solides convexes, faces cachées enlevées, quel que soit le cap et la vue ; (pa, pb, pc) = position, g = cap */
+    function voiture(x, Y, pa, pb, pc, g, col){ var K = 0.80, cg = Math.cos(g) * K, sg = Math.sin(g) * K, n = Y.n, se = Y.ry / Y.rx, ce = Y.vz / Y.rx, vw = [ce * Y.prof(1, 0) / Y.rx, ce * Y.prof(0, 1) / Y.rx, se]; if (n) col = D.shade(col, -0.12);
+      function P(p){ return [pa + p[0] * cg - p[1] * sg, pb + p[0] * sg + p[1] * cg, pc + p[2] * K]; } function nor(p, q, t){ var u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], w = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], z = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(z[0], z[1], z[2]) || 1; return [z[0] / l, z[1] / l, z[2] / l]; }
+      function face(L, cl, ct, dec){ var W = L.map(P), N = nor(W[0], W[1], W[2]), m0 = [0, 0, 0], o; W.forEach(function(p){ m0[0] += p[0] / L.length; m0[1] += p[1] / L.length; m0[2] += p[2] / L.length; }); o = N[0] * (m0[0] - ct[0]) + N[1] * (m0[1] - ct[1]) + N[2] * (m0[2] - ct[2]); if (o < 0) N = [-N[0], -N[1], -N[2]]; if (N[0] * vw[0] + N[1] * vw[1] + N[2] * vw[2] <= 0.01) return false; Y.poly(x, W, D.shade(cl, 0.20 * Math.max(0, N[2]) - 0.05 * Math.max(0, N[1]) - 0.27 * Math.max(0, N[0]) + (dec || 0))); return true; }
+      function solide(b, z0, h, z1, cl, vitre){ var B = [[b[0], -b[2], z0], [b[1], -b[2], z0], [b[1], b[2], z0], [b[0], b[2], z0]], T = [[h[0], -h[2], z1], [h[1], -h[2], z1], [h[1], h[2], z1], [h[0], h[2], z1]], ct = P([(b[0] + b[1]) / 2, 0, (z0 + z1) / 2]), i; for (i = 0; i < 4; i++){ var j = (i + 1) % 4, F = [B[i], B[j], T[j], T[i]]; if (face(F, cl, ct) && vitre){ var I4 = function(u, w){ return [0, 1, 2].map(function(q){ return D.lerp(D.lerp(F[0][q], F[1][q], u), D.lerp(F[3][q], F[2][q], u), w); }); }; (i % 2 ? [[0.1, 0.9]] : [[0.1, 0.47], [0.54, 0.9]]).forEach(function(z){ face([I4(z[0], 0.12), I4(z[1], 0.12), I4(z[1], 0.84), I4(z[0], 0.84)], vitre, ct); }); } } face(T, cl, ct); }
+      function roue(px, sd){ var w = [], i; for (i = 0; i < 14; i++){ var t = i / 14 * 6.2832; w.push(P([px + 0.036 * Math.cos(t), sd * 0.073, 0.036 + 0.036 * Math.sin(t)])); } Y.poly(x, w, n ? "#0b1220" : "#1c2532"); }
+      Y.poly(x, [[-0.17, -0.085, 0.002], [0.19, -0.085, 0.002], [0.19, 0.10, 0.002], [-0.17, 0.10, 0.002]].map(P), n ? "#000814" : "#1d2530", 0.35); var lat = P([0, 1, 0]), ld = (lat[0] - pa) * vw[0] + (lat[1] - pb) * vw[1] > 0 ? 1 : -1; roue(-0.10, -ld); roue(0.10, -ld);
+      solide([-0.165, 0.165, 0.072], 0.028, [-0.16, 0.155, 0.069], 0.092, col); solide([-0.115, 0.075, 0.064], 0.092, [-0.085, 0.022, 0.052], 0.150, col, n ? "#7fa9d6" : "#bfe1f7"); roue(-0.10, ld); roue(0.10, ld); }
+    /* ruban de route : de s0 à s1 le long d'une droite (pa, pb) + s(ca, sa), demi-largeur w, à la hauteur z */
+    function ruban(x, Y, o, s0, s1, w, z, col, al){ var n = [-o.sa * w, o.ca * w], p = function(s, k){ return [o.pa + s * o.ca + k * n[0], o.pb + s * o.sa + k * n[1], z]; }; Y.poly(x, [p(s0, -1), p(s1, -1), p(s1, 1), p(s0, 1)], col, al); }
+    function route(x, Y, o, s0, s1, z, lc){ var n = Y.n; ruban(x, Y, o, s0, s1, LR, z, n ? "#c3cfdf" : "#f1f4f8"); ruban(x, Y, o, s0, s1, LR * 0.88, z + 0.001, n ? "#34435a" : "#68748a"); var A = Y.I(o.pa + s0 * o.ca, o.pb + s0 * o.sa, z + 0.002), B = Y.I(o.pa + s1 * o.ca, o.pb + s1 * o.sa, z + 0.002); D.line(x, [A, B], lc, Math.max(3, Y.S * 0.042)); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), yc = G.yc = 474, h = D.titre(t, TI), E = on ? v : vis, hh = E.h * U, f = E.f * RA, hn = +hs.value, fn = +ph.value, ca = Math.cos(f), sa = Math.sin(f), br = borne(f), d2 = {pa:0, pb:U, ca:ca, sa:sa}, d1 = {pa:0, pb:0, ca:1, sa:0}, sol = hh < 0.012, para = fn === 0, rel = para ? "p" : hn === 0 ? "s" : "g", x0 = sa > 0.05 ? -U * ca / sa : -99, dans = x0 > a0 + 0.05 && x0 < a1 - 0.05, dist = para ? Math.sqrt(1 + hn * hn) : hn;
+      Q.fond(ctx, c.W, c.H); if (on) Q.head(ctx, W, h[1], h[2], 0.3 + 0.7 * D.u(t, h[0], h[0] + 0.25)); else Q.head(ctx, W, rel === "g" ? [["Droites gauches", BL], [" : aucun plan commun"]] : rel === "s" ? [["Droites sécantes", CR], [" : un point commun"]] : [["Droites parallèles", VE], [" : même direction"]], rel === "g" ? ["non coplanaires, à la distance h = " + D.nz(hn, 2)] : rel === "s" ? ["h = 0 : les deux droites sont dans le plan du sol"] : hn === 0 ? ["toutes les deux dans le plan du sol, à la distance 1"] : ["un plan oblique les contient, distance " + D.sg(dist, 2).trim().replace("=", "").trim() + " " + D.nz(dist, 2)]);
+      /* ---- vue : la maquette remplit toujours le cadre ---- */
+      var zt = Math.max(0.55, hh + 0.10), ob = {a:D.clamp(orb.a - 0.52, -0.72, 0.74), e:D.clamp(orb.e + E.e, -0.42, 0.90)}, Y1 = Q.vue(1, 0, 0, dk, ob), bb = [9, -9, 9, -9]; [[a0, b0, -0.2], [a1, b0, -0.2], [a1, b1, -0.2], [a0, b1, -0.2], [a0, b0, 0.3], [0, U, zt], [br[0] * ca, U + br[0] * sa, zt], [br[1] * ca, U + br[1] * sa, zt]].forEach(function(p){ var q = Y1.I(p[0], p[1], p[2]); bb = [Math.min(bb[0], q[0]), Math.max(bb[1], q[0]), Math.min(bb[2], q[1]), Math.max(bb[3], q[1])]; });
+      var SS = Math.min((W - 18) / (bb[1] - bb[0]), (yc - 94) / (bb[3] - bb[2]), 168), Y = G.Y = Q.vue(SS, W / 2 - SS * (bb[0] + bb[1]) / 2, (80 + yc - 8) / 2 - SS * (bb[2] + bb[3]) / 2, dk, ob), I3 = function(a, b, z){ return Y.I(a, b, z); };
+      var cO = dk ? "#ff9d54" : "#ee7a1e", cB = dk ? "#6fabff" : "#2b7de0";
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "g" + Y.S.toFixed(2) + Y.CY.toFixed(1), function(x){ Y.socle(x, a0, a1, b0, b1, {sol:"herbe", ep:0.15, pas:0.206}); });
+        if (sol && !(on && t > 13 && t < 13.7)) Y.poly(ctx, [[a0, b0, 0.001], [a1, b0, 0.001], [a1, b1, 0.001], [a0, b1, 0.001]], VE, rel === "s" ? 0.16 : 0.10);
+        route(ctx, Y, d1, a0, a1, 0.002, cO); if (sol) route(ctx, Y, d2, br[0], br[1], 0.004, cB); if (sol && sa > 0.05) ruban(ctx, Y, d1, x0 - LR * 0.86 / Math.max(0.4, sa), x0 + LR * 0.86 / Math.max(0.4, sa), LR * 0.86, 0.006, dk ? "#34435a" : "#68748a");
+        if (sol && sa > 0.05){ [[d1, a0, a1, cO], [d2, br[0], br[1], cB]].forEach(function(o){ D.line(ctx, [I3(o[0].pa + o[1] * o[0].ca, o[0].pb + o[1] * o[0].sa, 0.007), I3(o[0].pa + o[2] * o[0].ca, o[0].pb + o[2] * o[0].sa, 0.007)], o[3], Math.max(3, Y.S * 0.042)); }); }
+        /* ombre du pont sur le sol */ if (!sol) ruban(ctx, Y, d2, br[0], br[1], LR * (1.05 + hh * 0.25), 0.005, dk ? "#000814" : "#14301c", 0.20 / (1 + hh * 0.5));
+        /* voitures : au carrefour, elles passent l'une après l'autre ; sur le pont, l'une au-dessus de l'autre */
+        var c1 = dans ? (x0 - a0) / (a1 - a0) : 0.5, s0 = Math.hypot(x0, U) * (x0 < 0 ? -1 : 1), c2 = dans ? D.clamp((s0 - br[0]) / (br[1] - br[0]), 0, 1) : 0.5, off = 0.5 * (1 - D.clamp(E.h / 0.5, 0, 1)), q1 = ((T0 / 6 + 0.25) % 1 + 1) % 1, q2 = ((T0 / 6 + 0.25 - c1 + c2 + off) % 1 + 1) % 1, fo = function(q){ return D.clamp(Math.min(q, 1 - q) * 16 - 0.6, 0, 1); }, p1 = D.lerp(a0, a1, q1), s2 = D.lerp(br[0], br[1], q2), pc2 = [s2 * ca, U + s2 * sa];
+        function auto1(){ part(ctx, fo(q1), function(){ voiture(ctx, Y, p1, 0, 0.008, 0, "#e8792a"); }); } function auto2(z){ part(ctx, fo(q2), function(){ voiture(ctx, Y, pc2[0], pc2[1], z, f, "#2f78d6"); }); }
+        var L = [[p1, 0.02, auto1], [-0.86, 1.10, function(){ Y.maison(ctx, -1.06, 0.98, 0.30, 0.24, 0.20, "#f2e3cc", {toit:"pente", ne:1, nf:2}); }], [-0.52, 1.18, function(){ Y.arbre(ctx, -0.52, 1.18, 0.34, T0); }], [1.06, -0.48, function(){ Y.arbre(ctx, 1.06, -0.48, 0.36, T0 + 2); }], [0.74, -0.56, function(){ Y.arbre(ctx, 0.74, -0.56, 0.27, T0 + 4); }]];
+        if (sol) L.push([pc2[0], pc2[1], function(){ auto2(0.010); }]); else for (var i = 0; i < 5; i++){ var sp = D.lerp(br[0] + 0.10, br[1] - 0.10, i / 4), pa = sp * ca, pb = U + sp * sa; if (Math.abs(pb) < LR + 0.07) continue; (function(pa, pb){ L.push([pa, pb, function(){ Y.cyl(ctx, pa, pb, 0, 0.036, Math.max(0.005, hh - 0.035), dk ? "#8ea0ba" : "#d3dae3"); }]); })(pa, pb); }
+        Y.trie(ctx, L);
+        /* tablier du pont */
+        if (!sol){ var nx = -sa, ny = ca, w = LR * 1.06, ep = Math.min(0.035, hh * 0.8), cd = dk ? "#71829d" : "#e4e9ef", bo = function(s, k, z){ return [s * ca + k * nx * w, U + s * sa + k * ny * w, z]; }, fc = function(s, k, s3, k3, no, cl){ if (Y.prof(no[0], no[1]) > 0) Y.poly(ctx, [bo(s, k, hh - ep), bo(s3, k3, hh - ep), bo(s3, k3, hh), bo(s, k, hh)], cl); };
+          fc(br[0], 1, br[1], 1, [nx, ny], D.shade(cd, -0.16)); fc(br[0], -1, br[1], -1, [-nx, -ny], D.shade(cd, -0.16)); fc(br[1], -1, br[1], 1, [ca, sa], D.shade(cd, -0.30)); fc(br[0], -1, br[0], 1, [-ca, -sa], D.shade(cd, -0.30)); ruban(ctx, Y, d2, br[0], br[1], w, hh, cd); route(ctx, Y, d2, br[0], br[1], hh + 0.001, cB);
+          var gc = function(k){ var A = bo(br[0], k, hh + 0.055), B = bo(br[1], k, hh + 0.055), cg = dk ? "#b9c8dc" : "#8795a7"; D.line(ctx, [I3(A[0], A[1], A[2]), I3(B[0], B[1], B[2])], cg, 1.8); for (var i = 0; i <= 12; i++){ var s = D.lerp(br[0], br[1], i / 12), p = bo(s, k, hh), q = bo(s, k, hh + 0.055); D.line(ctx, [I3(p[0], p[1], p[2]), I3(q[0], q[1], q[2])], cg, 1.2); } }, av = Y.prof(nx, ny) > 0 ? 1 : -1; gc(-av); auto2(hh + 0.003); gc(av); }
+        /* plan commun des parallèles, plus petit écart */
+        var mo = on ? D.u(t, 6.6, 7.2) * (1 - D.u(t, 11.1, 11.4)) + D.u(t, 20.3, 20.8) * (1 - D.u(t, 24.6, 25)) : 1, cv = dk ? "#4fd0a2" : VE;
+        if (!on && para && Math.abs(E.f) < 0.5) { Y.poly(ctx, [[a0, 0, 0.01], [a1, 0, 0.01], [a1, U, hh + 0.01], [a0, U, hh + 0.01]], VE, 0.26); D.line(ctx, [I3(0, 0, 0.01), I3(0, U, hh + 0.01)], cv, 4); }
+        if (!sol && !(para && !on) && dans) part(ctx, mo, function(){ var A = I3(x0, 0, 0.01), B = I3(x0, 0, hh); D.line(ctx, [A, B], dk ? "#16243a" : "#ffffff", 7); D.line(ctx, [A, B], cv, 4); [A, B].forEach(function(p){ D.disc(ctx, p[0], p[1], 6.5, "#ffffff"); D.disc(ctx, p[0], p[1], 4.6, cv); }); });
+        if (sol && sa > 0.05 && dans && (!on || t >= 13.7)){ var J = I3(x0, 0, 0.01); D.disc(ctx, J[0], J[1], 9, "#ffffff"); D.disc(ctx, J[0], J[1], 6.2, dk ? "#ff8a80" : CR); D.appel(ctx, J[0], J[1], 10, CR, T0); }
+      });
+      /* étiquettes */
+      var e1 = Y.prof(1, 0) > 0 ? a1 : a0, P1 = I3(a1 - 0.16, 0, 0.01), s2b = br[0] + 0.12, P2 = I3(s2b * ca, U + s2b * sa, hh + 0.01); var rc = I3((br[1] - 0.10) * ca, U + (br[1] - 0.10) * sa, hh); Q.tag(ctx, D.clamp(P1[0] + 2, 30, W - 30), !on && Math.hypot(rc[0] - P1[0], rc[1] - P1[1] - 32) < 30 ? P1[1] - 32 : Math.min(P1[1] + 32, yc - 18), [["d₁", OT, 16]], P1[0], P1[1], W); if (P2[1] - 34 < 96){ /* bout du pont trop haut : étiquette à côté */ Q.tag(ctx, P2[0] + (P2[0] < W / 2 ? 48 : -48), Math.max(P2[1] + 8, 94), [["d₂", BL, 16]], P2[0] + (P2[0] < W / 2 ? 8 : -8), P2[1] + 6, W); } else Q.tag(ctx, D.clamp(P2[0] - 4, 30, W - 30), P2[1] - 34, [["d₂", BL, 16]], P2[0], P2[1], W);
+      if (!sol && dans && !(para && !on) && (on ? t >= 6.8 && t < 11.1 || t >= 20.5 && t < 24.6 : 1)){ var Mh = I3(x0, 0, hh * 0.45), rb = I3((br[1] - 0.10) * ca, U + (br[1] - 0.10) * sa, hh), dx = mob ? 54 : 66, sg = !on && Math.abs(Mh[0] - dx - rb[0]) < 52 && Math.abs(Mh[1] + 10 - rb[1]) < 32 || Mh[0] - dx < 46 ? 1 : -1; Q.tag(ctx, D.clamp(Mh[0] + sg * dx, 46, W - 46), Mh[1] + 10, [["h = " + D.nz(on ? 1 : hn, 2), VE, 15]], Mh[0] + sg * 3, Mh[1], W); }
+      if (!on){ var q = I3(0, U, hh + 0.01), be = Y.prof(ca, sa) > 0 && false ? br[0] : br[1], r = I3((br[1] - 0.10) * ca, U + (br[1] - 0.10) * sa, hh + 0.01); G.bout = 1; G.po = [["h", q[0], q[1]], ["f", r[0], r[1]]]; G.po.forEach(function(o){ D.raw(ctx, function(){ D.disc(ctx, o[1], o[2], 9.5, "#ffffff"); ctx.strokeStyle = dk ? "#6fabff" : BL; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(o[1], o[2], 8.4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = dk ? "#2f78d6" : BL; if (o[0] === "h"){ [-1, 1].forEach(function(z){ ctx.beginPath(); ctx.moveTo(o[1], o[2] + z * 5.2); ctx.lineTo(o[1] - 3.2, o[2] + z * 1.2); ctx.lineTo(o[1] + 3.2, o[2] + z * 1.2); ctx.fill(); }); } else { ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(o[1], o[2], 3.6, 0.6, 5.2); ctx.stroke(); } }); }); } else G.po = [];
+      if (!SFA.studio) orb.conseil(ctx, mob ? 84 : 92, yc - 15, T0);
+      /* ---- carte : vue de dessus, vue de côté, bilan ---- */
+      var x1 = 12, wc = W - 24, hc = H - yc - 10, pw = mob ? 88 : 122, ph2 = hc - 40, kx = (pw - 14) / (a1 - a0), y1 = yc + 30; Q.carte(ctx, x1, yc, wc, hc); [0, 1].forEach(function(j){ var X0 = x1 + 10 + j * (pw + (mob ? 8 : 18)), cx = X0 + pw / 2; D.T(ctx, j ? "vue de côté" : "vue de dessus", cx, yc + 16, {s:mob ? 13 : 14, w:700, c:D.MUT}); D.raw(ctx, function(){ D.rr(ctx, X0, y1, pw, ph2, 7); ctx.fillStyle = dk ? "#1c2c46" : "#f1f6fb"; ctx.fill(); ctx.save(); ctx.clip();
+          if (!j){ var my = y1 + ph2 / 2 - (b0 + b1) / 2 * kx, L1 = [[cx + a0 * kx, my], [cx + a1 * kx, my]], L2 = [[cx + br[0] * ca * kx, my + (U + br[0] * sa) * kx], [cx + br[1] * ca * kx, my + (U + br[1] * sa) * kx]]; D.line(ctx, L1, cO, 4); D.line(ctx, L2, cB, 4); if (sol && dans && !para && (!on || t >= 13.7 && t < 18.1)){ D.disc(ctx, cx + x0 * kx, my, 6, "#ffffff"); D.disc(ctx, cx + x0 * kx, my, 4.2, dk ? "#ff8a80" : CR); } }
+          else { var gy = y1 + ph2 - 12, hy = gy - Math.min(hh * kx * (mob ? 1.25 : 1.1), ph2 - 24); ctx.fillStyle = dk ? "#2c4a3c" : "#cfe5c2"; ctx.fillRect(X0, gy, pw, 14); D.line(ctx, [[cx + a0 * kx, gy], [cx + a1 * kx, gy]], cO, 4); if (ca * (br[1] - br[0]) < 0.06) D.disc(ctx, cx, hy, 5, cB); else D.line(ctx, [[cx + br[0] * ca * kx, hy], [cx + br[1] * ca * kx, hy]], cB, 4, sol ? [9, 9] : null); if (!sol && hy < gy - 12){ var xh = dans && !para ? cx + x0 * kx : cx; D.line(ctx, [[xh, gy - 3], [xh, hy + 3]], dk ? "#4fd0a2" : VE, 2, [4, 3]); } } ctx.restore(); });
+      });
+      var xt = x1 + 10 + 2 * pw + (mob ? 8 : 18) + (mob ? 12 : 26), mx = x1 + wc - 8 - xt, su = !on || t >= 6.6 && t < 11.2 || t >= 13.7 && t < 18.1 || t >= 20.3, rl = on ? (E.h > 0.5 ? "g" : "s") : rel; [["point commun", su ? (rl === "s" ? (dans ? "un seul" : "un, plus loin") : "aucun") : "?", rl === "s" ? CR : D.INK], ["plan commun", su ? (rl === "g" ? "aucun" : rl === "s" || sol ? "le sol" : "oblique") : "?", rl === "g" ? D.INK : VE]].forEach(function(l, i){ var y = yc + 24 + i * 52; D.fit(ctx, l[0], xt, y, mx, {s:14, w:700, c:D.MUT, a:"left"}); D.fit(ctx, l[1], xt, y + 21, mx, {s:mob ? 18 : 20, w:900, c:l[1] === "?" ? D.MUT : l[2], a:"left"}); }); V.end();
+      /* cases et note */
+      var NR = {g:"non coplanaires (gauches)", s:"sécantes", p:"parallèles"}[on ? rl : rel], qx = su ? null : "?", hd = on ? (E.h > 0.5 ? 1 : 0) : hn; ro.set(0, qx || NR); ro.set(1, qx || (rl === "s" ? "un seul" : "aucun")); ro.set(2, qx || (rl === "g" ? "aucun" : rl === "s" || hn === 0 ? "le plan du sol" : "un plan oblique")); ro.set(3, qx || (rl === "s" ? "0" : rl === "p" ? (Math.abs(dist - 1) < 1e-9 ? "1" : "√(1 + h²) ≈ " + D.fx(dist, 2)) : "h = " + D.nz(hd, 2)));
+      nt(on ? (t < 6.6 ? "Du ciel, on voit deux droites qui se croisent. Il manque une information : la hauteur." : rl === "g" ? "Le segment vert, vertical, mesure l'écart entre les deux droites." : "Au sol, h = 0 : les deux droites sont dans le même plan et ont un point commun.") : rel === "s" ? "h = 0 : d₂ est dans le plan du sol avec d₁, et sa direction est différente (φ ≠ 0). Elles se coupent au point d'abscisse " + D.nz(-Math.cos(fn * RA) / Math.sin(fn * RA), 2) + (dans ? "." : ", en dehors de la maquette.") : rel === "g" ? "h > 0 et φ ≠ 0 : pas de point commun, pas la même direction, aucun plan commun. La distance entre les deux droites est h" + (dans ? " (segment vert)." : ", mesurée à la verticale de leur croisement, en dehors de la maquette.") : "φ = 0 : même direction, donc parallèles. " + (hn === 0 ? "Elles sont toutes les deux dans le plan du sol." : "Le plan vert, oblique, les contient toutes les deux ; leur distance est √(1² + h²) ≈ " + D.fx(dist, 2) + ".")); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { var a = Math.min(1, dt * 7), g = {h:+hs.value, f:+ph.value, e:ciel.value ? 0.72 : -0.06}; ["h", "f", "e"].forEach(function(q){ vis[q] += (g[q] - vis[q]) * a; if (Math.abs(g[q] - vis[q]) < 0.004) vis[q] = g[q]; }); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m5-c09-gauches> */
 })();

@@ -345,7 +345,7 @@ SFA.sim({
       /* rails présents : les fixes, puis le bleu */
       var R = []; if (fam.value) [-3, 0, 3].forEach(function(j){ var al = D.u(Math.abs(v.C - j), 0.62, 0.98); if (on) al *= j === 0 ? D.u(t, 7.2, 7.3) : j === 3 ? D.u(t, 17.6, 17.7) : D.u(t, 19.9, 20); if (al > 0.01) R.push([j, al, 0]); }); R.push([v.C, 1, 1]); R.sort(function(p, q){ return p[0] - q[0]; });
       function rail(q, al, b){ var N = 44, j, col = n ? (b ? "#4d9bff" : "#7d8fa8") : b ? "#2f7be0" : "#a3b1c2", fd = D.shade(col, -0.32), bo = D.shade(col, -0.5); ctx.save(); ctx.globalAlpha *= al;
-        for (j = 0; j < 5; j++){ var xx = -2 + j, zz = Z(xx, q); Y.boite(ctx, xx * KA - 0.03, -0.20, zz - 0.10, 0.06, 0.16, 0.05, n ? "#54688a" : "#8796a9"); }
+        for (j = 0; j < 5; j++){ var xx = -2 + j, zz = Z(xx, q); Y.boite(ctx, xx * KA - 0.03, -0.20, zz - 0.085, 0.06, 0.16, 0.05, n ? "#54688a" : "#8796a9"); }
         for (j = 0; j < N; j++){ var u0 = -2 + 4 * j / N, u1 = -2 + 4 * (j + 1) / N, z0 = Z(u0, q), z1 = Z(u1, q), A0 = u0 * KA, A1 = u1 * KA; Y.poly(ctx, [[A0, -0.11, z0], [A1, -0.11, z1], [A1, 0.11, z1], [A0, 0.11, z0]], D.shade(col, j % 2 ? 0.30 : 0.36)); Y.poly(ctx, [[A0, 0.11, z0], [A1, 0.11, z1], [A1, 0.11, z1 - 0.045], [A0, 0.11, z0 - 0.045]], fd); }
         [-0.085, 0.085].forEach(function(bb){ var L = []; for (j = 0; j <= N; j++){ var u = -2 + 4 * j / N; L.push(I(u * KA, bb, Z(u, q) + 0.012)); } D.line(ctx, L, bo, 2); }); ctx.restore(); }
       function chariot(q, al, b){ var s = m * kz / KA, l = Math.hypot(1, s), T = [1 / l, s / l], Nn = [-s / l, 1 / l], A0 = x * KA, z0 = Z(x, q) + 0.014, P = function(u, bb, w){ return [A0 + T[0] * u + Nn[0] * w, bb, z0 + T[1] * u + Nn[1] * w]; }, e = 0.13, col = n ? (b ? "#2f7be0" : "#63779a") : b ? "#1d5fb8" : "#7d8da1"; ctx.save(); ctx.globalAlpha *= al;
@@ -387,69 +387,83 @@ SFA.sim({
 })();
 /* </v8 m6-c03-famille> */
 
+/* <v8 m6-c03-reconstruire> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : f est le débit d'eau, F le niveau ; la cuve est à la même échelle que le graphique de F */
+var H = 620, BL = "#1d66c4", VE = "#0f7a5c", RO = "#c8372d";
 SFA.sim({
   id:"m6-c03-reconstruire", ch:"c03", tag:"Classique",
   titre:"Dessine f, la primitive F se construit toute seule",
-  resume:"Déplace les points de la courbe f : F monte quand f est positive, descend quand f est négative.",
-  but:"Fais glisser les points rouges verticalement (en haut). En bas, la primitive F (de valeur initiale réglable) se recalcule instantanément. Défi : rends l'aire algébrique de 0 à 6 égale à 0.",
-  aRetenir:"F'(x) = f(x) : F augmente là où f &gt; 0, diminue là où f &lt; 0, et possède un extremum là où f change de signe. La valeur F(b) − F(a) est l'aire algébrique entre f et l'axe de a à b.",
-  piege:"Le signe de f donne le <i>sens de variation</i> de F, pas le signe de F. F peut être négative alors que f est positive (si F part de très bas).",
-  build:function(k,S){
-    var c=M6.canvas(k,1.05,420), P=S.draw.palette;
-    var F0=k.slider("Valeur initiale F(0)",-3,3,0.5,0,"",null);
-    var xc=k.slider("Curseur x (aire cumulée)",0,6,0.1,3,"",null);
-    var pre={s:[1,2,2,0.5,-1,-2,-1],c:[0,1.6,2,1.6,0,-1.6,-2],p:[0.5,1,1.5,2,2,1.5,1],z:[1.5,1.5,1.5,-1.5,-1.5,-1.5,-1.5]};
-    var ys=pre.s.slice();
-    k.button("Courbe d'origine",function(){ ys=pre.s.slice(); });
-    k.button("Aire totale nulle",function(){ ys=pre.z.slice(); });
-    k.button("Toujours positive",function(){ ys=pre.p.slice(); });
-    var ro=k.readouts(["F(x) au curseur","Aire algébrique de 0 à x","F(6)","Extremums de F"]);
-    var nt=k.note("","warn"), drag=-1, g=null;
-    function f(x){ var i=Math.min(5,Math.max(0,Math.floor(x))); var t=x-i; return ys[i]*(1-t)+ys[i+1]*t; }
-    var FS=[];
-    function build(){ var h=0.05, s=F0.value; FS=[s]; for(var i=0;i<120;i++){ s+=(f(i*h)+f((i+1)*h))/2*h; FS.push(s); } }
-    function Fv(x){ var i=M6.clamp(x/0.05,0,120), a=Math.floor(i), b=Math.min(120,a+1); return FS[a]+(FS[b]-FS[a])*(i-a); }
-    function sub(off,h){ return {W:c.W,H:h,ctx:c.ctx,clear:c.clear}; }
-    k.draw(function(){
-      build(); c.clear(); var ctx=c.ctx, H=c.H, W=c.W, h1=Math.round(H*0.44), h2=H-h1-6, fs=M6.fs(c,12), X=xc.value;
-      /* panneau du haut : f */
-      var s1=sub(0,h1), axf=S.draw.axes(s1,{x0:0,x1:6,y0:-3,y1:3,xl:"x",yl:"f(x)",stepX:1,stepY:1,b:26});
-      var n=Math.max(4,Math.round(X/0.05)), i;
-      [[1,P.green,0.3],[-1,P.red,0.28]].forEach(function(q){ ctx.save(); ctx.beginPath(); if(q[0]>0) ctx.rect(axf.L,axf.T,axf.R-axf.L,axf.Y(0)-axf.T); else ctx.rect(axf.L,axf.Y(0),axf.R-axf.L,axf.B-axf.Y(0)); ctx.clip();
-        ctx.beginPath(); ctx.moveTo(axf.X(0),axf.Y(0)); for(i=0;i<=n;i++){ var xx=X*i/n; ctx.lineTo(axf.X(xx),axf.Y(f(xx))); } ctx.lineTo(axf.X(X),axf.Y(0)); ctx.closePath(); ctx.fillStyle=S.draw.tint(q[1],q[2]); ctx.fill(); ctx.restore(); });
-      for(i=0;i<6;i++) S.draw.line(c,axf.X(i),axf.Y(ys[i]),axf.X(i+1),axf.Y(ys[i+1]),P.green,3.2);
-      ys.forEach(function(y,i){ M6.handle(S,c,axf.X(i),axf.Y(y),P.red,drag===i,8); });
-      S.draw.label(c,"tire les points rouges",axf.R-6,axf.T+10,{align:"right",size:fs,color:P.red});
-      /* panneau du bas : F */
-      ctx.save(); ctx.translate(0,h1+6);
-      var s2=sub(0,h2), fl=Math.min.apply(null,FS), fh=Math.max.apply(null,FS), fp=(fh-fl)*0.1+0.5;
-      var axF=S.draw.axes(s2,{x0:0,x1:6,y0:Math.min(-2,fl-fp),y1:Math.max(2,fh+fp),xl:"x",yl:"F(x)",stepX:1,b:26});
-      S.draw.area(s2,axF,function(x){return Fv(x);},0,X,P.mat,0.1);
-      S.draw.fn(s2,axF,function(x){return Fv(x);},P.mat,3.2);
-      var ext=[];
-      for(var j=0;j<6;j++){ var a=ys[j],b=ys[j+1]; if(a*b<0){ var z=j+a/(a-b); ext.push({x:z,y:Fv(z),mx:a>0}); } else if(a===0&&j>0&&ys[j-1]*b<0){ ext.push({x:j,y:Fv(j),mx:ys[j-1]>0}); } }
-      ext.forEach(function(e){ S.draw.dot(s2,axF.X(e.x),axF.Y(e.y),7,P.violet); S.draw.label(s2,e.mx?"max":"min",axF.X(e.x)+9,axF.Y(e.y)+(e.mx?-14:16),{size:fs,color:P.violet,align:"left"}); });
-      M6.handle(S,s2,axF.X(X),axF.Y(Fv(X)),P.amber,false,7);
-      S.draw.line(s2,axF.X(0),axF.Y(F0.value),axF.X(X),axF.Y(F0.value),P.grey,1,[3,3]);
-      ctx.restore();
-      /* trait de liaison entre les deux panneaux */
-      S.draw.line(c,axf.X(X),axf.Y(f(X)),axf.X(X),h1+6+axF.Y(Fv(X)),P.amber,1.4,[4,4]); M6.handle(S,c,axf.X(X),axf.Y(f(X)),P.amber,false,6);
-      g={axf:axf,axF:axF,h1:h1};
-      var area=Fv(6)-F0.value;
-      ro.set(0,S.fmt(Fv(X),2)); ro.set(1,S.fmt(Fv(X)-F0.value,2)); ro.set(2,S.fmt(Fv(6),2)); ro.set(3,ext.length?ext.map(function(e){return (e.mx?"max ":"min ")+"en x ≈ "+S.fmt(e.x,2);}).join(" ; "):"aucun");
-      if(Math.abs(area)<0.05) nt.set("Défi réussi : l'aire algébrique de 0 à 6 vaut "+S.fmt(area,2)+" : les parties vertes et rouges se compensent exactement, donc F(6) = F(0).","ok");
-      else nt.set("Défi : rends l'aire algébrique de 0 à 6 égale à 0 (actuellement "+S.fmt(area,2)+"). Les aires vertes comptent +, les rouges −.","warn");
-    });
-    c.pointer(function(type,p){
-      if(!g) return;
-      if(type==="down"){ var best=-1,bd=34; ys.forEach(function(y,i){ var d=Math.hypot(g.axf.X(i)-p.x,g.axf.Y(y)-p.y); if(d<bd){bd=d;best=i;} }); drag=best; if(best<0&&p.y<g.h1){ xc.set(M6.clamp(Math.round(g.axf.ix(p.x)*10)/10,0,6)); k.redraw(); } }
-      if((type==="down"||type==="drag")&&drag>=0){ ys[drag]=M6.clamp(Math.round(g.axf.iy(p.y)*10)/10,-3,3); k.redraw(); }
-      if((type==="drag")&&drag<0){ xc.set(M6.clamp(Math.round((p.y<g.h1?g.axf.ix(p.x):g.axF.ix(p.x))*10)/10,0,6)); k.redraw(); }
-      if(type==="up") drag=-1;
-      if(type==="move"){ var near=ys.some(function(y,i){ return Math.hypot(g.axf.X(i)-p.x,g.axf.Y(y)-p.y)<30; }); c.cv.style.cursor=near?"ns-resize":"default"; }
-    });
+  resume:"f est un débit d'eau, F est le niveau dans la cuve. Tant que f est positive, le niveau monte, même si f diminue.",
+  but:"Tire les points de la courbe f (le débit) vers le haut ou le bas, puis fais avancer x : la primitive F (le niveau de l'eau) se trace en dessous, à la même échelle que la cuve.",
+  aRetenir:"F′(x) = f(x) : F augmente là où f &gt; 0, diminue là où f &lt; 0, et possède un extremum là où f change de signe. La valeur F(b) − F(a) est l'aire algébrique entre f et l'axe de a à b.",
+  piege:"Le signe de f donne le <i>sens de variation</i> de F, pas le signe de F. F peut être négative alors que f est positive (si F part de très bas). Et quand f diminue en restant positive, F continue de monter.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, drag = null, wake = 5;
+    var pre = {s:[1, 2, 2, 0.5, -1, -2, -1], p:[1, 2, 2, 0.5, 1, 0.5, 1], q:[0.5, 1, 1.5, 2, 2, 1.5, 1], z:[1.5, 1.5, 1.5, 0, -1.5, -1.5, -1.5]}, ys = pre.s.slice(), xv = 0;
+    var F0 = k.slider("Valeur initiale F(0)", -3, 3, 0.5, 0, "", stop), xc = k.slider("Curseur x", 0, 6, 0.1, 3, "", function(z){ stop(); xv = z; });
+    k.button("Courbe d'origine", function(){ stop(); ys = pre.s.slice(); }); k.button("Aire totale nulle", function(){ stop(); ys = pre.z.slice(); }); k.button("Toujours positive", function(){ stop(); ys = pre.q.slice(); });
+    var demo = D.demo(k, function(){ F0.set(0); drive(0); }), ro = k.readouts(["F(x) au curseur", "Aire algébrique de 0 à x", "F(6)", "Extremums de F"]), nt = D.note(k);
+    function stop(){ if (demo.on){ xv = Math.round(xv * 10) / 10; xc.set(xv); ys = ys.map(function(y){ return Math.round(y * 10) / 10; }); } demo.stop(); wake = 2; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]){ var u = D.u(t, L[i - 1][0], L[i][0]); r = D.lerp(L[i - 1][1], L[i][1], L[i][2] ? u : D.ease(u)); } return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    var Z0 = 3 + 1 / 3;
+    function drive(t){ xv = va(t, [[0, 0], [1.9, 2, 1], [3.4, 2.5, 1], [6.9, 3.1, 1], [7.8, Z0, 1], [11, Z0], [14.6, 6, 1], [22.4, 6], [23.3, 0], [27.3, 6, 1]]); var m = D.ease(D.u(t, 15.4, 17.3)) * (1 - D.ease(D.u(t, 22.4, 23.3))); ys = pre.s.map(function(y, i){ return D.lerp(y, pre.p[i], m); }); xc.set(xv); }
+    var TI = [[0, "Débit en baisse : le niveau baisse ?", ""],
+      [3.4, [["Débit en baisse, ", 0], ["niveau en hausse", BL]], ["le débit est encore positif : il entre toujours de l'eau", "il entre toujours de l'eau"]],
+      [7.8, [["Débit nul : ", 0], ["niveau maximal, 4,83", BL]], ["f change de signe : F passe par un maximum", "f change de signe, F est maximale"]],
+      [11, [["Débit négatif", RO], [" : le niveau descend", 0]], ["l'eau sort : F diminue là où f < 0", "l'eau sort : F diminue"]],
+      [15.1, "On remonte la fin de f", ["la courbe F se recalcule en même temps", "F se recalcule en même temps"]],
+      [17.5, [["f toujours ", 0], ["positive", VE], [" : F monte sans arrêt", 0]], ["le niveau final passe de 1,5 à 7", "niveau final : 7 au lieu de 1,5"]],
+      [22.4, "Le niveau suit le signe du débit", ["f positive : F monte ; f négative : F descend", "f > 0 : F monte ; f < 0 : F descend"]]];
+    function f(x){ var i = D.clamp(Math.floor(x), 0, 5), t = x - i; return ys[i] * (1 - t) + ys[i + 1] * t; }
+    function F(x){ var i, s = +F0.value, t; for (i = 0; i < 6; i++){ t = D.clamp(x - i, 0, 1); s += ys[i] * t + (ys[i + 1] - ys[i]) * t * t / 2; } return s; }
+    function extr(){ var L = [], j, p = 0, z = null; for (j = 0; j < 7; j++){ var y = Math.abs(ys[j]) < 1e-9 ? 0 : ys[j]; if (y === 0){ if (z === null) z = j; continue; } if (p * y < 0){ var x = z === null ? j - 1 + ys[j - 1] / (ys[j - 1] - y) : z; L.push({x:x, mx:p > 0, pl:z !== null && ys[j - 1] === 0 && z < j - 1}); } p = y; z = null; } return L; }
+    c.pointer(function(type, q){ var p = V.pt(q), A = G.A, B = G.B, b = -1, bd = 26, z; if (!A) return; wake = 6; ys.forEach(function(y, i){ var d = Math.hypot(A.X(i) - p.x, A.Y(y) - p.y); if (d < bd){ bd = d; b = i; } }); z = p.x > A.L - 12 && p.x < A.R + 14 && p.y > A.T - 20 && p.y < B.B + 22;
+      if (type === "move"){ c.cv.style.cursor = b >= 0 ? "ns-resize" : z ? "ew-resize" : "default"; return; } if (type === "down" && (b >= 0 || z)){ stop(); drag = {b:b}; }
+      if (drag && type !== "up"){ if (drag.b >= 0) ys[drag.b] = D.clamp(Math.round(A.iy(p.y) * 10) / 10, -3, 3); else { xv = D.clamp(Math.round(A.ix(p.x) * 10) / 10, 0, 6); xc.set(xv); } } if (type === "up") drag = null; render(); });
+    /* ---- appareils : tuyau, débitmètre, cuve ---- */
+    function cadran(ctx, x, y, r, v){ var dk = D.dk(ctx), a = function(q){ return (150 + (q + 3) * 40) * Math.PI / 180; }, i; D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = "rgba(15,27,45,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; D.disc(ctx, x, y, r + 5, D.lin(ctx, x, y - r, x, y + r, dk ? [[0, "#8fa5c4"], [1, "#4a5e7e"]] : [[0, "#f2f5f9"], [1, "#a9b6c6"]])); ctx.restore(); D.disc(ctx, x, y, r, dk ? "#101c30" : "#ffffff");
+        [[-3, 0, dk ? "#ff8a80" : RO], [0, 3, dk ? "#45c79b" : VE]].forEach(function(s){ ctx.beginPath(); ctx.arc(x, y, r - 6, a(s[0]), a(s[1])); ctx.strokeStyle = s[2]; ctx.lineWidth = 5; ctx.stroke(); }); for (i = -3; i <= 3; i++) D.line(ctx, [[x + Math.cos(a(i)) * (r - 3), y + Math.sin(a(i)) * (r - 3)], [x + Math.cos(a(i)) * (r - 11), y + Math.sin(a(i)) * (r - 11)]], dk ? "#cfe0f6" : "#13233a", 1.3);
+        D.line(ctx, [[x - Math.cos(a(v)) * 6, y - Math.sin(a(v)) * 6], [x + Math.cos(a(v)) * (r - 9), y + Math.sin(a(v)) * (r - 9)]], dk ? "#ffffff" : "#13233a", 2.6); D.disc(ctx, x, y, 4, dk ? "#ffffff" : "#13233a"); }); }
+    function tuyau(ctx, x, y0, y1, w){ var dk = D.dk(ctx); D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, dk ? [[0, "#4a5e7e"], [0.35, "#9fb3d1"], [1, "#3a4b68"]] : [[0, "#9aa8ba"], [0.35, "#eef2f7"], [1, "#8593a6"]]); ctx.fillRect(x - w / 2, y0, w, y1 - y0); }); }
+    function bride(ctx, x, y, w){ var dk = D.dk(ctx); D.raw(ctx, function(){ D.rr(ctx, x - w / 2, y - 4, w, 8, 3); ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, dk ? [[0, "#3a4b68"], [0.35, "#8fa5c4"], [1, "#2c3b55"]] : [[0, "#7f8da0"], [0.35, "#dfe6ee"], [1, "#6d7b8e"]]); ctx.fill(); }); }
+    function jet(ctx, x, y0, y1, w){ if (y1 - y0 < 1 || w < 0.4) return; D.raw(ctx, function(){ ctx.save(); ctx.fillStyle = D.lin(ctx, x - w / 2, 0, x + w / 2, 0, [[0, "#4d9fe6"], [0.4, "#a8d5fa"], [1, "#3c8cd6"]]); ctx.fillRect(x - w / 2, y0, w, y1 - y0); ctx.beginPath(); ctx.rect(x - w / 2, y0, w, y1 - y0); ctx.clip(); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.6; for (var i = 0; i < 9; i++){ var u = (T0 * 1.9 + i * 0.37) % 1, yy = y0 + u * (y1 - y0 + 14) - 7, xx = x + (((i * 0.618) % 1) - 0.5) * w * 0.7; ctx.beginPath(); ctx.moveTo(xx, yy - 6); ctx.lineTo(xx, yy + 6); ctx.stroke(); } ctx.restore(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, dk = D.dk(ctx), X = xv, fx = f(X), FX = F(X), su = on && t < 3.4, sg = fx > 0.005 ? 1 : fx < -0.005 ? -1 : 0, cs = sg > 0 ? VE : sg < 0 ? RO : D.INK, ar = FX - F0.value, i, N;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, [["f(x) = " + D.nz(fx, 2) + " : ", 0], [sg > 0 ? "F monte" : sg < 0 ? "F descend" : "F est à plat", cs]], ["F(x) = F(0) + aire algébrique = " + D.nz(+F0.value, 1) + (ar < -0.005 ? " − " : " + ") + D.nz(Math.abs(ar), 2) + D.sg(FX, 2) + D.nz(FX, 2), "F(x) = F(0) + aire" + D.sg(FX, 2) + D.nz(FX, 2)]);
+      var col = mob ? 92 : 136, xr = W - col, tx = W - col / 2 - 3, tw = mob ? 62 : 96; D.card(ctx, 10, 92, xr - 10, H - 102);
+      /* échelle verticale de F : couvre toute la courbe */
+      var fl = 1e9, fh = -1e9; for (i = 0; i <= 120; i++){ var q = F(i / 20); fl = Math.min(fl, q); fh = Math.max(fh, q); } var fp = (fh - fl) * 0.08 + 0.4, y0 = Math.min(-1, fl - fp), y1 = Math.max(2, fh + fp), st = D.nice((y1 - y0) / 5), yt = [], z; for (z = Math.ceil(y0 / st) * st; z < y1; z += st) yt.push([z, D.fx(z, st < 1 ? 1 : 0)]);
+      var xt = [0, 1, 2, 3, 4, 5, 6].map(function(z){ return [z, String(z)]; }), A = G.A = D.plot(ctx, {L:44, R:xr - 18, T:124, B:272, x0:0, x1:6, y0:-3, y1:3, xt:xt.map(function(z){ return [z[0]]; }), yt:[[-2, "−2"], [0, "0"], [2, "2"]]}), B = G.B = D.plot(ctx, {L:44, R:xr - 18, T:330, B:H - 58, x0:0, x1:6, y0:y0, y1:y1, xt:xt, yt:yt});
+      D.T(ctx, "f(x) : débit", 24, 107, {s:14.5, w:800, c:D.INK, a:"left"}); D.T(ctx, "F(x) : niveau", 24, 312, {s:14.5, w:800, c:BL, a:"left"}); D.T(ctx, "x", B.R + 2, B.B + 25, {s:14, w:700, c:D.MUT}); D.line(ctx, [[A.L, A.Y(0)], [A.R, A.Y(0)]], D.MUT, 1.4); if (y0 < 0) D.line(ctx, [[B.L, B.Y(0)], [B.R, B.Y(0)]], D.MUT, 1.2);
+      /* aire sous f, de 0 à x : vert en haut, rouge en bas */
+      [[1, VE], [-1, RO]].forEach(function(s){ ctx.save(); ctx.beginPath(); ctx.rect(A.L, s[0] > 0 ? A.T - 2 : A.Y(0), A.R - A.L, s[0] > 0 ? A.Y(0) - A.T + 2 : A.B - A.Y(0) + 2); ctx.clip(); ctx.beginPath(); ctx.moveTo(A.X(0), A.Y(0)); for (i = 0; i <= 90; i++) ctx.lineTo(A.X(X * i / 90), A.Y(f(X * i / 90))); ctx.lineTo(A.X(X), A.Y(0)); ctx.closePath(); D.raw(ctx, function(){ ctx.fillStyle = D.rgba(dk ? (s[0] > 0 ? "#45c79b" : "#ff8a80") : s[1], 0.24); ctx.fill(); }); D.line(ctx, ys.map(function(y, j){ return [A.X(j), A.Y(y)]; }), s[1], 3.2); ctx.restore(); });
+      /* F : tracée jusqu'à x ; la suite reste pâle hors démo */
+      if (!on){ N = []; for (i = 0; i <= 120; i++) N.push([B.X(i / 20), B.Y(F(i / 20))]); ctx.save(); ctx.globalAlpha = 0.32; D.line(ctx, N, BL, 3); ctx.restore(); }
+      N = []; for (i = 0; i <= 120; i++) N.push([B.X(X * i / 120), B.Y(F(X * i / 120))]); D.line(ctx, N, BL, 3.6);
+      var ex = extr(), xA = A.X(X), yA = A.Y(fx), yB = B.Y(FX); D.line(ctx, [[xA, yA], [xA, B.B]], D.MUT, 1.5, [4, 4]); D.line(ctx, [[xA, yB], [tx - tw / 2 - 4, yB]], BL, 1.6, [5, 4]);
+      ex.forEach(function(e){ if (on && X < e.x - 0.002) return; var px = B.X(e.x), py = B.Y(F(e.x)); D.disc(ctx, px, py, 5.5, BL); D.T(ctx, e.mx ? "max" : "min", px, py + (e.mx ? -17 : 18), {s:14, w:800, c:BL, halo:true}); });
+      /* tangente à F : sa pente est f(x) */
+      var pu = f(X) * (B.Y(0) - B.Y(1)) / (B.X(1) - B.X(0)), l = (mob ? 30 : 40) / Math.hypot(1, pu); D.line(ctx, [[Math.max(B.L, xA - l), yB + pu * (xA - Math.max(B.L, xA - l))], [Math.min(B.R + 8, xA + l), yB - pu * (Math.min(B.R + 8, xA + l) - xA)]], cs, 3.2); D.disc(ctx, xA, yB, 6, BL);
+      ys.forEach(function(y, j){ if (on && !(t > 15 && t < 17.6 && j > 3)) D.disc(ctx, A.X(j), A.Y(y), 4, D.INK); else { D.dot(ctx, A.X(j), A.Y(y), D.INK, drag && drag.b === j ? 8.5 : 6.5); if (!on && T0 % 7 < 2.5) D.appel(ctx, A.X(j), A.Y(y), 8, D.INK, T0); } }); D.dot(ctx, xA, yA, cs, 7.5);
+      /* installation : arrivée d'eau, débitmètre, cuve à l'échelle de F */
+      var r = mob ? 32 : 42, yc = mob ? 176 : 180, top = B.T - 10, bot = B.B + 8, w = Math.abs(fx) * (mob ? 4.6 : 6.4), sy = B.Y(FX), pw = mob ? 18 : 24, tl = tx - tw / 2, wa = function(x){ return sy + Math.sin(x * 0.11 + T0 * 4) * 1.5 * Math.min(1, Math.abs(fx)); };
+      tuyau(ctx, tx, 92, top - 14, pw); bride(ctx, tx, 100, pw + 12); bride(ctx, tx, top - 16, pw + 10); cadran(ctx, tx, yc, r, D.clamp(fx, -3, 3)); var pl = mob ? 66 : 84; D.card(ctx, tx - pl / 2, yc + r + 13, pl, 44, 8); D.T(ctx, mob ? "débit" : "débit f(x)", tx, yc + r + 25, {s:13, w:700, c:D.MUT}); D.T(ctx, (sg > 0 ? "+" : "") + D.nz(fx, 2), tx, yc + r + 43, {s:mob ? 17 : 18.5, w:800, c:cs});
+      tuyau(ctx, tx, bot, bot + 12, pw); if (fx < 0) jet(ctx, tx, bot + 12, H - 6, w); bride(ctx, tx, bot + 12, pw + 8); if (fx > 0) jet(ctx, tx, top - 12, sy + 2, w);
+      D.raw(ctx, function(){ D.rr(ctx, tl, top, tw, bot - top, 9); ctx.save(); ctx.clip(); ctx.fillStyle = dk ? "rgba(160,200,240,.07)" : "rgba(255,255,255,.55)"; ctx.fillRect(tl, top, tw, bot - top); if (fx > 0) jet(ctx, tx, top, sy + 2, w);
+        ctx.beginPath(); ctx.moveTo(tl, bot); for (i = 0; i <= 20; i++) ctx.lineTo(tl + tw * i / 20, wa(tl + tw * i / 20)); ctx.lineTo(tl + tw, bot); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, top, 0, bot, dk ? [[0, "#3f8fdd"], [1, "#174a86"]] : [[0, "#79bdf0"], [1, "#2f7fd0"]]); ctx.fill(); ctx.beginPath(); for (i = 0; i <= 20; i++) ctx[i ? "lineTo" : "moveTo"](tl + tw * i / 20, wa(tl + tw * i / 20)); ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(tl + 7, top, 5, bot - top); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(tl, top - 3); ctx.lineTo(tl, bot - 9); ctx.quadraticCurveTo(tl, bot, tl + 9, bot); ctx.lineTo(tl + tw - 9, bot); ctx.quadraticCurveTo(tl + tw, bot, tl + tw, bot - 9); ctx.lineTo(tl + tw, top - 3); ctx.strokeStyle = dk ? "#a9c4e6" : "#5d7289"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke(); });
+      var bas = bot - sy > 30; D.raw(ctx, function(){ D.T(ctx, su ? "?" : D.nz(FX, 2), tx, bas ? sy + 18 : sy - 14, {s:mob ? 17 : 20, w:800, c:bas || dk ? "#ffffff" : BL, halo:bas ? "rgba(20,70,130,.55)" : false, hw:3}); });
+      V.end();
+      ro.set(0, su ? "?" : D.nz(FX, 2)); ro.set(1, su ? "?" : D.nz(ar, 2)); ro.set(2, on && t < 14.6 ? "?" : D.nz(F(6), 2)); var sx = on ? ex.filter(function(e){ return X > e.x - 0.002; }) : ex; ro.set(3, sx.length ? sx.map(function(e){ return (e.mx ? "max" : "min") + " en x" + D.sg(e.x, 2) + D.nz(e.x, 2); }).join(" ; ") : on && t < 7.8 ? "?" : "aucun");
+      var tot = F(6) - F0.value; nt(su ? "Regarde le débit (cadran) et le niveau de la cuve : ce ne sont pas les mêmes courbes." : on ? "f(x) est la pente de F : le petit trait de couleur sur la courbe bleue s'incline comme le débit." : Math.abs(tot) < 0.005 ? "Aire algébrique de 0 à 6 : 0. Ce qui entre (vert) et ce qui sort (rouge) se compensent, donc F(6) = F(0)." : "Aire algébrique de 0 à 6 : " + D.nz(tot, 2) + ". Le vert compte + (l'eau entre), le rouge compte − (l'eau sort). F(x) est repérée par rapport au niveau 0, elle peut donc être négative.", !on && Math.abs(tot) < 0.005 ? "ok" : ""); }
+    k.draw(function(){ if (!demo.on) xv = +xc.value; wake = 3; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 m6-c03-reconstruire> */
 
 SFA.sim({
   id:"m6-c03-condition-initiale", ch:"c03", tag:"Condition initiale",

@@ -259,36 +259,126 @@ SFA.sim({
 /* </v8 us-c04-binomiale> */
 
 /* 2 ---------------------------------------------------------------- */
+/* <v8 us-c04-poisson> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : une boîte de Petri, ses colonies à compter ; quarante boîtes font l'histogramme, la loi de Poisson le prédit ; découpée en n cases, la même boîte donne la binomiale B(n ; λ/n) */
+var NB = 40, GR = 3806;   /* graine du tirage simulé */
+function inv(u, l){ var j = 0, s = pois(l, 0); while (u > s && j < 80){ j++; s += pois(l, j); } return j; }
+/* places des colonies d'une boîte (rayon 1), toujours dans le même ordre : quand λ grandit, des colonies s'ajoutent */
+var MEM = {};
+function places(g){ if (MEM[g]) return MEM[g]; var r = rng(g * 7919 + 13), L = [], n = 0; while (L.length < 46 && n++ < 6000){ var a = r() * 6.2832, d = Math.sqrt(r()) * 0.97, x = d * Math.cos(a), y = d * Math.sin(a); if (L.every(function(q){ return Math.hypot(q[0] - x, q[1] - y) > (L.length < 24 ? 0.135 : 0.1); })) L.push([x, y, 0.85 + 0.35 * r()]); } return (MEM[g] = L); }
+/* découpe du disque en n cases de même aire : des anneaux, chacun partagé en secteurs */
+function coupe(n){ var q = Math.max(1, Math.round(Math.sqrt(n / Math.PI))), m = [], r = [0], s = 0, j, v; for (j = 1; j <= q; j++){ v = j === q ? n - s : Math.max(1, Math.round(n * (2 * j - 1) / q / q)); m.push(v); s += v; r.push(Math.sqrt(s / n)); } return {m: m, r: r, n: n}; }
+function caseDe(C, x, y){ var d = Math.hypot(x, y), j = 0, a = (Math.atan2(y, x) + 6.283185307) % 6.283185307; while (j < C.m.length - 1 && d >= C.r[j + 1]) j++; return [j, Math.min(C.m[j] - 1, Math.floor(a / 6.283185307 * C.m[j]))]; }
+function partage(C, L){ var o = {}; L.forEach(function(q){ var z = caseDe(C, q[0], q[1]).join(); o[z] = (o[z] || 0) + 1; }); return o; }
+function multi(o){ var n = 0; for (var z in o) if (o[z] > 1) n++; return n; }
+/* boîte de la fin de la démo : quatre colonies, dont deux dans la même case si n = 40, et plus aucune ensuite */
+var BX = 1; (function(){ for (var g = 500; g < 4000; g++){ var L = places(g).slice(0, 4); if (Math.hypot(L[0][0] - L[1][0], L[0][1] - L[1][1]) < 0.19 && Math.hypot(L[0][0], L[0][1]) < 0.8 && multi(partage(coupe(40), L)) === 1 && !multi(partage(coupe(100), L)) && !multi(partage(coupe(200), L)) && !multi(partage(coupe(500), L))){ BX = g; return; } } })();
+function pp(v){ return v < 0.0005 ? D.fx(v, 5) : D.fx(v, v < 0.05 ? 4 : 3); }
+function pc1(v){ return D.nz(v * 100, v < 0.001 ? 3 : v < 0.01 ? 2 : 1) + "\u00a0%"; }
 SFA.sim({
   id: "us-c04-poisson", ch: "c04", tag: "Événements rares",
   titre: "Poisson : comptages rares et approximation de la binomiale",
-  resume: "Nombre de colonies, de désintégrations, de mutations : Poisson(λ) contre binomiale(n ; λ/n).",
-  but: "Fais varier λ (nombre moyen d'événements, aussi en glissant le repère sur l'axe) puis superpose la binomiale de même moyenne avec n croissant.",
+  resume: "Des colonies dans une boîte de Petri, 3 en moyenne : 40 boîtes font l'histogramme, la loi de Poisson le prédit, et la boîte découpée en cases explique d'où elle vient.",
+  but: "Clique la boîte pour en ouvrir une autre et compter ses colonies. Glisse λ sous l'axe, touche une barre pour lire sa probabilité, puis découpe la boîte en n cases de plus en plus fines : la binomiale B(n ; λ/n) rejoint Poisson.",
   aRetenir: "P(X = k) = e^(−λ)·λᵏ/k! ; E(X) = Var(X) = λ. La binomiale B(n ; p) tend vers Poisson(np) quand n est grand et p petit.",
   piege: "Poisson impose variance = moyenne. Si la variance observée est bien plus grande que la moyenne (agrégats, contagion), le modèle de Poisson ne convient pas.",
   build: function(k, S){
-    var c = ST.canvas(k, 300, .72, 400);
-    var lam = k.slider("λ (événements attendus)", 0.2, 15, 0.1, 3, ""), tg = k.toggle("Superposer la binomiale B(n ; λ/n)", true), n = k.slider("n de la binomiale", 20, 500, 10, 40, "");
-    var ro = k.readouts(["P(X = 0)", "P(X ≥ 1)", "Écart max Poisson–binomiale", "σ"]);
-    var nt = k.note("", "");
-    var lay = {};
-    ST.drag(c, function(){ return lay.ax ? [{id: "l", x: lay.ax.X(lam.value), y: lay.ax.Y(0), r: 16}] : []; }, function(id, q){ lam.set(ST.clamp(Math.round(lay.ax.ix(q.x) * 10) / 10, 0.2, 15)); k.redraw(); });
-    k.draw(function(){
-      c.clear();
-      var l = lam.value, N = n.value, kmax = Math.ceil(l + 4.5 * Math.sqrt(l) + 4), vp = [], vb = [], j, md = 0;
-      for (j = 0; j <= kmax; j++){ vp.push(pois(l, j)); vb.push(binom(N, l / N, j)); md = Math.max(md, Math.abs(vp[j] - vb[j])); }
-      var ymax = Math.max(Math.max.apply(null, vp), Math.max.apply(null, vb)) * 1.18;
-      var ax = S.draw.axes(c, {x0: -1, x1: kmax + 1, y0: 0, y1: ymax, xl: "k", yl: "P(X = k)", stepX: kmax > 24 ? 4 : 2, t: 24}); lay.ax = ax;
-      bars(c, ax, vp, 0, S.draw.tint(P.mat, .55));
-      if (tg.value){ vb.forEach(function(v, i){ var xa = ax.X(i - 0.42), xb = ax.X(i + 0.42); c.ctx.strokeStyle = P.red; c.ctx.lineWidth = 2; c.ctx.strokeRect(xa, ax.Y(v), xb - xa, ax.Y(0) - ax.Y(v)); }); }
-      S.draw.line(c, ax.X(l), ax.Y(0), ax.X(l), ax.T, S.draw.tint(P.ink, .5), 1.4, [4, 3]); S.draw.dot(c, ax.X(l), ax.Y(0), 7, P.ink);
-      S.draw.legend(c, [[S.draw.tint(P.mat, .7), "Poisson(λ)"]].concat(tg.value ? [[P.red, "binomiale B(n ; λ/n)"]] : []), c.W - 10, 10, {align: "right"});
-      ST.hint(c, "glisse λ", ax.X(l), ax.T + 10, P.ink);
-      ro.set(0, F(Math.exp(-l), 4)); ro.set(1, F(1 - Math.exp(-l), 4)); ro.set(2, tg.value ? F(md, 4) : "—"); ro.set(3, F(Math.sqrt(l), 2));
-      nt.set(tg.value ? (md < 0.005 ? "Les deux lois sont presque identiques (écart maximal " + F(md, 4) + ") : n grand et p petit." : "L'écart est visible : p = λ/n = " + F(l / N, 3) + " n'est pas assez petit. Augmente n.") : "E(X) = Var(X) = λ = " + F(l, 1) + ".", tg.value && md >= 0.005 ? "warn" : "ok");
-    });
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), G = {}, TF = 28;
+    var lam = k.slider("λ (événements attendus)", 0.2, 15, 0.1, 3, "", function(){ stop(); change(); }), tg = k.toggle("Superposer la binomiale B(n ; λ/n)", true, function(){ stop(); }), n = k.slider("n de la binomiale", 20, 500, 10, 40, "", function(){ stop(); tg.set(true); });
+    k.button("Ouvrir 40 boîtes", function(){ stop(); st.obs = []; st.file = NB; st.at = 0; }, true); k.button("Ouvrir une boîte", function(){ stop(); ouvre(); });
+    var demo = D.demo(k, start), ro = k.readouts(["P(X = 0)", "P(X ≥ 1)", "Écart max Poisson–binomiale", "σ"]), nt = D.note(k);
+    var st = {b: {u: 0.5, g: 1}, obs: [], file: 0, at: 0, age: 9, barres: 1, bin: 1, sel: null, T: 0, wake: 5, drag: false, br: 1}, NU = 1;
+    /* les 40 boîtes de la démo (tirage simulé, toujours le même) et l'instant où chacune s'ouvre */
+    var DEMO = [], QD = []; (function(){ var r = rng(GR), i, t = 1.75; for (i = 0; i < NB; i++){ DEMO.push({u: r(), g: 40 + i}); QD.push(t); t += i < 4 ? 0.6 : 0.085; } })();
+    var al = rng(77);
+    function nc(b){ return b.fixe != null ? b.fixe : inv(b.u, lam.value); }
+    function stop(){ if (demo.on){ if (st.b.fixe != null) st.b = {u: 0.5, g: st.b.g}; if (!st.obs.length) st.barres = 1; } demo.stop(); st.barres = 1; st.bin = 1; st.br = 1; st.age = 9; }
+    function change(){ st.obs = []; st.file = 0; st.sel = null; }
+    function ouvre(){ st.b = {u: al(), g: 100 + (NU++ % 300)}; st.obs.push(st.b); if (st.obs.length > NB) st.obs.shift(); st.age = 0; }
+    /* ---- démo ---- */
+    function start(){ lam.set(3); st.file = 0; drive(0); }
+    function drive(t){ var i, m = 0; for (i = 0; i < NB; i++) if (t >= QD[i]) m = i + 1; st.obs = DEMO.slice(0, m); var v = m > 4 && m < NB ? m - (m % 2) : m; st.b = t < 14.3 ? (m ? DEMO[v - 1] : {u: 0.74, g: 7}) : {fixe: 4, g: BX, u: 0.7}; st.age = t < 14.3 ? (m ? t - QD[v - 1] : t) : t - 14.3; st.vite = m > 4 && t < 14.3;
+      st.barres = D.ease(D.u(t, 7.7, 8.8)); st.bin = D.u(t, 16.5, 17.3); st.br = 1 - D.u(t, 14.3, 15); st.sel = t < 11.8 ? 3 : t < 14.3 ? 0 : 3; if (tg.value !== (t >= 14.6)) tg.set(t >= 14.6); n.set(t < 21.4 ? 40 : t < 22.1 ? 100 : t < 22.8 ? 200 : 500); }
+    function titre(t){ return D.titre(t, [[0, "Combien de colonies ?", ["en moyenne, λ = 3 colonies par boîte de Petri", "en moyenne, λ = 3 par boîte"]],
+        [1.7, "Chaque boîte est différente", ["on en ouvre 40 : une brique par boîte, au-dessus de son compte", "on en ouvre 40 : une brique par boîte"]],
+        [7.7, "Un hasard prévisible ?", ["la loi de Poisson de paramètre λ = 3, en bleu", "la loi de Poisson, λ = 3, en bleu"]],
+        [9.2, [["P(X = 3) ≈ 0,224", D.BLUE]], ["soit 9 boîtes sur 40 attendues ; ici, on en a compté 8", "9 boîtes sur 40 attendues, 8 comptées"]],
+        [11.8, [["P(X = 0) = e^{−3} ≈ 0,0498", D.BLUE]], ["une boîte sur 20 environ n'a aucune colonie", "une boîte sur 20 sans colonie"]],
+        [14.3, "D'où vient cette loi ?", ["on découpe une boîte en 40 cases de même aire", "on découpe la boîte en 40 cases"]],
+        [16.4, [["Binomiale B(40 ; 0,075)", D.RED]], ["chaque case : une colonie (p = 3/40) ou aucune", "par case : une colonie (p = 3/40) ou 0"]],
+        [18.9, "Mais deux dans une case ?", ["la binomiale l'exclut : écart maximal de 0,0089 avec Poisson", "la binomiale l'exclut : écart max. 0,0089"]],
+        [21.3, "Des cases plus fines…", ["n = 100, 200, 500 : les deux colonies se séparent", "n = 100, 200, 500 cases"]],
+        [23.4, [["n = 500", D.RED], [" : on retrouve ", D.INK], ["Poisson", D.BLUE]], ["n grand, p petit : écart maximal de 0,0007 seulement", "n grand, p petit : écart max. 0,0007"]]]); }
+    /* ---- gestes ---- */
+    function zone(p){ if (!G.a) return null; if (Math.abs(p.x - G.xl) < 30 && p.y > G.a.B - 9 && p.y < G.a.B + 42) return "l"; if (Math.hypot(p.x - G.cx, p.y - G.cy) < G.R) return "b"; if (p.y > G.a.T - 6 && p.y < G.a.B - 9 && p.x > G.a.L && p.x < G.a.R) return "k"; return null; }
+    c.pointer(function(type, q){ if (type !== "move") st.wake = 4; var p = V.pt(q), z = st.drag ? "l" : zone(p); if (type === "move"){ c.cv.style.cursor = z === "l" ? "ew-resize" : z ? "pointer" : "default"; return; }
+      if (type === "down" && z){ stop(); if (z === "l"){ st.drag = true; st.off = lam.value - G.a.ix(p.x); st.pas = G.a; } else if (z === "b"){ st.file = 0; ouvre(); } else st.sel = Math.max(0, Math.min(G.km, Math.round(G.a.ix(p.x)))); }
+      if (type === "drag" && st.drag){ var l = D.clamp(Math.round((st.pas.ix(p.x) + st.off) * 10) / 10, 0.2, 15); if (l !== lam.value){ lam.set(l); change(); } } if (type === "up") st.drag = false; k.redraw(); });
+    /* ---- dessin ---- */
+    function colonie(ctx, x, y, r){ D.disc(ctx, x + r * 0.14, y + r * 0.22, r * 1.06, "rgba(90,50,5,.38)"); D.disc(ctx, x, y, r, D.rad(ctx, x - r * 0.35, y - r * 0.4, 0, r * 1.5, [[0, "#ffffff"], [0.55, "#fbf3df"], [1, "#d9c391"]])); }
+    function secteur(ctx, cx, cy, Ra, C, j, i){ var a = 6.283185307 / C.m[j]; ctx.beginPath(); if (C.m[j] === 1) ctx.arc(cx, cy, C.r[j + 1] * Ra, 0, 6.2832); else { ctx.arc(cx, cy, C.r[j + 1] * Ra, i * a, (i + 1) * a); ctx.arc(cx, cy, C.r[j] * Ra, (i + 1) * a, i * a, true); ctx.closePath(); } }
+    function boite(ctx, cx, cy, R, L, age, al){ var dk = D.dk(ctx), Ra = R * 0.86, C = al > 0 ? coupe(n.value) : null, o = C ? partage(C, L) : null, j, i;
+      D.raw(ctx, function(){ ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(15,27,45,.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; D.disc(ctx, cx, cy, R, dk ? "#33486b" : "#e9f0f7"); ctx.restore();
+        D.disc(ctx, cx, cy, R, D.lin(ctx, cx - R, cy - R, cx + R, cy + R, dk ? [[0, "#6f88ae"], [0.5, "#33486b"], [1, "#5a7299"]] : [[0, "#ffffff"], [0.5, "#d5e0ec"], [1, "#f6f9fc"]])); ctx.strokeStyle = dk ? "#8fa6c9" : "#a9bace"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, R - 0.7, 0, 6.2832); ctx.stroke();
+        D.disc(ctx, cx, cy, R * 0.925, D.rad(ctx, cx - R * 0.3, cy - R * 0.35, R * 0.1, R * 1.25, [[0, "#efc06a"], [0.6, "#dca045"], [1, "#b9782a"]])); ctx.strokeStyle = "rgba(110,62,10,.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, R * 0.925, 0, 6.2832); ctx.stroke();
+        if (C){ ctx.save(); ctx.globalAlpha = al; for (var z in o){ var q = z.split(","); secteur(ctx, cx, cy, Ra, C, +q[0], +q[1]); ctx.fillStyle = o[z] > 1 ? "rgba(200,40,30,.78)" : "rgba(255,255,255,.38)"; ctx.fill(); }
+          ctx.strokeStyle = "rgba(75,40,5," + (C.n > 250 ? 0.42 : 0.6) + ")"; ctx.lineWidth = C.n > 250 ? 0.7 : 1.1; ctx.beginPath(); C.m.forEach(function(m, j){ var r1 = C.r[j + 1] * Ra, r0 = C.r[j] * Ra; ctx.moveTo(cx + r1, cy); ctx.arc(cx, cy, r1, 0, 6.2832); if (m > 1) for (i = 0; i < m; i++){ var a = i / m * 6.283185307; ctx.moveTo(cx + r0 * Math.cos(a), cy + r0 * Math.sin(a)); ctx.lineTo(cx + r1 * Math.cos(a), cy + r1 * Math.sin(a)); } }); ctx.stroke(); ctx.restore(); }
+        var r0 = R * (L.length > 22 ? 0.05 : 0.062); L.forEach(function(q, i){ var e = D.ease(D.u(age, 0.02 * i, 0.02 * i + 0.22)); if (e > 0) colonie(ctx, cx + q[0] * Ra * 0.97, cy + q[1] * Ra * 0.97, r0 * q[2] * (0.35 + 0.65 * e)); });
+        ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = R * 0.035; ctx.beginPath(); ctx.arc(cx, cy, R * 0.962, 3.5, 4.5); ctx.stroke(); }); }
+    function brique(ctx, x, y, w, h, al){ if (al <= 0) return; D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; D.rr(ctx, x - w / 2, y + 0.5, w, Math.max(1.5, h - 1), Math.min(3, h / 3)); ctx.fillStyle = D.lin(ctx, 0, y, 0, y + h, [[0, "#f0c069"], [1, "#d6973a"]]); ctx.fill(); if (h > 5){ ctx.strokeStyle = "rgba(120,70,10,.55)"; ctx.lineWidth = 0.9; ctx.stroke(); } ctx.restore(); }); }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, l = lam.value, N = n.value, j, i, grille = tg.value, L = places(st.b.g).slice(0, nc(st.b)), nL = L.length, pv = [], bv = [], md = 0, km = Math.max(4, Math.ceil(l + 3.6 * Math.sqrt(l) + 1.5)), ob = [], mo = 0;
+      for (j = 0; j <= 70; j++){ var a0 = pois(l, j), b0 = binom(N, l / N, j); md = Math.max(md, Math.abs(a0 - b0)); if (j <= km){ pv.push(a0); bv.push(b0); ob.push(0); } }
+      st.obs.forEach(function(b, q){ var z = Math.min(km, nc(b)); if (q < st.obs.length - 1 || st.age > 0.32) ob[z]++; }); ob.forEach(function(v){ mo = Math.max(mo, v); });
+      var K = st.sel == null ? Math.min(km, Math.floor(l + 1e-9)) : Math.min(km, st.sel), cols = nL + " colonie" + (nL > 1 ? "s" : ""), mlt = multi(partage(coupe(N), L));
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else { var at = pv[K] * NB; D.head(ctx, W, [["P(X = " + K + ") ≈ " + pp(pv[K]), D.BLUE]], grille ? ["binomiale B(" + N + " ; " + D.nz(l / N, 3) + ") : " + pp(bv[K]) + " ; écart maximal " + D.fx(md, 4), "binomiale : " + pp(bv[K]) + " ; écart max. " + D.fx(md, 4)] : ["Poisson, λ = " + D.nz(l, 1) + " : " + pc1(pv[K]) + " des boîtes ont " + K + " colonie" + (K > 1 ? "s" : ""), pc1(pv[K]) + " des boîtes ont " + K + " colonie" + (K > 1 ? "s" : "")]); }
+      /* ---- la boîte de Petri ---- */
+      var y0 = 90, hA = 238, R = mob ? 88 : 106, cx = 22 + R + (mob ? 0 : 6), cy = y0 + hA / 2, x1 = cx + R + (mob ? 14 : 26), xr = W - 22, w1 = xr - x1; G.cx = cx; G.cy = cy; G.R = R; D.card(ctx, 10, y0, W - 20, hA);
+      boite(ctx, cx, cy, R, L, on && st.vite || st.file > 0 ? 9 : st.age, grille ? (on ? D.u(t, 14.6, 15.4) : 1) : 0); if (!on && !st.file && st.obs.length < 3) D.appel(ctx, cx, cy, R, D.ORANGE, st.T * 0.7);
+      var att = on && t < 0.9, yy = y0 + 24; D.fit(ctx, on && t >= 14.3 || !st.obs.length ? ["dans cette boîte", "cette boîte"] : ["boîte n° " + st.obs.length + " sur " + NB, "boîte " + st.obs.length + "/" + NB], x1, yy, w1, {s: 14, w: 800, c: D.MUT, a: "left"});
+      var wn = D.T(ctx, att ? "?" : String(nL), x1, yy + 34, {s: mob ? 36 : 44, w: 800, a: "left"}); D.fit(ctx, [nL > 1 ? "colonies" : "colonie", "col."], x1 + wn + 7, yy + 41, xr - x1 - wn - 7, {s: mob ? 14 : 19, w: 800, a: "left"});
+      D.fit(ctx, ["en moyenne : λ = " + D.nz(l, 1), "moyenne " + D.nz(l, 1)], x1, yy + 69, w1, {s: mob ? 14 : 15.5, w: 800, c: D.BLUE, a: "left"});
+      D.raw(ctx, function(){ D.line(ctx, [[x1, yy + 86], [xr, yy + 86]], dk ? "rgba(130,160,210,.2)" : "rgba(19,35,58,.1)", 1); });
+      if (grille){ var ag = on ? D.u(t, 14.8, 15.4) : 1; ctx.save(); ctx.globalAlpha = ag; D.fit(ctx, ["n = " + N + " cases de même aire", "n = " + N + " cases"], x1, yy + 106, w1, {s: mob ? 14 : 15.5, w: 800, c: D.INK, a: "left"}); ctx.globalAlpha = on ? D.u(t, 16.4, 16.9) : 1;
+        D.fit(ctx, ["p = λ/n = " + D.nz(l, 1) + "/" + N + (D.nz(l / N, 4) === D.nz(l / N, 9) ? " = " : " ≈ ") + D.nz(l / N, 4), "p " + (D.nz(l / N, 3) === D.nz(l / N, 9) ? "= " : "≈ ") + D.nz(l / N, 3)], x1, yy + 130, w1, {s: mob ? 14 : 15.5, w: 800, c: D.RED, a: "left"}); ctx.globalAlpha = on ? D.u(t, 18.9, 19.3) : 1;
+        D.fit(ctx, mlt ? [mlt + " case" + (mlt > 1 ? "s" : "") + " à 2 colonies ou plus", mlt + " case" + (mlt > 1 ? "s" : "") + " à 2 ou plus", mlt + " doublon" + (mlt > 1 ? "s" : "")] : ["jamais 2 dans une case", "0 ou 1 par case"], x1, yy + 156, w1, {s: mob ? 13.5 : 14.5, w: 800, c: mlt ? D.RED : D.GREEN, a: "left"}); if (w1 > 190) D.fit(ctx, mlt ? ["la binomiale n'en prévoit qu'une"] : ["comme le veut la binomiale"], x1, yy + 176, w1, {s: 13, w: 700, c: D.MUT, a: "left"}); ctx.restore(); }
+      else { /* les boîtes déjà ouvertes, en petit */ var nc0 = mob ? 7 : 10, pt = Math.min(w1 / nc0, 24), lg = Math.ceil(NB / nc0), ph = Math.min(pt, 100 / lg); for (i = 0; i < NB; i++){ var mx = x1 + (i % nc0 + 0.5) * pt, my = yy + 98 + (Math.floor(i / nc0) + 0.5) * ph, rr = Math.min(pt, ph) * 0.43; (function(i){ D.raw(ctx, function(){ if (i >= st.obs.length){ D.disc(ctx, mx, my, rr, dk ? "#22344f" : "#e6ecf3"); return; } D.disc(ctx, mx, my, rr, "#d99c40"); places(st.obs[i].g).slice(0, nc(st.obs[i])).forEach(function(q){ D.disc(ctx, mx + q[0] * rr * 0.8, my + q[1] * rr * 0.8, Math.max(0.9, rr * 0.13), "#fffaf0"); }); if (i === st.obs.length - 1){ ctx.strokeStyle = dk ? "#ffffff" : D.INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mx, my, rr + 1, 0, 6.2832); ctx.stroke(); } }); })(i); } }
+      /* ---- l'histogramme et les lois ---- */
+      var yb = y0 + hA + 8, hb = 610 - yb, vm = Math.max(pv[Math.floor(l + 1e-9)] || 0, pv[0], grille ? Math.max.apply(null, bv) : 0, mo / NB, on ? 0.235 : 0) * 1.08, ps = D.nice(vm / 5.5), yt = [], xt = [], sx = km > 24 ? 4 : km > 12 ? 2 : 1, v; D.card(ctx, 10, yb, W - 20, hb);
+      for (v = 0; v <= vm + 1e-9; v += ps) yt.push([v, D.nz(v, 3)]); for (j = 0; j <= km; j += sx) xt.push([j, j]);
+      var a = D.plot(ctx, {L: mob ? 54 : 58, R: W - 22, T: yb + 40, B: 610 - 50, x0: -0.6, x1: km + 0.6, y0: 0, y1: vm, xt: xt, yt: yt}), bw = (a.X(1) - a.X(0)) * 0.84, hbq = (a.B - a.T) / vm / NB, bq = D.clamp(bw * 0.56, 4, 30); G.a = a; G.km = km; G.xl = a.X(l);
+      var sb = st.barres; D.raw(ctx, function(){ for (j = 0; j <= km; j++){ var hh = (a.B - a.Y(pv[j])) * sb, foc = j === K && (!on || t >= 9.2); if (hh < 0.3) continue; D.rr(ctx, a.X(j) - bw / 2, a.B - hh, bw, hh, Math.min(3, hh / 2)); var cb = D.nt(ctx, D.BLUE); ctx.fillStyle = foc ? D.lin(ctx, a.X(j) - bw / 2, 0, a.X(j) + bw / 2, 0, [[0, D.shade(cb, -0.08)], [0.35, D.shade(cb, 0.22)], [1, D.shade(cb, -0.12)]]) : D.rgba(cb, dk ? 0.5 : 0.42); ctx.fill(); } });
+      for (j = 0; j <= km; j++) for (i = 0; i < ob[j]; i++) brique(ctx, a.X(j), a.B - (i + 1) * hbq, bq, hbq, st.br);
+      if (st.obs.length && st.age <= 0.32 && st.br > 0.5){ var zz = Math.min(km, nc(st.obs[st.obs.length - 1])), e = D.ease(D.u(st.age, 0, 0.32)), xa = cx, ya = cy + R * 0.6, xb = a.X(zz), yb2 = a.B - (ob[zz] + 1) * hbq; brique(ctx, D.lerp(xa, xb, e), D.lerp(ya, yb2, e * e), bq, Math.max(5, hbq), 1); }
+      if (grille && st.bin > 0){ ctx.save(); ctx.globalAlpha = st.bin; for (j = 0; j <= km; j++){ var yh = a.Y(bv[j]); if (a.B - yh < 0.4) continue; D.line(ctx, [[a.X(j) - bw / 2, a.B], [a.X(j) - bw / 2, yh], [a.X(j) + bw / 2, yh], [a.X(j) + bw / 2, a.B]], D.RED, 2.2); } ctx.restore(); }
+      /* valeur de la barre choisie */
+      if (sb >= 1 && (!on || t >= 9.2 && t < 14.3)){ var top = Math.max(pv[K], grille ? bv[K] : 0, st.br > 0.5 ? ob[K] / NB : 0), tv = pp(pv[K]), wt = D.tw(ctx, tv, 14, 800) / 2; D.T(ctx, tv, D.clamp(a.X(K), a.L + wt + 2, a.R - wt), a.Y(top) - 10, {s: 14, w: 800, c: D.BLUE, halo: true}); }
+      /* légende, sur une ligne */
+      var lg2 = [["P(X = k)", null, 0]], xg = a.R, LG = []; if (st.obs.length && st.br > 0.5) LG.push([["boîtes ouvertes", "boîtes"], "b"]); if (sb > 0) LG.push([["Poisson"], "p"]); if (grille && st.bin > 0) LG.push([["binomiale"], "n"]); D.T(ctx, "P(X = k)", 22, yb + 18, {s: 13.5, w: 800, a: "left"});
+      LG.reverse().forEach(function(q){ var tx = q[0][mob ? q[0].length - 1 : 0], s = mob ? 12.6 : 13.5, w = D.tw(ctx, tx, s, 800), y = yb + 18; D.T(ctx, tx, xg, y, {s: s, w: 800, c: q[1] === "p" ? D.BLUE : q[1] === "n" ? D.RED : D.OTX, a: "right"}); xg -= w + 15; if (q[1] === "b") brique(ctx, xg + 4, y - 5, 11, 10, 1); else if (q[1] === "p") D.raw(ctx, function(){ D.rr(ctx, xg - 2, y - 5.5, 11, 11, 2); ctx.fillStyle = D.rgba(D.nt(ctx, D.BLUE), 0.6); ctx.fill(); }); else D.line(ctx, [[xg - 1, y + 5], [xg - 1, y - 4.5], [xg + 8, y - 4.5], [xg + 8, y + 5]], D.RED, 2.2); xg -= mob ? 10 : 16; });
+      /* λ : poignée sur l'axe */
+      var tl = "λ = " + D.nz(l, 1), wl = D.tagW(ctx, tl, 13.5), xl = D.clamp(G.xl, 20 + wl / 2, W - 20 - wl / 2); D.tag(ctx, tl, xl, a.B + 32, {s: 13.5, bg: dk ? "#2f66ad" : D.BLUE}); if (!on) D.appel(ctx, G.xl, a.B - 1, 7, D.BLUE, st.T + 0.5); D.dot(ctx, G.xl, a.B - 1, D.BLUE, 5.5);
+      var tk = D.pick(ctx, ["nombre de colonies k", "colonies k", "k"], 13, 700, a.R - xl - wl / 2 - 10); if (D.tw(ctx, tk, 13, 700) < a.R - xl - wl / 2 - 8) D.T(ctx, tk, a.R, a.B + 32, {s: 13, w: 700, c: D.MUT, a: "right"});
+      V.end();
+      /* cases et note */
+      ro.set(0, on && t < 11.8 ? "?" : Math.exp(-l) < 0.00005 ? "< 0,0001" : D.fx(Math.exp(-l), 4)); ro.set(1, on && t < 11.8 ? "?" : Math.exp(-l) < 0.00005 ? "> 0,9999" : D.fx(1 - Math.exp(-l), 4)); ro.set(2, grille ? (on && t < 18.9 ? "?" : D.fx(md, 4)) : "—"); ro.set(3, on && t < 7.7 ? "?" : D.fx(Math.sqrt(l), 2));
+      var mob2 = st.obs.length ? " Moyenne des " + st.obs.length + " boîte" + (st.obs.length > 1 ? "s" : "") + " ouverte" + (st.obs.length > 1 ? "s" : "") + " : " + D.nz(ST.mean(st.obs.map(nc)), 2) + "." : "";
+      if (on && t < 14.3) nt("Boîtes simulées au hasard, avec λ = 3 colonies attendues par boîte (valeurs d'exemple). Une brique = une boîte." + (t >= 7.7 ? " E(X) = Var(X) = λ = 3." : ""));
+      else if (grille && md >= 0.005) nt("L'écart est visible : p = λ/n " + (rd(l / N, 3) ? "= " : "≈ ") + D.nz(l / N, 3) + " n'est pas assez petit. Dans une vraie boîte, deux colonies peuvent tomber dans la même case ; la binomiale n'en compte qu'une. Augmente n." + (on ? "" : mob2), "warn");
+      else if (grille) nt("Les deux lois sont presque identiques (écart maximal " + D.fx(md, 4) + ") : n est grand et p petit, deux colonies ne tombent presque jamais dans la même case." + (on ? "" : mob2), "ok");
+      else nt("E(X) = Var(X) = λ = " + D.nz(l, 1) + "." + mob2 + " Boîtes simulées (valeurs d'exemple).", "ok");
+    }
+    function rd(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9; }
+    start(); k.draw(function(){ st.wake = 4; render(); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else { st.age += dt; if (st.file > 0){ st.wake = 4; st.at += dt; if (st.at > 0.1){ st.at = 0; st.file--; ouvre(); } } } if (demo.on || (st.wake -= dt) > 0) render(); }).play();
   }
 });
+})();
+/* </v8 us-c04-poisson> */
 
 /* 3 ---------------------------------------------------------------- */
 SFA.sim({

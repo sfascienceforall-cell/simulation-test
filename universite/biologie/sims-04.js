@@ -281,93 +281,162 @@ SFA.sim({
   }
 });
 
+/* <v8 ub-c04-cascade-amplification> */
+(function(){
+var D = SFA.LX8;
+/* aides de dessin communes aux pages du chapitre 4 (vague 9, 01/01/2027) : billes et cordons en volume, organes, courbes de temps */
+var E = (function(){
+  var X = {shade: D.shade, lerp: D.lerp, ease: D.ease, u: D.u, raw: D.raw};
+  var SP = {}; X.sprite = function(col){ if (SP[col]) return SP[col]; var q = document.createElement("canvas"), s = 128, g, x; q.width = q.height = s; x = q.getContext("2d"); g = x.createRadialGradient(s * 0.36, s * 0.32, s * 0.02, s * 0.5, s * 0.5, s * 0.5); g.addColorStop(0, X.shade(col, 0.72)); g.addColorStop(0.32, X.shade(col, 0.22)); g.addColorStop(0.68, col); g.addColorStop(1, X.shade(col, -0.42)); x.fillStyle = g; x.beginPath(); x.arc(s / 2, s / 2, s / 2 - 1, 0, 6.2832); x.fill(); return (SP[col] = q); };
+  X.ball = function(ctx, x, y, r, col, al){ if (!(r > 0.3) || al <= 0.01) return; if (al < 1){ ctx.save(); ctx.globalAlpha *= al; } ctx.drawImage(X.sprite(col), x - r, y - r, 2 * r, 2 * r); if (al < 1) ctx.restore(); };
+  X.rng = function(s){ return function(){ s = (s * 48271) % 2147483647; return s / 2147483647; }; };
+  /* cordon en volume le long d'une ligne : bord sombre, corps, reflet */
+  X.tube = function(ctx, P, w, col, o){ o = o || {}; if (P.length < 2) return; X.raw(ctx, function(){ ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = o.cap || "round"; if (o.al != null) ctx.globalAlpha *= o.al; function tr(c, l, dx, dy){ ctx.strokeStyle = c; ctx.lineWidth = l; ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0] + dx, q[1] + dy); else ctx.moveTo(q[0] + dx, q[1] + dy); }); ctx.stroke(); }
+      tr(X.shade(col, -0.36), w, 0, 0); tr(col, w * 0.76, -w * 0.03, -w * 0.05); if (w > 3.4) tr(X.shade(col, 0.42), w * 0.26, -w * 0.1, -w * 0.17); ctx.restore(); }); };
+  X.keys2 = function(t, K){ if (t <= K[0][0]) return K[0][1]; for (var i = 1; i < K.length; i++) if (t < K[i][0]) return X.lerp(K[i - 1][1], K[i][1], (t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return K[K.length - 1][1]; };
+  X.ptr = function(c, V, fn){ var last = {x:0, y:0}, on = false; c.pointer(function(ty, z){ last = V.pt(z); if (ty === "down") on = true; if (ty === "up") on = false; fn(ty, last); }); c.cv.addEventListener("pointercancel", function(){ if (on){ on = false; fn("up", last); } }); };
+  /* textes de titre : [début, grand, petit, couleur] */
+  X.clip = function(ctx, x, y, w, h, r, fn){ ctx.save(); D.rr(ctx, x, y, w, h, r); ctx.clip(); fn(); ctx.restore(); };
+  return X;
+})();
+/* refonte vague 9 (01/01/2027) : la cascade en grand, du récepteur aux substrats ; en bas, soit l'amplification comptée en points (1, 10, 500, 10 000), soit [AMPc] au cours du temps */
 SFA.sim({
-  id:"ub-c04-cascade-amplification", ch:"c04", tag:"Transduction",
-  titre:"Cascade AMPc : amplification et durée du signal",
-  resume:"Dépose l'hormone sur son récepteur : protéine G, adénylyl cyclase, AMPc, PKA… chaque étage multiplie le signal ; la phosphodiestérase l'éteint.",
-  but:"Glisse l'hormone (violette) sur le récepteur ou appuie sur « Libérer l'hormone ». Règle l'amplification de chaque étage et teste la caféine (inhibe la PDE) ou la toxine cholérique (Gs bloquée active). La courbe suit [AMPc] en direct.",
-  aRetenir:"Chaque étage d'une cascade multiplie le signal : 1 ligand × n₁ protéines G × n₂ AMPc × n₃ substrats phosphorylés. L'AMPc est dégradé par la phosphodiestérase : [AMPc] suit d[AMPc]/dt = production − k·[AMPc] ; sa demi-vie est ln 2 / k. La caféine ralentit cette dégradation et prolonge le signal ; la toxine cholérique empêche l'arrêt de Gs : production d'AMPc permanente.",
-  piege:"Amplifier ne veut pas dire « plus de ligand » : un faible nombre de récepteurs activés peut produire une réponse énorme. Inversement, un signal qui ne s'éteint pas est pathologique (choléra).",
-  build:function(k,S){
-    var P=S.draw.palette, B=S.bio, c=k.canvas(600);
-    var n0=k.slider("Molécules de ligand liées",1,1000,1,10,"");
-    var n1=k.slider("n₁ : protéines G activées par récepteur",1,100,1,10,"");
-    var n2=k.slider("n₂ : AMPc produites par protéine G active",1,500,1,50,"");
-    var n3=k.slider("n₃ : substrats phosphorylés par molécule d'AMPc",1,200,1,20,"");
-    var du=k.slider("Durée de présence de l'hormone",5,40,1,20,"s");
-    var dr=k.seg("Condition",[["none","Normal"],["caf","Caféine"],["cho","Toxine cholérique"]],"none");
-    var ro=k.readouts(["Amplification totale","Substrats phosphorylés","[AMPc] maximale","Demi-vie de l'AMPc"]);
-    var nt=k.note("","");
-    var ts=-1, t=0, lig={x:0,y:0,drag:false,home:true}, R={}, rnd=B.rng(31), camp=[], gpos=0, ax=null;
-    for(var q=0;q<44;q++) camp.push({x:rnd(),y:rnd(),ph:rnd()*6.28});
-    function kk(){ return dr.value==="caf"?0.1:0.2; }
-    function traj(){ var s0=0.3+0.1*Math.log10(n0.value*n1.value*n2.value), k1=kk(), T=du.value, x=0.05, pts=[[0,x]], mx=x, e15=null;
-      for(var tt=0;tt<100;tt+=0.1){ var on=tt>=2&&tt<2+T, pr=on||(dr.value==="cho"&&tt>=2)?s0:0; x+=0.1*(pr-k1*(x-0.05)); if(x>mx) mx=x; pts.push([tt+0.1,x]); if(e15===null&&tt>=2+T+15) e15=x; }
-      return {pts:pts,mx:mx,e15:e15==null?x:e15}; }
-    function at(tr,tt){ var i=Math.max(0,Math.min(tr.pts.length-1,Math.round(tt*10))); return tr.pts[i][1]; }
-    function fire(){ ts=0; lig.home=false; }
-    k.button("▶ Libérer l'hormone",fire,true);
-    var df=B.defi(k,function(n){ return [{id:0,txt:"avec UNE seule molécule d'hormone, fais phosphoryler plus d'un million de substrats"},
-        {id:1,txt:"fais durer le signal : [AMPc] encore > 1 µmol/L 15 s après le départ de l'hormone"},
-        {id:2,txt:"règle les trois étages pour une amplification totale de 10⁵ (± 10 %)"}][n%3]; },
-      function(d){ var A=n1.value*n2.value*n3.value;
-        if(d.id===0) return {ok:n0.value===1&&A>=1e6}; if(d.id===1) return {ok:traj().e15>1};
-        return {ok:Math.abs(A/1e5-1)<=0.1}; });
-    c.pointer(function(tp,p){
-      if(tp==="down"&&Math.hypot(p.x-lig.x,p.y-lig.y)<22){ lig.drag=true; }
-      if(tp==="drag"&&lig.drag){ lig.x=p.x; lig.y=p.y; }
-      if(tp==="up"&&lig.drag){ lig.drag=false; if(Math.hypot(p.x-R.rx,p.y-(R.my-26))<46) fire(); }
-      if(ax&&(tp==="down"||tp==="drag")&&!lig.drag&&ax.has(p,6)&&ts>=0){ ts=Math.max(0,Math.min(100,ax.ix(p.x))); } });
-    function frame(dt){
-      t+=dt; if(ts>=0&&ts<100) ts=Math.min(100,ts+dt*8);
-      var ctx=c.ctx, W=c.W, L=B.split(c,.56), D=L.d, tr=traj(), tt=Math.max(0,ts), x=ts>=0?at(tr,tt):0.05, on=ts>=2&&ts<2+du.value, gact=on||(dr.value==="cho"&&ts>=2);
-      c.clear(); B.bg(c,"#fbfdff","#eef3f9");
-      var top=D.y+44, my=top+64, dw=D.w, x0=D.x;
-      R.my=my; R.rx=x0+dw*.2; var acx=x0+dw*.52, pkx=x0+dw*.3, pdx=x0+dw*.8, cyb=D.y+D.h-10;
-      ctx.fillStyle="rgba(168,210,240,.25)"; ctx.fillRect(x0+6,top,dw-12,my-13-top); ctx.fillStyle="rgba(250,236,214,.4)"; ctx.fillRect(x0+6,my+13,dw-12,cyb-my-13);
-      B.membrane(c,x0+6,x0+dw-6,my,{ep:26,step:12,skip:[[R.rx-22,R.rx+22],[acx-24,acx+24]]});
-      /* récepteur à 7 hélices */
-      ctx.save(); ctx.strokeStyle="#6a4fc4"; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); for(var h=0;h<7;h++){ var hx=R.rx-18+h*6; ctx.moveTo(hx,my-16); ctx.lineTo(hx,my+16); } ctx.stroke(); ctx.restore();
-      S.draw.text(c,"récepteur",R.rx,my+24,{size:9,color:P.violet,halo:true});
-      /* adénylyl cyclase */
-      ctx.save(); S.draw.rrect(c,acx-20,my-16,40,40,10); var ga=ctx.createLinearGradient(0,my-16,0,my+24); ga.addColorStop(0,"#7fc7a0"); ga.addColorStop(1,"#2f8a62"); ctx.fillStyle=ga; ctx.fill(); ctx.strokeStyle="#1d5d40"; ctx.stroke(); ctx.restore();
-      S.draw.text(c,"AC",acx,my+4,{size:10,color:"#fff"});
-      /* protéine G : l'α (bleu) va du récepteur à l'AC quand elle est active */
-      gpos+=((gact?1:0)-gpos)*Math.min(1,dt*3+(dt===0?1:0)); var gx=R.rx+18+gpos*(acx-R.rx-40), gy=my+26;
-      B.ball(c,gx,gy,8,P.blue,{text:"α",size:9}); B.ball(c,R.rx+16,gy+12,5.5,"#8aa6c9"); B.ball(c,R.rx+26,gy+14,4.5,"#8aa6c9");
-      if(dr.value==="cho") S.draw.text(c,"✶ toxine",gx,gy+18,{size:9,color:P.red,halo:true});
-      /* hormone (glissable) */
-      if(lig.home&&!lig.drag){ lig.x=x0+30; lig.y=top+14; } else if(!lig.drag&&!lig.home){ var bound=ts>=0&&ts<2+du.value, tx=bound?R.rx:x0+dw*.12, tyy=bound?my-22:top+12; lig.x+=(tx-lig.x)*Math.min(1,dt*4); lig.y+=(tyy-lig.y)*Math.min(1,dt*4); if(ts>=2+du.value+3&&Math.abs(lig.x-tx)<2) lig.home=true; }
-      S.draw.glow(c,lig.x,lig.y,16,P.violet,.35); B.ball(c,lig.x,lig.y,8,P.violet,{text:"H",size:9});
-      if(lig.home&&ts<0) S.draw.text(c,"← glisse l'hormone sur le récepteur",lig.x+16,lig.y,{size:10,color:P.violet,align:"left",halo:true});
-      /* AMPc dans le cytoplasme : nombre ∝ concentration */
-      var nC=Math.min(camp.length,Math.round(x*7));
-      for(var i=0;i<nC;i++){ var o=camp[i], cx=x0+16+((o.x+.03*Math.sin(t+o.ph))%1+1)%1*(dw-32), cy=my+40+((o.y+.04*Math.cos(t*.8+o.ph))%1+1)%1*(cyb-my-90); B.ball(c,cx,cy,3.6,P.teal); }
-      if(gact){ var u=(t*1.5)%1; B.ball(c,acx+(u-.5)*20,my+26+u*30,3.6,P.teal); }
-      /* PKA et substrats phosphorylés */
-      var act=x/(x+1.5); ctx.save(); [0,1].forEach(function(j){ var py=cyb-62+j*14; B.ball(c,pkx-12,py,6.5,"#8e6b2e"); B.ball(c,pkx+6+act*24,py+(act*6),6.5,P.amber,{text:"C",size:8}); }); ctx.restore();
-      S.draw.text(c,"PKA",pkx-12,cyb-82,{size:9.5,color:P.amber,halo:true});
-      var nS=12, nP=Math.round(act*nS); for(var j2=0;j2<nS;j2++){ var sx=x0+18+j2*(dw-36)/(nS-1), sy=cyb-16; B.ball(c,sx,sy,6,"#9aa6b6"); if(j2<nP) B.ball(c,sx+5,sy-5,3.4,P.yellow,{text:"P",size:5.5,tcolor:"#5a3b00"}); }
-      S.draw.text(c,"substrats (enzymes, canaux…) : "+S.fmt(act*100,0)+" % phosphorylés",x0+dw/2,cyb-34,{size:9.5,color:P.ink,halo:true});
-      /* PDE */
-      ctx.save(); ctx.fillStyle=dr.value==="caf"?"#e7a59a":P.red; ctx.beginPath(); var mo=.35+.25*Math.abs(Math.sin(t*(dr.value==="caf"?2:5))); ctx.moveTo(pdx,my+66); ctx.arc(pdx,my+66,12,mo,6.2832-mo); ctx.closePath(); ctx.fill(); ctx.restore();
-      S.draw.text(c,"PDE"+(dr.value==="caf"?" (freinée)":""),pdx,my+88,{size:9.5,color:P.red,halo:true});
-      /* facteurs d'amplification */
-      S.draw.label(c,"×"+n1.value,(R.rx+acx)/2,my+50,{color:P.blue,size:10}); S.draw.label(c,"×"+n2.value,acx+30,my+44,{color:P.teal,size:10}); S.draw.label(c,"×"+n3.value,pkx+40,cyb-62,{color:P.amber,size:10});
-      /* [AMPc](t) en direct */
-      ax=B.axes(c,L.g,{frame:true,t:24,b:36,l:40,x0:0,x1:100,y0:0,y1:Math.max(6,Math.ceil(tr.mx*1.15)),stepX:10,xl:"temps (s)",yl:"[AMPc] (µmol/L)"});
-      ctx.save(); ctx.fillStyle="rgba(98,54,196,.10)"; ctx.fillRect(ax.X(2),ax.T,ax.X(Math.min(100,2+du.value))-ax.X(2),ax.B-ax.T); ctx.restore();
-      S.draw.text(c,"hormone liée",ax.X(2+du.value/2),ax.T+8,{size:9.5,color:P.violet,halo:true});
-      B.poly(c,ax,tr.pts,"#9fd3dd",1.4,[4,3]); if(ts>=0){ B.poly(c,ax,tr.pts.slice(0,Math.round(tt*10)+1),P.teal,2.8); S.draw.dot(c,ax.X(tt),ax.Y(x),7,P.teal); }
-      S.draw.line(c,ax.L,ax.Y(1),ax.R,ax.Y(1),P.grey,1,[2,4]); S.draw.text(c,"1 µmol/L",ax.R-4,ax.Y(1)-7,{size:9,color:P.grey,align:"right",halo:true});
-      var d=df.banner(c,13), A=n1.value*n2.value*n3.value;
-      ro.set(0,B.sci(A,1)+" ×"); ro.set(1,B.sci(n0.value*A,1)); ro.set(2,S.fmt(tr.mx,2)+" µmol/L"); ro.set(3,S.fmt(Math.LN2/kk(),1)+" s");
-      nt.set((d&&d.ok?"<b>Défi réussi.</b> ":"")+(ts<0?"Glisse l'hormone sur le récepteur pour lancer la cascade. ":"Temps simulé : "+S.fmt(tt,0)+" s (glisse sur le graphique pour revoir un instant). ")+"Valeurs pédagogiques : production d'AMPc croissant avec le logarithme du signal, dégradation k = 0,2 s⁻¹ (0,1 s⁻¹ avec caféine) ; toxine cholérique : production permanente dès l'activation.",d&&d.ok?"ok":"ok");
+  id: "ub-c04-cascade-amplification", ch: "c04", tag: "Transduction",
+  titre: "Cascade AMPc : amplification et durée du signal",
+  resume: "Une hormone se lie à son récepteur : protéine G, adénylyl cyclase, AMPc, PKA… chaque étage multiplie le signal, la phosphodiestérase l'éteint.",
+  but: "Glisse l'hormone (violette) sur le récepteur pour lancer la cascade. Règle l'amplification de chaque étage et compte les points. Passe ensuite à la durée : tire le bord de la zone violette, ou clique la PDE pour la freiner avec de la caféine ; essaie aussi la toxine cholérique (Gs bloquée active).",
+  aRetenir: "Chaque étage d'une cascade multiplie le signal : 1 ligand × n₁ protéines G × n₂ AMPc × n₃ substrats phosphorylés. L'AMPc est dégradé par la phosphodiestérase : [AMPc] suit d[AMPc]/dt = production − k·[AMPc] ; sa demi-vie est ln 2 / k. La caféine ralentit cette dégradation et prolonge le signal ; la toxine cholérique empêche l'arrêt de Gs : production d'AMPc permanente.",
+  piege: "Amplifier ne veut pas dire « plus de ligand » : un faible nombre de récepteurs activés peut produire une réponse énorme. Inversement, un signal qui ne s'éteint pas est pathologique (choléra).",
+  build: function(k, S){
+    var c = k.canvas(620, {studio: true}), V = D.view(c, 620), tick = D.clock(), GE = {}, TF = 29.5, VI = "#6a4fc4", TE = "#12879a", OR = "#e0952a", GR = "#2f8a62", BL = "#2c6fbe";
+    var st = {T: 0, ts: 21, play: false, vue: "amp", lig: null, drag: 0, off: 0};
+    var n0 = k.slider("Molécules d'hormone liées", 1, 1000, 1, 10, "", function(){ libre("amp"); });
+    var n1 = k.slider("n₁ : protéines G activées par récepteur", 1, 100, 1, 10, "", function(){ libre("amp"); });
+    var n2 = k.slider("n₂ : AMPc produites par protéine G active", 1, 500, 1, 50, "", function(){ libre("amp"); });
+    var n3 = k.slider("n₃ : substrats phosphorylés par AMPc", 1, 200, 1, 20, "", function(){ libre("amp"); });
+    var du = k.slider("Durée de présence de l'hormone", 5, 40, 1, 20, "s", function(){ libre("dur"); });
+    var dr = k.seg("Condition", [["none", "Normal"], ["caf", "Caféine"], ["cho", "Toxine cholérique"]], "none", function(){ libre("dur"); });
+    k.button("Libérer l'hormone", function(){ lance(); }, true);
+    k.button("Amplification / durée", function(){ var v = st.vue === "amp" ? "dur" : "amp"; libre(v); });
+    var demo = D.demo(k, start), ro = k.readouts(["Amplification totale", "Substrats phosphorylés", "[AMPc] maximale", "Demi-vie de l'AMPc"]), nt = D.note(k);
+    function libre(v){ if (demo.on){ demo.stop(); st.ts = 21; } st.play = false; st.vue = v; if (v === "dur") st.ts = dr && dr.value === "cho" ? 100 : Math.min(100, 2.2 + du.value + Math.LN2 / kk(dr.value)); else st.ts = D.clamp(21, 2, 2 + du.value); }
+    function lance(){ demo.stop(); st.ts = 0; st.play = true; st.lig = null; }
+    function start(){ st.play = false; st.lig = null; drive(0); }
+    /* ---- modèle : d[AMPc]/dt = s − k·([AMPc] − 0,05), solution exacte ; hormone liée de t = 2 s à 2 s + durée ---- */
+    function kk(d){ return d === "caf" ? 0.1 : 0.2; }
+    function modele(d){ var q = kk(d), s = 0.3 + 0.1 * Math.log10(n0.value * n1.value * n2.value), te = d === "cho" ? 1e9 : du.value, o = {k: q, s: s, te: te}; o.f = function(t){ var z = t - 2; if (z <= 0) return 0.05; return 0.05 + (z <= te ? s / q * (1 - Math.exp(-q * z)) : s / q * (1 - Math.exp(-q * te)) * Math.exp(-q * (z - te))); }; o.mx = o.f(Math.min(100, 2 + te)); return o; }
+    var COL = {none: TE, caf: "#a85a00", cho: D.RED}, NOM = {none: "normal", caf: "caféine", cho: "toxine cholérique"};
+    /* ---- démo ---- */
+    function drive(t){ n0.set(10); n1.set(10); n2.set(50); n3.set(20); du.set(20); var d = t < 18.2 ? "none" : t < 24.2 ? "caf" : "cho"; if (dr.value !== d) dr.set(d); st.vue = t < 12.4 ? "amp" : "dur";
+      st.ts = t < 18.2 ? E.keys2(t, [[0, 0.1], [1.6, 2], [3.4, 5.4], [5.8, 13], [8.5, 21], [12.4, 21.6], [16.4, 60], [17, 100]]) : t < 24.2 ? E.keys2(t, [[18.3, 0], [18.9, 2], [20.2, 22], [22, 60], [22.6, 100]]) : E.keys2(t, [[24.3, 0], [24.8, 2], [26, 22], [27, 60], [27.6, 100]]); }
+    function titre(t){ return D.titre(t, [[0, "Une seule hormone : quel effet ?", ["elle se lie à son récepteur, à la surface de la cellule", "elle se lie à son récepteur"]],
+        [1.7, [["10 protéines G activées", BL]], ["le même récepteur les active l'une après l'autre", "l'une après l'autre, par le même récepteur"]],
+        [3.6, "Puis 50 AMPc par protéine G", ["l'adénylyl cyclase, allumée par α, fabrique l'AMPc", "l'adénylyl cyclase allumée les fabrique"]],
+        [5.8, [["500 molécules d'AMPc", TE]], ["elles libèrent les sous-unités C de la PKA (protéine kinase A)", "elles activent la PKA (protéine kinase A)"]],
+        [8.6, [["1 hormone → 10 000 substrats", D.OTX]], ["10 × 50 × 20 = 10 000 : chaque étage multiplie", "10 × 50 × 20 : chaque étage multiplie"], D.OTX],
+        [12.5, "L'hormone part : et après ?", ["la phosphodiestérase (PDE) détruit l'AMPc", "la PDE détruit l'AMPc"]],
+        [15, [["[AMPc] ÷ 2 toutes les 3,5 s", TE]], ["demi-vie = ln 2 / k = 0,693/0,2 s⁻¹ ≈ 3,5 s", "demi-vie = ln 2 / k ≈ 3,5 s"], TE],
+        [18.3, "Et avec de la caféine ?", ["elle freine la PDE : k passe de 0,2 à 0,1 s⁻¹", "elle freine la PDE : k est divisé par 2"]],
+        [21.4, [["Demi-vie doublée : 6,9 s", "#a85a00"]], ["l'AMPc monte plus haut et le signal dure plus longtemps", "le signal est plus haut et plus long"], "#a85a00"],
+        [24.3, "Et la toxine cholérique ?", ["elle bloque la protéine Gs dans son état actif", "elle bloque Gs dans son état actif"]],
+        [26.4, [["Le signal ne s'arrête plus", D.RED]], ["l'hormone est partie, l'AMPc reste à 3,4 µmol/L", "hormone partie, AMPc toujours à 3,4 µmol/L"], D.RED]]); }
+    /* ---- gestes : hormone, durée, instant, PDE, vue ---- */
+    function zone(p){ var a = GE.ax; if (GE.lig && !GE.lie && Math.hypot(p.x - GE.lig[0], p.y - GE.lig[1]) < 24) return 1; if (GE.pde && Math.hypot(p.x - GE.pde[0], p.y - GE.pde[1]) < 30) return 4; if (D.inBox(GE.tab, p, 4)) return 5; if (st.vue === "dur" && a){ if (Math.abs(p.x - a.X(Math.min(100, 2 + du.value))) < 14 && p.y > a.T - 22 && p.y < a.T + 22) return 2; if (p.x > a.L - 10 && p.x < a.R + 10 && p.y > a.T - 6 && p.y < a.B + 14) return 3; } return 0; }
+    E.ptr(c, V, function(ty, p){ var z = zone(p), a = GE.ax;
+      if (ty === "move"){ c.cv.style.cursor = z === 1 ? "grab" : z === 2 || z === 3 ? "ew-resize" : z ? "pointer" : "default"; return; }
+      if (ty === "down"){ st.drag = z; if (!z) return; if (z === 1){ demo.stop(); st.play = false; st.ts = 0; st.lig = [p.x, p.y]; } if (z === 2) libre("dur"); if (z === 3){ demo.stop(); st.play = false; } if (z === 4){ var d = dr.value === "caf" ? "none" : "caf"; dr.set(d); libre("dur"); dr.set(d); libre("dur"); } if (z === 5) libre(st.vue === "amp" ? "dur" : "amp"); }
+      if (ty === "drag" && st.drag === 1) st.lig = [D.clamp(p.x, 20, 580), D.clamp(p.y, 98, 360)];
+      if (st.drag === 2 && ty === "drag"){ du.set(D.clamp(Math.round(a.ix(p.x) - 2), 5, 40)); libre("dur"); }
+      if (st.drag === 3 && ty !== "up") st.ts = D.clamp(a.ix(p.x), 0, 100);
+      if (ty === "up"){ if (st.drag === 1){ if (Math.hypot(p.x - GE.rx, p.y - GE.ry) < 52){ st.ts = 1.9; st.play = true; } else st.ts = 0; st.lig = null; } st.drag = 0; } k.redraw(); });
+    /* ---- dessins ---- */
+    function lipides(ctx, x0, x1, y, skip, dk){ var x, i; ctx.lineWidth = 1.7; ctx.lineCap = "round"; ctx.strokeStyle = dk ? "#8a7440" : "#d8b978"; ctx.beginPath(); for (i = 0, x = x0; x <= x1; x += 11, i++){ if (skip.some(function(s){ return x > s[0] && x < s[1]; })) continue; var w = 1.6 * Math.sin(st.T * 1.4 + i); [[-2.4, 1], [2.4, 1], [-2.4, -1], [2.4, -1]].forEach(function(q){ ctx.moveTo(x + q[0], y - q[1] * 14); ctx.quadraticCurveTo(x + q[0] + w * q[1], y - q[1] * 8, x + q[0], y - q[1] * 1.5); }); } ctx.stroke(); for (x = x0; x <= x1; x += 11){ if (skip.some(function(s){ return x > s[0] && x < s[1]; })) continue; E.ball(ctx, x, y - 18, 5.6, "#e2b04a"); E.ball(ctx, x, y + 18, 5.6, "#e2b04a"); } }
+    function helices(ctx, x, y, n, pas, h, col, creux){ for (var i = 0; i < n; i++){ var xx = x + (i - (n - 1) / 2) * pas, a = (i % 2 ? 1.6 : -1.6), d = creux ? 11 * Math.exp(-Math.pow((i - (n - 1) / 2) / 1.1, 2)) : 0; if (i){ var b = i % 2 ? 1 : -1, ye = y + b * h / 2; ctx.strokeStyle = D.shade(col, -0.25); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xx - pas, ye - b * 3); ctx.bezierCurveTo(xx - pas, ye + b * 9, xx, ye + b * 9, xx, ye - b * 3); ctx.stroke(); } E.tube(ctx, [[xx - a, y - h / 2 + d], [xx + a, y + h / 2]], pas * 0.94, i % 2 ? col : D.mix(col, "#ffffff", 0.14)); } }
+    function bille(ctx, x, y, r, col, t, al){ E.ball(ctx, x, y, r, col, al); if (t){ ctx.save(); if (al < 1) ctx.globalAlpha *= al; D.T(ctx, t, x, y + 0.5, {s: r * 1.05, w: 800, c: "#ffffff"}); ctx.restore(); } }
+    /* phosphodiestérase : enzyme à poche */
+    function pde(ctx, x, y, r, frein){ var a = frein ? "#b9a29d" : "#c8483c", m = 0.34 + (frein ? 0.05 : 0.16) * Math.abs(Math.sin(st.T * (frein ? 1.2 : 4))); ctx.save(); ctx.shadowColor = "rgba(70,20,15,.35)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; ctx.beginPath(); ctx.moveTo(x - r * 0.15, y); ctx.arc(x, y, r, Math.PI + m, Math.PI - m + 6.2832); ctx.closePath(); ctx.lineJoin = "round"; ctx.fillStyle = D.rad(ctx, x + r * 0.15, y - r * 0.4, 2, r * 1.35, [[0, D.shade(a, 0.45)], [0.6, a], [1, D.shade(a, -0.3)]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = D.shade(a, -0.45); ctx.lineWidth = 1.3; ctx.stroke(); if (frein) E.ball(ctx, x - r * 0.68, y, r * 0.3, "#8a5a2b"); }
+    function flux(P, n, q, v, fn){ if (q < 0.03) return; for (var i = 0; i < n; i++){ var u = (st.T * v + i / n) % 1, d = u * (P.length - 1), j = Math.min(P.length - 2, Math.floor(d)); fn(D.lerp(P[j][0], P[j + 1][0], d - j), D.lerp(P[j][1], P[j + 1][1], d - j), Math.min(1, u * 6, (1 - u) * 6) * D.clamp(q * n - i, 0, 1), u); } }
+    /* nuage de points : n points rangés dans un cadre, apparition dans un ordre tiré au hasard ; image gardée une fois complète */
+    var RD = (function(){ var r = E.rng(77), L = []; for (var i = 0; i < 10000; i++) L.push(r()); return L; })(), IM = {};
+    function points(ctx, N, x, y, w, h, q, col, rmx){ if (q <= 0) return; var pas = Math.min(Math.sqrt(w * h / N), rmx * 2.7), nx = Math.max(1, Math.floor(w / pas)), ny = Math.ceil(N / nx); while (ny * pas > h + 0.5 && nx < N){ pas *= 0.985; nx = Math.floor(w / pas); ny = Math.ceil(N / nx); } var r = Math.min(rmx, pas * 0.36), i;
+      if (r > 2.6){ for (i = 0; i < N; i++) if (RD[i] * 0.85 <= q) E.ball(ctx, x + (i % nx + 0.5) * pas, y + (Math.floor(i / nx) + 0.5) * pas, r * D.ease(D.clamp((q - RD[i] * 0.85) / 0.15, 0, 1)), col); return; }
+      /* petits points : calés sur les pixels de l'écran, pour une trame régulière */
+      var m = ctx.getTransform(), ds = Math.max(1, Math.floor(pas * m.a + 0.02)), cote = Math.max(1, Math.round(ds * 0.62)); nx = Math.floor(w * m.a / ds); var X0 = Math.round(x * m.a + m.e), Y0 = Math.round(y * m.d + m.f); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (q < 1){ ctx.fillStyle = col; for (i = 0; i < N; i++) if (RD[i] <= q) ctx.fillRect(X0 + (i % nx) * ds, Y0 + Math.floor(i / nx) * ds, cote, cote); }
+      else { var key = [N, nx, ds, col].join(); if (!IM[key]){ var im = document.createElement("canvas"); im.width = nx * ds; im.height = Math.ceil(N / nx) * ds; var z = im.getContext("2d"); z.fillStyle = col; for (i = 0; i < N; i++) z.fillRect((i % nx) * ds, Math.floor(i / nx) * ds, cote, cote); im._night = true; if (Object.keys(IM).length > 20) IM = {}; IM[key] = im; } ctx.drawImage(IM[key], X0, Y0); }
+      ctx.restore(); }
+    /* le plus grand nombre de points lisibles dans un cadre (deux pixels d'écran par point) */
+    function place(ctx, w, h){ var m = ctx.getTransform().a; return Math.floor(w * m / 2) * Math.floor(h * m / 2); }
+    function sci(v){ return v < 1e6 ? D.fx(v, 0) : v < 1e9 ? D.nz(v / 1e6, 2) + " million" + (v < 2e6 ? "" : "s") : D.nz(v / 1e9, 2) + " milliard" + (v < 2e9 ? "" : "s"); }
+    function unite(N, mx){ var u = 1; while (N / u > mx) u *= 10; return u; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), dem = demo.on, t = demo.t, d = dr.value, M = modele(d), ts = st.ts, x = M.f(ts), lie = ts >= 2 && ts < 2 + du.value && st.drag !== 1, act = lie || (d === "cho" && ts >= 2), N1 = n1.value, N2 = N1 * n2.value, N3 = N2 * n3.value, xq = M.f(ts - 2.5), pk = xq / (xq + 1.5), i, amp = st.vue === "amp", th = Math.LN2 / M.k;
+      /* ---- bandeau ---- */
+      if (dem){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1, h[3]); }
+      else if (amp) D.head(ctx, W, st.ts < 2 ? "Glisse l'hormone sur son récepteur" : [["1 hormone → " + D.fx(N3, 0) + " substrat" + (N3 > 1 ? "s" : ""), D.OTX]], st.ts < 2 ? ["la cascade démarre dès qu'elle est liée"] : n0.value > 1 ? [N1 + " × " + n2.value + " × " + n3.value + " ; avec " + D.fx(n0.value, 0) + " hormones liées : " + D.fx(n0.value * N3, 0) + " substrats", "pour " + D.fx(n0.value, 0) + " hormones : " + sci(n0.value * N3) + " substrats"] : [N1 + " × " + n2.value + " × " + n3.value + " : chaque étage multiplie"]);
+      else D.head(ctx, W, [["[AMPc] = " + D.fx(x, 2) + " µmol/L", COL[d]], [" à " + D.nz(ts, 1) + " s", D.INK]], ts < 2 ? ["avant l'hormone : [AMPc] de base"] : lie ? ["hormone liée : l'adénylyl cyclase fabrique l'AMPc", "l'adénylyl cyclase fabrique l'AMPc"] : d === "cho" ? ["hormone partie, mais Gs reste active : pas d'arrêt", "hormone partie, Gs reste active"] : ["hormone partie : divisée par 2 toutes les " + D.fx(th, 1) + " s", "hormone partie : ÷ 2 toutes les " + D.fx(th, 1) + " s"]);
+      /* ---- scène ---- */
+      var Y0 = 90, HS = 300, ym = 178, rx = mob ? 70 : W * 0.2, ax = mob ? 212 : W * 0.56, px = W - (mob ? 46 : 74), py = 262, kx = mob ? 62 : W * 0.17, ky = 318, sx0 = mob ? 150 : W * 0.44, yb = Y0 + HS; D.card(ctx, 10, Y0, W - 20, HS); GE.rx = rx; GE.ry = ym - 24; GE.pde = [px, py];
+      var lx, ly, ex = mob ? 128 : rx + 92, ey = 112; if (st.lig){ lx = st.lig[0]; ly = st.lig[1]; } else if (ts < 2){ var u = D.ease(ts / 2); lx = D.lerp(ex, rx, u); ly = D.lerp(ey, ym - 25, u * u); } else if (ts < 2 + du.value){ lx = rx; ly = ym - 25; } else { u = D.ease(D.clamp((ts - 2 - du.value) / 5, 0, 1)); lx = D.lerp(rx, ex, u); ly = D.lerp(ym - 25, ey, Math.sqrt(u)); } GE.lig = [lx, ly]; GE.lie = lie;
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 11, Y0 + 1, W - 22, HS - 2, 11); ctx.clip();
+        ctx.fillStyle = D.lin(ctx, 0, Y0, 0, ym, dk ? [[0, "#173150"], [1, "#1b3a5c"]] : [[0, "#eaf4fc"], [1, "#d8eaf8"]]); ctx.fillRect(10, Y0, W, ym - Y0); ctx.fillStyle = D.lin(ctx, 0, ym, 0, yb, dk ? [[0, "#2b2a33"], [1, "#1f2431"]] : [[0, "#fdf3e2"], [1, "#fbeed9"]]); ctx.fillRect(10, ym, W, yb - ym);
+        var ah = mob ? 34 : 38; lipides(ctx, 14, W - 12, ym, [[rx - 40, rx + 40], [ax - ah - 6, ax + ah + 6]], dk);
+        /* AMPc dans le cytoplasme : nombre proportionnel à la concentration */
+        var nC = x * 9, xl = 26, xr = W - 26, yt = 226, yd = yb - 30; for (i = 0; i < Math.min(64, nC); i++){ var a = i * 2.399, qx = (i * 0.61803399 + 0.03 * Math.sin(st.T * 0.55 + a) + 0.012 * st.T * (i % 2 ? 1 : -1)) % 1, qy = (i * 0.7548777 + 0.06 * Math.sin(st.T * 0.7 + 1.7 * a)) % 1; qx = (qx + 1) % 1; qy = Math.abs(qy); E.ball(ctx, xl + qx * (xr - xl), yt + qy * (yd - yt), mob ? 4.2 : 4.8, TE, D.clamp(nC - i, 0, 1) * D.clamp(Math.min(qx, 1 - qx) * 14, 0, 1)); }
+        /* adénylyl cyclase : deux fois six hélices et deux domaines catalytiques */
+        if (act) D.disc(ctx, ax, ym + 40, 44, D.rad(ctx, ax, ym + 40, 2, 44, [[0, "rgba(46,170,110,.5)"], [1, "rgba(46,170,110,0)"]])); helices(ctx, ax - ah * 0.52, ym, 4, 8, 46, GR); helices(ctx, ax + ah * 0.52, ym, 4, 8, 46, GR); var ec = act ? 2.5 * Math.sin(st.T * 9) : 0; E.ball(ctx, ax - 15 - ec * 0.4, ym + 41, 19, "#3a9a70"); E.ball(ctx, ax + 15 + ec * 0.4, ym + 42, 19, "#57b187"); if (act) flux([[ax, ym + 52], [ax + 6, ym + 78], [ax + 20, ym + 104]], 4, 1, 1.5, function(a, b, al){ E.ball(ctx, a, b, mob ? 4.2 : 4.8, TE, al); });
+        /* récepteur, hormone, protéine G */
+        if (lie) D.disc(ctx, rx, ym - 20, 42, D.rad(ctx, rx, ym - 20, 2, 42, [[0, "rgba(150,110,240,.55)"], [1, "rgba(150,110,240,0)"]])); helices(ctx, rx, ym, 7, 10, 52, VI, true);
+        D.disc(ctx, lx, ly, 20, D.rad(ctx, lx, ly, 2, 20, [[0, "rgba(140,90,230,.45)"], [1, "rgba(140,90,230,0)"]])); bille(ctx, lx, ly, 12, "#7b3fd0", "H", 1);
+        var gy = ym + 41; E.ball(ctx, rx + 17, gy + 9, 12, "#7f97b8"); E.ball(ctx, rx + 31, gy + 11, 8, "#9db0ca"); bille(ctx, rx - 4, gy + 4, 15, d === "cho" && act ? "#c8483c" : BL, "α", 1);
+        if (act) flux([[rx + 4, gy + 3], [(rx + ax) / 2, gy + 9], [ax - 38, gy + 2]], 3, 1, 0.55, function(a, b, al){ bille(ctx, a, b, 11.5, d === "cho" ? "#c8483c" : BL, "α", al); });
+        /* PDE : elle transforme l'AMPc en AMP (gris) */
+        if (x > 0.15) flux([[px - 62, py + 6], [px - 34, py + 2], [px - 14, py]], 3, D.clamp(x / 2, 0.3, 1), d === "caf" ? 0.45 : 1, function(a, b, al){ E.ball(ctx, a, b, mob ? 4.2 : 4.8, TE, al); }); pde(ctx, px, py, 24, d === "caf"); if (x > 0.15) flux([[px + 2, py + 24], [px - 6, py + 48], [px + 4, py + 66]], 2, 1, d === "caf" ? 0.35 : 0.75, function(a, b, al){ E.ball(ctx, a, b, 3.8, "#8b97a8", al); });
+        /* PKA : deux sous-unités R, deux C qui se libèrent */
+        var sep = D.ease(pk / 0.75) * (mob ? 15 : 20); E.ball(ctx, kx - 9, ky - 12, 14, "#8e6b3a"); E.ball(ctx, kx - 9, ky + 12, 14, "#8e6b3a"); var nb = Math.round(4 * D.clamp(pk / 0.55, 0, 1)); [[-17, -16], [-4, -5], [-17, 16], [-4, 6]].forEach(function(z, j){ if (j < nb) E.ball(ctx, kx + z[0], ky + z[1], 4.2, TE); }); [-1, 1].forEach(function(s){ bille(ctx, kx + 13 + sep, ky + s * (13 + sep * 0.25), 12.5, OR, "C", 1); });
+        if (pk > 0.12) flux([[kx + 30, ky], [(kx + sx0) / 2 + 20, ky + 14], [sx0 - 8, ky + 24]], 2, pk * 1.4, 0.5, function(a, b, al){ bille(ctx, a, b, 9.5, OR, "C", al); });
+        /* substrats : phosphorylés, ils portent P */
+var nS = mob ? 5 : 7; for (i = 0; i < nS; i++){ var q = (pk - 0.05) * 1.17 * nS, al = D.clamp(q - i, 0, 1), xx = sx0 + 16 + i * (W - 50 - sx0) / (nS - 0.7), yy = yb - 30 + (i % 2 ? 6 : -4); E.ball(ctx, xx, yy, 14.5, al > 0.5 ? "#4f8f3a" : "#93a2b6"); if (al > 0.05){ E.ball(ctx, xx + 11, yy - 10, 9.5 * al, "#d8980f"); if (al > 0.9) D.T(ctx, "P", xx + 11, yy - 9.5, {s: 12.4, w: 800, c: "#3d2600"}); } }
+        ctx.restore(); });
+      var H13 = {s: 13.2, w: 800, halo: true}; function et(tx, x, y, col, a){ D.T(ctx, tx, x, y, {s: 13.2, w: 800, c: col, a: a || "center", halo: dk ? "rgba(27,36,52,.9)" : "rgba(255,255,255,.85)", hw: 3.5}); }
+      et("récepteur", rx + 38, ym - 35, VI, "left"); et("adénylyl cyclase", mob ? W - 20 : ax, ym - 35, GR, mob ? "right" : "center"); et("protéine G", rx - 4, ym + 73, d === "cho" && act ? D.RED : BL); et("AMPc", ax - 30, ym + 86, TE, "right"); et(d === "caf" ? "PDE freinée" : "PDE", mob ? W - 20 : px, py - 34, D.RED, mob ? "right" : "center"); et("PKA", kx - 9, ky + 37, "#7a5620"); et("substrats", sx0 + (W - 30 - sx0) * 0.5, yb - 66, "#3f7a2c");
+      if (!dem && ts < 2 && !st.lig){ D.appel(ctx, lx, ly, 14, VI, st.T); D.arrow(ctx, lx - 16, ly + 6, rx + 14, ym - 44, VI, 2, 8); }
+      if (!lie && ly < 124 && (dem || ts >= 2 || ts < 0.5)) et("hormone", lx + 18, ly, VI, "left");
+      /* ---- en bas : amplification en points, ou courbe ---- */
+      var Y1 = 398, HB = 212; D.card(ctx, 10, Y1, W - 20, HB); var tb = amp ? ["voir la durée ›", "durée ›"] : ["voir l'amplification ›", "compter ›"]; GE.tab = null;
+      if (amp){ GE.ax = null; var w = W - 44, q1 = D.u(ts, 2, 5.2), q2 = D.u(ts, 4.6, 12.8), q3 = D.u(ts, 7, 20.4), U1 = unite(N1, 100), U2 = unite(N2, 1000), U3;
+        function pt(u){ return u > 1 ? " (1 point = " + D.fx(u, 0) + ")" : ""; }
+        U3 = unite(N3, Math.min(10000, place(ctx, w, 94))); function nq(N, q){ return D.fx(Math.round(N * D.clamp(q, 0, 1)), 0); } function cadre(x, y, w, h, q){ if (q > 0) return; D.raw(ctx, function(){ D.rr(ctx, x, y, w, h, 7); ctx.fillStyle = dk ? "rgba(140,165,210,.08)" : "rgba(19,35,58,.045)"; ctx.fill(); }); D.T(ctx, "?", x + w / 2, y + h / 2, {s: Math.min(30, h * 0.72), w: 800, c: D.MUT}); }
+        var y = Y1 + 20, w0 = D.T(ctx, "1 hormone", 22, y, {s: 14, w: 800, c: VI, a: "left"}); D.raw(ctx, function(){ E.ball(ctx, 22 + w0 + 14, y, 7.5, "#7b3fd0", ts >= 1.9 ? 1 : 0.35); });
+        var xg = 22 + w0 + 34, n1t = nq(N1, q1), wg = D.T(ctx, "× " + N1 + " → " + (q1 ? n1t : "?") + " protéine" + (N1 > 1 ? "s" : "") + " G", xg, y, {s: 14, w: 800, c: BL, a: "left"}), xp = xg + wg + 10, wp = W - 22 - xp; D.raw(ctx, function(){ if (N1 <= 12 && wp > N1 * 9) points(ctx, N1, xp, y - 7, wp, 14, q1, BL, 5); else points(ctx, N1, xp, y - 10, wp, 20, q1, BL, 5); });
+        var y2 = Y1 + 44; D.fit(ctx, ["× " + n2.value + " → " + (q2 ? nq(N2, q2) : "?") + " AMPc" + pt(U2)], 22, y2, w, {s: 14, w: 800, c: TE, a: "left"}); cadre(22, y2 + 11, w, 30, q2); D.raw(ctx, function(){ points(ctx, Math.round(N2 / U2), 22, y2 + 11, w, 30, q2, dk ? "#3fb9cc" : TE, 5); });
+        var y3 = Y1 + 97, nt3 = q3 ? nq(N3, q3) : "?"; D.fit(ctx, ["× " + n3.value + " → " + nt3 + (N3 > 1 ? " substrats phosphorylés" : " substrat phosphorylé") + pt(U3), "× " + n3.value + " → " + nt3 + " substrats" + pt(U3)], 22, y3, w, {s: 14, w: 800, c: D.OTX, a: "left"}); cadre(22, y3 + 12, w, 92, q3); D.raw(ctx, function(){ points(ctx, Math.round(N3 / U3), 22, y3 + 11, w, 94, q3, dk ? "#f0ad45" : "#b35f00", 5); }); }
+      else { var ym1 = d === "caf" || (dem && t > 18.2) ? Math.max(6, Math.ceil(modele("caf").mx * 1.1)) : Math.max(4, Math.ceil(M.mx * 1.1)), sy = D.nice(ym1 / 4.01), yl = [], z; for (z = 0; z <= ym1 + 1e-6; z += sy) yl.push([z, D.nz(z, 1)]);
+        var g = GE.ax = D.plot(ctx, {L: 46, R: W - 34, T: Y1 + 48, B: Y1 + HB - 26, x0: 0, x1: 100, y0: 0, y1: ym1, yt: yl, xt: [0, 20, 40, 60, 80, 100].map(function(q){ return [q, q === 100 ? "100 s" : String(q)]; })}); D.T(ctx, "[AMPc] (µmol/L)", 22, Y1 + 18, {s: 13.5, w: 800, a: "left"});
+        var x0 = g.X(2), x1 = g.X(Math.min(100, 2 + du.value)); D.raw(ctx, function(){ ctx.fillStyle = dk ? "rgba(150,120,240,.20)" : "rgba(106,79,196,.12)"; ctx.fillRect(x0, g.T, x1 - x0, g.B - g.T); }); D.line(ctx, [[x1, g.T - 8], [x1, g.B]], VI, 1.6, [4, 3]); if (x1 - x0 > 104) D.T(ctx, "hormone liée", x1 - 13, g.T - 11, {s: 12.6, w: 800, c: VI, a: "right"}); else D.T(ctx, "hormone liée", x1 + 13, g.T - 11, {s: 12.6, w: 800, c: VI, a: "left"}); D.dot(ctx, x1, g.T - 9, VI, 7); if (!dem && !st.drag) D.appel(ctx, x1, g.T - 9, 8, VI, st.T);
+        function trace(o, t1, cl, w, dash, al){ var P = [], n = Math.max(1, Math.round(t1 * 1.5)); for (var i = 0; i <= n; i++) P.push([g.X(t1 * i / n), g.Y(o.f(t1 * i / n))]); [2, 2 + du.value].forEach(function(b){ if (b < t1) P.push([g.X(b), g.Y(o.f(b))]); }); P.sort(function(a, b){ return a[0] - b[0]; }); ctx.save(); if (al) ctx.globalAlpha = al; D.line(ctx, P, cl, w, dash); ctx.restore(); }
+        var lg = []; if (d !== "none"){ trace(modele("none"), 100, TE, 2, [5, 4], 0.8); lg.push(["pointillé : normal", TE]); } if (dem && t > 24.2) trace(modele("caf"), 100, COL.caf, 2, [5, 4], 0.7); if (!dem) trace(M, 100, COL[d], 2, null, 0.35); trace(M, ts, COL[d], 3.6);
+        if (lg.length) D.T(ctx, lg[0][0], W - 22, Y1 + 18, {s: 13, w: 800, c: TE, a: "right"});
+        /* demi-vie marquée sur la descente */
+        var te = 2 + du.value, xA = M.f(te), se = ts > te + th && (!dem || (d === "none" ? t >= 15 : t >= 21.4)); if (se && d !== "cho" && te + th < 100){ var yA = g.Y(xA), yB = g.Y(0.05 + (xA - 0.05) / 2), xB = g.X(te + th); D.line(ctx, [[x1, yA], [x1 + 0.01, yB], [xB, yB]], COL[d], 1.4, [3, 3]); D.raw(ctx, function(){ D.disc(ctx, x1, yA, 3.8, COL[d]); D.disc(ctx, xB, yB, 3.8, COL[d]); }); D.T(ctx, "½ en " + D.fx(th, 1) + " s", xB + 9, yB - 2, {s: 14, w: 800, c: COL[d], a: "left", halo: true}); }
+        D.dot(ctx, g.X(ts), g.Y(x), COL[d], 6.5); }
+      if (!dem){ var tt = D.pick(ctx, tb, 12.8, 800, W - ex - 130), wt = D.tagW(ctx, tt, 12.8), yt2 = Y0 + 17; GE.tab = [W - 20 - wt, yt2 - 12, W - 20, yt2 + 12]; D.tag(ctx, tt, W - 20, yt2, {s: 12.8, a: "right", c: amp ? TE : D.OTX}); }
+      V.end();
+      /* ---- cases et note ---- */
+      var va = !dem || t >= 8.6, vd = !dem || t >= 15 && t < 18.3 || t >= 21.4;
+      ro.set(0, va ? "× " + sci(N3) : "?"); ro.set(1, va ? sci(n0.value * N3) : "?"); ro.set(2, !dem || t >= 12.5 && t < 18.3 || t >= 21.4 && t < 24.3 || t >= 26.4 ? D.fx(M.mx, 2) + " µmol/L" : "?"); ro.set(3, vd ? D.fx(th, 1) + " s" : "?");
+      var mod = " Valeurs d'exemple : production d'AMPc croissante avec le logarithme du signal, k = 0,2 s⁻¹ (0,1 s⁻¹ avec caféine).";
+      if (amp) nt("Les points comptent ce qu'une seule hormone liée a déclenché ; « Substrats phosphorylés » multiplie par le nombre d'hormones liées (" + D.fx(n0.value, 0) + "). Dans la scène, le nombre de billes d'AMPc suit sa concentration." + mod);
+      else if (d === "cho") nt("Toxine cholérique : Gsα reste liée au GTP, donc active. L'adénylyl cyclase ne s'arrête plus, même sans hormone ; dans l'intestin, c'est la cause de la diarrhée du choléra." + mod, "warn");
+      else if (d === "caf") nt("Caféine : elle freine la PDE. La dégradation est deux fois plus lente, donc l'AMPc monte plus haut et redescend deux fois moins vite." + mod, "ok");
+      else nt("Tant que l'hormone est liée, l'AMPc tend vers un palier où production et dégradation se compensent. Quand elle part, seule reste la dégradation : une exponentielle." + mod);
     }
-    k.draw(function(){ frame(0); });
-    var lp=k.loop(function(dt){ frame(dt); }); lp.play();
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } else if (st.play){ var fin = st.vue === "amp" ? Math.min(21, 1.9 + du.value) : 100; st.ts = Math.min(fin, st.ts + dt * (st.vue === "amp" ? 2.6 : 8)); if (st.ts >= fin) st.play = false; } render(); }).play();
   }
 });
+})();
+/* </v8 ub-c04-cascade-amplification> */
 
 SFA.sim({
   id:"ub-c04-synapse-sommation", ch:"c04", tag:"Synapse · sommation",

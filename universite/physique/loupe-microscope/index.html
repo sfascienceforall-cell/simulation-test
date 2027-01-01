@@ -155,277 +155,284 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH7">Lentilles et optique</a>›<b>La loupe et le microscope</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Lentilles et optique</span><span class="sfa-chip free">Gratuit</span></div><h1>La loupe et le microscope</h1><p>Deux instruments d&#x27;optique simples, une même construction</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Lentilles et optique</span><span class="sfa-chip free">Gratuit</span></div><h1>La loupe et le microscope</h1><p>Deux instruments d&#x27;optique, une même construction : suis les rayons, et regarde ce que l&#x27;œil voit vraiment</p></div>
 <section class="sfa-sim">
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Une petite fleur est placée devant une loupe vue de profil. Deux rayons issus du cœur de la fleur construisent son image, virtuelle, droite et agrandie. En dessous, on compare ce que voit l’œil nu et ce que voit l’œil à travers la loupe ou le microscope."></canvas>
 
-
-
-<canvas id="cv" style="width:100%;height:62vh;min-height:400px;" aria-label="Loupe ou microscope : fais glisser l'objet AB le long de l'axe, attrape sa pointe pour changer sa hauteur"></canvas>
-
-<div class="verdict" id="verdict"></div>
-
-<div class="legend">
-  <span style="color:#a32d2d"><i style="background:#E24B4A"></i>① rayon parallèle à l'axe</span>
-  <span style="color:#0F6E56"><i style="background:#1D9E75"></i>② rayon par le centre O<span id="lg1">₁</span></span>
-  <span style="color:#5a52b8"><i style="background:#7F77DD"></i>③ rayon par le foyer F<span id="lg2">₁</span></span>
-  <span><i class="d" style="color:#3d3d3a"></i>prolongement (virtuel)</span>
+<div class="row">
+  <button class="btn mode on" id="bLoupe">Loupe</button>
+  <button class="btn mode" id="bMicro">Microscope</button>
 </div>
+<div class="row">
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="bInf">Œil au repos (image à l’infini)</button>
+  <button class="btn" id="bR3">Rayon par F</button>
+  <button class="btn" id="reset">Réglages de départ</button>
+</div>
+<div class="row sl" id="rF"><span class="pill">f′, &nbsp;focale de la loupe</span><input type="range" id="fl" min="2" max="10" value="5" step="0.1" style="accent-color:#3d4a5e"><span class="val" id="flv"></span></div>
+<div class="row sl" id="rF1"><span class="pill">f′₁, &nbsp;focale de l’objectif</span><input type="range" id="f1" min="0.8" max="2.5" value="1.5" step="0.05" style="accent-color:#3d4a5e"><span class="val" id="f1v"></span></div>
+<div class="row sl" id="rF2"><span class="pill">f′₂, &nbsp;focale de l’oculaire</span><input type="range" id="f2" min="2" max="5" value="3" step="0.1" style="accent-color:#3d4a5e"><span class="val" id="f2v"></span></div>
+<div class="row sl"><span class="pill" style="color:#185fa5" id="oaN"></span><input type="range" id="oa" min="-15" max="-0.5" value="-3.5" step="0.05" style="accent-color:#1a5fa8"><span class="val" id="oav" style="color:#185fa5"></span></div>
+<div class="row sl"><span class="pill" style="color:#185fa5">AB, &nbsp;taille de l’objet</span><input type="range" id="ab" min="0.5" max="3" value="1.5" step="0.05" style="accent-color:#1a5fa8"><span class="val" id="abv" style="color:#185fa5"></span></div>
+<div class="row"><span class="hint" id="hint"></span></div>
 
 <div class="fml" id="fml"></div>
-
-<div class="row">
-  <span class="pill">Instrument</span>
-  <button class="btn on" id="bLoupe">Loupe</button>
-  <button class="btn" id="bMicro">Microscope</button>
-</div>
-<div class="row" id="rF">
-  <span class="pill" style="min-width:150px;color:#3d3d3a">f' &nbsp;focale de la loupe</span>
-  <input type="range" id="fl" min="2" max="10" value="5" step="0.1" style="accent-color:#3d3d3a;">
-  <span class="val" id="flv" style="color:#3d3d3a">5,0 cm</span>
-</div>
-<div class="row hide" id="rF1">
-  <span class="pill" style="min-width:150px;color:#3d3d3a">f'₁ &nbsp;focale de l'objectif</span>
-  <input type="range" id="f1" min="0.8" max="2.5" value="1.5" step="0.05" style="accent-color:#3d3d3a;">
-  <span class="val" id="f1v" style="color:#3d3d3a">1,50 cm</span>
-</div>
-<div class="row hide" id="rF2">
-  <span class="pill" style="min-width:150px;color:#3d3d3a">f'₂ &nbsp;focale de l'oculaire</span>
-  <input type="range" id="f2" min="2" max="5" value="3" step="0.1" style="accent-color:#3d3d3a;">
-  <span class="val" id="f2v" style="color:#3d3d3a">3,0 cm</span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#185fa5" id="oaName">OA &nbsp;position de l'objet</span>
-  <input type="range" id="oa" min="-15" max="-0.5" value="-3.5" step="0.05" style="accent-color:#378ADD;">
-  <span class="val" id="oav" style="color:#185fa5">−3,50 cm</span>
-</div>
-<div class="row">
-  <button class="btn" id="bInf">Œil au repos (image à l'infini)</button>
-  <button class="btn" id="bPause">Pause</button>
-  <span class="hint">Astuce : fais glisser l'objet AB le long de l'axe ; attrape sa pointe B pour changer sa hauteur.</span>
-</div>
-
 <div class="info" id="info"></div>
 
 <script>
-(()=>{
-const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');
-const INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',RED_D='#a32d2d',GREEN='#1D9E75',GREEN_D='#0F6E56',ORANGE='#BA7517',VIO='#7F77DD',VIO_D='#5a52b8',GREY='#9aa0a6',AX='#c8ccd0';
-let W=0,H=0,dpr=1;
-const L=12;                                  // O₁O₂ : distance objectif–oculaire (cm)
-const P0=25;                                 // distance conventionnelle de vision nette (cm)
-let mode='loupe',fL=5,f1=1.5,f2=3,paused=false,phase=0,t0=0,drag=null,hover=null,G={};
-const st={loupe:{xA:-3.5,h:1.5},micro:{xA:-1.75,h:0.5}};
-const VIEW={loupe:[-32,18,7],micro:[-5,21,9.5]}; // x min, x max, demi-hauteur utile (cm)
-
-const fr=(x,d=1)=>{if(d===1&&Math.abs(x)<1&&x!==0)d=2;return (x<0?'−':'+')+Math.abs(x).toFixed(d).replace('.',',');};
-const frn=(x,d=1)=>{if(d===1&&Math.abs(x)<1&&x!==0)d=2;return (x<0?'−':'')+Math.abs(x).toFixed(d).replace('.',',');};
-function syncSize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
-  const nW=Math.round(r.width)||700,nH=Math.round(r.height)||420;
-  if(nW!==W||nH!==H){W=nW;H=nH;cv.width=W*dpr;cv.height=H*dpr;}
-  ctx.setTransform(dpr,0,0,dpr,0,0);}
-function clip(x1,y1,x2,y2){let a=0,b=1;const dx=x2-x1,dy=y2-y1;
-  const p=[-dx,dx,-dy,dy],q=[x1,W-x1,y1,H-y1];
-  for(let i=0;i<4;i++){if(p[i]===0){if(q[i]<0)return null;}else{const r=q[i]/p[i];
-    if(p[i]<0){if(r>b)return null;if(r>a)a=r;}else{if(r<a)return null;if(r<b)b=r;}}}
-  return [x1+a*dx,y1+a*dy,x1+b*dx,y1+b*dy];}
-function seg(x1,y1,x2,y2,col,w,dash){const c=clip(x1,y1,x2,y2);if(!c)return null;
-  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(c[2],c[3]);ctx.stroke();ctx.setLineDash([]);return c;}
-function head(x,y,ang,col,s){ctx.fillStyle=col;ctx.save();ctx.translate(x,y);ctx.rotate(ang);
-  ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*0.8,-s*0.6);ctx.lineTo(-s*0.8,s*0.6);ctx.closePath();ctx.fill();ctx.restore();}
-// ---------- étiquettes sans chevauchement ----------
-let LB=[],OB=[];
-function lab(t,x,y,col,o={}){LB.push({t,x,y,col,font:o.font||'700 13px Mulish,system-ui,sans-serif',c:o.c||[[0,0]],p:o.p||0});}
-function obs(x1,y1,x2,y2){OB.push([Math.min(x1,x2),Math.min(y1,y2),Math.max(x1,x2),Math.max(y1,y2)]);}
-const ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
-function drawLabels(){const placed=[];LB.sort((a,b)=>b.p-a.p);
-  for(const Lb of LB){ctx.font=Lb.font;const w=ctx.measureText(Lb.t).width+6,hh=17;let best=null,bs=1e18;
-    for(let i=0;i<Lb.c.length;i++){let cx=Lb.x+Lb.c[i][0],cy=Lb.y+Lb.c[i][1];
-      cx=Math.max(4+w/2,Math.min(W-4-w/2,cx));cy=Math.max(4+hh/2,Math.min(H-4-hh/2,cy));
-      const r=[cx-w/2,cy-hh/2,cx+w/2,cy+hh/2];let s=i*0.5;
-      for(const q of placed)s+=ov(r,q)*50;for(const q of OB)s+=ov(r,q)*8;
-      if(s<bs){bs=s;best=r;}if(s<1)break;}
-    placed.push(best);const cx=(best[0]+best[2])/2,cy=(best[1]+best[3])/2;
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
-    ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(Lb.t,cx,cy);ctx.fillStyle=Lb.col;ctx.fillText(Lb.t,cx,cy);}
-  ctx.textBaseline='alphabetic';}
-const BELOW=[[0,16],[0,32],[14,16],[-14,16],[22,32],[-22,32],[0,48]];
-const ABOVE=[[0,-16],[0,-32],[14,-16],[-14,-16],[22,-32],[-22,-32],[0,-48]];
-
-// ---------- optique : tracé paraxial exact à travers des lentilles minces ----------
-function lenses(){return mode==='loupe'?[{x:0,f:fL}]:[{x:0,f:f1},{x:L,f:f2}];}
-function trace(){const Ls=lenses(),o=st[mode],xA=o.xA,h=o.h;
-  // trois rayons issus de B
-  const R=[{col:RED,m:0},{col:GREEN,m:-h/(Ls[0].x-xA)}];
-  const xF=Ls[0].x-Ls[0].f;
-  if(Math.abs(xA-xF)>1e-6)R.push({col:VIO,m:-h/(xF-xA)});
-  R.forEach(r=>{r.pts=[[xA,h]];let x=xA,y=h,m=r.m;r.after=[];
-    Ls.forEach(l=>{y+=m*(l.x-x);x=l.x;r.pts.push([x,y]);m-=y/l.f;r.after.push(m);});
-    r.mEnd=m;});
-  // image après chaque lentille : intersection des rayons ① et ②
-  const imgs=Ls.map((l,k)=>{const a=R[0],b=R[1];const ya=a.pts[k+1][1],yb=b.pts[k+1][1],ma=a.after[k],mb=b.after[k];
-    const dm=ma-mb;if(Math.abs(dm)<1e-12)return {inf:true};
-    const t=(yb-ya)/dm;if(Math.abs(t)>1e5)return {inf:true};
-    return {inf:false,x:l.x+t,y:ya+ma*t};});
-  return {Ls,R,imgs,xA,h,xF};}
-
-// ---------- dessin ----------
-function draw(ts){
-  syncSize();
-  const dt=Math.min(0.05,(ts-(t0||ts))/1000);t0=ts;if(!paused)phase+=dt;
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);LB=[];OB=[];
-  const [x0,x1,yh]=VIEW[mode];
-  const sx=(W-24)/(x1-x0), sy=Math.max(sx,Math.min((H/2-30)/yh,sx*4.5));
-  const cy=H/2, X=x=>12+(x-x0)*sx, Y=y=>cy-y*sy;
-  G={X,Y,sx,sy,cy,x0};
-  const T=trace(),{Ls,R,imgs,xA,h}=T;
-  // axe
-  ctx.strokeStyle=AX;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(6,cy);ctx.lineTo(W-6,cy);ctx.stroke();head(W-8,cy,0,AX,6);
-  // lentilles, foyers
-  const lh=Math.min(H/2-14,Math.max(yh*0.8*sy,80));
-  const sub=mode==='loupe'?['']:['₁','₂'];
-  Ls.forEach((l,k)=>{const x=X(l.x);ctx.strokeStyle='#7d8a97';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x,cy-lh);ctx.lineTo(x,cy+lh);ctx.stroke();
-    [[cy-lh,-1],[cy+lh,1]].forEach(([y,s])=>{ctx.beginPath();ctx.moveTo(x-8,y-s*8);ctx.lineTo(x,y);ctx.lineTo(x+8,y-s*8);ctx.stroke();});
-    ctx.fillStyle='rgba(55,138,221,.06)';ctx.fillRect(x-4,cy-lh,8,2*lh);obs(x-3,cy-lh,x+3,cy+lh);
-    if(mode==='micro')lab(k?'oculaire':'objectif',x,cy-lh-12,INK,{font:'700 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,10]],p:9});
-    [[l.x-l.f,'F'+sub[k]],[l.x+l.f,"F'"+sub[k]]].forEach(([xf,n])=>{ctx.fillStyle=INK;ctx.beginPath();ctx.arc(X(xf),cy,3.4,0,7);ctx.fill();lab(n,X(xf),cy,INK,{c:BELOW,p:3});});
-    ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x,cy,3,0,7);ctx.fill();
-    lab('O'+sub[k],x+12,cy,INK,{c:[[0,16],[0,-16],[12,16],[12,-16],[0,32]],p:4});});
-  // construction en pointillés
-  if(xA>T.xF&&R[2])seg(X(T.xF),cy,X(xA),Y(h),VIO,1.5,[5,5]);     // le rayon ③ semble venir de F
-  imgs.forEach((im,k)=>{if(im.inf)return;R.forEach(r=>{const p=r.pts[k+1];
-      if(im.x<Ls[k].x-1e-9)seg(X(p[0]),Y(p[1]),X(im.x),Y(im.y),r.col,1.5,[5,5]);              // image virtuelle
-      else if(k+1<Ls.length&&im.x>Ls[k+1].x+1e-9){const q=r.pts[k+2];seg(X(q[0]),Y(q[1]),X(im.x),Y(im.y),r.col,1.5,[5,5]);}});}); // objet virtuel pour la suivante
-  // rayons
-  const PUL=[];
-  R.forEach(r=>{const pp=r.pts.map(p=>[X(p[0]),Y(p[1])]);
-    for(let i=1;i<pp.length;i++)seg(pp[i-1][0],pp[i-1][1],pp[i][0],pp[i][1],r.col,2.1);
-    const last=r.pts[r.pts.length-1];const Lx=4*(W+H);const c=seg(X(last[0]),Y(last[1]),X(last[0])+Lx,Y(last[1])-r.mEnd*Lx*sy/sx,r.col,2.1);
-    const m0=pp[0],m1=pp[1],mx=(m0[0]+m1[0])/2,my=(m0[1]+m1[1])/2;
-    if(mx>8&&mx<W-8&&my>8&&my<H-8)head(mx,my,Math.atan2(m1[1]-m0[1],m1[0]-m0[0]),r.col,6);
-    if(c)pp.push([c[2],c[3]]);
-    // trajet visible pour les impulsions
-    const vis=[];for(let i=1;i<pp.length;i++){const cc=clip(pp[i-1][0],pp[i-1][1],pp[i][0],pp[i][1]);if(cc)vis.push(cc);}
-    PUL.push({col:r.col,segs:vis});});
-  PUL.forEach((p,k)=>{let off=0;ctx.fillStyle=p.col;ctx.globalAlpha=0.85;
-    const tot=p.segs.reduce((s,c)=>s+Math.hypot(c[2]-c[0],c[3]-c[1]),0);
-    for(let q=(phase*110+k*23)%70;q<tot;q+=70){let r=q;for(const c of p.segs){const l=Math.hypot(c[2]-c[0],c[3]-c[1]);if(r<=l){const u=l?r/l:0;ctx.beginPath();ctx.arc(c[0]+(c[2]-c[0])*u,c[1]+(c[3]-c[1])*u,2.5,0,7);ctx.fill();break;}r-=l;}}
-    ctx.globalAlpha=1;});
-  // objet
-  const Ax=X(xA),By=Y(h);
-  ctx.strokeStyle=BLUE;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(Ax,cy);ctx.lineTo(Ax,By+7);ctx.stroke();head(Ax,By+2,-Math.PI/2,BLUE,8);
-  ctx.fillStyle=drag==='tip'||hover==='tip'?'rgba(55,138,221,.28)':'rgba(55,138,221,.12)';ctx.beginPath();ctx.arc(Ax,By,12,0,7);ctx.fill();
-  obs(Ax-5,By,Ax+5,cy);
-  lab('A',Ax,cy,BLUE_D,{c:[[-12,14],[12,14],[0,16],[-14,30],[14,30]],p:5});
-  lab('B',Ax,By,BLUE_D,{c:[[-16,-6],[16,-6],[0,-20],[-20,-20],[20,-20]],p:6});
-  // images
-  const notes=[];let eyeFree=true;
-  imgs.forEach((im,k)=>{const last=k===imgs.length-1;const nm=mode==='loupe'?["A'","B'"]:last?["A'","B'"]:['A₁','B₁'];
-    if(im.inf){notes.push((mode==='loupe'?"image A'B'":last?"image finale":"image A₁B₁")+" à l'infini (rayons parallèles)");return;}
-    const virt=im.x<Ls[k].x, vobj=!last&&im.x>Ls[k+1].x;
-    const Ix=X(im.x),Iy=Y(im.y);if(Ix>W-70)eyeFree=false;
-    if(Ix<4||Ix>W-4){notes.push((Ix<4?'← ':'')+nm[0]+nm[1]+' hors cadre : '+(mode==='loupe'?"OA'":last?"O₂A'":'O₁A₁')+' = '+fr(im.x-Ls[k].x)+' cm'+(Ix>W-4?' →':''));return;}
-    ctx.strokeStyle=ORANGE;ctx.lineWidth=3;ctx.setLineDash(virt||vobj?[7,5]:[]);
-    const yt=Math.max(-40,Math.min(H+40,Iy)),up=im.y>0?1:-1;
-    ctx.beginPath();ctx.moveTo(Ix,cy);ctx.lineTo(Ix,yt+up*7);ctx.stroke();ctx.setLineDash([]);
-    if(Iy>-4&&Iy<H+4)head(Ix,Iy+up*2,up>0?-Math.PI/2:Math.PI/2,ORANGE,8);
-    obs(Ix-5,Math.min(cy,yt),Ix+5,Math.max(cy,yt));
-    lab(nm[0],Ix,cy,ORANGE,{c:im.y>0?[[-14,14],[14,14],[0,16],[-16,30],[16,30]]:[[-14,-14],[14,-14],[0,-16],[-16,-30],[16,-30]],p:5});
-    if(Iy>8&&Iy<H-8)lab(nm[1],Ix,Iy,ORANGE,{c:im.y>0?[[-18,-6],[18,-6],[0,-20],[-22,-20],[22,-20]]:[[-18,6],[18,6],[0,20],[-22,20],[22,20]],p:6});
-    else notes.push(nm[1]+' sort du cadre (hauteur '+fr(im.y)+' cm)');});
-  if(!R[2])notes.push('③ impossible ici : la droite FB est verticale');
-  ctx.font='700 12px Mulish,system-ui,sans-serif';
-  notes.forEach((t,i)=>{const w=ctx.measureText(t).width;lab(t,12+w/2,16+i*18,i?VIO_D:ORANGE,{font:'700 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,36],[W-24-w,0],[W-24-w,36],[0,H-40-i*36]],p:2});});
-  // œil de l'observateur
-  if(eyeFree){const ex=W-22,ey=cy;ctx.strokeStyle=INK;ctx.lineWidth=1.6;ctx.fillStyle='#fff';
-    ctx.beginPath();ctx.moveTo(ex-12,ey);ctx.quadraticCurveTo(ex,ey-11,ex+10,ey-8);ctx.lineTo(ex+10,ey+8);ctx.quadraticCurveTo(ex,ey+11,ex-12,ey);ctx.fill();ctx.stroke();
-    ctx.fillStyle=INK;ctx.beginPath();ctx.arc(ex-4,ey,3.3,0,7);ctx.fill();
-    obs(ex-13,ey-10,ex+11,ey+10);
-    lab('œil',ex-2,ey+22,INK,{font:'700 12px Mulish,system-ui,sans-serif',c:[[0,0],[0,-44],[0,18]],p:7});}
-  drawLabels();
-  panel(T);
-  requestAnimationFrame(draw);
+(function(){
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
 }
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const LT0=12,P0=25,DEF={loupe:{xA:-3.5,h:1.5,f:5},micro:{xA:-1.75,h:.5,f1:1.5,f2:3}},LIM={loupe:[-15,-.5,.5,3],micro:[-4,-.9,.2,1]},TD=24;
+let mode='loupe',S={loupe:Object.assign({},DEF.loupe),micro:Object.assign({},DEF.micro)},r3=false,clock=0,V={},G={},drag=null,ph={};
+design=w=>w<440?610:w<700?630:610;
+const nz=(v,d)=>{let s=fr(rd(v,d==null?2:d),d==null?2:d);if(s.indexOf(',')>0)s=s.replace(/0+$/,'').replace(/,$/,'');return s==='−0'?'0':s;},ex=v=>Math.abs(v*100-Math.round(v*100))<1e-6,eg=v=>(ex(v)?'= ':'≈ ')+nz(v),sg=v=>(v>0?'+':'')+nz(v),xg=v=>(ex(v)?'':'≈ ')+nz(v);
+const cO=()=>C.blue,cI=()=>C.orange;
 
-// ---------- lecture ----------
-let lastKey='';
-function panel(T){
-  const o=st[mode],key=[mode,fL,f1,f2,o.xA,o.h].join('|');if(key===lastKey)return;lastKey=key;
-  const v=$('verdict'),{imgs,xA,h}=T;
-  if(mode==='loupe'){const im=imgs[0],Gc=P0/fL;
-    const fb=`<b style="color:${ORANGE}">1/OA'</b> − <b style="color:${BLUE_D}">1/OA</b> = <b style="color:${INK}">1/f'</b> &nbsp;&nbsp; <b style="color:${ORANGE}">γ</b> = <b style="color:${ORANGE}">OA'</b>/<b style="color:${BLUE_D}">OA</b> &nbsp;&nbsp; grossissement commercial <b>G<sub>c</sub> = 0,25 m / f'</b> = 0,25/${frn(fL/100,3)} = <b>${frn(Gc,1)}</b>`;
-    if(im.inf){
-      v.innerHTML=`<span class="bd" style="color:${GREEN_D}">Objet au foyer F</span><span class="bd" style="color:${ORANGE}">Image à l'infini</span><span class="why">Réglage idéal de la loupe : les rayons ressortent parallèles, l'œil voit l'image <b>sans accommoder</b> (œil au repos). L'objet est vu sous l'angle α' = AB/f', au lieu de α = AB/25 cm à l'œil nu : G = α'/α = 25 cm / f' = ${frn(Gc,1)}.</span>`;
-      $('fml').innerHTML=fb+`<br>1/OA' = 1/(${fr(fL)}) + 1/(${fr(xA)}) = 0 &nbsp;⇒&nbsp; <b style="color:${ORANGE}">OA' → ∞</b>`;
-      $('info').innerHTML=`f' = ${fr(fL)} cm (V = ${fr(100/fL)} δ) &nbsp;|&nbsp; OA = ${fr(xA,2)} cm &nbsp;|&nbsp; AB = ${frn(h)} cm &nbsp;|&nbsp; <b style="color:${ORANGE}">image à l'infini</b> &nbsp;|&nbsp; G<sub>c</sub> = ${frn(Gc,1)}`;return;}
-    const xi=im.x,g=xi/xA,real=xi>0;
-    const b=real?`<span class="bd" style="color:${RED_D}">Objet au-delà de F</span><span class="bd" style="color:${ORANGE}">Image réelle, renversée</span>`
-      :`<span class="bd" style="color:${GREEN_D}">Objet entre F et O</span><span class="bd" style="color:${ORANGE};border-style:dashed">Image virtuelle, droite, agrandie ×${frn(g,2)}</span>`;
-    const why=real?`L'objet a dépassé le foyer F : l'image passe de l'autre côté de la lentille, <b>réelle et renversée</b>. Ce n'est plus une loupe : l'œil placé derrière la lentille ne voit plus une image droite agrandie (il voit flou ou à l'envers). Ramène l'objet entre F et O.`
-      :`C'est le fonctionnement de la loupe : l'objet est entre F et O, les rayons émergents divergent et semblent venir de A'B', <b>virtuelle, droite et plus grande</b>. Plus l'objet s'approche de F, plus l'image grandit et recule (à l'infini quand A est en F).`;
-    v.innerHTML=b+`<span class="why">${why}</span>`;
-    $('fml').innerHTML=fb+`<br>1/OA' = 1/(${fr(fL)}) + 1/(<b style="color:${BLUE_D}">${fr(xA,2)}</b>) &nbsp;⇒&nbsp; <b style="color:${ORANGE}">OA' = ${fr(xi)} cm</b> &nbsp;&nbsp; <b style="color:${ORANGE}">γ</b> = (${fr(xi)})/(${fr(xA,2)}) = <b style="color:${ORANGE}">${fr(g,2)}</b>`;
-    $('info').innerHTML=`f' = ${fr(fL)} cm (V = ${fr(100/fL)} δ) &nbsp;|&nbsp; OA = ${fr(xA,2)} cm &nbsp;|&nbsp; AB = ${frn(h)} cm &nbsp;|&nbsp; <b style="color:${ORANGE}">OA' = ${fr(xi)} cm &nbsp;|&nbsp; γ = ${fr(g,2)} &nbsp;|&nbsp; A'B' = ${fr(g*h)} cm</b> &nbsp;|&nbsp; G<sub>c</sub> = ${frn(Gc,1)}`;
-    return;}
-  // microscope
-  const i1=imgs[0],i2=imgs[1],Goc=P0/f2;
-  const fb=`Objectif : <b style="color:${ORANGE}">1/O₁A₁</b> − <b style="color:${BLUE_D}">1/O₁A</b> = 1/f'₁ ; &nbsp;oculaire : <b style="color:${ORANGE}">1/O₂A'</b> − <b style="color:${ORANGE}">1/O₂A₁</b> = 1/f'₂ ; &nbsp;<b>G = |γ₁| × G<sub>oc</sub></b>, G<sub>oc</sub> = 0,25 m / f'₂`;
-  if(i1.inf){v.innerHTML=`<span class="bd" style="color:${RED_D}">Objet au foyer de l'objectif</span><span class="why">A₁B₁ est rejetée à l'infini : l'oculaire en donne une image dans son plan focal image. Le microscope ne fonctionne pas ainsi : l'objet doit être placé <b>juste au-delà</b> de F₁.</span>`;
-    $('fml').innerHTML=fb+`<br>1/O₁A₁ = 1/(${fr(f1,2)}) + 1/(${fr(xA,2)}) = 0 &nbsp;⇒&nbsp; O₁A₁ → ∞`;
-    $('info').innerHTML=`f'₁ = ${fr(f1,2)} cm, f'₂ = ${fr(f2)} cm, O₁O₂ = ${L} cm &nbsp;|&nbsp; O₁A = ${fr(xA,2)} cm`;return;}
-  const x1=i1.x,g1=x1/xA,o2a1=x1-L;
-  const okA1=x1>0&&o2a1>=-f2-1e-9&&o2a1<0;
-  let fin,g2=null,xf=null;
-  if(i2.inf)fin=`image finale à l'infini (œil au repos)`;
-  else{xf=i2.x-L;g2=xf/o2a1;fin=xf<0?`A'B' virtuelle, ${g1*g2>0?'droite':'renversée'} par rapport à AB`:`A'B' réelle : l'oculaire ne joue plus le rôle de loupe`;}
-  const G=Math.abs(g1)*Goc;
-  const b1=`<span class="bd" style="color:${ORANGE}">${x1>0?'A₁B₁ réelle, renversée':'A₁B₁ virtuelle'} (γ₁ = ${fr(g1,2)})</span>`;
-  const b2=`<span class="bd" style="color:${ORANGE};${!i2.inf&&xf<0?'border-style:dashed':''}">${fin}</span>`;
-  const b3=`<span class="bd" style="color:${okA1?GREEN_D:RED_D}">${okA1?'Grossissement G ≈ '+frn(G,0):'Réglage incorrect'}</span>`;
-  let why;
-  if(x1<=0)why=`L'objet est entre F₁ et l'objectif : l'objectif agit comme une loupe et A₁B₁ est virtuelle. Pour un microscope, place l'objet <b>juste au-delà de F₁</b>.`;
-  else if(!okA1)why=o2a1<-f2?`A₁B₁ est réelle mais <b>au-delà de F₂</b> : l'oculaire en donne une image réelle, l'œil ne peut pas l'observer à travers lui. Rapproche l'objet de F₁ pour que A₁B₁ vienne entre F₂ et O₂.`:`A₁B₁ se forme après l'oculaire : réglage impossible en pratique. Éloigne un peu l'objet.`;
-  else why=`1) L'<b>objectif</b> (courte focale) donne de l'objet, placé juste au-delà de F₁, une image intermédiaire <b>A₁B₁ réelle, renversée et agrandie</b>. 2) L'<b>oculaire</b> sert de loupe pour regarder A₁B₁, placée entre F₂ et O₂ : image finale <b>virtuelle</b> et encore agrandie. Grossissement : G = |γ₁| × 0,25/f'₂ = ${frn(Math.abs(g1),2)} × ${frn(Goc,2)} ≈ ${frn(G,0)}${i2.inf?'':' (formule exacte quand A₁ est en F₂ : bouton « Œil au repos »)'}.`;
-  v.innerHTML=b1+b2+b3+`<span class="why">${why}</span>`;
-  $('fml').innerHTML=fb+`<br>1/O₁A₁ = 1/(${fr(f1,2)}) + 1/(<b style="color:${BLUE_D}">${fr(xA,2)}</b>) ⇒ <b style="color:${ORANGE}">O₁A₁ = ${fr(x1)} cm</b>, <b style="color:${ORANGE}">γ₁ = ${fr(g1,2)}</b>`+
-    `<br>O₂A₁ = O₁A₁ − O₁O₂ = ${fr(o2a1)} cm ⇒ ${i2.inf?`<b style="color:${ORANGE}">O₂A' → ∞</b> (A₁ en F₂)`:`<b style="color:${ORANGE}">O₂A' = ${fr(xf)} cm</b>, <b style="color:${ORANGE}">γ₂ = ${fr(g2,2)}</b>`}`+
-    `<br><b>G</b> = |γ₁| × 0,25/f'₂ = ${frn(Math.abs(g1),2)} × ${frn(Goc,2)} = <b>${frn(G,1)}</b>`;
-  $('info').innerHTML=`f'₁ = ${fr(f1,2)} cm, f'₂ = ${fr(f2)} cm, O₁O₂ = ${L} cm &nbsp;|&nbsp; O₁A = ${fr(xA,2)} cm, AB = ${frn(h)} cm &nbsp;|&nbsp; <b style="color:${ORANGE}">O₁A₁ = ${fr(x1)} cm, A₁B₁ = ${fr(g1*h)} cm</b>`+
-    (i2.inf?` &nbsp;|&nbsp; <b style="color:${ORANGE}">O₂A' : infini</b>`:` &nbsp;|&nbsp; <b style="color:${ORANGE}">O₂A' = ${fr(xf)} cm, A'B' = ${fr(g1*g2*h)} cm</b>`)+` &nbsp;|&nbsp; <b>G ≈ ${frn(G,1)}</b>`;
-}
+/* ---------- optique : lentilles minces, rayons paraxiaux ---------- */
+function optique(){const o=S[mode],mi=mode==='micro',Ls=mi?[{x:0,f:o.f1},{x:LT0,f:o.f2}]:[{x:0,f:o.f}],xA=o.xA,h=o.h,xF=-Ls[0].f,R=[{k:0,m:0},{k:1,m:h/xA}];if(Math.abs(xA-xF)>1e-6)R.push({k:2,m:-h/(xF-xA)});
+  R.forEach(r=>{r.p=[[xA,h]];r.a=[];let x=xA,y=h,m=r.m;Ls.forEach(l=>{y+=m*(l.x-x);x=l.x;r.p.push([x,y]);m-=y/l.f;r.a.push(m);});});
+  const im=[];let xo=xA,ho=h;Ls.forEach((l,i)=>{if(xo==null){im.push({x:l.x+l.f,y:-l.f*R[1].a[0]*-1,d:l.f});return;}const d=xo-l.x,inv=1/l.f+1/d;if(Math.abs(inv)<1e-7){im.push({inf:true,d:null});xo=null;return;}const di=1/inv,g=di/d;im.push({x:l.x+di,y:g*ho,d:di,g,do:d});xo=l.x+di;ho*=g;});
+  const o2={Ls,R,im,xA,h,xF,mi,fe:Ls[Ls.length-1]};o2.xE=o2.fe.x+o2.fe.f;                          // l'œil est au foyer image de la dernière lentille
+  if(mi){const a=im[0];o2.ok=!a.inf&&a.d>0&&a.x-LT0>=-o.f2-1e-6&&a.x<LT0-1e-6;o2.G=a.inf?NaN:Math.abs(a.g)*P0/o.f2;}else{o2.ok=xA>=xF-1e-9;o2.G=P0/o.f;}
+  return o2;}
 
-// ---------- réglages ----------
-const LIM={loupe:[-15,-0.5,0.5,3],micro:[-4,-0.9,0.2,1]};
-function setXA(v,fromSlider){const o=st[mode],l=LIM[mode];o.xA=Math.max(l[0],Math.min(l[1],v));
-  const fo=mode==='loupe'?fL:f1;if(!fromSlider&&Math.abs(o.xA+fo)<(mode==='loupe'?0.12:0.02))o.xA=-fo;   // aimant au foyer
-  if(!fromSlider)$('oa').value=o.xA;$('oav').textContent=frn(o.xA,2)+' cm';}
-function setH(v){const o=st[mode],l=LIM[mode];o.h=Math.max(l[2],Math.min(l[3],Math.round(v*20)/20));}
-function setMode(m){mode=m;$('bLoupe').classList.toggle('on',m==='loupe');$('bMicro').classList.toggle('on',m==='micro');
-  $('rF').classList.toggle('hide',m!=='loupe');$('rF1').classList.toggle('hide',m==='loupe');$('rF2').classList.toggle('hide',m==='loupe');
-  const l=LIM[m],s=$('oa');s.min=l[0];s.max=l[1];s.step=m==='loupe'?0.05:0.01;
-  $('oaName').innerHTML=m==='loupe'?'OA &nbsp;position de l\'objet':'O₁A &nbsp;position de l\'objet';
-  $('lg1').textContent=$('lg2').textContent=m==='loupe'?'':'₁';
-  setXA(st[m].xA);lastKey='';}
-$('fl').addEventListener('input',e=>{fL=+e.target.value;$('flv').textContent=frn(fL)+' cm';});
-$('f1').addEventListener('input',e=>{f1=+e.target.value;$('f1v').textContent=frn(f1,2)+' cm';});
-$('f2').addEventListener('input',e=>{f2=+e.target.value;$('f2v').textContent=frn(f2)+' cm';});
-$('oa').addEventListener('input',e=>setXA(+e.target.value,true));
-$('bLoupe').onclick=()=>setMode('loupe');$('bMicro').onclick=()=>setMode('micro');
-$('bInf').onclick=()=>{if(mode==='loupe')setXA(-fL);else{const x1=L-f2;setXA(1/(1/x1-1/f1));}};
-$('bPause').onclick=()=>{paused=!paused;$('bPause').classList.toggle('on',paused);$('bPause').textContent=paused?'Reprendre':'Pause';};
-// glisser l'objet
-function pt(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
-function hit(p){if(!G.X)return null;const o=st[mode],Ax=G.X(o.xA),By=G.Y(o.h);
-  if(Math.hypot(p.x-Ax,p.y-By)<20)return 'tip';if(Math.abs(p.x-Ax)<16&&p.y>By-6&&p.y<G.cy+14)return 'body';return null;}
-cv.addEventListener('pointerdown',e=>{const p=pt(e),k=hit(p);if(!k)return;drag=k;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';e.preventDefault();});
-cv.addEventListener('pointermove',e=>{const p=pt(e);
-  if(drag){setXA(G.x0+(p.x-12)/G.sx);if(drag==='tip')setH((G.cy-p.y)/G.sy);}else{hover=hit(p);cv.style.cursor=hover?'grab':'default';}});
-const rel=()=>{drag=null;cv.style.cursor='default';};
-cv.addEventListener('pointerup',rel);cv.addEventListener('pointercancel',rel);
-window.__lm={pos:()=>({x:G.X(st[mode].xA),y:G.Y(st[mode].h)}),set:o=>{if(o.mode)setMode(o.mode);if('fL'in o){fL=o.fL;$('fl').value=fL;}if('f1'in o){f1=o.f1;$('f1').value=f1;}if('f2'in o){f2=o.f2;$('f2').value=f2;}if('xA'in o)setXA(o.xA);if('h'in o)setH(o.h);if(o.inf)$('bInf').click();},trace};
-setMode('loupe');
-requestAnimationFrame(draw);
+/* ---------- dessins ---------- */
+/* petite fleur : pied en (x, y), cœur B à la hauteur h (en pixels ; h négatif : renversée) */
+function fleur(x,y,h,al,mir){const s=Math.abs(h);if(s<1)return;ctx.save();ctx.globalAlpha*=al==null?1:al;ctx.translate(x,y);ctx.scale(mir?-1:1,h<0?-1:1);
+  if(s<9){ctx.strokeStyle='#3f8f4f';ctx.lineWidth=Math.max(.8,s*.09);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-s);ctx.stroke();ctx.fillStyle='#d6579c';ctx.beginPath();ctx.arc(0,-s,Math.max(.9,s*.26),0,TAU);ctx.fill();ctx.restore();return;}
+  const r=s*.3;ctx.lineCap='round';ctx.strokeStyle=lin(-s*.05,0,s*.05,0,[[0,'#57ad62'],[1,'#2f7a42']]);ctx.lineWidth=s*.05;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(s*.05,-s*.5,0,-s);ctx.stroke();
+  [[.28,1,.36],[.47,-1,.27]].forEach(f=>{ctx.save();ctx.translate(s*.02,-s*f[0]);ctx.rotate(f[1]>0?-.55:Math.PI+.55);const L=s*f[2];ctx.fillStyle=lin(0,-L*.2,0,L*.2,[[0,'#6cc277'],[1,'#2f7f45']]);ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(L*.45,-L*.34,L,0);ctx.quadraticCurveTo(L*.45,L*.34,0,0);ctx.fill();if(s>50){ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=s*.008;ctx.beginPath();ctx.moveTo(L*.08,0);ctx.lineTo(L*.9,0);ctx.stroke();}ctx.restore();});
+  ctx.translate(0,-s);const n=11,pg=rad(0,0,0,r*1.02,[[0,'#8f2b6a'],[.35,'#cf4f95'],[.8,'#ee8fc0'],[1,'#f8bcd9']]);for(let i=0;i<n;i++){ctx.save();ctx.rotate(i*TAU/n+.12);ctx.fillStyle=pg;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(r*.3,-r*.3,r*.3,-r*.86,r*.09,-r*.98);ctx.quadraticCurveTo(0,-r*.9,-r*.09,-r*.98);ctx.bezierCurveTo(-r*.3,-r*.86,-r*.3,-r*.3,0,0);ctx.fill();if(s>40){ctx.strokeStyle='rgba(130,25,90,.28)';ctx.lineWidth=Math.max(.5,s*.006);ctx.stroke();}ctx.restore();}
+  ctx.fillStyle=rad(-r*.1,-r*.1,0,r*.34,[[0,'#ffe98a'],[.6,'#f2b52c'],[1,'#b87810']]);ctx.beginPath();ctx.arc(0,0,r*.3,0,TAU);ctx.fill();if(s>70)for(let i=0;i<26;i++){const a=i*2.39996,q=r*.27*Math.sqrt(i/26);ctx.fillStyle=i%2?'rgba(140,80,5,.55)':'rgba(255,245,190,.7)';ctx.beginPath();ctx.arc(q*Math.cos(a),q*Math.sin(a),r*.026,0,TAU);ctx.fill();}ctx.restore();}
+function verre(x,y,r,e){const p=()=>{ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x+e,y,x,y+r);ctx.quadraticCurveTo(x-e,y,x,y-r);ctx.closePath();};p();ctx.fillStyle=lin(x-e/2,0,x+e/2,0,C.dk?[[0,'rgba(150,200,255,.34)'],[.45,'rgba(190,225,255,.12)'],[1,'rgba(120,180,245,.38)']]:[[0,'rgba(120,175,225,.55)'],[.4,'rgba(215,236,252,.45)'],[1,'rgba(95,155,210,.60)']]);ctx.fill();ctx.strokeStyle=C.dk?'rgba(190,220,255,.7)':'rgba(50,95,145,.7)';ctx.lineWidth=1.6;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-e*.16,y-r*.72);ctx.quadraticCurveTo(x-e*.34,y-r*.2,x-e*.32,y+r*.1);ctx.stroke();}
+const metal=(x,w)=>lin(x-w,0,x+w,0,C.dk?[[0,'#3a4657'],[.35,'#a9b8cd'],[1,'#2a3443']]:[[0,'#6d7888'],[.35,'#eef2f6'],[1,'#5f6a7a']]);
+function oeil(x,y,R){const cx=x+R*.92;ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.25)';ctx.shadowBlur=8*ZOOM;ctx.shadowOffsetY=3;}ctx.fillStyle=rad(cx-R*.3,y-R*.35,R*.1,R*1.25,[[0,'#ffffff'],[.7,'#e9edf3'],[1,'#b6bfcc']]);ctx.beginPath();ctx.arc(cx,y,R,0,TAU);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(170,215,245,.55)';ctx.beginPath();ctx.ellipse(cx-R*.86,y,R*.3,R*.52,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(90,130,170,.8)';ctx.lineWidth=1.3;ctx.stroke();ctx.lineCap='round';ctx.strokeStyle='#3b78b8';ctx.lineWidth=R*.15;[-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(cx-R*.72,y+s*R*.5);ctx.lineTo(cx-R*.78,y+s*R*.19);ctx.stroke();});
+  ctx.fillStyle='rgba(150,195,230,.6)';ctx.beginPath();ctx.ellipse(cx-R*.56,y,R*.15,R*.38,0,0,TAU);ctx.fill();ctx.strokeStyle='#c2574f';ctx.lineWidth=R*.07;ctx.beginPath();ctx.arc(cx,y,R*.93,-1.9,1.9);ctx.stroke();ctx.strokeStyle='#d9a06a';ctx.lineWidth=R*.2;ctx.beginPath();ctx.moveTo(cx+R*.98,y+R*.2);ctx.lineTo(cx+R*1.35,y+R*.34);ctx.stroke();}
+
+/* ---------- le montage vu de profil ---------- */
+function scene(B,o){const mob=W<440,gr=W>=700,mi=o.mi,q=S[mode],RL=mi?[1.35,4]:[2.55];
+  const w0=mi?(gr?-5.2:-4.4):(gr?-18.5:mob?-14.6:-16.4),w1=mi?o.xE+(gr?4.6:3.7):Math.max(mob?8.6:9.4,o.xE+(mob?3.6:4)),x0=Math.min(w0,o.xA-1.6),sx1=(B.w-12)/(w1-x0),sy1=mi?(B.h-30)/11.4:B.h/10.1;
+  if(!V.sx||V.m!==mode||V.W!==W){V={sx:sx1,x0,sy:sy1,m:mode,W};}else if(!drag){V.sx+=(sx1-V.sx)*.12;V.x0+=(x0-V.x0)*.12;V.sy=sy1;}
+  const X=c=>B.x+6+(c-V.x0)*V.sx,cy=mi?B.y+15+V.sy*4.5:B.y+5+V.sy*6.6,sy=V.sy,Y=c=>cy-c*sy;G={X,Y,inv:p=>[V.x0+(p.x-B.x-6)/V.sx,(cy-p.y)/sy],B,cy,sy,h:[]};
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();if(!C.dk){ctx.fillStyle=lin(0,B.y,0,B.y+B.h,[[0,'#ffffff'],[1,'#edf2f7']]);ctx.fillRect(B.x,B.y,B.w,B.h);}
+  const ax=C.dk?'#8097b8':'#8a97a8';arrow(B.x+4,cy,B.x+B.w-5,cy,ax,1.5,9);LAB.seg(B.x,cy,B.x+B.w,cy,.4);
+  /* tube du microscope */
+  if(mi){const a=X(0),b=X(2.6),c=X(LT0),r1=RL[0]*sy+5,r2=RL[1]*sy+5,t=9,pr=s=>{ctx.beginPath();ctx.moveTo(a-7,cy+s*r1);ctx.lineTo(b,cy+s*r2);ctx.lineTo(c+8,cy+s*r2);ctx.lineTo(c+8,cy+s*(r2+t));ctx.lineTo(b-3,cy+s*(r2+t));ctx.lineTo(a-7,cy+s*(r1+t));ctx.closePath();};
+    ctx.fillStyle=C.dk?'rgba(120,160,220,.07)':'rgba(90,120,160,.07)';ctx.beginPath();ctx.moveTo(a,cy-r1);ctx.lineTo(b,cy-r2);ctx.lineTo(c,cy-r2);ctx.lineTo(c,cy+r2);ctx.lineTo(b,cy+r2);ctx.lineTo(a,cy+r1);ctx.closePath();ctx.fill();
+    [-1,1].forEach(s=>{pr(s);ctx.fillStyle=lin(0,cy+s*(r1),0,cy+s*(r2+t),C.dk?[[0,'#5a6a82'],[1,'#27313f']]:[[0,'#8793a4'],[.8,'#39465a'],[1,'#1e2836']]);ctx.fill();LAB.seg(a,cy+s*r1,b,cy+s*r2,1);LAB.seg(b,cy+s*(r2+4),c,cy+s*(r2+4),2);});}
+  /* plan de chaque lentille, lentille, monture */
+  o.Ls.forEach((l,i)=>{const x=X(l.x),r=RL[i]*sy,e=mi?(i?34:22):40;line([[x,B.y+6],[x,B.y+B.h-6]],rgba(C.mut,.35),1.2,[4,6]);
+    if(!mi){const hw=9;ctx.fillStyle=lin(x-hw,0,x+hw,0,[[0,'#2a1a10'],[.35,'#a8703c'],[.6,'#7b4a22'],[1,'#2b190d']]);rr(x-hw,cy+r+14,2*hw,B.h,6);ctx.fill();ctx.fillStyle=metal(x,8);ctx.fillRect(x-6.5,cy+r+4,13,14);}
+    verre(x,cy,r,e);[-1,1].forEach(s=>{rr(x-10,cy+s*(r+3)-6.5,20,13,4);ctx.fillStyle=metal(x,10);ctx.fill();ctx.strokeStyle=C.dk?'#1a2432':'#5b6676';ctx.lineWidth=1;ctx.stroke();});LAB.seg(x,cy-r,x,cy+r,1);
+    if(mi)T(i?'oculaire':'objectif',i?x-6:x-2,i?cy+r+27:cy+r+29,{s:mob?12.5:14,w:800,halo:true,a:i?'left':'center'});});
+  /* foyers, centres */
+  const dot=(x,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(x),cy,4,0,TAU);ctx.fill();},su=['_{1}','_{2}'];o.Ls.forEach((l,i)=>{const s=mi?su[i]:'';[[l.x-l.f,'F'+s],[l.x+l.f,'F′'+s]].forEach((f,j)=>{if(X(f[0])<B.x+8||X(f[0])>B.x+B.w-8)return;const sous=j&&i===o.Ls.length-1;if(!sous)dot(f[0],C.ink);LAB.put(f[1],f[1],sous?[[X(f[0])-10,cy-15,'right'],[X(f[0])-10,cy+16,'right']]:[[X(f[0]),cy+17,'center'],[X(f[0]),cy-16,'center'],[X(f[0])+12,cy+17,'left'],[X(f[0])-12,cy+17,'right'],[X(f[0])-12,cy-16,'right']],{s:mob?13.5:15.5});});});
+  /* œil, pupille au foyer image */
+  const Re=mi?Math.min(1.55*sy,(w1-o.xE)*V.sx*.43):Math.min(1.15*sy,(w1-o.xE)*V.sx*.44);oeil(X(o.xE),cy,Re);LAB.block(X(o.xE)-4,cy-Re,X(o.xE)+2*Re,cy+Re);
+  /* rayons */
+  const CR=[C.red,C.green,C.violet],F=ph.xf==null?99:ph.xf,end=w1+3,R=o.R.filter(r=>r.k<2||r3),path=[];
+  R.forEach(r=>{const last=r.p[r.p.length-1],P=r.p.concat([[end,last[1]+r.a[r.a.length-1]*(end-last[0])]]),pts=[];for(let i=0;i<P.length;i++){if(P[i][0]<=F)pts.push(P[i]);else{const a=P[i-1],b=P[i],u=(F-a[0])/(b[0]-a[0]);if(u>0)pts.push([F,lerp(a[1],b[1],u)]);break;}}
+    const px=pts.map(p=>[X(p[0]),Y(p[1])]);if(px.length>1){line(px,CR[r.k],2.8);for(let i=1;i<px.length;i++)LAB.seg(...px[i-1],...px[i],.9);if(px.length>=2&&px[1][0]-px[0][0]>34){const m=.56,x=lerp(px[0][0],px[1][0],m),y=lerp(px[0][1],px[1][1],m),L=Math.hypot(px[1][0]-px[0][0],px[1][1]-px[0][1]),c=(px[1][0]-px[0][0])/L,s=(px[1][1]-px[0][1])/L;arrow(x-c*6,y-s*6,x+c*6,y+s*6,CR[r.k],2.6,11);}path.push([px,CR[r.k]]);}});
+  if(r3&&o.R[2]&&o.xA>o.xF)line([[X(o.xF),cy],[X(o.xA),Y(o.h)]],CR[2],1.7,[5,5]);
+  const pb=ph.pb==null?1:ph.pb,ai=ph.ai==null?[1,1]:ph.ai;
+  /* prolongements vers une image virtuelle (ou vers l'infini) */
+  o.im.forEach((m,k)=>{const l=o.Ls[k],vi=m.inf||m.x<l.x-1e-9,fin=k===o.im.length-1;if(!vi||pb<=0||(mi&&ai[k]<=0&&!fin))return;if(mi&&!fin&&m.inf)return;const xt=m.inf?V.x0-2:Math.max(m.x,V.x0-4);R.forEach(r=>{const p=r.p[k+1],xe=lerp(p[0],xt,pb);line([[X(p[0]),Y(p[1])],[X(xe),Y(p[1]+r.a[k]*(xe-p[0]))]],rgba(CR[r.k],.85),1.7,[5,5]);LAB.seg(X(p[0]),Y(p[1]),X(xe),Y(p[1]+r.a[k]*(xe-p[0])),.5);});});
+  path.forEach((p,k)=>{let tot=0;const L=p[0].slice(1).map((z,i)=>{const d=Math.hypot(z[0]-p[0][i][0],z[1]-p[0][i][1]);tot+=d;return d;});for(let s=(clock*95+k*31)%62;s<tot;s+=62){let r=s,i=0;while(i<L.length-1&&r>L[i]){r-=L[i];i++;}const u=r/L[i];ctx.fillStyle=C.dk?'#ffffff':'#ffffff';ctx.strokeStyle=p[1];ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(lerp(p[0][i][0],p[0][i+1][0],u),lerp(p[0][i][1],p[0][i+1][1],u),2.9,0,TAU);ctx.fill();ctx.stroke();}});
+  /* images */
+  const notes=[];o.im.forEach((m,k)=>{const fin=k===o.im.length-1,a=ai[mi?k:0];if(a<=0||m.inf||!isFinite(m.y))return;const nm=mi&&!fin?['A_{1}','B_{1}']:['A′','B′'],x=X(m.x),y=Y(m.y),vi=m.x<o.Ls[k].x;if(x<B.x+14||x>B.x+B.w-14){if(!(mi&&!fin)||true)notes.push([x<B.x+14,nm[0]+nm[1]+(x<B.x+14?' est loin à gauche':' est loin à droite')]);return;}
+    fleur(x,cy,m.y*sy,a*(vi?.5:.88),false);ctx.globalAlpha=a;line([[x,cy],[x,y]],cI(),2,vi?[6,5]:null);ctx.fillStyle=cI();ctx.beginPath();ctx.arc(x,y,4,0,TAU);ctx.fill();ctx.globalAlpha=1;const up=m.y>0?1:-1,r=.3*Math.abs(m.y)*sy;LAB.block(x-r,y-r,x+r,y+r);if(a>.6){LAB.put(nm[0],nm[0],[[x-9,cy+up*16,'right'],[x+9,cy+up*16,'left'],[x-9,cy+up*34,'right']],{s:mob?14:16,c:cI()});if(y>B.y+8&&y<B.y+B.h-8)LAB.put(nm[1],nm[1],[[x-r-5,y-up*9,'right'],[x+r+5,y-up*9,'left'],[x-r-5,y+up*14,'right'],[x+r+5,y+up*14,'left']],{s:mob?14:16,c:cI()});}});
+  /* objet */
+  const xa=X(o.xA),yb=Y(o.h);if(mi){rr(xa-9,cy-34,5,68,1.5);ctx.fillStyle=C.dk?'rgba(190,220,255,.35)':'rgba(120,165,205,.45)';ctx.fill();ctx.strokeStyle=C.dk?'rgba(200,225,255,.6)':'rgba(60,100,145,.6)';ctx.lineWidth=1;ctx.stroke();}
+  fleur(xa,cy,o.h*sy);LAB.block(xa-.3*o.h*sy,yb-.3*o.h*sy,xa+.3*o.h*sy,cy);if(!demo.on)[['h',xa,yb,C.blue,'move'],['x',xa,cy,C.blue,'ew-resize'],['f',X(o.Ls[0].x-o.Ls[0].f),cy,C.ink,'ew-resize']].forEach(z=>{if(mi){if(z[0]!=='x')return;z[2]=cy+34;z[5]=1;}if(z[0]==='f'&&Math.abs(z[1]-xa)<18)return;grip(z[1]-(z[5]?6.5:0),z[2],z[3],z[0]==='f'?5.5:6.5);G.h.push(z);});
+  LAB.put('A','A',[[xa+8,cy+17,'left'],[xa-8,cy+17,'right'],[xa-8,cy+34,'right'],[xa+8,cy+34,'left']],{s:mob?14:16,c:cO()});LAB.put('B','B',[[xa-.3*o.h*sy-7,yb-10,'right'],[xa-.3*o.h*sy-7,yb+4,'right'],[xa,yb-.3*o.h*sy-12,'center'],[xa+.3*o.h*sy+7,yb-12,'left']],{s:mob?14:16,c:cO()});
+  /* distances */
+  const di=(a,b,y,t,c)=>{const p=X(a),q=X(b),s=mob?12.5:14,w=tw(t,s,800);if(p<B.x+4)return;dim(p,y,q,y,c);if(Math.abs(q-p)>w+18){rr((p+q)/2-w/2-4,y-9,w+8,18,5);ctx.fillStyle=C.card;ctx.fill();T(t,(p+q)/2,y,{s,w:800,c});}else T(t,Math.min(p,q)-7,y,{s,w:800,c,a:'right',halo:true});};
+  if(!mi){const y=cy+(mob?40:46);di(o.xA,0,y,nz(-o.xA)+' cm',cO());const m=o.im[0];if(!m.inf&&m.d<0&&ai[0]>.5)di(m.x,0,y+25,(ex(m.d)?'':'≈ ')+nz(-m.d)+' cm',cI());}
+  notes.slice(0,2).forEach((n,i)=>pill((n[0]?'← ':'')+n[1]+(n[0]?'':' →'),n[0]?B.x+12:B.x+B.w-12,n[0]?B.y+B.h-20:B.y+20+i*28,{a:n[0]?'left':'right',s:mob?12:13.5,c:cI()}));if(o.im[o.im.length-1].inf&&ai[mi?1:0]>.5)pill('← image à l’infini',B.x+12,B.y+B.h-20,{a:'left',s:mob?12:13.5,c:cI()});
+  LAB.flush();ctx.restore();}
+
+/* ---------- ce que voit l'œil : deux champs à la même échelle d'angle ---------- */
+function vue(B,o){card(B.x,B.y,B.w,B.h);const col=B.h>B.w,mob=W<440,lb=mob?13:14.5,R=col?Math.min((B.w-60)/2,(B.h-120)/4):Math.min((B.h-50)/2,(mob?.54*B.w-54:.5*B.w-84)/2),c1=col?[B.x+B.w/2,B.y+30+R]:[B.x+B.w*(mob?.23:.25),B.y+30+R],c2=col?[B.x+B.w/2,B.y+B.h-R-38]:[B.x+B.w*(mob?.77:.75),B.y+30+R],ang=o.mi?1:.3,K=1.42*R/ang,ok=o.ok,vis=ph.v==null?1:ph.v,a0=o.h/P0,a1=o.G*a0;
+  const champ=(c,px,inv,fl,kind)=>{const[x,y]=c;if(kind==='loupe'){ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();ctx.translate(x,y);ctx.rotate(-.75);ctx.fillStyle=metal(0,7);ctx.fillRect(-5,R+4,10,12);rr(-8,R+13,16,R,7);ctx.fillStyle=lin(-8,0,8,0,[[0,'#2a1a10'],[.35,'#a8703c'],[.6,'#7b4a22'],[1,'#2b190d']]);ctx.fill();ctx.restore();}
+    ctx.save();ctx.beginPath();ctx.arc(x,y,R,0,TAU);ctx.clip();ctx.fillStyle=rad(x-R*.3,y-R*.4,R*.1,R*1.7,[[0,'#fbfdf6'],[.6,'#e3eedd'],[1,'#bcd0bb']]);ctx.fillRect(x-R,y-R,2*R,2*R);
+    let yb=y+px*.5*(inv?-1:1);if(px*1.3>1.84*R)yb=inv?y+.9*R-1.3*px:y-.9*R+1.3*px;const f=(dx,dy,a)=>fleur(x+dx,yb+dy,inv?-px:px,a,inv);if(fl){for(let i=0;i<14;i++){const a=i*2.4,q=R*.16*Math.sqrt(i/14);f(q*Math.cos(a),q*Math.sin(a),.13);}}else f(0,0,1);
+    ctx.fillStyle=rad(x,y,R*.72,R,[[0,'rgba(20,40,60,0)'],[1,'rgba(20,40,60,.25)']]);ctx.fillRect(x-R,y-R,2*R,2*R);if(kind){ctx.fillStyle=lin(x-R,y-R,x+R*.4,y+R*.4,[[0,'rgba(255,255,255,.5)'],[.35,'rgba(255,255,255,0)']]);ctx.fillRect(x-R,y-R,2*R,2*R);}ctx.restore();
+    ctx.lineWidth=kind?8:3;ctx.strokeStyle=kind==='micro'?(C.dk?'#46566e':'#1e2836'):kind?metal(x,R):C.line;ctx.beginPath();ctx.arc(x,y,R+(kind?3:1),0,TAU);ctx.stroke();};
+  const t1='à l’œil nu, à 25 cm',t2=o.mi?'dans le microscope':'dans la loupe',ty=B.y+15;T(t1,c1[0],col?c1[1]-R-15:ty,{s:lb,w:800});T(t2,c2[0],col?c2[1]-R-16:ty,{s:lb,w:800,c:C.green});
+  champ(c1,a0*K,false,false,null);if(vis>.02){ctx.globalAlpha=vis;if(ok)champ(c2,a1*K,o.mi,false,mode);else champ(c2,Math.min(o.h*(o.mi?.6:.13)*K,1.3*R),!o.mi,true,mode);ctx.globalAlpha=1;}else{ctx.fillStyle=C.soft;ctx.beginPath();ctx.arc(c2[0],c2[1],R,0,TAU);ctx.fill();ctx.strokeStyle=C.line;ctx.lineWidth=3;ctx.stroke();T('?',c2[0],c2[1],{s:R*.9,w:800,c:C.mut});}
+  const g=vis<.5?'':ok?'× '+nz(o.G,o.G>=10&&!ex(o.G)?1:2):'floue';if(col){if(g)T(g,c2[0],c2[1]+R+20,{s:ok?24:17,w:800,c:ok?C.green:C.red});T('taille apparente : × 1',c1[0],c1[1]+R+17,{s:14,w:700,c:C.mut});}else if(g){const s=fit(g,ok?(mob?20:27):(mob?15:20),800,c2[0]-c1[0]-2*R-12,11),x=B.x+B.w*.5-3,y=c1[1];T(g,x,y,{s,w:800,c:ok?C.green:C.red,halo:true});if(ok)arrow(x-(mob?15:20),y+20,x+(mob?15:20),y+20,C.green,3,11);}}
+
+/* ---------- carte du haut, textes ---------- */
+function tete(t,l){card(10,10,W-20,76);const mob=W<440;T(t,25,37,{s:fit(t,mob?20:26,800,W-50,12),w:800,a:'left'});const s=mob?13.5:15.5,z=(Array.isArray(l)?l:[l]).find((q,i,a)=>i===a.length-1||tw(q,s-1,700)<=W-50);T(z,25,66,{s:fit(z,s,700,W-50,11.5),w:700,a:'left',c:C.mut});}
+function titres(o){if(demo.on&&ph.ti)return[ph.ti,ph.so];const m=o.im[0],gm=nz(P0)+'/';
+  if(!o.mi){const f=S.loupe.f;if(m.inf)return['Objet en F : vu '+xg(o.G)+' fois plus grand',['image à l’infini : l’œil regarde sans accommoder','image à l’infini : œil au repos']];if(m.d<0)return['Vu '+xg(o.G)+' fois plus grand',['G = 25/'+nz(f)+' '+eg(P0/f)+' ; image virtuelle, droite, '+xg(m.g)+' fois l’objet','image virtuelle, droite, '+xg(m.g)+' fois l’objet']];return['Au-delà de F : plus une loupe',['image réelle, renversée, à '+xg(m.d)+' cm derrière la lentille','image réelle et renversée']];}
+  const f2=S.micro.f2;if(m.inf)return['Réglage incorrect','objet en F_{1} : l’image de l’objectif part à l’infini'];if(o.ok)return['G '+(ex(o.G)?'= ':'≈ ')+nz(o.G,o.G>=10&&!ex(o.G)?1:2)+' : vu renversé',['objectif × '+nz(Math.abs(m.g))+', puis oculaire × 25/'+nz(f2)+(o.im[1].inf?' ; œil au repos':''),'objectif × '+nz(Math.abs(m.g))+', oculaire × 25/'+nz(f2)]];return['Réglage incorrect',m.d<0?['l’objet est entre F_{1} et l’objectif : éloigne-le un peu','objet entre F_{1} et l’objectif']:m.x<LT0-f2?['A_{1}B_{1} est avant F_{2} : rapproche l’objet de F_{1}','rapproche l’objet de F_{1}']:['A_{1}B_{1} tombe après l’oculaire : éloigne un peu l’objet','éloigne un peu l’objet']];}
+function textes(o){const q=S[mode],m=o.im[0],b=(c,t)=>'<b style="color:'+c+'">'+t+'</b>',bl='#185fa5',og='#8f5208',gn='#0F6E56';let f,i;
+  if(!o.mi){f=b(og,'1/OA′')+' − '+b(bl,'1/OA')+' = 1/f′ &nbsp;;&nbsp; grandissement '+b(og,'γ = OA′/OA')+' (taille de l’image / taille de l’objet) &nbsp;;&nbsp; grossissement '+b(gn,'G = α′/α = 0,25 m/f′')+' (angle sous lequel on voit / angle à l’œil nu à 25 cm).';
+    i='1/OA′ = 1/('+sg(q.f)+') + 1/('+sg(o.xA)+')'+(m.inf?' = 0 : '+b(og,'image à l’infini')+', vue sous l’angle α′ = AB/f′.':' : '+b(og,'OA′ '+eg(m.d)+' cm')+', γ '+eg(m.g)+', A′B′ '+eg(m.y)+' cm.')+'<br>'+(m.inf?'L’objet est au foyer F : réglage idéal, l’œil regarde au loin, sans accommoder.':m.d<0?'L’objet est entre F et O : les rayons qui sortent semblent venir de A′B′, image virtuelle, droite et agrandie.':'L’objet a dépassé F : l’image est réelle et renversée, de l’autre côté de la lentille. L’œil placé là ne voit plus net : ramène l’objet entre F et O.')+'<br>'+b(gn,'G = 25/'+nz(q.f)+' '+eg(P0/q.f))+' : l’œil est placé au foyer image F′, où l’angle α′ = AB/f′ ne dépend pas de la position de l’objet. Vergence : V = 1/f′ '+eg(100/q.f)+' δ. Sur le schéma, les hauteurs sont agrandies par rapport aux distances sur l’axe.';}
+  else{f='Objectif : 1/O₁A₁ − 1/O₁A = 1/f′₁ ; oculaire : 1/O₂A′ − 1/O₂A₁ = 1/f′₂. '+b(gn,'G = |γ₁| × 0,25 m/f′₂')+'. Ici O₁O₂ = 12 cm (valeurs choisies pour que le schéma soit lisible).';const g=m.inf?0:Math.abs(m.g),n=o.im[1];
+    i=m.inf?'1/O₁A₁ = 1/('+sg(q.f1)+') + 1/('+sg(o.xA)+') = 0 : l’objet est au foyer de l’objectif, réglage incorrect. Place-le juste au-delà de F₁.':'1/O₁A₁ = 1/('+sg(q.f1)+') + 1/('+sg(o.xA)+') : '+b(og,'O₁A₁ '+eg(m.d)+' cm')+', γ₁ '+eg(m.g)+', A₁B₁ '+eg(m.y)+' cm.<br>O₂A₁ = O₁A₁ − 12 '+eg(m.x-LT0)+' cm : '+(n.inf?b(og,'A₁ est en F₂, image finale à l’infini')+', l’œil est au repos.':b(og,'O₂A′ '+eg(n.d)+' cm')+', γ₂ '+eg(n.g)+'.')+'<br>'+(o.ok?'L’objectif donne une image A₁B₁ réelle, renversée et agrandie ; l’oculaire sert de loupe pour la regarder. '+b(gn,'G = '+nz(g)+' × 25/'+nz(q.f2)+' '+eg(o.G))+' (œil au foyer image F′₂).':b('#a32d2d','Réglage incorrect')+' : A₁B₁ doit se former entre F₂ et O₂ pour que l’oculaire serve de loupe. Place l’objet juste au-delà de F₁.');}
+  setHTML($('fml'),f);setHTML($('info'),i);}
+function draw(){const o=optique(),gr=W>=700,mob=W<440,vh=mob?164:192,B=gr?{x:10,y:96,w:W-20-250,h:H-106}:{x:10,y:96,w:W-20,h:H-96-10-vh-10};card(B.x,B.y,B.w,B.h);LAB.reset([B.x+8,B.y+6,B.x+B.w-8,B.y+B.h-6]);scene(B,o);vue(gr?{x:W-250,y:96,w:240,h:H-106}:{x:10,y:H-10-vh,w:W-20,h:vh},o);const t=titres(o);tete(t[0],t[1]);textes(o);}
+
+/* ---------- démonstrations ---------- */
+const key=(t,K)=>{for(let i=1;i<K.length;i++)if(t<K[i][0])return lerp(K[i-1][1],K[i][1],ease((t-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1];};
+function tick(dt){clock+=dt;if(!demo.on)return;const u=demo.t%TD;ph={};
+  if(mode==='loupe'){const q=S.loupe;Object.assign(q,DEF.loupe);q.xA=rd(key(u,[[0,-3.5],[8.6,-3.5],[11.6,-5],[14.6,-5],[17,-8],[19,-8],[21.5,-3.5],[24,-3.5]]),2);const o=optique(),m=o.im[0];ph.xf=u<4?lerp(-3.5,13,seg(u,1.3,2.9)):99;ph.pb=u<5?seg(u,2.7,3.5):1;ph.ai=[u<5?seg(u,3.3,3.9):1,0];ph.v=u<8?seg(u,4.9,5.4):1;
+    if(u<1.5){ph.ti='Combien de fois plus grand ?';ph.so='une fleur de 1,5 cm devant une loupe, f′ = 5 cm';}else if(u<3.4){ph.ti='Deux rayons partent de B';ph.so=['l’un parallèle à l’axe, l’autre par le centre de la lentille','un parallèle à l’axe, un par le centre'];}else if(u<5){ph.ti='Image 3,33 fois l’objet'.replace('Image','Image ≈');ph.so='virtuelle, droite : les rayons semblent venir de B′';}else if(u<8.6){ph.ti='Vu 5 fois plus grand !';ph.so=['angle 5 fois plus grand qu’à l’œil nu : G = 25/5 = 5','G = 25 cm/f′ = 25/5 = 5'];}
+    else if(u<11.6){ph.ti=m.inf?'Objet en F':'Vers F : image '+xg(m.g)+' fois l’objet';ph.so=['l’image grandit et s’éloigne, l’œil la voit toujours × 5','image plus loin, toujours vue × 5'];}else if(u<14.7){ph.ti='Objet en F : œil au repos';ph.so='image à l’infini, rayons parallèles, toujours × 5';}else if(u<19.4){ph.ti=o.ok?'Objet en F':'Au-delà de F : plus une loupe';ph.so=['image réelle et renversée : l’œil ne voit plus net','image réelle, l’œil ne voit plus net'];}else{ph.ti=o.ok?'Entre F et O : vu × 5':'On ramène l’objet vers la loupe';ph.so='G = 25 cm/f′ = 25/5 = 5';}}
+  else{const q=S.micro;Object.assign(q,DEF.micro);q.xA=rd(key(u,[[0,-1.75],[15.4,-1.75],[17,-1.8],[21,-1.8],[22.6,-1.75],[24,-1.75]]),3);const o=optique(),m=o.im[0];ph.xf=u<9?(u<6.6?lerp(-1.75,10.5,seg(u,1.4,3.4)):lerp(10.5,20,seg(u,6.6,8))):99;ph.ai=[u<9?seg(u,3.3,3.9):1,u<11?seg(u,8.6,9.2):1];ph.pb=u<11?seg(u,7.8,8.7):1;ph.v=u<12?seg(u,10.1,10.6):1;const G0='G '+(ex(o.G)?'= ':'≈ ')+nz(o.G,ex(o.G)?2:1);
+    if(u<1.5){ph.ti='Deux lentilles : quel grossissement ?';ph.so='une fleur de 0,5 cm, juste au-delà de F_{1}';}else if(u<3.4){ph.ti='L’objectif fait une image…';ph.so='f′_{1} = 1,5 cm';}else if(u<6.6){ph.ti='Objectif : image × 6, renversée';ph.so='A_{1}B_{1} est réelle, entre F_{2} et l’oculaire';}else if(u<10.1){ph.ti='L’oculaire sert de loupe : × 25/3';ph.so='f′_{2} = 3 cm : on regarde A_{1}B_{1} avec une loupe';}else if(u<15.4){ph.ti='G = 6 × 25/3 = 50';ph.so='vu 50 fois plus grand qu’à l’œil nu, et renversé';}
+    else if(u<17){ph.ti=G0;ph.so='l’objet recule un peu';}else if(u<21.2){ph.ti='Œil au repos : G ≈ 41,7';ph.so=['A_{1} est en F_{2}, l’image finale est à l’infini : G = 5 × 25/3','A_{1} en F_{2}, image finale à l’infini'];}else{ph.ti=u<22.6?G0:'G = |γ_{1}| × 25/f′_{2} = 50';ph.so='objectif, puis oculaire : les deux se multiplient';}}
+  sync();}
+function sync(){const q=S[mode],mi=mode==='micro';$('fl').value=S.loupe.f;$('flv').textContent=nz(S.loupe.f)+' cm';$('f1').value=S.micro.f1;$('f1v').textContent=nz(S.micro.f1)+' cm';$('f2').value=S.micro.f2;$('f2v').textContent=nz(S.micro.f2)+' cm';$('oa').value=q.xA;$('oav').textContent=(ex(q.xA)?'':'≈ ')+nz(q.xA)+' cm';$('ab').value=q.h;$('abv').textContent=nz(q.h)+' cm';}
+function panneau(){const mi=mode==='micro',l=LIM[mode];$('bLoupe').classList.toggle('on',!mi);$('bMicro').classList.toggle('on',mi);$('rF').style.display=mi?'none':'';$('rF1').style.display=$('rF2').style.display=mi?'':'none';const s=$('oa');s.min=l[0];s.max=l[1];s.step=mi?.01:.05;$('ab').min=l[2];$('ab').max=l[3];$('oaN').innerHTML=(mi?'O₁A':'OA')+', &nbsp;position de l’objet';$('bR3').classList.toggle('on',r3);$('bR3').textContent=mi?'Rayon par F₁':'Rayon par F';
+  $('hint').textContent=mi?'Glisse la lame qui porte la fleur le long de l’axe : tout se joue à quelques millimètres.':'Glisse la fleur le long de l’axe, son cœur B pour changer sa taille, ou le foyer F pour changer de loupe.';sync();}
+function stop(){if(demo.on){const q=S[mode];q.xA=mode==='loupe'?Math.round(q.xA*20)/20:Math.round(q.xA*100)/100;ph={};}demo.stop();}
+function start(m){mode=m;S[m]=Object.assign({},DEF[m]);r3=false;LAB.last={};V={};demo.start();tick(0);panneau();}
+$('bLoupe').onclick=()=>start('loupe');$('bMicro').onclick=()=>start('micro');$('bDemo').onclick=()=>start(mode);$('reset').onclick=()=>{stop();S[mode]=Object.assign({},DEF[mode]);r3=false;panneau();};$('bR3').onclick=()=>{stop();r3=!r3;panneau();};
+$('bInf').onclick=()=>{stop();const q=S[mode];if(mode==='loupe')q.xA=-q.f;else q.xA=1/(1/(LT0-q.f2)-1/q.f1);sync();};
+[['fl',v=>S.loupe.f=v],['f1',v=>S.micro.f1=v],['f2',v=>S.micro.f2=v],['oa',v=>S[mode].xA=v],['ab',v=>S[mode].h=v]].forEach(z=>$(z[0]).addEventListener('input',e=>{const v=+e.target.value;stop();z[1](v);sync();}));
+function pose(x,aim){const l=LIM[mode],q=S[mode],f=mode==='loupe'?q.f:q.f1,p=mode==='loupe'?.05:.01;q.xA=clamp(Math.round(x/p)*p,l[0],l[1]);if(aim&&mode==='loupe'&&Math.abs(q.xA+f)<.13)q.xA=-f;q.xA=rd(q.xA,2);}
+pointer((p,touch)=>{if(!G.X)return null;const r=touch?26:17,q=S[mode],xa=G.X(q.xA),yb=G.Y(q.h);const x0=q.xA,go=(id,cur)=>({over:cur,cur,down(){stop();drag=id;},up(){drag=null;},move(k){const c=G.inv(k),l=LIM[mode];if(id==='f'){q.f=clamp(Math.round(-c[0]*10)/10,2,10);}else{pose(mode==='micro'?x0+(k.x-p.x)/V.sx*.2:c[0],true);if(id==='h')q.h=clamp(Math.round(c[1]*20)/20,l[2],l[3]);}sync();}});
+  if(mode==='loupe'&&near(p,xa,yb,r))return go('h','move');if(Math.abs(p.x-xa)<r&&p.y>yb-r&&p.y<G.cy+(mode==='loupe'?r:34+r))return go('x','ew-resize');if(mode==='loupe'&&near(p,G.X(-q.f),G.cy,r))return go('f','ew-resize');return null;});
+window.__lm={set:o=>{if(o.mode&&o.mode!==mode){start(o.mode);}stop();Object.assign(S[mode],o.v||{});if(o.r3!=null)r3=o.r3;panneau();},get:()=>{const o=optique();return{mode,v:S[mode],im:o.im,G:o.G,ok:o.ok,px:{xa:G.X(o.xA),yb:G.Y(o.h),cy:G.cy,xf:G.X(o.xF),sx:V.sx,sy:G.sy}};},go:start};
+start('loupe');touched=false;
+run(tick,draw);
 })();
 </script>
 </section></main>

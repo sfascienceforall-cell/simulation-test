@@ -516,3 +516,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : p3-c06-joule, p4-c04-lancer-energie (maquettes), ma-integrale-impropre (manuel), um-c11-epicycles, p3-c02-materiaux, p4-c06-pendule-frottement ; retouche lentille-image.
 - Vague 11 : p4-c04-pendule ; retouches org-plan-amide-ramachandran, ch-kirchhoff, oeil, impulsion, ph-biceps-avant-bras, ph-champ-g-interieur, ph-irm-principe, forces-magn-tique-sur-fils-. Université : toutes les pages à améliorer sont refaites.
 - Vague 11 : p4-c06-perpetuel, p5-c01-cables, p5-c03-fusee ; retouches org-bromonium-3d, org-chimioselectivite-reducteurs, org-intermediaire-tetraedrique-3d, bulles-laplace, courant-alternatif, collisions.
+- Vague 11 : p4-c06-rebonds, p4-c08-se-voir-entier ; retouches titrage-tampon, ph-diagramme-energie, ph-puissance-corps.

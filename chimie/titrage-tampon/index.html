@@ -614,13 +614,13 @@ const TC={};function courbesTamp(){const key=[pair,Ta,Tb].join('|');if(TC.key===
 /* ---------- état et démonstration ---------- */
 let mode='titr',an='ac',ind='pp',showHH=false,running=false,pair='ac',Ca=CL[12],Va=20,Cb=CL[12],vf=0,Ta=TL[8],Tb=TL[8],aj=0,K=null,clk=0,G={},tire=false,debit=0,orb=Q.orbite({cv}),mem={};
 const BLc='#1a5fa8',VTc='#0f7a5c',OGc='#a85a00',RGc='#c8372d',FORM=['#2f7fd6','#e0802b','#7a5bd0','#2f9e6e'],FTX=['#1a5fa8','#a85a00','#5b3fc0','#1f7a4d'];
-const TIM={titr:[[0,'Où le pH résiste-t-il le mieux ?'],
+const TIM={titr:[[0,'Soude versée : où le pH bouge-t-il le moins ?'],
   [3.4,'Première soude : le pH grimpe'],
   [6.3,[['Zone tampon : '],['il bouge à peine',VTc]]],
-  [10.2,[['À mi-chemin : '],['pH = pKa = 4,76',VTc]]],
+  [10.2,[['pKa : '],['moitié acide, moitié base',VTc]]],
   [13.9,'L\'acide s\'épuise : le pH s\'envole'],
   [17.6,[['Équivalence : '],['20 mL, pH 8,73',RGc]]],
-  [21.6,[['Il résiste le mieux '],['autour du pKa',VTc]],['de pH 3,76 à 5,76 : c\'est la zone tampon','de pH 3,76 à 5,76']]],
+  [21.6,[['Il bouge le moins '],['autour du pKa',VTc]],['de pH 3,76 à 5,76 : c\'est la zone tampon','de pH 3,76 à 5,76']]],
  tamp:[[0,'Même soude : quel bécher résiste ?'],
   [3.4,[['L\'eau pure : '],['de 7,00 à 12,70',RGc]]],
   [7.2,[['Le tampon : '],['de 4,76 à 5,24',VTc]]],
@@ -628,7 +628,7 @@ const TIM={titr:[[0,'Où le pH résiste-t-il le mieux ?'],
   [15.2,[['Eau : '],['1,30',RGc],['. Tampon : '],['4,28',VTc]]],
   [20,[['Le tampon '],['absorbe l\'ajout',VTc]],['sa base prend les H⁺, son acide prend les OH⁻','base et acide y sont en réserve']]]};
 const va=(t,L)=>{let r=L[0][1];for(let i=1;i<L.length;i++)if(t>L[i-1][0])r=lerp(L[i-1][1],L[i][1],seg(t,L[i-1][0],L[i][0]));return r;};
-const vT=t=>va(t,[[.6,0],[3.4,1],[6.3,2.2],[10,10],[13.9,10],[16.4,19],[17.5,20],[26.6,20]]),xT=t=>va(t,[[.7,0],[3.2,5],[11.4,5],[14.9,-5],[25.4,-5]]);
+const vT=t=>va(t,[[.6,0],[3.4,1],[6.3,2.2],[10,10],[13.9,10],[16.4,19],[17.5,20],[21.6,20],[22.5,10],[26.6,10]]),xT=t=>va(t,[[.7,0],[3.2,5],[11.4,5],[14.9,-5],[25.4,-5]]);
 function drive(t){const d=.05;if(mode==='titr'){an='ac';ind='pp';pair='ac';showHH=false;if(Ca!==CL[12]||Va!==20||Cb!==CL[12]||!K||K.an!=='ac'){Ca=CL[12];Va=20;Cb=CL[12];compute();}vf=vT(t)/K.Vmax;debit=vT(t+d)-vT(t-d)>.004?1:0;}
   else{pair='ac';ind='pp';Ta=TL[8];Tb=TL[8];aj=xT(t);debit=Math.abs(xT(t+d)-xT(t-d))>.004?1:0;}}
 const ouvre=(a,b)=>demo.on?seg(demo.t,a,b||a+.4):1,part=(o,f)=>{if(o<=.01)return;ctx.save();ctx.globalAlpha*=Math.min(1,o);f();ctx.restore();};
@@ -679,16 +679,16 @@ const niceStep=(r,px,m)=>{const a=r*m/px,p=Math.pow(10,Math.floor(Math.log10(a))
 const CV=(c,d)=>C.dk?d:c;
 function carteTitr(x,y,w,h,pH,V){const mob=W<440,A=AN[an],on=demo.on,F=A.pK.length?formes(pH):null,GV=CV('#0f7a5c','#3ecf9a'),RG=CV('#c8372d','#ff7a7a'),BL=CV('#1a5fa8','#6aa8ff'),OG=CV('#b0610c','#ffb454');Q.carte(ctx,x,y,w,h);
   if(F)barre(x+14,y+12,w-28,22,F,A.forms);else barre(x+14,y+12,w-28,22,[1],[pH<6.9?'H₃O⁺, Cl⁻ et Na⁺':pH>7.1?'OH⁻, Cl⁻ et Na⁺':'Na⁺ et Cl⁻'],1);
-  const st=niceStep(K.Vmax,w-70,mob?52:64),xt=[];for(let v=0;v<=K.Vmax*1.0001;v+=st)xt.push([v,fr(v,st<1?(st<.1?2:1):0)]);
-  const g=G.g=axesG(x+38,x+w-18,y+58,y+h-42,0,K.Vmax,xt,A.tit+' versée (mL)'.replace('versée',A.tit==='NaOH'?'versée':'versé'));g.x1=K.Vmax;
+  const Xm=on?25:K.Vmax,Vm=on&&demo.t>17.5?20:V,st=niceStep(Xm,w-70,mob?52:64),xt=[];for(let v=0;v<=Xm*1.0001;v+=st)xt.push([v,fr(v,st<1?(st<.1?2:1):0)]);
+  const g=G.g=axesG(x+38,x+w-18,y+58,y+h-42,0,Xm,xt,A.tit+' versée (mL)'.replace('versée',A.tit==='NaOH'?'versée':'versé'));g.x1=K.Vmax;
   LAB.reset([g.L+2,g.T-14,g.R,g.B-2]);
   part(ouvre(6.1),()=>{if(A.pK.length)for(let k=1;k<=A.neq;k++){const a=g.X((k-1+1/11)*K.Ve),b=g.X((k-1+10/11)*K.Ve);ctx.fillStyle=rgba(FORM[3],on&&demo.t>21.4?.2+.08*Math.sin(clk*4):.15);ctx.fillRect(a,g.T,b-a,g.B-g.T);if(b-a>tw('zone tampon',14,800)+6){const q=A.base?g.B-13:g.T+12;T('zone tampon',(a+b)/2,q,{s:14,w:800,c:GV});LAB.block((a+b)/2-46,q-9,(a+b)/2+46,q+9);}}});
-  if(ind!=='none')part(ouvre(17.4),()=>{const I=INDIC[ind],c=rgbaA([...indicColor(ind,I.pK+1.2).slice(0,3),.3]);ctx.fillStyle=c;ctx.fillRect(g.L,g.Y(I.pK+1),g.R-g.L,g.Y(I.pK-1)-g.Y(I.pK+1));LAB.put('v',mob?'virage':'virage de l\'indicateur',[[g.R-4,g.Y(I.pK),'right'],[g.L+6,g.Y(I.pK),'left']],{s:13,w:700,c:C.mut});});
-  const P=K.pts.map(p=>[g.X(p[0]),g.Y(p[1])]),vus=P.filter((p,i)=>K.pts[i][0]<=V).concat([[g.X(V),g.Y(pH)]]);for(let i=12;i<P.length;i+=12)if(!on||K.pts[i][0]<=V)LAB.seg(P[i-12][0],P[i-12][1],P[i][0],P[i][1]);
+  if(ind!=='none')part(ouvre(17.4)*(on?1-seg(demo.t,21.4,21.9):1),()=>{const I=INDIC[ind],c=rgbaA([...indicColor(ind,I.pK+1.2).slice(0,3),.3]);ctx.fillStyle=c;ctx.fillRect(g.L,g.Y(I.pK+1),g.R-g.L,g.Y(I.pK-1)-g.Y(I.pK+1));LAB.put('v',mob?'virage':'virage de l\'indicateur',[[g.R-4,g.Y(I.pK),'right'],[g.L+6,g.Y(I.pK),'left']],{s:13,w:700,c:C.mut});});
+  const P=K.pts.map(p=>[g.X(p[0]),g.Y(p[1])]),vus=P.filter((p,i)=>K.pts[i][0]<=Vm).concat([[g.X(Vm),g.Y(Vm===V?pH:phAt(Vm))]]);for(let i=12;i<P.length;i+=12)if(!on||K.pts[i][0]<=Vm)LAB.seg(P[i-12][0],P[i-12][1],P[i][0],P[i][1]);
   if(!on)line(P,nu('#b9c8dd','#51627a'),2.2);if(vus.length>1)line(vus,BL,3.4);
   if(showHH&&A.pK.length){let q=[];const pose=()=>{if(q.length>1)line(q,OG,2.2,[6,5]);q=[];};for(let k=0;k<=600;k++){const v=K.Vmax*k/600,e=HH(v);if(e)q.push([g.X(v),g.Y(clamp(e.pH,0,14))]);else pose();}pose();LAB.put('hh','Henderson-Hasselbalch',[[g.R-4,g.B-14,'right'],[g.X(K.Ve*.5),g.Y(2),'center']],{s:13,w:800,c:OG});}
   K.H.forEach(e=>part(ouvre(9.9),()=>{const X=g.X(e.V),Z=g.Y(e.pH);line([[g.L,Z],[X,Z],[X,g.B]],GV,1.7,[4,3]);ball(X,Z,5,FORM[3]);LAB.block(X-7,Z-7,X+7,Z+7);if(K.Vmax>0)LAB.put('h'+e.k,'pH '+fr(e.pH,2),[[X+9,Z+15,'left'],[X-9,Z-15,'right'],[X+9,Z-15,'left'],[X-9,Z+16,'right']],{s:mob?13.5:14.5,c:GV});}));
-  K.E.forEach(e=>part(ouvre(17.4),()=>{const X=g.X(e.V),Z=g.Y(e.pH);line([[X,g.T],[X,g.B]],RG,1.7,[5,4]);ball(X,Z,5.5,'#c8372d');LAB.block(X-7,Z-7,X+7,Z+7);LAB.put('e'+e.k,e.jump<.5?'pas de saut':(K.E.length>1||mob?'pH ':'équivalence, pH ')+fr(e.pH,2),[[X+10,Z+18,'left'],[X+10,Z-18,'left'],[X-10,Z-16,'right'],[X-10,Z+18,'right'],[X+10,g.B-14,'left'],[X-10,g.B-14,'right']],{s:mob?13.5:14.5,c:RG});}));
+  K.E.forEach(e=>part(ouvre(17.4),()=>{const X=g.X(e.V),Z=g.Y(e.pH);line([[X,g.T],[X,g.B]],RG,1.7,[5,4]);ball(X,Z,5.5,'#c8372d');LAB.block(X-7,Z-7,X+7,Z+7);LAB.put('e'+e.k,e.jump<.5?'pas de saut':(K.E.length>1||mob||on?'pH ':'équivalence, pH ')+fr(e.pH,2),[[X+10,Z+18,'left'],[X+10,Z-18,'left'],[X-10,Z-16,'right'],[X-10,Z+18,'right'],[X+10,g.B-14,'left'],[X-10,g.B-14,'right']],{s:mob?13.5:14.5,c:RG});}));
   const hx=g.X(V),hy=g.Y(pH);LAB.block(hx-9,hy-9,hx+9,hy+9);if(on)ball(hx,hy,6.5,'#1a5fa8');else grip(hx,hy,BL,8);G.h=[hx,hy];}
 function carteTamp(x,y,w,h,p1,w1){const mob=W<440,P=PAIR[pair],on=demo.on,GV=CV('#0f7a5c','#3ecf9a'),BL=CV('#1a5fa8','#6aa8ff'),OG=CV('#b0610c','#ffb454');Q.carte(ctx,x,y,w,h);barre(x+14,y+12,w-28,22,bufF(p1),P.f);
   const g=G.g=axesG(x+38,x+w-18,y+58,y+h-42,-20,20,[-20,-10,0,10,20].map(v=>[v,v<0?fr(-v,0):fr(v,0)]),'NaOH (mmol) →');T('← HCl (mmol)',g.L,g.B+31,{s:13,w:700,c:C.mut,a:'left'});LAB.reset([g.L+2,g.T-14,g.R,g.B-2]);
@@ -697,7 +697,7 @@ function carteTamp(x,y,w,h,p1,w1){const mob=W<440,P=PAIR[pair],on=demo.on,GV=CV(
   line([[g.X(0),g.T],[g.X(0),g.B]],nu('#c3ccd8','#3a4b66'),1.2,[4,4]);tr(TC.w,BL,3);if(!on)tr(TC.h,OG,2,[6,5]);tr(TC.b,GV,3.4);const X=g.X(aj);line([[X,g.T],[X,g.B]],rgba(C.dk?'#a3b3ca':'#5f6b7a',.55),1.4);ball(X,g.Y(w1),6.5,'#1a5fa8');if(on)ball(X,g.Y(p1),6.5,'#0f7a5c');else grip(X,g.Y(p1),GV,8);LAB.block(X-9,g.Y(p1)-9,X+9,g.Y(p1)+9);LAB.block(X-8,g.Y(w1)-8,X+8,g.Y(w1)+8);
   const ca=Y=>[[X+12,Y-15,'left'],[X-12,Y-15,'right'],[X+12,Y+16,'left'],[X-12,Y+16,'right']];LAB.put('t','tampon '+fr(p1,2),ca(g.Y(p1)),{s:mob?13.5:14.5,c:GV});LAB.put('w','eau '+fr(w1,2),ca(g.Y(w1)),{s:mob?13.5:14.5,c:BL});if(!on)LAB.put('p','pKa '+fr(P.pK,2),[[g.L+6,g.Y(P.pK)-13,'left'],[g.R-6,g.Y(P.pK)-13,'right'],[g.R-6,g.Y(P.pK)+14,'right']],{s:13,w:700,c:OG});G.h=[X,g.Y(p1)];}
 
-function titre(pH,V){if(demo.on){const L=TIM[mode];let h=L[0];L.forEach(q=>{if(demo.t>=q[0])h=q;});Q.head(ctx,W,h[1],h[2],h[0]?seg(demo.t,h[0],h[0]+.3):1);return;}
+function titre(pH,V){if(demo.on){const L=TIM[mode];let h=L[0];L.forEach(q=>{if(demo.t>=q[0])h=q;});Q.head(ctx,W,W<400&&mode==='titr'&&!h[0]?W<320?'Où le pH bouge-t-il le moins ?':'Soude : où le pH bouge-t-il le moins ?':h[1],h[2],h[0]?seg(demo.t,h[0],h[0]+.3):1);return;}
   if(mode==='tamp'){const p0=solvePH(bufSol(0)),p1=solvePH(bufSol(aj)),w1=solvePH(watSol(aj)),d=v=>(v>=0?'+':'−')+fr(Math.abs(v),2),na=Ta*100,nb=Tb*100,ep=aj>0?aj>=na:-aj>=nb&&aj<0;
     if(Math.abs(aj)<.05)Q.head(ctx,W,[['Tampon : '],['pH '+fr(p0,2),VTc],[' ; eau : 7,00']],['glisse l\'anneau vers NaOH ou vers HCl','glisse l\'anneau sur la courbe']);
     else Q.head(ctx,W,ep?[['Le tampon '],['est épuisé',RGc]]:[['Tampon '],[d(p1-p0),VTc],[', eau '],[d(w1-7),RGc]],[fr(Math.abs(aj),1)+' mmol de '+(aj>0?'NaOH':'HCl')+' dans chaque bécher',fr(Math.abs(aj),1)+' mmol de '+(aj>0?'NaOH':'HCl')]);return;}

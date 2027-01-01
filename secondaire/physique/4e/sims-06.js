@@ -386,79 +386,98 @@ window.LABC = window.LABC || (function(){
 })();
 var G = 9.8;
 
+/* <v8 p4-c06-rebonds> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : la balle, le sol, la colonne d'énergie à la même échelle que les hauteurs ; ce qui manque en hauteur est devenu chaleur */
+var M = D.M, H = 620, GR = 9.8;
 SFA.sim({
   id:"p4-c06-rebonds", ch:"c06", tag:"Animation",
   titre:"Une balle qui rebondit : où va l'énergie ?",
-  resume:"À chaque rebond, la hauteur diminue : l'énergie mécanique devient chaleur, mais le total reste le même.",
-  but:"Attrape la balle pour choisir la hauteur de départ (ou utilise les curseurs), la masse et la part d'énergie conservée à chaque rebond. La barre du bas montre mécanique + thermique = constante.",
+  resume:"À chaque rebond, la balle remonte moins haut : la part d'énergie mécanique qui manque est devenue de l'énergie thermique. Le total ne change pas.",
+  but:"Attrape la balle au départ pour choisir sa hauteur, ou clique sur un rebond pour t'y arrêter. Règle la masse et la part d'énergie conservée à chaque rebond. La colonne de droite partage l'énergie totale : mécanique en bleu, thermique en orange.",
   aRetenir:"L'énergie totale se conserve. À chaque rebond, une partie de l'énergie mécanique est transformée en énergie thermique (balle, sol, air) : on dit que l'énergie se dégrade. La hauteur du n-ième rebond est h<sub>n</sub> = h₀·f<sup>n</sup>.",
-  piege:"« La balle perd de l'énergie » : non, elle la cède à l'environnement sous forme de chaleur (très faible ici, mais bien réelle). C'est l'énergie MÉCANIQUE qui diminue, pas l'énergie totale.",
-  build:function(k,S){
-    var P = S.draw.palette, c = PX.canvas(k, 0.82, 1.1), st = {t:0, hint:true}, geo = {};
-    var h0 = k.slider("Hauteur de départ", 0.5, 3, 0.5, 2, "m", function(){ st.t = 0; st.hint = false; });
-    var m = k.slider("Masse de la balle", 0.05, 1, 0.05, 0.2, "kg");
-    var f = k.slider("Énergie conservée à chaque rebond", 30, 95, 5, 70, "%", function(){ st.t = 0; });
-    var ro = k.readouts(["Énergie totale m·g·h₀", "Énergie mécanique", "Énergie thermique", "Rebonds avant < 1 cm"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ st.t += dt; k.redraw(); });
-    k.button("▶ Lâcher", function(){ st.t = 0; st.hint = false; lp.play(); }, true);
-    k.button("❚❚ Pause", function(){ lp.pause(); });
-    function state(t){
-      var H = h0.value, F = f.value / 100, t0 = Math.sqrt(2 * H / G);
-      if (t < t0) return {y:H - 0.5 * G * t * t, ap:H, n:0, ph:t / t0};
-      var s = t - t0, n = 1, hn = H * F, Tn;
-      while (n < 400){
-        if (hn < 0.005) return {y:0, ap:0, n:n, rest:true, ph:1};
-        Tn = 2 * Math.sqrt(2 * hn / G);
-        if (s < Tn){ var v = Math.sqrt(2 * G * hn); return {y:v * s - 0.5 * G * s * s, ap:hn, n:n, ph:s / Tn}; }
-        s -= Tn; n++; hn *= F;
-      }
-      return {y:0, ap:0, n:n, rest:true, ph:1};
-    }
-    PX.drag(k, c, function(){ return [{x:geo.bx0, y:geo.by0, r:14, set:function(px, py){ lp.pause(); st.t = 0; st.hint = false; h0.set(Math.max(0.5, Math.min(3, Math.round((geo.gnd - py) / geo.sc * 2) / 2))); }}]; });
-    k.draw(function(){
-      var H = h0.value, M = m.value, F = f.value / 100, s = state(st.t), ph = PX.phone(c);
-      var gnd = c.H - 62, top = 34, sc = (gnd - top) / (H * 1.02), x0 = 70, nShow = 7, wb = Math.min(58, (c.W - x0 - 24) / nShow);
-      geo.gnd = gnd; geo.sc = sc;
-      c.clear(); var ctx = c.ctx;
-      PX.bg(c, "#eef3fa", "#dde6f2"); PX.ground(c, gnd, "#b9c3d1", c.H - gnd);
-      ctx.fillStyle = "#6b7787"; ctx.fillRect(0, gnd, c.W, 5);
-      var Y = PX.vruler(c, 38, gnd, top, 0, H * 1.02, P4.nice(H / 4), "m");
-      /* hauteurs successives */
-      var xAt = function(n, ph2){ return x0 + Math.min(n - 1 + ph2, nShow) * wb + (n >= 1 ? 0 : 0); };
-      ctx.save(); ctx.lineWidth = 1.6; var xx = x0 - 0;
-      for (var n = 0; n <= nShow; n++){
-        var hn = H * Math.pow(F, n); if (hn * sc < 1.5) break;
-        var done = (s.n > n) || (s.rest && s.n >= n) || (s.n === n && s.ph >= 1);
-        if (n === 0){
-          ctx.strokeStyle = "rgba(95,107,122,.35)"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x0, gnd - H * sc); ctx.lineTo(x0, gnd); ctx.stroke();
-        } else {
-          var xa = x0 + (n - 1) * wb, xb = x0 + n * wb;
-          ctx.setLineDash(done ? [] : [3, 5]); ctx.strokeStyle = done ? "rgba(192,50,29,.75)" : "rgba(95,107,122,.35)";
-          ctx.beginPath(); for (var q = 0; q <= 24; q++){ var u = q / 24, yy = 4 * hn * u * (1 - u); q ? ctx.lineTo(xa + (xb - xa) * u, gnd - yy * sc) : ctx.moveTo(xa, gnd - yy * sc); } ctx.stroke();
-          if (hn * sc > 16) S.draw.label(c, "h" + n + " = " + S.fmt(hn, 2) + " m", (xa + xb) / 2, gnd - hn * sc - 12, {color:done ? P.red : P.grey, size:ph ? 9.5 : 10.5});
-        }
-      }
-      ctx.restore();
-      S.draw.line(c, 42, gnd - H * sc, x0 + 6, gnd - H * sc, P.green, 1.2, [4, 3]); S.draw.label(c, "départ " + S.fmt(H, 1) + " m", x0 + 10, gnd - H * sc - 12, {color:P.green, align:"left", size:11});
-      /* balle */
-      var bxr = s.n === 0 ? x0 : x0 + Math.min(s.n - 1 + s.ph, nShow) * wb, byr = gnd - s.y * sc, r = 8 + M * 12;
-      var sq = s.y * sc < 4 && s.n > 0 ? 0.78 : 1;
-      ctx.save(); ctx.translate(bxr, byr - r * sq); ctx.scale(1 / sq, sq); PX.ball(c, 0, 0, r, "#e8622d", {}); ctx.restore();
-      geo.bx0 = x0; geo.by0 = gnd - H * sc - r;
-      if (st.t === 0){ PX.grip(c, x0, gnd - H * sc - r, P.red, st.hint ? "attrape-moi" : null, 7); }
-      /* barre d'énergie : mécanique + thermique = total */
-      var E0 = M * G * H, Em = M * G * s.ap, Et = E0 - Em, bw2 = c.W - 40, bx2 = 20, by2 = c.H - 36;
-      ctx.fillStyle = "#e3e7ed"; PX.rr(ctx, bx2, by2, bw2, 22, 7); ctx.fill();
-      ctx.save(); PX.rr(ctx, bx2, by2, bw2, 22, 7); ctx.clip(); ctx.fillStyle = P.acc; ctx.fillRect(bx2, by2, bw2 * Em / E0, 22); ctx.fillStyle = P.red; ctx.fillRect(bx2 + bw2 * Em / E0, by2, bw2 * Et / E0, 22); ctx.restore();
-      S.draw.label(c, "mécanique " + S.fmt(Em, 2) + " J", bx2 + 4, by2 - 11, {color:P.acc, align:"left", size:11}); S.draw.label(c, "thermique " + S.fmt(Et, 2) + " J", bx2 + bw2 - 4, by2 - 11, {color:P.red, align:"right", size:11});
-      S.draw.text(c, "total = " + S.fmt(E0, 2) + " J (constant)", c.W / 2, by2 + 11, {size:11, color:"#fff", bg:"rgba(15,27,45,.55)"});
-      var n1 = H > 0.01 ? Math.ceil(Math.log(0.01 / H) / Math.log(F)) : 0;
-      ro.set(0, S.fmt(E0, 2) + " J"); ro.set(1, S.fmt(Em, 2) + " J"); ro.set(2, S.fmt(Et, 2) + " J"); ro.set(3, n1 + " rebonds");
-      nt.set(s.rest ? "La balle est immobile : toute l'énergie de départ (" + S.fmt(E0, 2) + " J) est devenue énergie thermique." : "Mécanique + thermique = " + S.fmt(Em + Et, 2) + " J à tout instant. Rebond n° " + s.n + " : hauteur max. " + S.fmt(s.ap, 2) + " m.", "");
-    });
+  piege:"« La balle perd de l'énergie » : non, elle la cède à l'environnement sous forme de chaleur (très faible ici, mais bien réelle). C'est l'énergie mécanique qui diminue, pas l'énergie totale.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.4, T0 = 0, G = {}, drag = null, pause = false, tb = 0, fin = 0, hm = 2, wake = 3;
+    var h0 = k.slider("Hauteur de départ", 0.5, 3, 0.5, 2, "m", stop), m = k.slider("Masse de la balle", 0.05, 1, 0.05, 0.2, "kg", function(){ demo.stop(); wake = 2; }), f = k.slider("Énergie conservée à chaque rebond", 30, 95, 5, 70, "%", stop);
+    k.button("▶ Lâcher la balle", function(){ stop(); }, true); k.button("❚❚ Pause / reprendre", function(){ if (demo.on) demo.stop(); else pause = !pause; });
+    var demo = D.demo(k, function(){ h0.set(2); m.set(0.2); f.set(70); pause = false; drive(0); }), ro = k.readouts(["Énergie totale m·g·h₀", "Énergie mécanique", "Énergie thermique", "Rebonds avant de rester sous 1 cm"]), nt = D.note(k);
+    function stop(){ demo.stop(); if (!drag) hm = Math.max(1, h0.value); tb = 0; fin = 0; pause = false; wake = 2; }
+    /* ---- mouvement : chute, puis rebonds de hauteur h0·F^n ; n = nombre de contacts avec le sol ---- */
+    function T(n){ return n === 0 ? Math.sqrt(2 * h0.value / GR) : 2 * Math.sqrt(2 * h0.value * Math.pow(f.value / 100, n) / GR); }
+    function debut(n){ var s = 0, i; for (i = 0; i < n; i++) s += T(i); return s; }
+    function sommet(n){ return n ? debut(n) + T(n) / 2 : 0; }
+    function nbVus(){ var n = 1, F = f.value / 100; while (n < 14 && Math.pow(F, n) >= 0.1) n++; return n; }
+    function arret(){ return Math.ceil(Math.log(0.005 / h0.value) / Math.log(f.value / 100)); }   /* rebond plus petit que 5 mm : balle posée */
+    function etat(t){ var n = 0, s = t, na = arret(); while (n < na && s >= T(n)){ s -= T(n); n++; } if (n >= na) return {n:n, y:0, ap:0, s:0, pose:true};
+      var hn = h0.value * Math.pow(f.value / 100, n), v = n ? Math.sqrt(2 * GR * hn) : 0; return {n:n, y:Math.max(0, n ? v * s - GR * s * s / 2 : hn - GR * s * s / 2), ap:hn, s:s}; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.u(t, L[i - 1][0], L[i][0])); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ var z = debut(arret()) + 0.01; tb = va(t, [[0.5, 0], [3.0, sommet(1)], [9.1, sommet(1)], [10.7, sommet(2)], [11.4, sommet(2)], [12.6, sommet(3)], [13.1, sommet(3)], [13.9, sommet(4)], [14.7, sommet(5)], [18, sommet(5)], [20.2, z], [26, z]]); }
+    var TI = [[0, "Où va l'énergie de la balle ?", null],
+      [3.2, [["Premier rebond : "], ["1,40 m", "VE"]], ["partie de 2 m, elle ne remonte pas aussi haut"]],
+      [5.8, [["30 % sont devenus "], ["chaleur", "OR"]], ["1,18 J d'énergie thermique : balle, sol et air"]],
+      [9.1, "À chaque rebond : × 0,70", ["1,40 m, puis 0,98 m, puis 0,69 m"]],
+      [14.8, [["Cinquième rebond : "], ["0,34 m", "VE"]], ["il reste 17 % de l'énergie mécanique"]],
+      [18.1, "La balle s'arrête", null],
+      [20.4, [["Toute l'énergie est devenue "], ["chaleur", "OR"]], ["3,92 J au départ, 3,92 J de chaleur à la fin"]]];
+    /* ---- gestes ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), b = G.dep, best = null, bd = 30; if (!b) return; wake = 3; if (Math.hypot(p.x - b[0], p.y - b[1]) < 30) best = "dep"; else (G.ap || []).forEach(function(a){ var d = Math.hypot(p.x - a[1], (p.y - a[2]) * 0.7); if (d < bd){ bd = d; best = a[0]; } });
+      if (type === "move"){ c.cv.style.cursor = best === "dep" ? "ns-resize" : best ? "pointer" : "default"; return; }
+      if (type === "down" && best === "dep"){ stop(); pause = true; drag = [p.y, h0.value]; } else if (type === "down" && best){ demo.stop(); tb = sommet(best); pause = true; fin = 0; }
+      if (type === "drag" && drag){ h0.set(D.clamp(Math.round((drag[1] + (drag[0] - p.y) / G.sc) * 2) / 2, 0.5, 3)); tb = 0; } if (type === "up" && drag){ var g = hm; drag = null; stop(); hm = g; } });
+    /* balle de face : contour fin et coutures, qui tourne en avançant */
+    function balle(ctx, x, y, r, a, al){ ctx.save(); ctx.globalAlpha *= al == null ? 1 : al; M.cercle(ctx, x, y, r, "EN", 1.8, true); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip(); D.raw(ctx, function(){ ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(-r * 1.25, 0, r * 0.95, -1, 1); ctx.moveTo(r * 1.25 - r * 0.95 * Math.cos(1), -r * 0.95 * Math.sin(1)); ctx.arc(r * 1.25, 0, r * 0.95, Math.PI + 1, Math.PI - 1, true); ctx.stroke(); }); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, h00 = h0.value, F = f.value / 100, e = etat(tb), E0 = Math.round(m.value * GR * h00 * 100) / 100, Em = e.pose ? 0 : Math.round(m.value * GR * e.ap * 100) / 100, Et = Math.round((E0 - Em) * 100) / 100, f2 = function(v){ return v ? D.fx(v, 2) : "0"; }, n = e.n, i;
+      var su = !on || t >= 5.8, ch = on ? D.ease(D.u(t, 5.8, 7.2)) : 1, pcs = Math.round((1 - F) * 100);
+      M.page(ctx, W, H);
+      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (e.pose) M.head(ctx, W, [["Toute l'énergie est devenue "], ["chaleur", "OR"]], f2(E0) + " J au départ, " + f2(E0) + " J de chaleur à la fin"); else if (!n) M.head(ctx, W, [["Départ : "], [D.nz(h00, 1) + " m", "VE"]], ["attrape la balle pour changer la hauteur"]); else M.head(ctx, W, [["Rebond " + n + " : "], [f2(e.ap) + " m", "VE"]], ["il reste " + D.nz(Math.pow(F, n) * 100, 0) + " % de l'énergie mécanique"]);
+      /* ---- l'égalité : deux parts, un total ---- */
+      var s1 = mob ? 30 : 34, s2 = mob ? 18 : 20, pas = Math.min(64, (W - 60) / 5.1), cx = W / 2; [["*E*_{m}", "BL", f2(Em) + " J", -2], ["+", "EN", "+", -1], ["*E*_{th}", "OR", su ? f2(Et) + " J" : "?", 0], ["=", "EN", "=", 1], ["*E*_{tot}", "EN", f2(E0) + " J", 2]].forEach(function(q){ var x = cx + q[3] * pas; M.T(ctx, q[0], x, 108, {s:s1, c:q[1], a:"center"}); M.T(ctx, q[2], x, 143, {s:s2, c:q[1], a:"center"}); });
+      /* ---- le dessin : sol, hauteurs, colonne d'énergie à la même échelle ---- */
+      var Ys = 458, L = mob ? 62 : 72, xb = W - (mob ? 52 : 62), lb = mob ? 34 : 40, R = xb - (mob ? 20 : 30), r = mob ? 10 : 12, sc = G.sc = (Ys - 184 - r) / hm, Y = function(y){ return Ys - y * sc; }, N = nbVus(), q7 = F, lastT = debut(N + 1), zl = Math.pow(F, N) < 0.1 ? 26 : 0, kx = (R - L - zl) / lastT, na = arret(), tz = zl ? debut(na) - lastT : 1;
+      var X = function(z){ return z <= lastT ? L + z * kx : R - zl + zl * Math.min(1, (z - lastT) / tz); };
+      M.sol(ctx, 22, R + 8, Ys, "EN");
+      /* échos de chaleur : un demi-disque sous chaque contact, d'aire proportionnelle à l'énergie thermique produite */
+      var kr = Math.min(56, (R - L) * 0.16), lx = -99; G.ap = [];
+      for (i = 1; i <= N; i++){ var xi = X(debut(i)), pr = Math.pow(F, i - 1) * (1 - F), ri = kr * Math.sqrt(pr), al = e.pose || tb >= debut(i) ? ch : 0; if (tb < debut(i) || al <= 0) continue; var gr = D.clamp((tb - debut(i)) / 0.18, 0, 1) * al, rr = ri * Math.sqrt(gr);
+        M.zone(ctx, function(x){ x.arc(xi, Ys + 1.5, rr, 0, Math.PI); }, "OR", 0.34); D.raw(ctx, function(){ ctx.beginPath(); ctx.arc(xi, Ys + 1.5, rr, 0, Math.PI); ctx.strokeStyle = M.col(ctx, "OR"); ctx.lineWidth = 1.5; ctx.stroke(); });
+        var tj = f2(m.value * GR * h00 * pr) + (i === 1 ? " J" : ""), wj = M.w(ctx, tj, 14.5); if (gr > 0.6 && xi - wj / 2 > lx + 6 && ri > 4){ M.T(ctx, tj, xi, Ys + kr * Math.sqrt(1 - F) + 16, {s:14.5, c:"OR", a:"center"}); lx = xi + wj / 2; } }
+      /* chemin à venir en gris très clair, chemin fait en encre ; images à intervalles réguliers */
+      function chemin(a, b, col, w, dash){ var P = [], z, i2; for (i2 = 0; i2 <= N && i2 < na; i2++){ var d0 = debut(i2), d1 = d0 + T(i2), u0 = Math.max(a, d0), u1 = Math.min(b, d1); if (u1 <= u0) continue; for (z = 0; z <= 26; z++){ var tt = u0 + (u1 - u0) * z / 26, sl = tt - d0, hi = h00 * Math.pow(F, i2), y = i2 ? Math.sqrt(2 * GR * hi) * sl - GR * sl * sl / 2 : hi - GR * sl * sl / 2; P.push([X(tt), Y(Math.max(0, y))]); } } if (P.length > 1) M.line(ctx, P, col, w, dash); }
+      if (!on || t > 9.1) chemin(Math.min(tb, lastT), lastT, M.pale(ctx, "CL", 0.2), 1.4, [4, 5]);
+      for (i = 0; i * 0.1 < Math.min(tb, lastT); i++){ var g = etat(i * 0.1); M.cercle(ctx, X(i * 0.1), Y(g.y) - r, r, M.pale(ctx, "EN", 0.84), 1); }
+      chemin(0, Math.min(tb, lastT), "EN", 1.8);
+      /* hauteurs des sommets */
+      var yh = Y(h00), lab = [[L, yh - r, 2 * r + 10], [L, yh, 26]]; M.line(ctx, [[mob ? 24 : 26, yh], [L + 12, yh]], "VE", 1); M.cote(ctx, mob ? 33 : 34, Ys - 1, mob ? 33 : 34, yh, D.nz(h00, 1) + " m", "VE", 17);
+      for (i = 1; i <= N; i++){ var hi = h00 * Math.pow(F, i), xa = X(sommet(i)), ya = Y(hi); if (hi * sc < 9) break; G.ap.push([i, xa, ya - r]); var vu = tb >= sommet(i) - 0.005; if (!vu) continue; var tx = f2(hi) + (i === 1 || !mob ? " m" : ""), w = M.w(ctx, tx, 15.5), yt = ya - 2 * r - 10; if (lab.some(function(z){ return Math.abs(z[0] - xa) < (z[2] + w) / 2 + 5 && Math.abs(z[1] - yt) < 17; })) continue; if (w > 2.4 * T(i) * kx) continue; lab.push([xa, yt, w]); M.T(ctx, tx, xa, yt, {s:15.5, c:"VE", a:"center"}); }
+      /* niveau de l'énergie mécanique : la hauteur du rebond rejoint la colonne */
+      if (!e.pose && n <= N){ var nr = on ? D.u(tb, sommet(Math.max(1, n)) - 0.02, sommet(Math.max(1, n))) : 1, x1 = X(Math.max(tb, sommet(n))); if (n && nr > 0) M.line(ctx, [[x1 + 4, Y(e.ap)], [xb - 3, Y(e.ap)]], "BL", 1.2, [5, 4]); }
+      var top = Y(h00), bas = Ys, hh = bas - top, lv = e.pose ? 0 : e.ap / h00; if (n && !e.pose){ var av = Math.pow(F, n - 1); lv = D.lerp(av, lv, D.clamp(e.s / (T(n) * 0.4), 0, 1)); }
+      var yl = bas - hh * lv; M.zone(ctx, function(x){ x.rect(xb, yl, lb, bas - yl); }, "BL", 0.30); if (su){ M.zone(ctx, function(x){ x.rect(xb, yl - (yl - top) * ch, lb, (yl - top) * ch); }, "OR", 0.34); }
+      M.line(ctx, [[xb, top], [xb + lb, top], [xb + lb, bas], [xb, bas], [xb, top]], "EN", 1.5); M.line(ctx, [[xb, yl], [xb + lb, yl]], "EN", 1.5);
+      if (bas - yl > 24) M.T(ctx, "*E*_{m}", xb + lb / 2, (bas + yl) / 2, {s:18, c:"BL", a:"center"}); if (yl - top > 24) M.T(ctx, su ? "*E*_{th}" : "?", xb + lb / 2, (top + yl) / 2, {s:18, c:su ? "OR" : "GR", a:"center"});
+      M.T(ctx, f2(E0) + " J", Math.min(xb + lb / 2, W - 10 - M.w(ctx, f2(E0) + " J", 15) / 2), top - 14, {s:15, a:"center"});
+      /* balle, écrasée au contact ; petites ondes de chaleur */
+      var bx = X(tb), by = Y(e.y), dc = n ? Math.min(e.s, T(n) - e.s) : 9, ec = e.pose ? 1 : 1 - 0.22 * D.clamp(1 - dc / 0.035, 0, 1); if (e.pose) bx = X(debut(na));
+      if (!on && !drag){ M.poi(ctx, L, yh - r, "VE", 8, tb === 0 ? null : T0); } { ctx.save(); ctx.translate(bx, by); ctx.scale(1 / ec, ec); balle(ctx, 0, -r, r, tb * 2.2); ctx.restore(); } G.dep = [L, yh - r];
+      if (!on && tb === 0) { M.fl(ctx, bx + r + 11, yh - r, bx + r + 11, yh - r - 16, "VE", 2, 8); M.fl(ctx, bx + r + 11, yh - r, bx + r + 11, yh - r + 16, "VE", 2, 8); };
+      if (su && n && !e.pose && n <= N){ var xo = X(debut(n)), u = on && t < 9.1 ? ((t - 5.8) * 0.55) % 1 : D.clamp(e.s / 0.5, 0, 1), kq; if (u > 0 && u < 1) for (kq = -1; kq <= 1; kq++){ var P = [], j; for (j = 0; j <= 10; j++) P.push([xo + kq * 12 + Math.sin(j * 1.1 + kq) * 2.6, Ys - 8 - u * 26 - j * 1.9]); ctx.save(); ctx.globalAlpha = Math.sin(Math.PI * u) * 0.9; M.line(ctx, P, "OR", 1.8); ctx.restore(); } }
+      /* ---- la loi des hauteurs ---- */
+      var vf = on ? D.u(t, 9.1, 9.5) : 1, nn = Math.max(1, n); if (vf > 0){ ctx.save(); ctx.globalAlpha = vf; M.eq(ctx, n && !e.pose ? [["*h*_{" + nn + "}", "VE"], " = " + D.nz(h00, 1) + " × " + f2(F) + "^{" + nn + "}", [(Math.abs(h00 * Math.pow(F, nn) - +(h00 * Math.pow(F, nn)).toFixed(2)) < 1e-9 ? " = " : " ≈ ") + f2(h00 * Math.pow(F, nn)) + " m", "VE"]] : [["*h*_{*n*}", "VE"], " = ", ["*h*_{0}", "VE"], " × " + f2(F) + "^{*n*}"], W / 2, 554, {s:mob ? 22 : 25, mx:W - 40}); ctx.restore(); }
+      M.leg(ctx, W, H - 24, [["*E*_{m} : mécanique", "BL"], ["*E*_{th} : thermique", "OR"], ["*h* : hauteur", "VE"]].slice(0, mob ? 2 : 3), mob ? 15 : 16); V.end();
+      /* cases et note */
+      ro.set(0, f2(E0) + " J"); ro.set(1, f2(Em) + " J"); ro.set(2, su ? f2(Et) + " J" : "?"); ro.set(3, !su ? "?" : Math.ceil(Math.log(0.01 / h00) / Math.log(F)) + " rebonds");
+      nt(e.pose ? "La balle est immobile : toute l'énergie de départ est devenue énergie thermique, dans la balle, le sol et l'air." : "Le mouvement est vertical : chaque rebond est décalé vers la droite pour qu'on le voie. g = 9,8 N/kg ; frottements de l'air comptés dans les " + pcs + " % par rebond.", ""); }
+    k.draw(function(){ wake = Math.max(wake, 0.5); render(); });
+    k.loop(function(){ var dt = tick(), cible = drag ? 3 : Math.max(1, h0.value); T0 += dt; if (Math.abs(hm - cible) > 0.002) { hm += (cible - hm) * Math.min(1, dt * 9); wake = Math.max(wake, 0.3); }
+      if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!pause){ var z = debut(arret()), b = Math.pow(f.value / 100, nbVus()) < 0.1 ? z + 0.01 : sommet(nbVus()); if (fin > 0){ fin -= dt; if (fin <= 0) tb = 0; } else { var t0 = tb; tb = tb === 0 && (wake > 0 && wake < 1.2 ? 0 : 1) ? dt : tb + dt; if (t0 < b && tb >= b){ tb = b; fin = 3; } } }
+      render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c06-rebonds> */
 
 /* <v8 p4-c06-pendule-frottement> */
 (function(){

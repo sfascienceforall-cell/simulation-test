@@ -471,14 +471,14 @@ SFA.sim({
     function rac(A, B){ var p = 1 - 1 / KE, q = A + B, d = Math.sqrt(q * q - 4 * p * A * B); return [(q - d) / (2 * p), (q + d) / (2 * p), d]; }
     function etat(z){ var e = EV[0], i, r, y, x, kk = 1 / rac(EV[0].a, EV[0].b)[2]; for (i = 1; i < EV.length; i++) if (EV[i].u <= z) e = EV[i]; r = rac(e.a, e.b); y = (e.x - r[0]) / (e.x - r[1]) * Math.exp(-kk * r[2] * Math.max(0, z - e.u)); x = (r[0] - y * r[1]) / (1 - y); return {a:e.a, b:e.b, x:Math.max(0, x), xe:r[0], d:z - e.u}; }
     /* ---- démo ---- */
-    function drive(t){ /* après l'ajout d'alcool, tout reste figé 1,2 s : on lit Q = 1 avant que la réaction reparte */
-      var z = t < 1 ? 0 : t < 7.6 ? (t - 1) / 1.1 : t < 14.8 ? 6 + (t - 7.6) * 0.4 : t < 16 ? 8.88 : t < 21 ? 8.88 + (t - 16) * 1.15 : Math.min(16, 14.63 + (t - 21) * 0.25); EV = [{u:0, a:1, b:1, x:0}]; if (t >= 14.8) EV.push({u:8.88, a:1, b:2, x:etat(8.88).x}); u = z; }
+    function drive(t){ /* après l'ajout d'alcool, tout reste figé 1,5 s : on lit Q = 1 avant que la réaction reparte */
+      var z = t < 1 ? 0 : t < 7.6 ? (t - 1) / 1.1 : t < 14.6 ? 6 + (t - 7.6) * 0.4 : t < 16.1 ? 8.8 : t < 21 ? 8.8 + (t - 16.1) * 1.05 : Math.min(16, 13.945 + (t - 21) * 0.35); EV = [{u:0, a:1, b:1, x:0}]; if (t >= 14.6) EV.push({u:8.8, a:1, b:2, x:etat(8.8).x}); u = z; }
     var TI = [[0, "Jusqu'où va la réaction ?"],
       [3.2, [["L'ester", "OR"], [" se forme, puis ça ralentit"]]],
       [7.6, [["Ça s'arrête à "], ["67 %", "RO"]], ["il reste un tiers des réactifs"]],
       [11.2, [["Et pourtant, ça réagit encore"]], ["autant d'ester formé que détruit"]],
-      [14.8, [["On ajoute "], ["1 mol d'alcool", "VE"]], ["*Q* tombe à 1 : ça repart"]],
-      [18.2, [["Le rendement monte à "], ["85 %", "RO"]]],
+      [14.6, [["On ajoute "], ["1 mol d'alcool", "VE"]], ["*Q* tombe à 1 : ça repart"]],
+      [18.22, [["Le rendement monte à "], ["85 %", "RO"]]],
       [21.6, [["*Q* est revenu à "], ["*K* = 4", "RO"]], ["le rendement a changé, pas la constante *K*"]]];
     /* ---- gestes : les deux points de départ du graphe ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A, m = null; if (!A) return; if (G.ha && Math.hypot(p.x - G.ha[0], p.y - G.ha[1]) < 19) m = "a"; if (G.hb && Math.hypot(p.x - G.hb[0], p.y - G.hb[1]) < Math.min(19, G.ha ? Math.hypot(p.x - G.ha[0], p.y - G.ha[1]) + 0.01 : 19)) m = "b";
@@ -503,7 +503,8 @@ SFA.sim({
       bloc("ac", 68 * f, "BL", "acide", d2(A0)); plus(); bloc("al", 66 * f, "VE", "alcool", d2(B0)); var x0 = xx + 12 * f, lg = 72 * f; xx += 96 * f; bloc("es", 88 * f, "OR", "ester", d2(x)); plus(); bloc("eau", 52 * f, "OR", "eau", d2(x));
       var v0 = EV[0].a * EV[0].b, w1 = u ? Math.pow(Math.min(1.4, A0 * B0 / v0), 0.5) : 0, w2 = u ? Math.pow(Math.min(1.4, x * x / KE / v0), 0.5) : 0; M.fl(ctx, x0, yr - 8, x0 + lg, yr - 8, "EN", 1.5 + 1.6 * w1, 9 + 4 * w1); M.fl(ctx, x0 + lg, yr + 8, x0, yr + 8, "EN", 1.5 + 1.6 * w2, 9 + 4 * w2);
       PT.forEach(function(p){ var z = p.d ? x0 + lg - p.s * lg : x0 + p.s * lg; ctx.save(); ctx.globalAlpha *= Math.min(1, 5 * p.s, 5 * (1 - p.s)); D.raw(ctx, function(){ D.disc(ctx, z, yr + (p.d ? 8 : -8), mob ? 4 : 5, M.col(ctx, p.d ? "BL" : "OR")); }); ctx.restore(); });
-      if (eq){ M.line(ctx, [[x0 + lg / 2, yr + 20], [x0 + lg / 2, yr + 70]], "GR", 1.2); M.T(ctx, "autant dans les 2 sens", x0 + lg / 2, yr + 83, {s:mob ? 18 : 20, st:"i", a:"center"}); }
+      /* sous les flèches : le sens qui l'emporte tant que Q < K, puis l'égalité à l'équilibre seulement */
+      if (u > 0){ M.line(ctx, [[x0 + lg / 2, yr + 20], [x0 + lg / 2, yr + 70]], "GR", 1.2); M.T(ctx, eq ? "autant dans les 2 sens" : "plus vite vers la droite", x0 + lg / 2, yr + 83, {s:mob ? 18 : 20, st:"i", a:"center", c:eq ? "EN" : "OR"}); }
       /* 2. les quantités au cours du temps */
       var u1 = Math.max(FEN, u), u0 = u1 - FEN, top = 0; EV.forEach(function(e){ top = Math.max(top, e.a - e.x, e.b - e.x, EV[0].a); }); top = Math.max(top * 1.1, on ? 1.46 : 0, drag ? G.y1 : 0); var pas = D.nice(top / 4), yt = [], z; for (z = pas; z <= top * 0.97; z += pas) yt.push([z, !on && u0 === 0 && Math.abs(z - EV[0].a) < top * 0.05 ? null : D.nz(z, 2)]);
       var A = G.A = M.axes(ctx, {L:58, R:W - (mob ? 74 : 92), T:262, B:488, x0:u0, x1:u1, y0:0, y1:top, quad:true, xt:[], yt:yt, nx:"", ny:""}); A.m = top; if (u0 > 0) M.fl(ctx, A.L, A.B + 4, A.L, A.T - 12, "EN", 1.3, 9); M.T(ctx, "*n* (mol)", A.L + 10, A.T - 10, {s:16}); M.T(ctx, "temps", A.R + 10, A.B + 18, {s:16, st:"i", c:"GR", a:"right"});
@@ -512,7 +513,7 @@ SFA.sim({
       if (u > 0){ M.line(ctx, L1, "BL", 3); L2.forEach(function(P, j){ M.line(ctx, P, "VE", 3, DS[j] ? [9, 9] : null); }); M.line(ctx, L3, "OR", 3.4); M.pt(ctx, A.X(u), A.Y(A0), "BL", 5); if (B0 - A0 > top * 0.03 || A0 - B0 > top * 0.03) M.pt(ctx, A.X(u), A.Y(B0), "VE", 5); M.pt(ctx, A.X(u), A.Y(x), "OR", 5.5); }
       else { M.pt(ctx, A.X(0), A.Y(A0), "BL", 6); M.pt(ctx, A.X(0), A.Y(0), "OR", 5.5); }
       /* rendement : ce qui est formé, comparé au maximum possible */
-      var aq = on ? t > 14.8 ? D.u(t, 18.2, 18.7) : D.u(t, 7.6, 8.1) : eq ? 1 : 0, xc = A.R + (mob ? 40 : 48); if (aq > 0){ ctx.save(); ctx.globalAlpha *= aq; M.line(ctx, [[A.X(u), A.Y(x)], [xc + 8, A.Y(x)]], "OR", 1.2, [2, 3]); if (A.B - A.Y(x) > 56) M.cote(ctx, xc, A.B, xc, A.Y(x), pc, "RO", mob ? 21 : 25); else M.T(ctx, pc, xc, A.Y(x) - 18, {s:mob ? 21 : 25, c:"RO", a:"center"}); ctx.restore(); }
+      var aq = on ? t >= 14.6 ? D.u(t, 18.22, 18.62) : D.u(t, 7.6, 8.1) : eq ? 1 : 0, xc = A.R + (mob ? 40 : 48); if (aq > 0){ ctx.save(); ctx.globalAlpha *= aq; M.line(ctx, [[A.X(u), A.Y(x)], [xc + 8, A.Y(x)]], "OR", 1.2, [2, 3]); if (A.B - A.Y(x) > 56) M.cote(ctx, xc, A.B, xc, A.Y(x), pc, "RO", mob ? 21 : 25); else M.T(ctx, pc, xc, A.Y(x) - 18, {s:mob ? 21 : 25, c:"RO", a:"center"}); ctx.restore(); }
       M.T(ctx, mob ? "max." : "maximum", A.R + 12, yx, {s:mob ? 14 : 15, st:"i", c:"GR", fond:1});
       /* poignées */
       G.ha = G.hb = null; if (!on && u0 === 0){ G.ha = [A.X(0), A.Y(EV[0].a)]; G.hb = [A.X(0) + 24, A.Y(EV[0].b)]; M.line(ctx, [[A.X(0), G.hb[1]], G.hb], "VE", 1.4, [3, 3]); M.poi(ctx, G.hb[0], G.hb[1], "VE", 8, drag ? null : T0 + 0.6); M.poi(ctx, G.ha[0], G.ha[1], "BL", 8, drag ? null : T0); }

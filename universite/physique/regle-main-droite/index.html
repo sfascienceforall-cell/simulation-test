@@ -422,7 +422,7 @@ function draw(){const mob=W<440,a=th*DEG,m=MOD[mode],el=clamp(EL0+uel,-1.35,1.35
   part(st.q,()=>{[1,-1].forEach(s=>{const p=P3(0,0,s*.12),q=P3(0,0,s*(s>0?2.15:1.25));ctx.save();ctx.setLineDash([7,6]);arrow(p[0],p[1],q[0],q[1],rgba(CP(),.75),3,13);ctx.restore();T('?',q[0]+(s>0?0:16),q[1]+(s>0?-14:2),{s:26,w:800,c:CP(),halo:true,hw:5});});});
   /* noms des vecteurs */
   const nom=(p,t,c,dx,dy)=>{const s=mob?21:25,w=tw(t,s,800);T(t,clamp(p[0]+dx,w/2+6,W-w/2-6),clamp(p[1]+dy,92,YC-16),{s,w:800,c,halo:true,hw:5});},o=P3(0,0,0),ec=(p,k)=>{const d=Math.hypot(p[0]-o[0],p[1]-o[1])||1;return[(p[0]-o[0])/d*k,(p[1]-o[1])/d*k];};
-  const ta=P3(LA,0,0),tb=P3(LA*B3[0],LA*B3[1],0),ea=ec(ta,20),eb=ec(tb,26);nom(ta,m.a,CA(),ea[0],ea[1]-4);{let dx=eb[0],dy=eb[1]+6;if(tb[1]+dy>YC-20){dx=28;dy=-10;}if(tb[0]+dx>W-20)dy=Math.sign(dy||1)*Math.max(28,Math.abs(dy));nom(tb,m.b,CB(),dx,dy);}
+  const ta=P3(LA,0,0),tb=P3(LA*B3[0],LA*B3[1],0),ea=ec(ta,20),eb=ec(tb,26);nom(ta,m.a,CA(),ea[0],ea[1]-4);{let dx=eb[0],dy=eb[1]+6;if(tb[1]+dy>YC-20){dx=eb[0]<-6?-26:28;dy=-4;}if(tb[0]+dx>W-20)dy=Math.sign(dy||1)*Math.max(28,Math.abs(dy));nom(tb,m.b,CB(),dx,dy);}
   if(st.len>.5){const tp=P3(0,0,sg*LP);part(st.len*2-1,()=>nom(tp,fl<.5?m.p:m.i,CP(),0,sg*(el>-1.2?-20:20)*(sg<0?1:1)));}
   {const k=th<38?a+.42:a/2,R=th<38?.95:1.12,q=P3(R*Math.cos(k),R*Math.sin(k),0);T('θ',q[0],q[1],{s:mob?17:19,w:800,c:CT(),halo:true});}
   G.tb=tb;if(!demo.on)grip(tb[0],tb[1],CB(),8);

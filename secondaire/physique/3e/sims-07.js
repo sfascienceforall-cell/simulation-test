@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -506,24 +508,25 @@ SFA.sim({
   aRetenir:"Une force se représente par une flèche qui indique son point d'application (où elle s'exerce), sa direction (la droite), son sens et sa valeur (longueur de la flèche selon l'échelle, par exemple 1 cm pour 10 N).",
   piege:"Le poids s'applique au centre de gravité et pointe vers le bas ; la réaction du support s'applique au contact et pointe vers le haut. Si l'objet est au repos et ne subit que ces deux forces, elles ont la même valeur : une flèche trop courte ou trop longue est une erreur de valeur.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = null, ar = null, drag = null, wake = 5;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29, T0 = 0, G = null, ar = null, drag = null, wake = 5;
     var sel = k.select("Situation", [[0, "Le poids d'une caisse de 4 kg"], [1, "La réaction du sol sur la caisse"], [2, "La traction d'une corde (25 N)"], [3, "Le poids de la caisse sur la Lune"]], 0, function(){ stop(); ar = null; });
     k.button("Montrer la flèche juste", function(){ stop(); var s = SI[+sel.value]; ar = {p:s.p, L:s.F / s.sc, a:s.a}; }, true);
     k.button("Effacer ma flèche", function(){ stop(); ar = null; });
     var demo = D.demo(k, function(){ ar = null; drive(0); }), ro = k.readouts(["Valeur de la force", "Échelle", "Longueur de la flèche", "Direction et sens"]), nt = D.note(k);
     function stop(){ demo.stop(); wake = 2; }
     /* phases de la démo : début, situation, puis les instants du point, de la direction, du sens, et la pousse de la flèche */
-    var PH = [[0, 0, 2, 4.4, 6.6, 9, 11], [14.6, 1, 15.1, 15.7, 16.3, 16.9, 18.3], [21, 2, 21.5, 22.1, 22.7, 23.3, 24.6]];
+    var PH = [[0, 0, 3.2, 5.4, 7.6, 10, 12], [15.6, 1, 16.1, 16.7, 17.3, 17.9, 19.3], [21.6, 2, 22.1, 22.7, 23.3, 23.9, 25.2]];
     function ph(t){ var r = PH[0]; PH.forEach(function(p){ if (t >= p[0]) r = p; }); return r; }
     function drive(t){ var p = ph(t); if (+sel.value !== p[1]) sel.set(String(p[1])); }
-    var TI = [[0, "Comment dessiner une force ?", ["le poids d'une caisse de 4 kg posée sur le sol", "le poids d'une caisse de 4 kg"]],
-      [2, [["1. Le point : "], ["*G*", "BL"]], ["le poids s'applique au centre de gravité de la caisse", "centre de gravité de la caisse"]],
-      [4.4, [["2. La direction : "], ["verticale", "OR"]], ["la droite qui porte la force"]],
-      [6.6, [["3. Le sens : "], ["vers le bas", "VE"]], ["la Terre attire la caisse vers son centre"]],
-      [8.8, [["4. La valeur : "], ["39,2 N", "RO"]], ["avec 1 cm pour 10 N, la flèche mesure 3,9 cm", "1 cm pour 10 N : 3,9 cm"]],
-      [12.6, "Une flèche, quatre informations", ["point, direction, sens, valeur"]],
-      [14.6, [["Le sol pousse : "], ["39,2 N", "RO"]], ["la caisse est au repos : même valeur que le poids, sens opposé", "même valeur que le poids, sens opposé"]],
-      [21, [["La corde tire : "], ["25 N", "RO"]], ["la flèche part de l'attache et mesure 2,5 cm", "depuis l'attache, 2,5 cm"]]];
+    var TI = [[0, "Comment dessiner une force ?"],
+      [3.2, [["1. Le point : "], ["*G*", "BL"]]],
+      [5.4, [["2. La direction : "], ["verticale", "OR"]]],
+      [7.6, [["3. Le sens : "], ["vers le bas", "VE"]]],
+      [9.8, [["4. La valeur : "], ["39,2 N", "RO"]]],
+      [12, [["4. La valeur : "], ["39,2 N", "RO"]], ["avec 1 cm pour 10 N, la flèche mesure 3,9 cm", "1 cm pour 10 N : 3,9 cm"], 1],
+      [15.6, [["Le sol pousse : "], ["39,2 N", "RO"]], ["même valeur que le poids, sens opposé"]],
+      [21.6, [["La corde tire : "], ["25 N", "RO"]]],
+      [25.2, [["La corde tire : "], ["25 N", "RO"]], ["la flèche part de l'attache et mesure 2,5 cm", "depuis l'attache, 2,5 cm"], 1]];
     /* ---- gestes : le bout, l'origine, ou une nouvelle flèche ---- */
     c.pointer(function(type, q){ var p = V.pt(q), g = G; if (!g) return; wake = 6; var e = ar && bout(ar), on = ar && g.P[ar.p], near = function(a, r){ return a && Math.hypot(p.x - a[0], p.y - a[1]) < r; }, best = null, bd = 30;
       g.C.forEach(function(n){ var d = Math.hypot(p.x - g.P[n][0], p.y - g.P[n][1]); if (d < bd){ bd = d; best = n; } });
@@ -539,8 +542,8 @@ SFA.sim({
       if (q > 0.5){ var v = D.u(q, 0.5, 1); for (i = 1; i < 5; i++){ var xx = x0 + e + (s - 2 * e) * i / 5; M.line(ctx, [[xx, y0 + e], [xx, y0 + e + (s - 2 * e) * v]], gr, 1); } trait(ctx, [[x0 + e, y0 + e], [x0 + s - e, y0 + e], [x0 + s - e, y - e], [x0 + e, y - e], [x0 + e, y0 + e]], v, "EN", 1.2); if (q >= 1) [[x0 + e / 2, y0 + e / 2], [x0 + s - e / 2, y0 + e / 2], [x0 + e / 2, y - e / 2], [x0 + s - e / 2, y - e / 2]].forEach(function(p){ M.cercle(ctx, p[0], p[1], 2, "EN", 1); }); }
       trait(ctx, [[x0, y0], [x0 + s, y0], [x0 + s, y], [x0, y], [x0, y0]], q, "EN", 2.2); if (diag > 0) [[x0, y0, x0 + s, y], [x0 + s, y0, x0, y]].forEach(function(p){ M.line(ctx, [[p[0], p[1]], [D.lerp(p[0], p[2], diag), D.lerp(p[1], p[3], diag)]], "GR", 1, [5, 4]); }); }
     /* luge de bois : deux montants, plateau, patin relevé à l'avant, et une caisse posée dessus */
-    function luge(ctx, x, y, L, q){ var h = L * 0.20, i, P = []; for (i = 0; i <= 14; i++){ var u = i / 14 * PI * 0.62; P.push([x + L * 0.90 + Math.sin(u) * L * 0.10, y - 2 - (1 - Math.cos(u)) * L * 0.115]); } trait(ctx, [[x + L * 0.02, y - 2]].concat(P).concat([[x + L * 0.94, y - h]]), q, "EN", 3); if (q < 0.5) return;
-      [0.14, 0.50, 0.82].forEach(function(z){ M.line(ctx, [[x + L * z, y - 3], [x + L * (z + 0.03), y - h]], "EN", 2); }); M.zone(ctx, pave(ctx, x + L * 0.02, y - h - 8, L * 0.94, 8), "GR", 0.16); M.line(ctx, [[x + L * 0.02, y - h], [x + L * 0.96, y - h], [x + L * 0.96, y - h - 8], [x + L * 0.02, y - h - 8], [x + L * 0.02, y - h]], "EN", 1.8); caisse(ctx, x + L * 0.42, y - h - 9, L * 0.48, q, 0); }
+    function luge(ctx, x, y, L, q, cb){ var h = L * 0.20, i, P = []; for (i = 0; i <= 14; i++){ var u = i / 14 * PI * 0.62; P.push([x + L * 0.90 + Math.sin(u) * L * 0.10, y - 2 - (1 - Math.cos(u)) * L * 0.115]); } trait(ctx, [[x + L * 0.02, y - 2]].concat(P).concat([[x + L * 0.94, y - h]]), q, "EN", 3); if (q < 0.5) return;
+      [0.14, 0.50, 0.82].forEach(function(z){ M.line(ctx, [[x + L * z, y - 3], [x + L * (z + 0.03), y - h]], "EN", 2); }); M.zone(ctx, pave(ctx, x + L * 0.02, y - h - 8, L * 0.94, 8), "GR", 0.16); M.line(ctx, [[x + L * 0.02, y - h], [x + L * 0.96, y - h], [x + L * 0.96, y - h - 8], [x + L * 0.02, y - h - 8], [x + L * 0.02, y - h]], "EN", 1.8); caisse(ctx, x + L * (L < 200 ? 0.42 : 0.45), y - h - 9, cb, q, 0); }
     /* sol hachuré ; sur la Lune, trois petits cratères */
     function sol(ctx, x0, x1, y, off, lune){ var i, P = [], g = function(x){ var v = 0; if (lune) [[0.53, 15], [0.68, 25], [0.89, 18]].forEach(function(z){ var u = Math.abs(x - x0 - (x1 - x0) * z[0]) / z[1]; v += u < 1 ? (1 - u * u) * z[1] * 0.36 - 3.2 * u * u : -3.2 * Math.exp(-(u - 1) * 5); }); return y + v; }; for (i = x0; i <= x1; i += 2) P.push([i, g(i)]); M.line(ctx, P, "EN", 2.2);
       X2(ctx, x0, y - 6, x1 - x0, 34, function(){ for (i = x0 - 20 - (off % 8.5); i < x1 + 10; i += 8.5) M.line(ctx, [[i, g(i + 8) + 9], [i + 8, g(i + 8)]], "EN", 0.9); }); }
@@ -548,18 +551,18 @@ SFA.sim({
     /* règle graduée en centimètres, posée le long de la flèche */
     function regle(ctx, o, a, U, n, sd){ var b = a + sd * PI / 2, w = 27, e = 9, i, P = function(l, d){ return [o[0] + Math.cos(a) * l + Math.cos(b) * d, o[1] + Math.sin(a) * l + Math.sin(b) * d]; }, K = [P(-9, e), P(n * U + 10, e), P(n * U + 10, e + w), P(-9, e + w)];
       D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= 0.93; ctx.fillStyle = M.col(ctx, "FD"); ctx.beginPath(); K.forEach(function(p, j){ ctx[j ? "lineTo" : "moveTo"](p[0], p[1]); }); ctx.fill(); ctx.restore(); }); M.line(ctx, K.concat([K[0]]), "GR", 1.3);
-      for (i = 0; i <= n * 10; i++) M.line(ctx, [P(i * U / 10, e), P(i * U / 10, e + (i % 10 ? i % 5 ? 4 : 7 : 10))], "GR", i % 10 ? 0.8 : 1.4); for (i = 0; i <= n; i++){ var t = P(i * U, e + 18); M.T(ctx, String(i), t[0], t[1], {s:12.5, c:"GR", a:"center"}); } }
+      for (i = 0; i <= n * 10; i++) M.line(ctx, [P(i * U / 10, e), P(i * U / 10, e + (i % 10 ? i % 5 ? 4 : 7 : 10))], "GR", i % 10 ? 0.8 : 1.4); for (i = 0; i <= n; i++){ var t = P(i * U, e + 18); M.T(ctx, String(i), t[0], t[1], {s:14, c:"GR", a:"center"}); } }
     function coche(ctx, x, y, ok){ if (ok) M.line(ctx, [[x - 5, y], [x - 1, y + 5], [x + 6, y - 6]], "EN", 2.2); else { M.line(ctx, [[x - 4.5, y - 4.5], [x + 4.5, y + 4.5]], "RO", 2.2); M.line(ctx, [[x + 4.5, y - 4.5], [x - 4.5, y + 4.5]], "RO", 2.2); } }
     function nomDir(a){ var z = Math.abs(Math.sin(a)); return z > 0.999 ? "verticale" : z < 0.001 ? "horizontale" : "oblique"; }
     function nomSens(a){ var x = Math.cos(a), y = Math.sin(a); return Math.abs(x) < 0.01 ? (y > 0 ? "vers le bas" : "vers le haut") : Math.abs(y) < 0.01 ? (x > 0 ? "vers la droite" : "vers la gauche") : (y > 0 ? "en bas" : "en haut") + (x > 0 ? " à droite" : " à gauche"); }
     /* ---- page ---- */
-    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, p = ph(t), s = SI[+sel.value], h = D.titre(t, TI), U = mob ? 45 : 53, cb = mob ? Math.min(150, W * 0.395) : 182, lg = s.o === "luge", gy = lg ? 462 : mob ? 404 : 392, cx = mob ? W * 0.255 : Math.max(146, W * 0.27), Ls = mob ? W * 0.47 : 236, lx = mob ? 18 : 30;
-      M.page(ctx, W, H); var P = lg ? {A:[lx + Ls * 0.96 + 2, gy - Ls * 0.20 - 4], G:[lx + Ls * 0.42, gy - Ls * 0.45], C:[lx + Ls * 0.45, gy]} : {G:[cx, gy - cb / 2], C:[cx, gy], T:[cx, gy - cb]}; G = {P:P, C:Object.keys(P), U:U, s:s};
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, p = ph(t), s = SI[+sel.value], h = D.titre(t, TI), U = mob ? 45 : 53, cb = mob ? Math.min(150, W * 0.395) : 182, lg = s.o === "luge", gy = lg ? 492 : mob ? 404 : 392, cx = mob ? W * 0.255 : Math.max(146, W * 0.27), Ls = mob ? W * 0.47 : 236, lx = mob ? 18 : 30;
+      M.page(ctx, W, H); var P = lg ? {A:[lx + Ls * 0.96 + 2, gy - Ls * 0.20 - 4], G:[lx + Ls * (mob ? 0.42 : 0.45), gy - Ls * 0.20 - 9 - cb / 2], C:[lx + Ls * 0.45, gy]} : {G:[cx, gy - cb / 2], C:[cx, gy], T:[cx, gy - cb]}; G = {P:P, C:Object.keys(P), U:U, s:s};
       /* état : combien de chaque information est déjà dessiné */
       var q = on ? [D.u(t, p[2], p[2] + 0.35), D.ease(D.u(t, p[3], p[3] + 0.8)), D.u(t, p[4], p[4] + 0.4), D.ease(D.u(t, p[5], p[6]))] : [1, 1, 1, 1], r = on ? {p:s.p, L:s.F / s.sc * q[3], a:s.a} : ar;
       var okP = r && r.p === s.p, okD = r && nomDir(r.a) === nomDir(s.a), okS = okD && Math.cos(r.a - s.a) > 0.99, okV = r && Math.abs(r.L - s.F / s.sc) <= 0.151, faux = []; if (!on && r){ if (!okP) faux.push("le point"); if (!okD) faux.push("la direction"); else if (!okS) faux.push("le sens"); if (!okV) faux.push("la valeur"); }
       var juste = r && !faux.length, V0 = r ? r.L * s.sc : 0, ex = Math.abs(s.F * 10 - Math.round(s.F * 10)) < 1e-6, eg = ex ? " = " : " ≈ ", FN = n1(s.F) + " N", lc = n1(s.F / s.sc);
-      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
+      if (on) M.head(ctx, W, h[1], h[2], h[3] ? 1 : D.u(t, h[0], h[0] + 0.3));
       else if (!r) M.head(ctx, W, mob ? "À toi de tracer la flèche" : [["À toi : trace "], [s.q, "RO"]], [s.su, s.q]);
       else if (juste) M.head(ctx, W, [["Flèche juste : "], [FN + " " + nomSens(s.a), "RO"]], ["les quatre informations sont correctes"]);
       else M.head(ctx, W, [["À corriger : "], [faux.length > 2 ? faux.length + " points" : faux.join(" et "), "RO"]], !okP ? ["cherche où la force s'exerce sur l'objet", "où la force s'exerce-t-elle ?"] : !okD ? ["la force est " + nomDir(s.a) + " : redresse la flèche", "la force est " + nomDir(s.a)] : !okS ? ["bonne droite, mais la flèche pointe du mauvais côté", "la flèche pointe du mauvais côté"] : ["longueur attendue = " + FN + " ÷ " + s.sc + " N par cm", FN + " ÷ " + s.sc + " N par cm"]);
@@ -568,12 +571,12 @@ SFA.sim({
       if (tl) E = [["longueur = ", "EN"], ecm, [eg, "EN"], [lc + " cm", "RO"]]; else { E = [["*" + s.n + "*", "RO"], [" = ", "EN"]]; if (s.eq) E.push([s.eq[0][0], "EN"]); if (val && s.eq){ if (s.eq[1]) E.push([s.eq[1], "EN"]); E.push([eg, "EN"]); } if (!s.eq) E.push([FN, "RO"]); else if (val) E.push([FN, "RO"]); }
       M.eq(ctx, E, W / 2, 120, {s:mob ? 31 : 36, mx:W - 36});
       /* figure */
-      var q0 = on && !p[0] ? D.ease(D.u(t, p[0] + 0.05, p[0] + 1.1)) : 1, avance = on && lg ? Math.max(0, t - 24.6) * 26 + Math.max(0, t - 24.6) * Math.max(0, t - 24.6) * 3 : 0;
+      var avance = on && lg ? Math.max(0, t - 25.2) * 26 + Math.max(0, t - 25.2) * Math.max(0, t - 25.2) * 3 : 0;
       sol(ctx, 20, W - 20, gy + 1, avance, s.o === "lune");
-      if (lg) luge(ctx, lx, gy, Ls, 1); else { caisse(ctx, cx, gy, cb, q0, on ? p[1] === 0 ? D.ease(D.u(t, 1.7, 2.3)) : 0 : s.p === "G" ? 1 : 0); if (q0 >= 1) M.T(ctx, "4 kg", cx - cb / 2 + cb * 0.19, gy - cb * 0.79, {s:mob ? 16 : 19}); }
+      var xk = lg ? lx + Ls * (mob ? 0.42 : 0.45) : cx, yk = lg ? gy - Ls * 0.20 - 9 : gy; if (lg) luge(ctx, lx, gy, Ls, 1, cb); else caisse(ctx, cx, gy, cb, 1, on ? p[1] === 0 ? D.ease(D.u(t, 2.7, 3.3)) : 0 : s.p === "G" ? 1 : 0); M.T(ctx, "4 kg", xk - cb / 2 + cb * 0.19, yk - cb * 0.79, {s:mob ? 16 : 19});
       if (lg){ M.line(ctx, [[P.A[0], P.A[1]], [W - 20, P.A[1]]], "GR", 2.2); M.cercle(ctx, P.A[0] - 1, P.A[1], 5, "EN", 1.6, true); if (!mob) M.T(ctx, "corde", W - 22, P.A[1] - 15, {s:15, c:"GR", st:"i", a:"right"}); }
       /* le poids reste en gris pendant la réaction */
-      if (on && p[1] === 1 && q[3] > 0.9){ ctx.save(); ctx.globalAlpha = D.u(t, 18.2, 18.8); M.fl(ctx, P.G[0], P.G[1], P.G[0], P.G[1] + s.F / s.sc * U, M.pale(ctx, "EN", 0.45), 2.4); M.nomvec(ctx, "P", "", P.G[0] + 20, P.G[1] + s.F / s.sc * U - 10, 20, M.pale(ctx, "EN", 0.35), "center"); ctx.restore(); }
+      if (on && p[1] === 1 && q[3] > 0.9){ ctx.save(); ctx.globalAlpha = D.u(t, 19.2, 19.8); M.fl(ctx, P.G[0], P.G[1], P.G[0], P.G[1] + s.F / s.sc * U, M.pale(ctx, "EN", 0.45), 2.4); M.nomvec(ctx, "P", "", P.G[0] + 20, P.G[1] + s.F / s.sc * U - 10, 20, M.pale(ctx, "EN", 0.35), "center"); ctx.restore(); }
       if (r){ var o = P[r.p], ca = Math.cos(r.a), sa = Math.sin(r.a), e = [o[0] + ca * r.L * U, o[1] + sa * r.L * U];
         /* direction : la droite qui porte la force */
         if (q[1] > 0){ var l1 = on ? (sa > 0.9 ? [-(cb / 2 + 14), 4.9 * U] : sa < -0.9 ? [-36, 4.5 * U] : [-0.4 * U, W - 24 - o[0]]) : [-0.9 * U, (r.L + 0.9) * U]; X2(ctx, 14, 156, W - 28, H - 200, function(){ M.line(ctx, [[o[0] + ca * l1[0] * q[1], o[1] + sa * l1[0] * q[1]], [o[0] + ca * l1[1] * q[1], o[1] + sa * l1[1] * q[1]]], "OR", 2, [8, 5]); }); }
@@ -582,7 +585,7 @@ SFA.sim({
         /* sens : chevrons qui filent le long de la droite */
         if (q[2] > 0 && (on ? q[3] < 1 : 0)) for (var i = 0; i < 4; i++){ var z = ((T0 * 0.35 + i / 4) % 1), d = (0.15 + z * 3.9) * U, X = o[0] + ca * d, Y = o[1] + sa * d; ctx.save(); ctx.globalAlpha = q[2] * Math.sin(PI * z); M.line(ctx, [[X - ca * 8 - sa * 8, Y - sa * 8 + ca * 8], [X, Y], [X - ca * 8 + sa * 8, Y - sa * 8 - ca * 8]], "VE", 3.4); ctx.restore(); }
         if (r.L * U > 3) M.fl(ctx, o[0], o[1], e[0], e[1], "RO", 4.2, 15);
-        if (r.L > 0.9){ var sd = sa < -0.5 || Math.abs(sa) <= 0.5 ? -1 : 1; if (on || juste) M.nomvec(ctx, s.n, "", e[0] - ca * 14 - sa * 24 * sd, e[1] - sa * 14 + ca * 24 * sd, mob ? 24 : 27, "RO", "center"); }
+        if (r.L > 0.9 && !(on && p[1] === 1 && q[3] < 0.93)){ var sd = sa < -0.5 || Math.abs(sa) <= 0.5 ? -1 : 1; if (on || juste) M.nomvec(ctx, s.n, "", e[0] - ca * 14 - sa * 24 * sd, e[1] - sa * 14 + ca * 24 * sd, mob ? 24 : 27, "RO", "center"); }
         if (!on) M.cercle(ctx, e[0] - ca * 7, e[1] - sa * 7, 14, "RO", drag ? 2.4 : 1.5); }
       /* points possibles, et le point d'application en bleu */
       if (!on) G.C.forEach(function(n){ if (!r || r.p !== n){ if (r) M.cercle(ctx, P[n][0], P[n][1], 6, "GR", 1.6, true); else M.poi(ctx, P[n][0], P[n][1], "BL", 7.5, T0 + n.length * 0.3); } });
@@ -592,7 +595,7 @@ SFA.sim({
       var xl = mob ? W * 0.52 : W * 0.555, yl = mob ? 186 : 196, pas = mob ? 41 : 48, LI = [["point", "BL", r && q[0] > 0.5 ? M.pick(ctx, PT[r.p], mob ? 16 : 18, "", W - xl - 30) : "?", okP], ["direction", "OR", r && q[1] > 0.3 ? nomDir(r.a) : "?", okD], ["sens", "VE", r && q[2] > 0.5 ? nomSens(r.a) : "?", okS], ["valeur", "RO", r && q[3] > 0 ? (on && q[3] >= 1 || juste ? FN + ", soit " + lc + " cm" : n1(V0) + " N, soit " + n1(r.L) + " cm") : "?", okV]];
       LI.forEach(function(l, i){ var y = yl + i * pas; M.T(ctx, l[0], xl, y, {s:mob ? 15 : 16, st:"i", c:l[1]}); M.T(ctx, l[2], xl, y + (mob ? 18 : 20), {s:mob ? 16 : 18, c:l[2] === "?" ? "GR" : "EN", mx:W - xl - 16}); if (!on && r) coche(ctx, xl - 15, y + (mob ? 17 : 19), l[3]); else if (on && l[2] !== "?") M.line(ctx, [[xl - 12, y - 7], [xl - 12, y + (mob ? 25 : 28)]], l[1], 2.4); });
       /* échelle */
-      var xe = lg ? W / 2 : xl + U / 2 + (mob ? 18 : 34), ye = lg ? gy + 62 : gy + (mob ? 74 : 86); M.line(ctx, [[xe - U / 2, ye], [xe + U / 2, ye]], "EN", 2); [-1, 1].forEach(function(z){ M.line(ctx, [[xe + z * U / 2, ye - 6], [xe + z * U / 2, ye + 6]], "EN", 2); }); M.T(ctx, "1 cm pour " + s.sc + " N", xe, ye + 22, {s:mob ? 16 : 17.5, st:"i", c:"GR", a:"center"}); V.end();
+      var xe = lg ? W / 2 : xl + U / 2 + (mob ? 18 : 34), ye = lg ? gy + 34 : gy + (mob ? 74 : 86); M.line(ctx, [[xe - U / 2, ye], [xe + U / 2, ye]], "EN", 2); [-1, 1].forEach(function(z){ M.line(ctx, [[xe + z * U / 2, ye - 6], [xe + z * U / 2, ye + 6]], "EN", 2); }); M.T(ctx, "1 cm pour " + s.sc + " N", xe, ye + 22, {s:mob ? 16 : 17.5, st:"i", c:"GR", a:"center"}); V.end();
       /* cases et note */
       var vu = !on || q[3] > 0; ro.set(0, vu ? (ex ? "" : "≈ ") + FN : "?"); ro.set(1, "1 cm pour " + s.sc + " N"); ro.set(2, r && r.L > 0 ? n1(r.L) + " cm (" + n1(V0) + " N)" : "pas encore tracée"); ro.set(3, r && q[2] > 0.5 ? nomDir(r.a) + ", " + nomSens(r.a) : "?");
       nt(on ? "La flèche se construit dans cet ordre : d'abord le point, puis la droite, le sens, et la longueur en dernier." : !r ? "Trois points sont proposés sur la figure : un seul est le point d'application de cette force. Longueur de la flèche = valeur ÷ échelle." : juste ? "Ta flèche dit tout : " + s.q + " s'applique au bon endroit, sur la bonne droite, dans le bon sens, avec " + lc + " cm pour " + FN + "." : "Ta flèche représente " + n1(V0) + " N. Attrape son bout rouge pour la corriger, ou repars d'un autre point.", !on && r && !juste ? "warn" : ""); }

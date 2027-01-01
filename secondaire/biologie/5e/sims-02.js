@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -728,7 +730,7 @@ SFA.sim({
   aRetenir: "La règle tombe d'une hauteur d = ½·g·t², donc t = √(2d/g). Le temps de réaction comprend : détection par la rétine, trajet vers le cortex visuel, décision, trajet vers les muscles de la main, contraction. C'est une action volontaire : bien plus longue qu'un réflexe (≈ 20–40 ms).",
   piege: "Plus la règle tombe bas, plus la réaction est lente, mais ce n'est pas proportionnel : d augmente comme t². Une réaction deux fois plus lente fait tomber la règle quatre fois plus loin.",
   build: function(k, S){
-    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, wake = 3, drag = false;
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.8, T0 = 0, G = {}, wake = 3, drag = false;
     var mode = k.seg("Mode", [["j", "Jouer"], ["c", "Calculer"]], "j", function(v){ demo.stop(); st = v === "c" ? "calc" : "idle"; wake = 1; });
     var dd = k.slider("Distance de chute (mode Calculer)", 1, 40, 1, 20, "cm", function(){ demo.stop(); mode.set("c"); st = "calc"; wake = 1; });
     var st = "idle", res = [], z = {d: 0, t: 0, m: 0}, t0 = 0, fin = 0;
@@ -741,15 +743,17 @@ SFA.sim({
     function etat(){ if (st === "wait" && now() >= t0) st = "fall"; if (st === "fall" && now() - t0 > 0.9) st = "miss"; var q = {wait: [0, 0], fall: [Math.max(0, now() - t0), 0], done: [fin, 1], late: [fin, 1], miss: [0.9, 0], calc: [tr(+dd.value), 1]}[st] || [0, 0]; return {t: q[0], d: st === "calc" ? +dd.value : ch(q[0]), m: q[1]}; }
     /* ---- démo : tout l'état vient du temps ---- */
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
-    function drive(t){ var d = t < 4.8 ? ch(tr(20) * D.u(t, 1.4, 4.8)) : va(t, [[12.2, 20], [13.2, 10], [14.4, 10], [15.9, 40], [17.6, 40], [18.6, ch(0.15)], [19.3, ch(0.15)], [20.9, ch(0.25)], [22.4, ch(0.25)], [23.4, 0]]);
+    /* horloge des scènes : la chute dure un peu plus longtemps, pour laisser lire la consigne */
+    function hor(t){ return t < 1.4 ? t : t < 5.4 ? 1.4 + (t - 1.4) * 0.85 : t - 0.6; }
+    function drive(t){ t = hor(t); var d = t < 4.8 ? ch(tr(20) * D.u(t, 1.4, 4.8)) : va(t, [[12.2, 20], [13.2, 10], [14.4, 10], [15.9, 40], [17.6, 40], [18.6, ch(0.15)], [19.3, ch(0.15)], [20.9, ch(0.25)], [22.4, ch(0.25)], [23.4, 0]]);
       z = {d: d, t: tr(d), m: t < 4.6 ? 0 : t < 12 ? D.ease(D.u(t, 4.6, 4.8)) : t < 22.4 ? 1 : 1 - D.ease(D.u(t, 22.4, 22.9))}; dd.set(D.clamp(Math.round(d), 1, 40)); }
-    var TI = [[0, "Combien de temps pour réagir ?", ["une règle tombe, tu la rattrapes dès que tu la vois bouger", "rattrape-la dès qu'elle bouge"]],
-      [1.5, [["Elle tombe de "], ["*d*", "OR"], [" pendant "], ["*t*", "BL"]], ["au ralenti : elle va de plus en plus vite"]],
-      [4.8, [["Rattrapée à "], ["*d* = 20 cm", "OR"]], ["la distance se lit sur la règle, juste au-dessus du pouce", "elle se lit au-dessus du pouce"]],
-      [7.8, [["Temps de réaction : "], ["0,20 s", "BL"]], ["voir, décider, commander les muscles de la main", "voir, décider, bouger la main"]],
+    var TI = [[0, "Rattrape-la dès qu'elle bouge"],
+      [2.8, [["Elle tombe de "], ["*d*", "OR"], [" pendant "], ["*t*", "BL"]]],
+      [4.8, [["Rattrapée à "], ["*d* = 20 cm", "OR"]], "la distance se lit au-dessus du pouce"],
+      [7.8, [["Temps de réaction : "], ["0,20 s", "BL"]], "voir, décider, bouger la main"],
       [12.2, [["Temps × 2", "BL"], [" : "], ["distance × 4", "OR"]], ["0,14 s pour 10 cm, 0,29 s pour 40 cm"]],
       [17.8, [["D'habitude : "], ["0,15 à 0,25 s", "VE"]], ["la règle tombe alors de 11 à 31 cm"]],
-      [22.5, "À toi de la rattraper", ["touche la page, puis retouche-la dès que la règle tombe", "touche la page pour la lâcher"]]];
+      [22.5, "À toi de la rattraper", "touche la page pour la lâcher"]];
     /* ---- gestes ---- */
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (type === "move"){ c.cv.style.cursor = !demo.on && st === "calc" ? "ns-resize" : "pointer"; return; } if (type === "up"){ drag = false; return; }
       if (type === "down"){ if (demo.on || st !== "calc"){ if (!demo.on && st === "fall" || !demo.on && st === "wait") attraper(); else lacher(); } else drag = !!A && p.y > A.y0 - 24; }
@@ -762,7 +766,7 @@ SFA.sim({
       var a = f(-64, 6), b = f(-34, -6), e = f(7, 9), n = f(4, 5), n2 = f(12, 6); membres(ctx, [[40, -84, 40, -190, 74], [50, -82, 32, -74, 26], [19, a[0], a[1], b[0], b[1], e[0], e[1]]], 0, x, y, s);
       M.line(ctx, [[x + n[0] * s, y + n[1] * s], [x + n2[0] * s, y + n2[1] * s]], "GR", 1); }
     /* ---- dessin ---- */
-    function render(){ if (!demo.on) z = etat(); var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, d = z.d, tt = z.t, hab = tt >= 0.15 && tt <= 0.25, val = on ? t >= 1.5 && t < 22.5 : d > 0;
+    function render(){ if (!demo.on) z = etat(); var ctx = c.ctx, W = V.begin(), on = demo.on, t = hor(demo.t), h = D.titre(t, TI), mob = W < 420, d = z.d, tt = z.t, hab = tt >= 0.15 && tt <= 0.25, val = on ? t >= 1.5 && t < 22.5 : d > 0;
       ctx.save(); ctx.translate(-V.ox, 0); M.page(ctx, c.W / V.sc, H + 2); ctx.restore();
       if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3));
       else { var ve = hab ? "dans la fourchette habituelle (0,15 à 0,25 s)" : tt < 0.15 ? "plus rapide que d'habitude (0,15 à 0,25 s)" : "plus lent que d'habitude (0,15 à 0,25 s)", vc = hab ? "fourchette habituelle" : tt < 0.15 ? "plus rapide que d'habitude" : "plus lent que d'habitude";
@@ -779,7 +783,7 @@ SFA.sim({
       /* graphe : temps vers la droite, distance vers le bas */
       var gr = M.pale(ctx, "CL", 0.35), i; for (i = 10; i <= 40; i += 10) M.line(ctx, [[L, Y(i)], [R, Y(i)]], gr, 1); [0.1, 0.2, 0.3].forEach(function(v){ M.line(ctx, [[X(v), y0], [X(v), Y(40)]], gr, 1); });
       vu(on ? D.u(t, 17.8, 18.3) * (1 - D.u(t, 26.4, 27)) : 1, function(){ M.zone(ctx, function(x){ x.rect(X(0.15), y0, X(0.25) - X(0.15), 40 * s); }, "VE", 0.15); M.T(ctx, "habituel", X(0.2), Y(37), {s: mob ? 13.2 : 16, st: "i", c: "VE", a: "center"}); });
-      M.fl(ctx, L, y0, R + 14, y0, "EN", 1.3, 9); M.fl(ctx, L, y0, L, Y(40) + 10, "EN", 1.3, 9); M.T(ctx, "*t* (s)", R + 14, y0 - 32, {s: 16, a: "right"});
+      M.fl(ctx, L, y0, R + 14, y0, "EN", 1.3, 9); M.fl(ctx, L, y0, L, Y(40) + 10, "EN", 1.3, 9); if (!(val && d <= 41 && X(tt) > R - 34)) M.T(ctx, "*t* (s)", R + 14, y0 + 19, {s: 16, a: "right"});
       var A = {X: X, Y: Y, L: L, R: R, T: y0, B: Y(40)}, tm = on ? (t < 4.8 ? tt : 0.2857) : 0.2857; M.courbe(ctx, ch, A, 0, 0.2857, M.pale(ctx, "EN", 0.72), 1.6, [3, 4]); if (on && t < 4.8 ? t > 1.4 : 1) M.courbe(ctx, ch, A, 0, on && t < 12.2 ? Math.min(tm, tr(20)) : tm, "EN", 2.8);
       [0.1, 0.2, 0.3].forEach(function(v){ M.line(ctx, [[X(v), y0 - 3.5], [X(v), y0 + 3.5]], "EN", 1.2); if (!val || d > 41 || Math.abs(X(v) - X(tt)) > 42) M.T(ctx, D.fx(v, 1), X(v), y0 - 14, {s: 14.5, c: "GR", a: "center"}); });
       [10, 20, 30, 40].forEach(function(v){ M.line(ctx, [[L - 3.5, Y(v)], [L + 3.5, Y(v)]], "EN", 1.2); if (!val || d > 41 || Math.abs(v * s - d * s / 2) > 17 && Math.abs(v - d) * s > 9) M.T(ctx, "" + v, L - 8, Y(v), {s: 14.5, c: "GR", a: "right"}); });
@@ -787,7 +791,7 @@ SFA.sim({
       mainDos(ctx, xr, y0 + 14 * ks, ks, z.m);
       if (d > 0.3) M.line(ctx, [[rx, y0 + 4], [rx, y0 - 41 * s], [rx + rw, y0 - 41 * s], [rx + rw, y0 + 4]], "CL", 1.3, [4, 4]);
       ctx.save(); ctx.beginPath(); ctx.rect(0, 84, W, Y(41) - 82); ctx.clip(); D.raw(ctx, function(){ ctx.fillStyle = M.col(ctx, "FD"); ctx.fillRect(rx, yb - 41 * s, rw, 41.6 * s); }); if (d > 0) M.zone(ctx, function(x){ x.rect(rx, Math.max(y0, yb - 41 * s), rw, yb - Math.max(y0, yb - 41 * s)); }, "OR", 0.24);
-      for (i = 0; i <= 40; i++){ var yy = yb - i * s; if (yy > Y(41)) continue; var lg = i % 10 === 0 ? 13 : i % 5 === 0 ? 9.5 : 5.5; M.line(ctx, [[rx + rw, yy], [rx + rw - lg, yy]], "EN", i % 10 === 0 ? 1.5 : 0.9); if (i % 10 === 0 && i > 0 && i < 40) M.T(ctx, "" + i, rx + 10.5, yy, {s: 13.5, a: "center"}); }
+      for (i = 0; i <= 40; i++){ var yy = yb - i * s; if (yy > Y(41)) continue; var lg = i % 10 === 0 ? 13 : i % 5 === 0 ? 9.5 : 5.5; M.line(ctx, [[rx + rw, yy], [rx + rw - lg, yy]], "EN", i % 10 === 0 ? 1.5 : 0.9); if (i % 10 === 0 && i > 0 && i < 40 && !(yy > y0 - 24 * (1 - z.m) + 3 && yy < y0 + 44 * ks)) M.T(ctx, "" + i, rx + 10.5, yy, {s: 13.5, a: "center"}); }
       M.line(ctx, [[rx, yb - 41 * s], [rx + rw, yb - 41 * s], [rx + rw, yb + 0.6 * s], [rx, yb + 0.6 * s], [rx, yb - 41 * s]], "EN", 1.9); ctx.restore();
       mainFace(ctx, xr, y0 + 14 * ks, ks, z.m);
       /* ligne des doigts et report sur la courbe */

@@ -132,8 +132,8 @@ SFA.LX8 = LX;
 /* <v10 styles> */
 /* styles « page de manuel » (X.M) et « maquette isométrique » (X.Q), choisis par Enzo le 01/01/2027 ; X = SFA.LX8. Écrits à la main, sans ressource externe. */
 (function(X){
-if (!X || (X.M && X.M.v >= 2)) return;
-var TAU = 6.283185307, M = {v:2}, Q = {v:2}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
+if (!X || (X.M && X.M.v >= 3)) return;
+var TAU = 6.283185307, M = {v:3}, Q = {v:3}, SE = '"SFA Math","STIX Two Text",Cambria,Georgia,serif';
 /* ---------- police mathématique : fichiers du site (kit/fonts), chargés une fois ---------- */
 (function(){ if (!window.FontFace || window.SFA_MATH) return; window.SFA_MATH = 1; var s = [].slice.call(document.scripts).map(function(e){ return e.src || ""; }).filter(function(u){ return /\/(kit|secondaire|universite)\//.test(u); })[0]; if (!s) return;
   var b = s.replace(/\/(kit|secondaire|universite)\/.*$/, "/kit/fonts/stix-two-"), L = []; function ch(f, w, st, r){ var g = new FontFace("SFA Math", "url(" + b + f + ".woff2)", {weight:w, style:st, unicodeRange:r}); document.fonts.add(g); L.push(g.load()["catch"](function(){})); }
@@ -276,6 +276,8 @@ Q.vue = function(S, CX, CY, nuit, orb){ Q._orb = orb || null; var V = {S:S, CX:C
     for (i = 0; i < ne; i++){ var z = h * (i + 0.28) / ne, hz = h / ne * 0.46; for (j = 0; j < nf; j++){ var u = a + A * (j + 0.24) / nf, du = A / nf * 0.52; V.poly(ctx, [[u, b + B, z], [u + du, b + B, z], [u + du, b + B, z + hz], [u, b + B, z + hz]], allume() ? on : off); } for (j = 0; j < nb; j++){ var v = b + B * (j + 0.24) / nb, dv = B / nb * 0.52; V.poly(ctx, [[a + A, v, z], [a + A, v + dv, z], [a + A, v + dv, z + hz], [a + A, v, z + hz]], allume() ? on : X.shade(off, -0.12)); } }
     if (o.toit === "pente"){ var t = o.ct || (n ? "#6b3324" : "#d8603c"), e = 0.03, H = Math.min(A, B) * 0.5; V.poly(ctx, [[a - e, b + B / 2, h + H], [a + A + e, b + B / 2, h + H], [a + A + e, b - e, h], [a - e, b - e, h]], X.shade(t, 0.1)); V.poly(ctx, [[a + A, b, h], [a + A, b + B, h], [a + A, b + B / 2, h + H]], V.col(col)[2]); V.poly(ctx, [[a - e, b + B + e, h - 0.01], [a + A + e, b + B + e, h - 0.01], [a + A + e, b + B / 2, h + H], [a - e, b + B / 2, h + H]], t); } };
   return V; };
+/* vue qui tient toujours dans le cadre : comme Q.vue, mais réduite et recentrée si la maquette, une fois tournée, dépassait. L = points extrêmes [[a, b, c], …] (coins du socle, haut des objets), W largeur, h0 et h1 = haut et bas permis (en px) */
+Q.cadre = function(S, CX, CY, n, orb, L, W, h0, h1, mx){ var Y = Q.vue(S, CX, CY, n, orb), a = 1e9, b = -1e9, u = 1e9, v = -1e9, f, m = mx == null ? 6 : mx; if (!orb || (!orb.a && !orb.e)) return Y; L.forEach(function(p){ var q = Y.I(p[0], p[1], p[2] || 0); a = Math.min(a, q[0]); b = Math.max(b, q[0]); u = Math.min(u, q[1]); v = Math.max(v, q[1]); }); f = Math.min(1, (W - 2 * m) / (b - a), (h1 - h0) / (v - u)); a = CX + (a - CX) * f; b = CX + (b - CX) * f; u = CY + (u - CY) * f; v = CY + (v - CY) * f; return Q.vue(S * f, CX + Math.max(0, m - a) - Math.max(0, b - W + m), CY + Math.max(0, h0 - u) - Math.max(0, v - h1), n, orb); };
 /* orbite : orb = Q.orbite(c, redessine) ; la maquette tourne quand on glisse dans le vide (± 40° autour de la vue de départ, penchée de − 20° à + 22°), au doigt comme à la souris, sans arrêter la démo ; double-clic ou double tape : vue de départ.
    Dans le gestionnaire de c.pointer, appeler en premier : if (orb.geste(type, p, pris)) return; où pris = vrai si le doigt est sur une poignée, une courbe ou un objet à glisser. Passer orb à Q.vue (5e argument). orb.conseil(ctx, x, y) dessine « glisse pour tourner » tant que personne ne l'a fait. */
 Q.orbite = function(c, redessine){ var o = {a:0, e:0, va:0, ve:0, tient:false, fait:false}, x0, y0, t0 = 0, xt = 0, yt = 0; if (c && c.cv) c.cv.style.touchAction = "pan-y";
@@ -499,7 +501,7 @@ SFA.sim({
   aRetenir:"Pente d'un segment de v(t) = accélération de ce segment. Aire sous v(t) = distance parcourue. Deux profils différents peuvent donner la même distance.",
   piege:"Un segment horizontal n'est pas un arrêt : c'est une vitesse constante non nulle (a = 0). L'arrêt, c'est v = 0.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, A = null, drag = -1, v = PROF.slice(), T = 0, pause = 0;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 29.4, T0 = 0, A = null, drag = -1, v = PROF.slice(), T = 0, pause = 0;
     var tgt = k.select("Distance à parcourir", [[60, "60 m"], [100, "100 m"], [150, "150 m"], [0, "Libre"]], 100, function(){ stop(); });
     k.button("Faire repartir la voiture", function(){ stop(); T = 0; pause = 0; }, true);
     k.button("↺ Profil de départ", function(){ stop(); v = PROF.slice(); T = 0; });
@@ -508,15 +510,16 @@ SFA.sim({
     function vAt(t){ var j = Math.min(3, Math.floor(t / 2)); return v[j] + (v[j + 1] - v[j]) * (t - 2 * j) / 2; }
     function xAt(z){ var x = 0, i, s; for (i = 0; i < 4; i++){ s = D.clamp(z - 2 * i, 0, 2); x += v[i] * s + (v[i + 1] - v[i]) / 4 * s * s; } return x; }
     /* ---- démo ---- */
-    function drive(t){ var u = D.ease(D.u(t, 17.2, 18.4)) * (1 - D.ease(D.u(t, 22.8, 23.6))); v = PROF.map(function(p, i){ return D.lerp(p, AUTRE[i], u); });
-      T = t < 13.2 ? D.clamp(t - 1.8, 0, 8) : t < 17.2 ? 2 + D.clamp(t - 13.8, 0, 2) : t < 18.6 ? 0 : t < 22.8 ? D.clamp((t - 18.6) * 2.5, 0, 8) : 8; }
-    var TI = [[0, "Quelle distance en 8 secondes ?", ["on connaît seulement la vitesse, seconde après seconde", "on connaît seulement la vitesse"]],
-      [1.8, [["La "], ["vitesse", "BL"], [" change en route"]], ["elle monte, reste à 20 m/s, puis redescend"]],
-      [5.8, [["L'"], ["aire", "OR"], [" grandit avec la route"]], ["chaque tranche de 2 s ajoute ses mètres"]],
-      [9.8, [["Distance : "], ["110 m", "RO"]], ["c'est toute l'aire sous la courbe"]],
-      [13.2, [["Une tranche : "], ["30 m", "OR"]], ["15 m/s en moyenne pendant 2 s : trapèze et rectangle ont la même aire", "15 m/s en moyenne, pendant 2 s"]],
-      [17.2, "Autre profil, même distance", ["encore 110 m : seule l'aire compte"]],
-      [22.8, [["La pente, c'est l'"], ["accélération", "VE"]], ["ici, 10 m/s de plus en 2 s"]]];
+    function drive(t){ var u = D.ease(D.u(t, 18.2, 19.4)) * (1 - D.ease(D.u(t, 24.2, 25))); v = PROF.map(function(p, i){ return D.lerp(p, AUTRE[i], u); });
+      T = t < 14.4 ? D.clamp(t - 3.2, 0, 8) : t < 18.2 ? 2 + D.clamp(t - 15, 0, 2) : t < 19.6 ? 0 : t < 24.2 ? D.clamp((t - 19.6) * 2.5, 0, 8) : 8; }
+    var TI = [[0, "Quelle distance en 8 secondes ?"],
+      [3.2, [["La "], ["vitesse", "BL"], [" change en route"]], ["elle monte, reste à 20 m/s, redescend"]],
+      [7.2, [["L'"], ["aire", "OR"], [" grandit avec la route"]], ["chaque tranche ajoute ses mètres"]],
+      [11.2, [["Distance : "], ["110 m", "RO"]], ["c'est toute l'aire sous la courbe"]],
+      [14.4, [["Une tranche : "], ["30 m", "OR"]], ["15 m/s en moyenne, pendant 2 s"]],
+      [18.2, "Autre profil, même distance"],
+      [22.8, "Autre profil, même distance", ["encore 110 m : seule l'aire compte"], 1],
+      [24.2, [["La pente, c'est l'"], ["accélération", "VE"]], ["ici, 10 m/s de plus en 2 s"]]];
     /* ---- gestes : les cinq points ---- */
     c.pointer(function(type, q){ var p = V.pt(q), best = -1, bd = 32, i; if (!A) return; for (i = 0; i < 5; i++){ var d = Math.hypot(p.x - A.X(2 * i), p.y - A.Y(v[i])); if (d < bd){ bd = d; best = i; } }
       if (type === "move"){ c.cv.style.cursor = best >= 0 ? "ns-resize" : "default"; return; } if (type === "down" && best >= 0){ stop(); drag = best; }
@@ -527,11 +530,11 @@ SFA.sim({
       [0.22, 0.78].forEach(function(f){ var X = a + f * L, Y = y - r; M.cercle(ctx, X, Y, r, "EN", 2.4, true); M.cercle(ctx, X, Y, r * 0.42, "EN", 1.1); for (var i = 0; i < 4; i++){ var z = ro / r + i * Math.PI / 2; M.line(ctx, [[X + Math.cos(z) * r * 0.42, Y + Math.sin(z) * r * 0.42], [X + Math.cos(z) * r * 0.82, Y + Math.sin(z) * r * 0.82]], "EN", 1.2); } }); }
     function aire(ctx, t0, t1, co, al){ if (t1 - t0 < 1e-3) return; M.zone(ctx, function(z){ z.moveTo(A.X(t0), A.Y(0)); z.lineTo(A.X(t0), A.Y(vAt(t0 + 1e-6))); for (var i = 1; i < 5; i++) if (2 * i > t0 && 2 * i < t1) z.lineTo(A.X(2 * i), A.Y(v[i])); z.lineTo(A.X(t1), A.Y(vAt(t1 - 1e-6))); z.lineTo(A.X(t1), A.Y(0)); z.closePath(); }, co, al); }
     /* ---- page ---- */
-    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, h = D.titre(t, TI), tot = xAt(8), x = xAt(T), R = [0, 1, 2, 3].map(function(i){ return v[i] + v[i + 1]; }), but = +tgt.value, e = tot - but, i, tr = on && t >= 13.2 && t < 17.2, pe = on && t >= 22.8, am = 0;
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 430, on = demo.on, t = demo.t, h = D.titre(t, TI), tot = xAt(8), x = xAt(T), R = [0, 1, 2, 3].map(function(i){ return v[i] + v[i + 1]; }), but = +tgt.value, e = tot - but, i, tr = on && t >= 14.4 && t < 18.2, pe = on && t >= 24.2, am = 0;
       M.page(ctx, W, H); for (i = 0; i < 4; i++) am = Math.max(am, Math.abs(v[i + 1] - v[i]) / 2);
-      if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Distance : "], [n0(tot) + " m", "RO"]], !but ? ["tire les points bleus : l'aire sous la courbe change"] : Math.abs(e) < 0.5 ? ["c'est exactement la distance choisie"] : e > 0 ? ["il fallait " + but + " m : baisse un point, l'aire diminue", n0(e) + " m de trop : baisse un point"] : ["il fallait " + but + " m : monte un point, l'aire augmente", "il manque " + n0(-e) + " m : monte un point"]);
+      if (on) M.head(ctx, W, h[1], h[2], h[3] ? 1 : D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [["Distance : "], [n0(tot) + " m", "RO"]], !but ? ["tire les points bleus : l'aire sous la courbe change"] : Math.abs(e) < 0.5 ? ["c'est exactement la distance choisie"] : e > 0 ? ["il fallait " + but + " m : baisse un point, l'aire diminue", n0(e) + " m de trop : baisse un point"] : ["il fallait " + but + " m : monte un point, l'aire augmente", "il manque " + n0(-e) + " m : monte un point"]);
       /* équation : la somme se complète tranche après tranche */
-      var E, fini = T >= 7.999, mv = on && ((t >= 17.2 && t < 18.6) || pe && t < 23.6), nb = Math.min(4, Math.floor(T / 2 + 1e-6)), s0 = mob ? 29 : 35;
+      var E, fini = T >= 7.999, mv = on && ((t >= 18.2 && t < 19.6) || pe && t < 25), nb = Math.min(4, Math.floor(T / 2 + 1e-6)), s0 = mob ? 29 : 35;
       if (pe) E = [["*a*", "VE"], " = ", {f:[[["Δ*v*", "BL"]], "Δ*t*"]}, " = ", {f:[[["10 m/s", "BL"]], "2 s"]}, " = ", ["5 m/s^{2}", "VE"]];
       else if (tr) E = [["*d*_{2}", "OR"], " = ", {f:[[["10 + 20", "BL"]], "2"]}, " × 2 = ", ["30 m", "OR"]];
       else if (!on || (T > 0 && !mv)){ E = [["*d*", "RO"], " = "]; for (i = 0; i < 4; i++){ var z = !on || i < nb ? R[i] : i === nb ? x - xAt(2 * i) : null; if (z !== null && (i < nb || !on || z > 0.5 || i === 0)) E.push([(i ? " + " : "") + n0(z), "OR"]); } if (!on || fini) E.push(" = ", [n0(tot) + " m", "RO"]); }
@@ -540,27 +543,28 @@ SFA.sim({
       /* graphique v(t) */
       A = M.axes(ctx, {L:mob ? 46 : 54, R:W - (mob ? 28 : 32), T:180, B:402, x0:0, x1:8.75, y0:0, y1:31, quad:true, xt:[0, 2, 4, 6, 8].map(function(z){ return [z, z || on || v[0] > 1.5 ? n0(z) : null]; }), yt:[10, 20, 30].map(function(z){ return [z, n0(z)]; }), nx:"*t* (s)", ny:"*v* (m/s)", nxb:false});
       var q = on ? D.ease(D.u(t, 0.1, 1.6)) : 1, full = on ? 0 : 0.10; if (full) aire(ctx, 0, 8, "OR", full);
-      if (tr){ aire(ctx, 0, 8, "OR", 0.07); aire(ctx, 2, 4, "OR", 0.34); } else for (i = 0; i < 4; i++) aire(ctx, 2 * i, D.clamp(T, 2 * i, 2 * i + 2), "OR", (i % 2 ? 0.34 : 0.24) + (on && t > 9.8 && t < 13.2 ? 0.3 * Math.max(0, Math.sin(Math.PI * D.clamp((t - 10 - i * 0.5) / 0.9, 0, 1))) : 0));
+      if (tr){ aire(ctx, 0, 8, "OR", 0.07); aire(ctx, 2, 4, "OR", 0.34); } else for (i = 0; i < 4; i++) aire(ctx, 2 * i, D.clamp(T, 2 * i, 2 * i + 2), "OR", (i % 2 ? 0.34 : 0.24) + (on && t > 11.2 && t < 14.4 ? 0.3 * Math.max(0, Math.sin(Math.PI * D.clamp((t - 11.4 - i * 0.5) / 0.9, 0, 1))) : 0));
       for (i = 1; i < 4; i++) if (T >= 2 * i || !on) M.line(ctx, [[A.X(2 * i), A.Y(0)], [A.X(2 * i), A.Y(v[i])]], "OR", 1.2);
-      if (on && t > 17.2 && t < 23.6){ ctx.save(); ctx.globalAlpha = D.u(t, 17.2, 17.6); M.line(ctx, PROF.map(function(p, j){ return [A.X(2 * j), A.Y(p)]; }), M.pale(ctx, "BL", 0.45), 1.8, [4, 4]); ctx.restore(); }
-      if (tr){ var k2 = D.u(t, 14.2, 14.8); ctx.save(); ctx.globalAlpha = k2; M.line(ctx, [[A.X(2), A.Y(0)], [A.X(2), A.Y(15)], [A.X(4), A.Y(15)], [A.X(4), A.Y(0)]], "EN", 1.8, [5, 4]); M.T(ctx, "15 m/s", A.X(2) - 8, A.Y(15) - 12, {s:16, c:"BL", a:"right", fond:1}); ctx.restore(); }
+      if (on && t > 18.2 && t < 25){ ctx.save(); ctx.globalAlpha = D.u(t, 18.2, 18.6); M.line(ctx, PROF.map(function(p, j){ return [A.X(2 * j), A.Y(p)]; }), M.pale(ctx, "BL", 0.45), 1.8, [4, 4]); ctx.restore(); }
+      if (tr){ var k2 = D.u(t, 15.4, 16); ctx.save(); ctx.globalAlpha = k2; M.line(ctx, [[A.X(2), A.Y(0)], [A.X(2), A.Y(15)], [A.X(4), A.Y(15)], [A.X(4), A.Y(0)]], "EN", 1.8, [5, 4]); M.T(ctx, "15 m/s", A.X(2) - 8, A.Y(15) - 12, {s:16, c:"BL", a:"right", fond:1}); ctx.restore(); }
+      function mot(i){ var mo = R[i] / 2, sg = v[i + 1] > v[i] ? 1 : v[i + 1] < v[i] ? -1 : 0, coin = mo >= 3.5 && mo < 9 && sg, s = mob ? coin ? 15 : 17 : 20, w = M.w(ctx, n0(R[i]) + " m", s); return {w:w, s:s, x:coin ? sg > 0 ? A.X(2 * i + 2) - (mob ? 4 : 7) - w / 2 : A.X(2 * i) + (mob ? 4 : 7) + w / 2 : A.X(2 * i + 1 + Math.max(mo < 9 ? 0.28 : 0, Math.abs(v[i + 1] - v[i]) / 30 * 0.3) * sg), y:mo < 3.5 ? A.Y(Math.max(v[i], v[i + 1])) - 15 : coin ? A.B - (mob ? 10 : 14) : A.Y(mo * (on && !i && t > 18.2 && t < 25 ? 0.62 : 0.5))}; }
       /* la courbe, puis les mètres de chaque tranche */
       var P = [[A.X(0), A.Y(v[0])]], z8 = 8 * q; for (i = 1; i < 5; i++){ if (2 * i <= z8) P.push([A.X(2 * i), A.Y(v[i])]); else { P.push([A.X(z8), A.Y(vAt(z8))]); break; } } M.line(ctx, P, "BL", 3.4);
-      for (i = 0; i < 4; i++) if (!on || (tr ? i === 1 : pe ? 0 : T >= 2 * i + 2)){ var mo = R[i] / 2, sg = v[i + 1] > v[i] ? 1 : v[i + 1] < v[i] ? -1 : 0; M.T(ctx, n0(R[i]) + " m", A.X(2 * i + 1 + Math.max(mo < 9 ? 0.28 : 0, Math.abs(v[i + 1] - v[i]) / 30 * 0.3) * sg), mo < 3.5 ? A.Y(Math.max(v[i], v[i + 1])) - 15 : A.Y(mo / 2), {s:mob ? 17 : 20, c:"OR", a:"center"}); }
+      for (i = 0; i < 4; i++) if (!on || (tr ? i === 1 : pe ? 0 : T >= 2 * i + 2)){ var lm = mot(i); M.T(ctx, n0(R[i]) + " m", lm.x, lm.y, {s:lm.s, c:"OR", a:"center"}); }
       /* pente d'un segment */
-      if (pe && t > 23.4){ ctx.save(); ctx.globalAlpha = D.u(t, 23.4, 23.9); M.line(ctx, [[A.X(2), A.Y(10)], [A.X(4), A.Y(20)]], "VE", 5); var uz = (T0 * 0.5) % 1; M.pt(ctx, A.X(2 + 2 * uz), A.Y(10 + 10 * uz), "VE", 6); M.cote(ctx, A.X(2), A.Y(10), A.X(4), A.Y(10), "2 s", "EN", 16); M.fl(ctx, A.X(4), A.Y(10), A.X(4), A.Y(20), "BL", 2.6, 10); M.T(ctx, "+ 10 m/s", A.X(4) + 10, A.Y(15), {s:17, c:"BL", fond:1}); ctx.restore(); }
+      if (pe && t > 24.8){ ctx.save(); ctx.globalAlpha = D.u(t, 24.8, 25.3); M.line(ctx, [[A.X(2), A.Y(10)], [A.X(4), A.Y(20)]], "VE", 5); var uz = (T0 * 0.5) % 1; M.pt(ctx, A.X(2 + 2 * uz), A.Y(10 + 10 * uz), "VE", 6); M.cote(ctx, A.X(2), A.Y(10), A.X(4), A.Y(10), "2 s", "EN", 16); M.fl(ctx, A.X(4), A.Y(10), A.X(4), A.Y(20), "BL", 2.6, 10); M.T(ctx, "+ 10 m/s", A.X(4) + 10, A.Y(15), {s:17, c:"BL", fond:1}); ctx.restore(); }
       /* instant en cours */
-      if (q >= 1 && !pe){ var it = Math.min(3, Math.floor(T / 2)), ml = R[it] / 2, yl = A.Y(ml / 2), vu = (!on || (tr && it === 1)) && ml >= 3.5 && Math.abs(A.X(T) - A.X(2 * it + 1)) < 27; (vu ? [[0, A.iy(yl + 13)], [A.iy(yl - 13), vAt(T)]] : [[0, vAt(T)]]).forEach(function(g){ if (g[1] > g[0]) M.line(ctx, [[A.X(T), A.Y(g[0])], [A.X(T), A.Y(g[1])]], "EN", 1.3, [3, 3]); }); if (on) for (i = 0; i < 5; i++) M.pt(ctx, A.X(2 * i), A.Y(v[i]), "BL", 4.5); M.pt(ctx, A.X(T), A.Y(vAt(T)), "RO", 6); } if (!on) for (i = 0; i < 5; i++) M.poi(ctx, A.X(2 * i), A.Y(v[i]), "BL", 7, drag < 0 ? T0 + i * 0.2 : null);
+      if (q >= 1 && !pe){ var it = Math.min(3, Math.floor(T / 2)), ml = R[it] / 2, lt = mot(it), yl = lt.y, vu = (!on || (tr && it === 1)) && ml >= 3.5 && Math.abs(A.X(T) - lt.x) < lt.w / 2 + 6; (vu ? [[0, A.iy(yl + 13)], [A.iy(yl - 13), vAt(T)]] : [[0, vAt(T)]]).forEach(function(g){ if (g[1] > g[0]) M.line(ctx, [[A.X(T), A.Y(g[0])], [A.X(T), A.Y(g[1])]], "EN", 1.3, [3, 3]); }); if (on) for (i = 0; i < 5; i++) M.pt(ctx, A.X(2 * i), A.Y(v[i]), "BL", 4.5); M.pt(ctx, A.X(T), A.Y(vAt(T)), "RO", 6); } if (!on) for (i = 0; i < 5; i++) M.poi(ctx, A.X(2 * i), A.Y(v[i]), "BL", 7, drag < 0 ? T0 + i * 0.2 : null);
       if (!on){ for (i = 0; i < 4; i++) M.T(ctx, (i ? "" : "*a* = ") + D.nz((v[i + 1] - v[i]) / 2, 1), A.X(2 * i + 1), A.B + 35, {s:mob ? 15 : 16.5, c:"VE", a:"center"}); M.T(ctx, "m/s^{2}", A.X(8) + (mob ? 14 : 20), A.B + 35, {s:mob ? 14 : 15.5, c:"VE", a:"center"}); }
       /* la route : chaque tranche d'aire devient un morceau de route */
       var xm = Math.max(tot, but) > 126 ? 240 : 120, yr = 527, Lc = mob ? 84 : 112, r0 = mob ? 54 : 68, r1 = W - (mob ? 58 : 78), X = function(m){ return r0 + m / xm * (r1 - r0); }, st = xm === 120 ? 20 : 40, kv = mob ? 1.6 : 2.3, cb = function(m){ return !on && but && Math.abs(X(but) - X(m)) < 15; };
       M.fl(ctx, 16, yr, W - 14, yr, "EN", 1.5, 9); for (i = 0; i <= xm; i += st){ M.line(ctx, [[X(i), yr], [X(i), yr + 6]], "EN", 1.3); if (!cb(i)) M.T(ctx, n0(i), X(i), yr + 18, {s:14.5, c:"GR", a:"center"}); } M.T(ctx, mob ? "m" : "*x* (m)", W - 14, yr + 18, {s:15, a:"right"});
       for (i = 0; i < 4; i++){ var d0 = xAt(2 * i), d1 = xAt(D.clamp(T, 2 * i, 2 * i + 2)), hid = tr && i !== 1; if (d1 > d0 + 0.01) M.line(ctx, [[X(d0) + 1, yr], [X(d1) - 1, yr]], hid ? M.pale(ctx, "OR", 0.6) : i % 2 ? "OR" : M.pale(ctx, "OR", 0.3), 6); }
       if (!on && but){ var ob = Math.abs(e) < 0.5 && fini; M.fl(ctx, X(but), yr + 30, X(but), yr + 6, "RO", 2, 9); M.T(ctx, ob ? but + " m : atteint" : but + " m à atteindre", D.clamp(X(but), 76, W - 82), yr + 40, {s:15.5, c:"RO", a:"center"}); }
-      var vi = vAt(T), xc = X(x); auto(ctx, xc, yr - 3, Lc, xc); if (vi > 0.4 && (!on || (t > 1.8 && t < 9.8) || (tr && T > 2 && T < 4) || (t > 18.6 && !fini))){ for (i = 0; i < 3; i++) M.line(ctx, [[xc - Lc * 0.58 - vi * 0.9, yr - 12 - i * 9], [xc - Lc * 0.58, yr - 12 - i * 9]], "CL", 1.6); M.fl(ctx, xc, yr - Lc * 0.56, xc + vi * kv, yr - Lc * 0.56, "BL", 2.6, 10); M.nomvec(ctx, "v", "", xc - 15, yr - Lc * 0.58, 19, "BL", "center"); }
+      var vi = vAt(T), xc = X(x); auto(ctx, xc, yr - 3, Lc, xc); if (vi > 0.4 && (!on || (t > 3.2 && t < 11.2) || (tr && T > 2 && T < 4) || (t > 19.6 && !fini))){ for (i = 0; i < 3; i++) M.line(ctx, [[xc - Lc * 0.58 - vi * 0.9, yr - 12 - i * 9], [xc - Lc * 0.58, yr - 12 - i * 9]], "CL", 1.6); M.fl(ctx, xc, yr - Lc * 0.56, xc + vi * kv, yr - Lc * 0.56, "BL", 2.6, 10); M.nomvec(ctx, "v", "", xc - 15, yr - Lc * 0.58, 19, "BL", "center"); }
       M.leg(ctx, W, H - 24, [["courbe : vitesse", "BL"], ["aire : distance", "OR"], ["pente : accélération", "VE"]], mob ? 14 : 16); V.end();
       /* cases et note */
-      ro.set(0, on && t < 9.8 ? "?" : D.nz(tot, 1) + " m"); ro.set(1, on && t < 9.8 ? "?" : D.nz(tot / 8, 2) + " m/s"); ro.set(2, D.nz(am, 1) + " m/s²"); ro.set(3, !but ? "—" : on && t < 9.8 ? "?" : (e > 0.05 ? "+" : "") + D.nz(e, 1) + " m");
+      ro.set(0, on && t < 11.2 ? "?" : D.nz(tot, 1) + " m"); ro.set(1, on && t < 11.2 ? "?" : D.nz(tot / 8, 2) + " m/s"); ro.set(2, D.nz(am, 1) + " m/s²"); ro.set(3, !but ? "—" : on && t < 11.2 ? "?" : (e > 0.05 ? "+" : "") + D.nz(e, 1) + " m");
       nt(on ? "La voiture suit la courbe : sa position avance d'autant de mètres que l'aire déjà coloriée." : !but ? "Mode libre : tire les points et observe la distance." : Math.abs(e) < 0.5 ? "La voiture parcourt " + n0(tot) + " m : c'est la distance choisie. Cherche un autre profil qui donne la même aire." : e > 0 ? "Trop loin de " + n0(e) + " m : baisse un point, l'aire devient plus petite." : "Il manque " + n0(-e) + " m : monte un point, l'aire devient plus grande.", !on && but && Math.abs(e) >= 0.5 ? "warn" : ""); }
     k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (drag < 0){ if (T < 8) T = Math.min(8, T + dt); else if ((pause += dt) > 2.5){ T = 0; pause = 0; } } render(); }).play(); drive(0);
   }

@@ -791,7 +791,7 @@ SFA.sim({
       mainDos(ctx, xr, y0 + 14 * ks, ks, z.m);
       if (d > 0.3) M.line(ctx, [[rx, y0 + 4], [rx, y0 - 41 * s], [rx + rw, y0 - 41 * s], [rx + rw, y0 + 4]], "CL", 1.3, [4, 4]);
       ctx.save(); ctx.beginPath(); ctx.rect(0, 84, W, Y(41) - 82); ctx.clip(); D.raw(ctx, function(){ ctx.fillStyle = M.col(ctx, "FD"); ctx.fillRect(rx, yb - 41 * s, rw, 41.6 * s); }); if (d > 0) M.zone(ctx, function(x){ x.rect(rx, Math.max(y0, yb - 41 * s), rw, yb - Math.max(y0, yb - 41 * s)); }, "OR", 0.24);
-      for (i = 0; i <= 40; i++){ var yy = yb - i * s; if (yy > Y(41)) continue; var lg = i % 10 === 0 ? 13 : i % 5 === 0 ? 9.5 : 5.5; M.line(ctx, [[rx + rw, yy], [rx + rw - lg, yy]], "EN", i % 10 === 0 ? 1.5 : 0.9); if (i % 10 === 0 && i > 0 && i < 40 && !(yy > y0 - 24 * (1 - z.m) + 3 && yy < y0 + 44 * ks)) M.T(ctx, "" + i, rx + 10.5, yy, {s: 13.5, a: "center"}); }
+      for (i = 0; i <= 40; i++){ var yy = yb - i * s; if (yy > Y(41)) continue; var lg = i % 10 === 0 ? 13 : i % 5 === 0 ? 9.5 : 5.5; M.line(ctx, [[rx + rw, yy], [rx + rw - lg, yy]], "EN", i % 10 === 0 ? 1.5 : 0.9); if (i % 10 === 0 && i > 0 && i < 40 && !(yy > y0 - 40 * (1 - z.m) + 3 && yy < y0 + 44 * ks)) M.T(ctx, "" + i, rx + 10.5, yy, {s: 13.5, a: "center"}); }
       M.line(ctx, [[rx, yb - 41 * s], [rx + rw, yb - 41 * s], [rx + rw, yb + 0.6 * s], [rx, yb + 0.6 * s], [rx, yb - 41 * s]], "EN", 1.9); ctx.restore();
       mainFace(ctx, xr, y0 + 14 * ks, ks, z.m);
       /* ligne des doigts et report sur la courbe */

@@ -494,3 +494,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : ph-champ-g-interieur (manuel), centre-de-masse- (scène gardée) ; retouches c6-c02-equilibre, ch-minimum-g, um-c05-logistique, m4-c03-canonique, b4-c05-facteurs ; finitions de 8 pages publiées plus tôt.
 - Vague 11 : ph-puissances-de-dix, ph-timbre (manuel), energie-exemples (style 1) ; retouches b5-c02-regle, c6-c02-equilibre, c6-c05-titrage, p3-c07-dessiner-force, m4-c03-canonique, m4-c03-cloture.
 - Vague 11 : ph-diagramme-energie, refraction (maquettes) ; retouches b5-c03-thermostat, ch-electrode-hydrogene, p3-c03-hydraulique, m3-c03-pente.
+- Vague 11 : lewis-vsepr (manuel), moment_de_force, uc-c03-dipole-champ (maquettes), org-aldolisation-3d (3D gardée) ; retouches pq-structure-fine-hyperfine-21cm, p4-c02-profil.

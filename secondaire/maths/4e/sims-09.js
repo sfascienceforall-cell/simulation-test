@@ -447,7 +447,7 @@ SFA.sim({
   titre:"Le lieu d'un point mobile",
   resume:"Un point P tourne sur un cercle ; M est construit à partir de P : quel chemin M parcourt-il ?",
   but:"Tourne la manivelle : P fait le tour de O, et le stylo M, accroché au milieu de l'élastique [AP], laisse une trace. Déplace le clou A, puis change la construction. Pour chaque courbe, donne son centre et son rayon.",
-  aRetenir:"Le lieu de M est l'ensemble de toutes les positions de M quand P parcourt son cercle. Ici : milieu de [AP] → cercle de rayon R/2 ; M = symétrique de A par rapport à P → cercle de rayon 2R ; pied de la perpendiculaire → cercle de diamètre [OA] (angle droit : Thalès).",
+  aRetenir:"Le lieu de M est l'ensemble de toutes les positions de M quand P parcourt son cercle. Ici : milieu de [AP] → cercle de rayon R/2 ; M = symétrique de A par rapport à P → cercle de rayon 2R ; pied de la perpendiculaire → cercle de diamètre [OA] (l'angle en M est toujours droit).",
   piege:"Un lieu se décrit complètement : « cercle de centre … et de rayon … », pas juste « une courbe ronde ». Et il faut parfois préciser quelle partie du cercle est atteinte.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {n:{}}, drag = null, vu = false, th = 40, d = 3, ty = "mil";
@@ -515,7 +515,7 @@ SFA.sim({
   titre:"Tangentes à un cercle depuis un point extérieur",
   resume:"Déplace P : les deux tangentes ont toujours la même longueur et sont perpendiculaires aux rayons.",
   but:"Attrape P et promène-le autour du cercle (tu peux aussi déplacer le centre O et changer le rayon). Combien de tangentes passent par P ? Compare leurs longueurs, vérifie les angles droits, et fais passer P sur le cercle, puis à l'intérieur.",
-  aRetenir:"La tangente en T est perpendiculaire au rayon OT. Depuis un point P extérieur (OP > R), il y a deux tangentes de même longueur √(OP² − R²) (Pythagore dans le triangle OTP rectangle en T). L'équation du cercle de centre (h ; k) et de rayon R est (x − h)² + (y − k)² = R².",
+  aRetenir:"La tangente en T est perpendiculaire au rayon OT. Depuis un point P extérieur (OP > R), il y a deux tangentes, et PT₁ = PT₂ = √(OP² − R²) (Pythagore dans le triangle OTP rectangle en T). L'équation du cercle de centre (h ; k) et de rayon R est (x − h)² + (y − k)² = R².",
   piege:"Si P est sur le cercle, il n'y a qu'une tangente ; si P est à l'intérieur, il n'y en a aucune. Et le signe de h et k dans l'équation est inversé : centre (2 ; −1) donne (x − 2)² + (y + 1)².",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25, T0 = 0, G = {}, drag = null, vu = false, P = {x:7, y:3}, de = 0;
@@ -624,7 +624,7 @@ SFA.sim({
       /* dimensions de la courbe */
       var ca = s2 ? [["longueur ", D.MUT], [nz(L) + " m", D.INK]] : [["longueur ", D.MUT], ["?", D.INK]], cb = s2 ? [["largeur ", D.MUT], [nz(2 * bp) + " m", D.INK]] : [["largeur ", D.MUT], ["?", D.INK]]; if (mob){ D.seg(ctx, ca, x0 + 16, H - 30, 14.5, "left"); D.seg(ctx, cb, x0 + w0 - 16, H - 30, 14.5, "right"); } else { D.seg(ctx, ca, bx + bw / 2, ye + 34, 16.5, "center"); D.seg(ctx, cb, bx + bw / 2, ye + 58, 16.5, "center"); }
       if (!SFA.studio) orb.conseil(ctx, W - 92, yc - 18, T0); V.end();
-      ro.set(0, nz(d1, 2) + " m"); ro.set(1, nz(d2, 2) + " m"); ro.set(2, s1 ? nz(L) + " m = L" : "?"); ro.set(3, seg ? "—" : s2 ? on && (t > 13 && t < 15 || t > 19.4 && t < 21.2) ? "…" : "x²/" + nz(ag * ag, 4) + " + y²/" + nz(bp * bp, 4) + " = 1" : "?"); ro.set(4, s2 ? nz(cf / ag, 3) : "?");
+      ro.set(0, nz(d1, 2) + " m"); ro.set(1, nz(L - Math.round(d1 * 100) / 100, 2) + " m"); ro.set(2, s1 ? nz(L) + " m = L" : "?"); ro.set(3, seg ? "—" : s2 ? on && (t > 13 && t < 15 || t > 19.4 && t < 21.2) ? "…" : "x²/" + nz(ag * ag, 4) + " + y²/" + nz(bp * bp, 4) + " = 1" : "?"); ro.set(4, s2 ? nz(cf / ag, 3) : "?");
       nt(seg ? "L = F₁F₂ : la ficelle est tendue en ligne droite, le lieu est le segment [F₁F₂]. Il faut L > F₁F₂ pour dessiner une ellipse." : on && t < 9 ? "Une ficelle de 10 m, attachée à deux piquets distants de 6 m ; le plantoir la garde tendue." : on && (t > 13 && t < 15 || t > 19.4 && t < 21.2) ? "La ficelle garde ses 10 m, seul l'écart entre les piquets change." : F < 1e-6 ? "Piquets confondus : chaque brin mesure " + nz(ag, 2) + " m, M reste à la même distance du centre. C'est un cercle." : "b² = a² − c² = " + nz(ag * ag, 4) + " − " + nz(cf * cf, 4) + " = " + nz(bp * bp, 4) + " ; longueur 2a = " + nz(L) + " m, largeur 2b" + D.sg(2 * bp, 1) + nz(2 * bp) + " m.", seg ? "warn" : ""); }
     drive(0); k.draw(function(){ if (!demo.on) lire(); render(); });
     k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play();

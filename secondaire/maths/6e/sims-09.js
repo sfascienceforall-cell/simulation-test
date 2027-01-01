@@ -322,7 +322,7 @@ SFA.sim({
   id:"m6-c09-grands-nombres", ch:"c09", tag:"Classique",
   titre:"La fréquence se stabilise : loi des grands nombres",
   resume:"Lance une pièce ou des dés 10, 100, 10 000 fois : la fréquence se rapproche de la probabilité.",
-  but:"Touche la pièce pour la lancer une fois, ou utilise les boutons pour aller plus loin. La courbe bleue donne la fréquence du succès après chaque lancer ; glisse son point pour revenir en arrière. En gris, l'entonnoir où restent environ 95 % des séries.",
+  but:"Touche la pièce pour la lancer une fois, ou utilise les boutons pour aller plus loin. La courbe bleue donne la fréquence du succès après chaque lancer ; glisse son point pour revenir en arrière. En gris, l'entonnoir : pour un nombre de lancers donné, environ 95 % des séries sont dedans.",
   aRetenir:"Quand le nombre de lancers n augmente, la fréquence d'un événement se rapproche de sa probabilité p : c'est la loi des grands nombres. L'écart habituel diminue comme 1/√n : pour être 10 fois plus précis, il faut 100 fois plus de lancers.",
   piege:"La loi des grands nombres ne « compense » pas le passé : après 5 piles de suite, la probabilité de pile reste 1/2 (erreur du joueur). C'est la proportion qui se stabilise, pas l'écart entre le nombre de piles et le nombre de faces.",
   build:function(k, S){
@@ -516,7 +516,7 @@ SFA.sim({
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {}, mem = {}, drag = false, wake = 3, orb = Q.orbite(c), u = 0, file = false;
     var prev = k.slider("Prévalence (part de malades)", 0.1, 30, 0.1, 1, "%", regle), se = k.slider("Sensibilité : positif si malade", 50, 100, 1, 95, "%", regle), sp = k.slider("Spécificité : négatif si sain", 50, 100, 1, 95, "%", regle);
     k.button("Refaire passer le test", function(){ demo.stop(); u = 0; file = true; wake = 5; }, true);
-    var demo = D.demo(k, function(){ prev.set(1); se.set(95); sp.set(95); orb.remet(); drive(0); }), ro = k.readouts(["P(malade | test +)", "Vrais positifs / 10 000", "Faux positifs / 10 000", "P(sain | test −)"]), nt = D.note(k);
+    var demo = D.demo(k, function(){ prev.set(1); se.set(95); sp.set(95); orb.remet(); drive(0); }), ro = k.readouts(["Malade si test positif", "Vrais positifs / 10 000", "Faux positifs / 10 000", "Sain si test négatif"]), nt = D.note(k);
     function regle(){ demo.stop(); u = 1; file = false; wake = 3; }
     /* ordre tiré au sort une fois pour toutes : les malades sont au début de la liste, les faux positifs à la fin */
     var ORD = (function(){ var s = 20277, L = [], i, j, z; function r(){ s = (s * 16807) % 2147483647; return s / 2147483647; } for (i = 0; i < N; i++) L.push(i); for (i = N - 1; i > 0; i--){ j = Math.floor(r() * (i + 1)); z = L[i]; L[i] = L[j]; L[j] = z; } return L; })(), A0 = -(NA - 1) * PAS / 2, B0 = -(NB - 1) * PAS / 2;

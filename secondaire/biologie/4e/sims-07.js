@@ -496,102 +496,100 @@ SFA.sim({
   }
 });
 
+/* <v8 b4-c07-bilan> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : une grande balance sur la table ; à gauche ce que tu manges, à droite ce que tu dépenses ; dessous, la masse en 90 jours */
+var Q = D.Q, H = 620, OTX = "#b85c00", BLX = "#1f57b0";
 SFA.sim({
-  id:"b4-c07-bilan", ch:"c07", tag:"Bilan · défi",
-  titre:"Bilan énergétique du jour",
-  resume:"Compose ton menu en touchant des aliments : ils tombent sur le plateau « apports » d'une balance face à la dépense du jour. La courbe projette la masse sur 90 jours.",
-  but:"Touche un aliment pour en ajouter une portion (mode « Retirer » pour l'enlever), règle la dépense journalière. La balance penche du côté le plus lourd, la barre montre glucides / lipides / protéines, la courbe la variation de masse. Défi : équilibrer le bilan à ±300 kJ avec une répartition proche des repères.",
-  aRetenir:"Énergie des nutriments : glucides ≈ 17 kJ/g, protéines ≈ 17 kJ/g, lipides ≈ 37 kJ/g (≈ 4, 4 et 9 kcal/g). Bilan = apports − dépenses ; un bilan positif durable est stocké (surtout en lipides : 1 kg de graisse corporelle ≈ 32 000 kJ), un bilan négatif puise dans les réserves.",
-  piege:"Projection simplifiée (le corps s'adapte, la dépense change avec la masse). Compositions des portions arrondies, d'après des tables nutritionnelles courantes. Les repères de répartition (≈ 50-55 % glucides, 30-35 % lipides, 10-15 % protéines) sont indicatifs.",
-  build:function(k, S){
-    var P = S.draw.palette, c = k.canvas(0, {ratio:1.4}); B4.adapt(c, 1.66, 1.08, 480);
-    var md = k.seg("Toucher un aliment pour", [["+","Ajouter"],["-","Retirer"]], "+");
-    var d = k.slider("Dépense journalière", 6000, 16000, 100, 10000, "kJ");
-    var ro = k.readouts(["Apports", "Bilan", "Glucides / lipides / protéines", "Variation de masse en 90 jours"]);
-    var nt = k.note("", ""), nd = k.note("", "");
+  id: "b4-c07-bilan", ch: "c07", tag: "Bilan · balance",
+  titre: "Bilan énergétique du jour",
+  resume: "Une grande balance sur la table : à gauche les aliments de ta journée, à droite l'énergie que tu dépenses. La courbe montre ce que devient la masse en 90 jours.",
+  but: "Touche un aliment posé devant la balance : il saute sur le plateau. Touche-le sur le plateau pour l'enlever. Glisse le point bleu pour changer la dépense du jour, et la maquette pour la tourner (double-clic : le fléau revient de face).",
+  aRetenir: "Énergie des nutriments : glucides ≈ 17 kJ/g, protéines ≈ 17 kJ/g, lipides ≈ 37 kJ/g (≈ 4, 4 et 9 kcal/g). Bilan = apports − dépenses ; un bilan positif durable est stocké (surtout en lipides : 1 kg de graisse corporelle ≈ 32 000 kJ), un bilan négatif puise dans les réserves.",
+  piege: "Projection simplifiée : le corps s'adapte et la dépense change avec la masse. Compositions des portions arrondies, d'après des tables nutritionnelles courantes. Les repères de répartition (≈ 50-55 % glucides, 30-35 % lipides, 10-15 % protéines) sont indicatifs.",
+  build: function(k, S){
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27.2, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), prise = false;
     /* portion : [nom, glucides, lipides, protéines] en g */
-    var F = [["tartine", 19, 1, 3], ["céréales", 30, 2, 3], ["lait 25 cL", 12, 4, 8], ["pâtes", 75, 2, 13], ["frites", 70, 30, 7], ["steak", 0, 15, 39], ["fromage", 0, 9, 7], ["yaourt", 6, 4, 5], ["légumes", 8, 0, 3], ["pomme", 18, 0, 0], ["soda 33 cL", 35, 0, 0], ["chocolat", 28, 15, 3]];
-    var st = {n:[1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0], tilt:0, t:0, drop:[], geo:{}, defi:false, score:0, tot:0, done:false};
+    var F = [["tartine", 19, 1, 3], ["céréales", 30, 2, 3], ["lait, 25 cL", 12, 4, 8], ["pâtes", 75, 2, 13], ["frites", 70, 30, 7], ["steak", 0, 15, 39], ["fromage", 0, 9, 7], ["yaourt", 6, 4, 5], ["légumes", 8, 0, 3], ["pomme", 18, 0, 0], ["soda, 33 cL", 35, 0, 0], ["chocolat", 28, 15, 3]], MATIN = [1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0];
     function kj(i){ return F[i][1] * 17 + F[i][2] * 37 + F[i][3] * 17; }
-    k.button("Défi : équilibre la journée", function(){ st.defi = true; st.done = false; st.tot++; d.set(100 * Math.round((8500 + Math.random() * 4500) / 100)); st.n = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }, true);
-    k.button("Vider le plateau", function(){ st.n = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; });
-    k.button("Menu type", function(){ st.n = [4, 1, 2, 1, 0, 1, 1, 1, 2, 2, 0, 1]; });
-    var lp = k.loop(function(dt){ st.t += dt; var tg = tiltTarget(); st.tilt += (tg - st.tilt) * Math.min(1, dt * 3); st.drop.forEach(function(p){ p.t += dt; }); st.drop = st.drop.filter(function(p){ return p.t < 0.7; }); k.redraw(); });
-    lp.play();
-    function totals(){ var g = 0, l = 0, p = 0; st.n.forEach(function(q, i){ g += q * F[i][1]; l += q * F[i][2]; p += q * F[i][3]; }); return {g:g, l:l, p:p, eg:g * 17, el:l * 37, ep:p * 17, tot:g * 17 + l * 37 + p * 17}; }
-    function tiltTarget(){ var b = totals().tot - d.value; return -Math.max(-0.2, Math.min(0.2, b / 12000)); }
-    c.pointer(function(type, p){
-      if (type !== "down" || !st.geo.tiles) return;
-      st.geo.tiles.forEach(function(t, i){ if (p.x >= t[0] && p.x <= t[0] + t[2] && p.y >= t[1] && p.y <= t[1] + t[3]){
-        if (md.value === "+"){ if (st.n[i] < 9){ st.n[i]++; st.drop.push({i:i, t:0, x:t[0] + t[2] / 2, y:t[1] + t[3] / 2}); } } else if (st.n[i] > 0) st.n[i]--; } });
-      k.redraw();
-    });
-    c.cv.style.touchAction = "pan-y";
-    function icon(i, x, y, s){
-      var ctx = c.ctx; ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24);
-      function e(cx, cy, rx, ry, f, st2){ ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.2832); ctx.fillStyle = f; ctx.fill(); if (st2){ ctx.strokeStyle = st2; ctx.lineWidth = 1.2; ctx.stroke(); } }
-      function rr(x0, y0, w, h, r, f, st2){ S.draw.rrect(c, x0, y0, w, h, r); ctx.fillStyle = f; ctx.fill(); if (st2){ ctx.strokeStyle = st2; ctx.lineWidth = 1.2; ctx.stroke(); } }
-      if (i === 0){ rr(-10, -8, 20, 16, 5, "#f4d9a2", "#b9853f"); rr(-7, -5, 14, 10, 3, "#fbecc8"); }
-      else if (i === 1 || i === 3){ ctx.beginPath(); ctx.arc(0, -1, 11, 0, 3.1416); ctx.fillStyle = "#dfe7f2"; ctx.fill(); ctx.strokeStyle = "#7b8ba3"; ctx.lineWidth = 1.2; ctx.stroke(); if (i === 1){ for (var q = 0; q < 7; q++) e(-8 + q * 2.6, -2 - (q % 2) * 2, 1.8, 1.4, "#d9a441"); } else { ctx.strokeStyle = "#e9c25a"; ctx.lineWidth = 2; ctx.beginPath(); for (q = 0; q < 6; q++){ ctx.moveTo(-8 + q * 3, -1); ctx.quadraticCurveTo(-6 + q * 3, -7, -4 + q * 3, -1); } ctx.stroke(); } }
-      else if (i === 2){ rr(-6, -10, 12, 20, 2, "#ffffff", "#9aa6b6"); rr(-6, -4, 12, 14, 2, "#f6f7fb"); }
-      else if (i === 4){ ctx.fillStyle = "#e9c25a"; for (q = 0; q < 5; q++) ctx.fillRect(-6 + q * 2.6, -11 + (q % 2) * 2, 2, 10); ctx.beginPath(); ctx.moveTo(-8, -3); ctx.lineTo(8, -3); ctx.lineTo(5, 10); ctx.lineTo(-5, 10); ctx.closePath(); ctx.fillStyle = "#d6453d"; ctx.fill(); }
-      else if (i === 5){ e(0, 0, 11, 7, "#8a4b2a", "#5a2e16"); e(-3, -1, 3, 2, "#f2e2d0"); }
-      else if (i === 6){ ctx.beginPath(); ctx.moveTo(-10, 7); ctx.lineTo(10, 7); ctx.lineTo(10, -2); ctx.lineTo(-10, -7); ctx.closePath(); ctx.fillStyle = "#f5cf4f"; ctx.fill(); ctx.strokeStyle = "#c79a1e"; ctx.lineWidth = 1.2; ctx.stroke(); e(-3, 2, 1.8, 1.8, "#e0b437"); e(4, 0, 1.4, 1.4, "#e0b437"); }
-      else if (i === 7){ ctx.beginPath(); ctx.moveTo(-8, -7); ctx.lineTo(8, -7); ctx.lineTo(6, 9); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.strokeStyle = "#9aa6b6"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = "#6fa8dc"; ctx.fillRect(-7, -2, 14, 3); }
-      else if (i === 8){ ctx.fillStyle = "#4f9a4a"; ctx.fillRect(-1.5, 0, 3, 10); e(-5, -3, 5, 5, "#3c8a3c"); e(4, -4, 5, 5, "#4fa64a"); e(0, -8, 5, 4, "#5fb85a"); }
-      else if (i === 9){ e(0, 1, 9, 9, "#d6453d", "#9b2c22"); ctx.strokeStyle = "#6b3f1d"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(1, -11); ctx.stroke(); e(4, -9, 3.5, 1.8, "#4f9a4a"); }
-      else if (i === 10){ rr(-6, -10, 12, 20, 3, "#c0321d", "#7a1d10"); ctx.fillStyle = "#fff"; ctx.fillRect(-6, -2, 12, 3); }
-      else { rr(-10, -6, 20, 12, 2, "#6b3a1f", "#3e1f0c"); ctx.strokeStyle = "#8b5432"; ctx.lineWidth = 1; for (q = 1; q < 4; q++){ ctx.beginPath(); ctx.moveTo(-10 + q * 5, -6); ctx.lineTo(-10 + q * 5, 6); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.stroke(); }
-      ctx.restore();
-    }
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, wide = W >= 480, fs = wide ? 10 : 9, T = totals(), bil = T.tot - d.value;
-      /* aliments */
-      var cols = wide ? 6 : 4, rows = 12 / cols, gx = 8, gy = 8, tw = (W - 16 - (cols - 1) * 6) / cols, th = wide ? 44 : 40; st.geo.tiles = [];
-      F.forEach(function(f, i){ var x = gx + (i % cols) * (tw + 6), y = gy + Math.floor(i / cols) * (th + 6), q = st.n[i];
-        S.draw.rrect(c, x, y, tw, th, 8); ctx.fillStyle = q ? "#eef6ff" : "#f6f8fb"; ctx.fill(); ctx.strokeStyle = q ? "#7fa7dd" : "#e3e7ed"; ctx.lineWidth = 1.2; ctx.stroke();
-        icon(i, x + 17, y + th / 2, wide ? 24 : 22);
-        S.draw.text(c, f[0], x + 32, y + th * 0.36, {size:fs, color:"#2c3a4e", align:"left", weight:700});
-        S.draw.text(c, S.fmt(kj(i), 0) + " kJ", x + 32, y + th * 0.7, {size:fs - 0.5, color:"#5f6b7a", align:"left", weight:600});
-        if (q){ S.draw.dot(c, x + 7, y + 7, 7.5, md.value === "-" ? P.red : P.acc); S.draw.text(c, "×" + q, x + 7, y + 7, {size:8, color:"#fff", weight:800}); }
-        st.geo.tiles.push([x, y, tw, th]); });
-      /* balance */
-      var y0 = gy + rows * (th + 6) + 6, sh = H * 0.6, bcx = W / 2, piv = y0 + 44, L = Math.min(W * 0.34, 180), th2 = st.tilt;
-      ctx.fillStyle = "#3d4f6b"; ctx.beginPath(); ctx.moveTo(bcx - 8, piv); ctx.lineTo(bcx + 8, piv); ctx.lineTo(bcx + 22, sh - 30); ctx.lineTo(bcx - 22, sh - 30); ctx.closePath(); ctx.fill();
-      S.draw.rrect(c, bcx - 50, sh - 32, 100, 8, 4); ctx.fill();
-      var ex1 = bcx - Math.cos(th2) * L, ey1 = piv - Math.sin(th2) * L, ex2 = bcx + Math.cos(th2) * L, ey2 = piv + Math.sin(th2) * L;
-      S.draw.line(c, ex1, ey1, ex2, ey2, "#24324a", 5); S.draw.dot(c, bcx, piv, 6, "#f4c542");
-      var drop = 34, pw = Math.min(110, L * 0.85);
-      function pan(x, y, col, title, val){ S.draw.line(c, x, y, x - pw / 2 + 6, y + drop, "#8a95a3", 1.2); S.draw.line(c, x, y, x + pw / 2 - 6, y + drop, "#8a95a3", 1.2); ctx.beginPath(); ctx.moveTo(x - pw / 2, y + drop); ctx.quadraticCurveTo(x, y + drop + 14, x + pw / 2, y + drop); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); S.draw.text(c, title, x, y + drop + 22, {size:fs, color:"#2c3a4e"}); S.draw.text(c, S.fmt(val, 0) + " kJ", x, y + drop + 34, {size:fs + 1, color:"#13233a", weight:800}); }
-      pan(ex1, ey1, "#9cc3ef", "apports", T.tot); pan(ex2, ey2, "#f3b199", "dépense", d.value);
-      /* aliments empilés sur le plateau gauche ; poids sur le droit */
-      var stack = []; st.n.forEach(function(q, i){ for (var z = 0; z < q; z++) stack.push(i); });
-      stack.slice(0, 18).forEach(function(i, z){ icon(i, ex1 - pw / 2 + 12 + (z % 6) * ((pw - 24) / 5), ey1 + drop - 8 - Math.floor(z / 6) * 13, 15); });
-      var nw = Math.round(d.value / 2000); for (var z = 0; z < nw; z++){ var wx = ex2 - pw / 2 + 14 + (z % 4) * ((pw - 28) / 3), wy = ey2 + drop - 9 - Math.floor(z / 4) * 12; S.draw.rrect(c, wx - 8, wy - 5, 16, 11, 3); ctx.fillStyle = "#5f6b7a"; ctx.fill(); }
-      st.drop.forEach(function(p){ var u = B4.ease(p.t / 0.7); icon(p.i, p.x + (ex1 - p.x) * u, p.y + (ey1 + drop - 10 - p.y) * u, 18); });
-      var bilTxt = Math.abs(bil) <= 300 ? "équilibre" : bil > 0 ? "excès +" + S.fmt(bil, 0) + " kJ" : "déficit −" + S.fmt(-bil, 0) + " kJ";
-      S.draw.label(c, bilTxt, bcx, piv - 16, {color:Math.abs(bil) <= 300 ? P.green : bil > 0 ? P.red : P.acc, size:fs + 1});
-      /* répartition des nutriments */
-      var rx = 8, rw = W - 16, ry = sh - 12, pg = T.tot ? T.eg / T.tot : 0, pl = T.tot ? T.el / T.tot : 0, pp = T.tot ? T.ep / T.tot : 0;
-      S.draw.rrect(c, rx, ry, rw, 12, 6); ctx.fillStyle = "#eef1f5"; ctx.fill();
-      if (T.tot){ ctx.save(); S.draw.rrect(c, rx, ry, rw, 12, 6); ctx.clip(); ctx.fillStyle = "#2e8b57"; ctx.fillRect(rx, ry, rw * pg, 12); ctx.fillStyle = "#d18a1b"; ctx.fillRect(rx + rw * pg, ry, rw * pl, 12); ctx.fillStyle = "#1f4b9e"; ctx.fillRect(rx + rw * (pg + pl), ry, rw * pp, 12); ctx.restore();
-        [[0.5, 0.55], [0.85, 0.9]].forEach(function(z2){ S.draw.line(c, rx + rw * z2[0], ry - 3, rx + rw * z2[0], ry + 15, "rgba(15,27,45,.45)", 1, [2, 2]); }); }
-      S.draw.text(c, "glucides " + S.fmt(pg * 100, 0) + " % · lipides " + S.fmt(pl * 100, 0) + " % · protéines " + S.fmt(pp * 100, 0) + " % (pointillés : repères)", rx, ry - 8, {size:fs - 0.5, color:"#2c3a4e", align:"left", weight:700});
-      /* projection de masse */
-      var dm = bil * 90 / 32000, ym = Math.max(4, Math.ceil(Math.abs(dm) / 2) * 2 + 2);
-      var ax = S.draw.axes(c, {x0:0, x1:90, y0:-ym, y1:ym, xl:"jours", yl:"variation de masse (kg)", stepX:15, t:sh + 24, l:44, b:28});
-      ctx.fillStyle = "rgba(36,119,90,.10)"; var e0 = ax.Y(300 * 90 / 32000), e1 = ax.Y(-300 * 90 / 32000); ctx.fillRect(ax.L, e0, ax.R - ax.L, e1 - e0);
-      S.draw.fn(c, ax, function(t){ return bil * t / 32000; }, bil > 300 ? P.red : bil < -300 ? P.acc : P.green, 3);
-      S.draw.dot(c, ax.X(90), ax.Y(dm), 7, "#13233a"); S.draw.label(c, (dm >= 0 ? "+" : "") + S.fmt(dm, 1) + " kg", ax.X(90) - 8, ax.Y(dm) + (dm > 0 ? 14 : -14), {color:P.ink, size:10, align:"right"});
-      ro.set(0, S.fmt(T.tot, 0) + " kJ (" + S.fmt(T.tot / 4.184, 0) + " kcal)"); ro.set(1, (bil >= 0 ? "+" : "") + S.fmt(bil, 0) + " kJ"); ro.set(2, T.tot ? S.fmt(pg * 100, 0) + " / " + S.fmt(pl * 100, 0) + " / " + S.fmt(pp * 100, 0) + " %" : "—"); ro.set(3, (dm >= 0 ? "+" : "") + S.fmt(dm, 1) + " kg");
-      var okb = Math.abs(bil) <= 300, rep = T.tot > 0 && pg >= 0.45 && pg <= 0.6 && pl >= 0.25 && pl <= 0.4 && pp >= 0.1 && pp <= 0.2;
-      nt.set("Apports : " + S.fmt(T.g, 0) + " g de glucides × 17 + " + S.fmt(T.l, 0) + " g de lipides × 37 + " + S.fmt(T.p, 0) + " g de protéines × 17 = " + S.fmt(T.tot, 0) + " kJ. " + (okb ? "Bilan équilibré : la masse reste stable." : bil > 0 ? "Excès : stocké surtout en graisse (32 000 kJ par kg), la masse augmente." : "Déficit : le corps puise dans ses réserves, la masse diminue.") + (T.tot ? (rep ? " Répartition proche des repères." : " Répartition éloignée des repères.") : ""), okb ? "ok" : "warn");
-      if (st.defi){ if (okb && rep && !st.done){ st.done = true; st.score++; }
-        nd.set("<b>Défi.</b> Dépense du jour : " + S.fmt(d.value, 0) + " kJ. Compose un menu au bilan ±300 kJ, avec glucides 45-60 %, lipides 25-40 %, protéines 10-20 %. " + (st.done ? "<b>Réussi !</b>" : (okb ? "Bilan OK, " : "Bilan à " + (bil >= 0 ? "+" : "") + S.fmt(bil, 0) + " kJ, ") + (rep ? "répartition OK." : "répartition à corriger.")) + " Score : " + st.score + " / " + st.tot + ".", st.done ? "ok" : "warn"); }
-      else nd.set("Défi : clique « Défi : équilibre la journée ».", "");
-    });
+    var st = {n: MATIN.slice(), E: 1840, vol: [], sel: 4, j: 90};
+    var d = k.slider("Dépense journalière", 6000, 16000, 100, 10000, "kJ", function(){ stop(); });
+    k.button("Journée type", function(){ stop(); st.n = [4, 1, 2, 1, 0, 1, 1, 1, 2, 2, 0, 1]; st.vol = []; }, true); k.button("Petit-déjeuner seul", function(){ stop(); st.n = MATIN.slice(); st.vol = []; }); k.button("Vider le plateau", function(){ stop(); st.n = st.n.map(function(){ return 0; }); st.vol = []; });
+    var demo = D.demo(k, function(){ d.set(10000); orb.remet(); drive(0); }), ro = k.readouts(["Apports", "Bilan", "Glucides / lipides / protéines", "Variation de masse en 90 jours"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); st.vol = []; st.j = 90; } }
+    function total(n){ var g = 0, l = 0, p = 0; n.forEach(function(q, i){ g += q * F[i][1]; l += q * F[i][2]; p += q * F[i][3]; }); return {g: g, l: l, p: p, tot: g * 17 + l * 37 + p * 17}; }
+    /* ---- démo : les aliments arrivent un par un, tout se déduit de t ---- */
+    var EV = [[0.5, 2], [0.95, 0], [1.4, 3], [1.85, 5], [2.3, 8], [2.75, 7], [3.2, 0], [3.65, 10], [4.1, 6], [4.55, 9], [5, 8], [5.45, 0], [5.9, 11], [6.35, 10], [12.4, 4]], DV = 0.6;
+    function drive(t){ var n = MATIN.slice(), E = 1840, L = []; EV.forEach(function(e){ if (t >= e[0] + DV) n[e[1]]++; else if (t >= e[0]) L.push([e[1], (t - e[0]) / DV, n[e[1]]]); E += kj(e[1]) * D.ease(D.u(t, e[0] + DV, e[0] + DV + 0.5)); }); st.n = n; st.E = E; st.vol = L; st.j = t < 12 ? 90 * D.ease(D.u(t, 8, 10.6)) : 90 * D.u(t, 18.6, 21.5); if (+d.value !== 10000) d.set(10000); }
+    var TI = [[0, 0, 0, ["Où va l'énergie", "que tu ne dépenses pas ?"]],
+      [3.2, [["On remplit le plateau du jour"]]],
+      [7.6, [["Autant mangé que dépensé", "#0f7a5c"]], ["≈ 10 000 kJ des deux côtés : la masse reste stable", "≈ 10 000 kJ de chaque côté : masse stable"]],
+      [12, [["On ajoute une portion de frites"]]],
+      [14.4, [["2 507 kJ en trop", OTX], [" par jour"]], ["12 507 kJ mangés, 10 000 kJ dépensés"]],
+      [18.5, [["Et si ça dure 90 jours ?"]]],
+      [21.6, [["L'excès est "], ["stocké en graisse", "#c8372d"]], ["≈ +7,1 kg en 90 jours si rien ne change", "≈ +7,1 kg en 90 jours"]]];
+    /* ---- géométrie ---- */
+    /* u = vers la droite de l'écran, v = vers toi : le fléau au repos est horizontal sur l'écran */
+    function UV(u, v){ return [(u + v) * 0.70711, (v - u) * 0.70711]; }
+    var A1 = 1.03, LB = 0.86, CB = 1.08, RP = 0.42, LC = 0.72;
+    var SL = [[-0.725, 0.56], [-0.435, 0.56], [-0.145, 0.56], [0.145, 0.56], [0.725, 0.56], [0.435, 0.56], [-0.435, 0.85], [-0.145, 0.85], [0.145, 0.85], [0.435, 0.85], [-0.145, 1.13], [0.145, 1.13]];
+    var SP = [[-0.21, 0.13], [0.28, -0.04], [-0.17, -0.24], [-0.27, -0.06], [-0.08, -0.05], [0.20, 0.13], [-0.09, 0.28], [0.00, 0.12], [0.01, -0.25], [0.10, -0.05], [0.18, -0.24], [0.11, 0.28]];
+    function tilt(){ return D.clamp((st.E - d.value) / 12000, -0.2, 0.2) + 0.007 * Math.sin(T0 * 1.5); }
+    function bout(s, th){ var q = UV(s * LB * Math.cos(th), 0); return [q[0], q[1], CB + s * LB * Math.sin(th)]; }   /* s = -1 : plateau des apports */
+    function haut(s, th){ return bout(s, th)[2] - LC; }
+    /* ---- aliments en volume ; z = taille ---- */
+    function aliment(ctx, Y, i, a, b, h, z){ var n = Y.n, p, j, s = Y.S * z; function C(x){ return n ? D.shade(x, -0.18) : x; }
+      if (i === 0){ Y.boite(ctx, a - 0.085 * z, b - 0.065 * z, h, 0.17 * z, 0.13 * z, 0.032 * z, [C("#f6dfae"), C("#c98f48"), C("#ad7432")]); Y.poly(ctx, [[a - 0.06 * z, b - 0.042 * z, h + 0.034 * z], [a + 0.06 * z, b - 0.042 * z, h + 0.034 * z], [a + 0.06 * z, b + 0.042 * z, h + 0.034 * z], [a - 0.06 * z, b + 0.042 * z, h + 0.034 * z]], C("#e2793a")); }
+      else if (i === 1 || i === 3){ Y.cyl(ctx, a, b, h, 0.052 * z, 0.02 * z, C("#b9c8dd")); Y.cyl(ctx, a, b, h + 0.02 * z, 0.088 * z, 0.055 * z, C(i === 1 ? "#8fb4dd" : "#e4eaf2"), {haut: C("#ffffff")}); Y.disque(ctx, a, b, h + 0.077 * z, 0.074 * z, C(i === 1 ? "#fff6e0" : "#f2cf63")); for (j = 0; j < 9; j++){ var g = j * 2.4, r = 0.02 * Math.sqrt(j) * z; p = Y.I(a + r * Math.cos(g), b + r * Math.sin(g), h + 0.08 * z); if (i === 1) D.disc(ctx, p[0], p[1], 0.017 * s, C(j % 2 ? "#d99a2e" : "#eab54a")); else { ctx.strokeStyle = C(j % 2 ? "#d9a22c" : "#fbe394"); ctx.lineWidth = Math.max(1.2, 0.014 * s); ctx.beginPath(); ctx.arc(p[0], p[1], 0.022 * s, g, g + 3.6); ctx.stroke(); } } }
+      else if (i === 2){ Y.cyl(ctx, a, b, h, 0.046 * z, 0.115 * z, C("#f1f4fa"), {haut: C("#ffffff")}); p = Y.I(a, b, h + 0.115 * z); var q = Y.I(a, b, h + 0.15 * z); ctx.strokeStyle = n ? "rgba(190,215,245,.8)" : "rgba(70,110,150,.75)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(q[0], q[1], 0.05 * z * Y.rx, 0.05 * z * Y.ry, 0, 0, 6.2832); ctx.moveTo(q[0] - 0.05 * z * Y.rx, q[1]); ctx.lineTo(p[0] - 0.046 * z * Y.rx, p[1]); ctx.moveTo(q[0] + 0.05 * z * Y.rx, q[1]); ctx.lineTo(p[0] + 0.046 * z * Y.rx, p[1]); ctx.stroke(); }
+      else if (i === 4){ for (j = 0; j < 9; j++){ var u = a - 0.036 * z + (j % 3) * 0.036 * z, v = b - 0.022 * z + Math.floor(j / 3) * 0.022 * z; Y.tige(ctx, [u, v, h + 0.06 * z], [u + 0.012 * z * (j % 3 - 1), v, h + (0.145 + 0.02 * ((j * 7) % 4) / 2) * z], 0.02 * z, C(j % 2 ? "#f0c24a" : "#f7d672")); } Y.boite(ctx, a - 0.056 * z, b - 0.036 * z, h, 0.112 * z, 0.072 * z, 0.085 * z, [C("#a82a20"), C("#d8443a"), C("#b4302a")]); }
+      else if (i === 5){ Y.cyl(ctx, a, b, h, 0.088 * z, 0.034 * z, C("#7b3f25"), {haut: C("#9c5836")}); Y.disque(ctx, a - 0.03 * z, b + 0.02 * z, h + 0.036 * z, 0.022 * z, C("#f0dcc6")); for (j = -1; j < 2; j++){ p = Y.I(a + 0.03 * z + j * 0.025 * z, b - 0.045 * z, h + 0.036 * z); q = Y.I(a + 0.03 * z + j * 0.025 * z, b + 0.04 * z, h + 0.036 * z); D.line(ctx, [p, q], C("#6b3319"), 1.5); } }
+      else if (i === 6){ var A = [a - 0.085 * z, b + 0.055 * z], B = [a + 0.085 * z, b + 0.055 * z], E = [a + 0.04 * z, b - 0.07 * z], t = 0.07 * z; Y.poly(ctx, [[B[0], B[1], h], [E[0], E[1], h], [E[0], E[1], h + t], [B[0], B[1], h + t]], C("#d99f22")); Y.poly(ctx, [[A[0], A[1], h], [B[0], B[1], h], [B[0], B[1], h + t], [A[0], A[1], h + t]], C("#f2c246")); Y.poly(ctx, [[A[0], A[1], h + t], [B[0], B[1], h + t], [E[0], E[1], h + t]], C("#ffe08a")); [[-0.02, 0.03, 0.012], [0.04, 0.045, 0.015], [-0.05, 0.02, 0.009]].forEach(function(m){ p = Y.I(a + m[0] * z, b + 0.055 * z, h + m[1] * z); D.disc(ctx, p[0], p[1], m[2] * s, C("#cf9a1c")); }); }
+      else if (i === 7){ Y.cyl(ctx, a, b, h, 0.046 * z, 0.032 * z, C("#4f8fd0")); Y.cyl(ctx, a, b, h + 0.032 * z, 0.048 * z, 0.042 * z, C("#f4f7fb"), {haut: C("#cfd8e4")}); }
+      else if (i === 8){ Y.cyl(ctx, a, b, h, 0.026 * z, 0.05 * z, C("#b8d78a")); [[-0.035, -0.02, 0.075, "#3f8f46"], [0.035, -0.02, 0.075, "#4aa052"], [0, 0.03, 0.07, "#55ad5c"], [0, -0.005, 0.11, "#67bd6c"]].forEach(function(m){ Y.bille(ctx, a + m[0] * z, b + m[1] * z, h + m[2] * z, 0.042 * z, C(m[3])); }); }
+      else if (i === 9){ Y.bille(ctx, a, b, h + 0.06 * z, 0.062 * z, C("#d43c33")); Y.tige(ctx, [a, b, h + 0.11 * z], [a + 0.01 * z, b, h + 0.15 * z], 0.012 * z, "#6b4423"); p = Y.I(a + 0.02 * z, b, h + 0.145 * z); ctx.fillStyle = C("#57a24f"); ctx.beginPath(); ctx.ellipse(p[0] + 0.03 * s, p[1] + 1, 0.034 * s, 0.015 * s, -0.5, 0, 6.2832); ctx.fill(); }
+      else if (i === 10){ Y.cyl(ctx, a, b, h, 0.042 * z, 0.135 * z, C("#c9302a"), {haut: C("#c6ced9")}); p = Y.I(a, b, h + 0.05 * z); q = Y.I(a, b, h + 0.08 * z); ctx.fillStyle = "rgba(255,255,255,.92)"; var rx = 0.042 * z * Y.rx, ry = 0.042 * z * Y.ry; ctx.beginPath(); ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI); ctx.lineTo(q[0] - rx, q[1]); ctx.ellipse(q[0], q[1], rx, ry, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill(); }
+      else { Y.boite(ctx, a - 0.08 * z, b - 0.055 * z, h, 0.16 * z, 0.11 * z, 0.026 * z, C("#6a3b22")); for (j = 1; j < 4; j++) D.line(ctx, [Y.I(a + (-0.08 + 0.04 * j) * z, b - 0.055 * z, h + 0.027 * z), Y.I(a + (-0.08 + 0.04 * j) * z, b + 0.055 * z, h + 0.027 * z)], C("#4c2612"), 1.3); D.line(ctx, [Y.I(a - 0.08 * z, b, h + 0.027 * z), Y.I(a + 0.08 * z, b, h + 0.027 * z)], C("#4c2612"), 1.3); } }
+    var PILE = {0: 0.036, 5: 0.04, 11: 0.03, 6: 0.075};
+    function plateau(ctx, Y, s, th, n){ var o = bout(s, th), z = haut(s, th), i, L = [], fil = n ? "#9fb2cf" : "#7f8fa5"; function pos(u, v){ var q = UV(u, v); return [o[0] + q[0], o[1] + q[1]]; } function corde(u, v){ var q = pos(u, v); Y.tige(ctx, [q[0], q[1], z], [o[0], o[1], o[2]], 0.011, fil); }
+      Y.disque(ctx, o[0], o[1], 0.004, 0.40, n ? "#000814" : "#3b2a17", 0.18); corde(0, -RP * 0.97); Y.cyl(ctx, o[0], o[1], z - 0.05, RP * 0.86, 0.03, n ? "#546a8c" : "#a9b9cd"); Y.cyl(ctx, o[0], o[1], z - 0.025, RP, 0.025, n ? "#6a80a3" : "#c3cfde", {haut: n ? "#7d93b5" : "#f1f5fa"}); Y.disque(ctx, o[0], o[1], z + 0.002, RP * 0.91, n ? "#64799a" : "#dbe4ee");
+      if (s < 0) st.n.forEach(function(q, i){ for (var j = 0; j < Math.min(q, PILE[i] ? 5 : 3); j++) (function(j){ var q2 = pos(SP[i][0] - (PILE[i] ? 0 : j * 0.045), SP[i][1] - (PILE[i] ? 0 : j * 0.05)), h = z + 0.004 + (PILE[i] || 0) * j; L.push([q2[0] + (PILE[i] ? j * 0.001 : 0), q2[1], function(){ aliment(ctx, Y, i, q2[0], q2[1], h, 1); }]); })(j); });
+      else { var m = d.value / 2000; for (i = 0; i < Math.ceil(m - 1e-6); i++) (function(i){ var f = Math.pow(Math.min(1, m - i), 0.34), nb = Math.ceil(m - 1e-6), r1 = Math.min(4, nb - 4), q = i < 4 ? pos(-0.24 + i * 0.16, nb > 4 ? 0.11 : 0) : pos((i - 4 - (r1 - 1) / 2) * 0.17, -0.13), r = 0.070 * f, hh = 0.15 * f, co = n ? "#3f6db0" : "#3f78c4"; L.push([q[0], q[1], function(){ Y.cyl(ctx, q[0], q[1], z, r, hh, co); Y.cyl(ctx, q[0], q[1], z + hh, r * 0.34, 0.03, co); Y.cyl(ctx, q[0], q[1], z + hh + 0.03, r * 0.55, 0.022, co); }]); })(i); }
+      Y.trie(ctx, L); corde(-RP * 0.95, 0.06); corde(RP * 0.95, 0.06); }
+    function colonne(ctx, Y, th, n){ var la = n ? "#a5813a" : "#d6a545", cl = n ? "#c9a255" : "#edc468", g = bout(-1, th), e = bout(1, th), w = UV(-0.15 * Math.sin(th) * 2.4, 0.03); Y.ombre(ctx, 0, 0, 0.22, 0.25); Y.cyl(ctx, 0, 0, 0, 0.20, 0.05, n ? "#4a3a2a" : "#7a5637"); Y.cyl(ctx, 0, 0, 0.05, 0.13, 0.04, la); Y.cyl(ctx, 0, 0, 0.09, 0.042, CB - 0.11, la); Y.tige(ctx, [g[0], g[1], g[2]], [e[0], e[1], e[2]], 0.058, la); [g, e].forEach(function(q){ Y.bille(ctx, q[0], q[1], q[2], 0.042, cl); }); Y.bille(ctx, 0, 0, CB, 0.068, cl); Y.tige(ctx, [0, 0, CB - 0.05], [w[0], w[1], CB - 0.30], 0.018, n ? "#ff8a80" : "#c8372d"); }
+    function decor(x, Y){ function P(u, v, z){ var q = UV(u, v); return [q[0], q[1], z]; } Y.socle(x, -A1, A1, -A1, A1, {sol: "parquet", ep: 0.14}); var e = A1 * 1.41421 - 0.09, v0 = 0.40, n = Y.n; Y.poly(x, [P(v0 - e, v0, 0.004), P(e - v0, v0, 0.004), P(0, e, 0.004)], n ? "#2c4062" : "#ffffff"); Y.poly(x, [P(v0 - e + 0.10, v0 + 0.04, 0.006), P(e - v0 - 0.10, v0 + 0.04, 0.006), P(0, e - 0.06, 0.006)], n ? "#3a5179" : "#e7eef6"); }
+    /* ---- gestes ---- */
+    function vise(p){ var r = null, m = 21; (G.sol || []).forEach(function(q, i){ var e = Math.hypot(p.x - q[0], p.y - q[1]); if (e < m){ m = e; r = ["+", i]; } }); m = Math.min(m, 15); (G.pla || []).forEach(function(q, i){ var e = Math.hypot(p.x - q[0], p.y - q[1]); if (st.n[i] && e < m){ m = e; r = ["-", i]; } }); return r; }
+    c.pointer(function(type, q){ var p = V.pt(q), R = G.R, h = R && p.x > R[0] - 12 && p.x < R[1] + 12 && Math.abs(p.y - R[2]) < 15, v = p.y < 428 ? vise(p) : null; if (orb.geste(type, p, h || v || p.y > 428)) return; if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : v ? "pointer" : p.y < 428 ? "grab" : "default"; if (!demo.on && v) st.sel = v[1]; return; }
+      if (type === "down"){ if (h) prise = true; else if (v){ stop(); st.sel = v[1]; if (v[0] === "+"){ if (st.n[v[1]] + st.vol.filter(function(z){ return z[0] === v[1]; }).length < 9) st.vol.push([v[1], 0]); } else st.n[v[1]]--; } } if (prise && (type === "down" || type === "drag")){ stop(); d.set(Math.round(D.clamp((p.x - R[0]) / (R[1] - R[0]) * 16000, 6000, 16000) / 100) * 100); } if (type === "up") prise = false; });
+    function question(ctx, W, L){ var s = W < 420 ? 25 : 30, n = D.dk(ctx); D.raw(ctx, function(){ L.forEach(function(l, j){ D.T(ctx, l, W / 2, 30 + j * (s + 6), {s: s, w: 900, c: n ? "#ffffff" : "#10305c"}); }); }); }
+    function si(v, n){ return (v > 0 ? "+" : v < 0 ? "−" : "") + D.fx(Math.abs(v), n); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), T = total(st.n), dep = +d.value, bil = T.tot - dep, eq = Math.abs(bil) <= 300, dm = bil * 90 / 32000, i, q, th; 
+      Q.fond(ctx, c.W, c.H); if (on && h[3]) question(ctx, W, h[3]); else if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else Q.head(ctx, W, eq ? [["Bilan équilibré", "#0f7a5c"]] : bil > 0 ? [[D.fx(bil, 0) + " kJ en trop", OTX], [" par jour"]] : [["Il manque ", 0], [D.fx(-bil, 0) + " kJ", BLX], [" par jour"]], eq ? ["apports et dépense à 300 kJ près : la masse varie à peine", "à 300 kJ près : la masse varie à peine"] : bil > 0 ? ["l'excès est stocké : ≈ " + si(dm, 1) + " kg en 90 jours", "stocké : ≈ " + si(dm, 1) + " kg en 90 jours"] : ["le corps puise dans ses réserves : ≈ " + si(dm, 1) + " kg en 90 jours", "réserves : ≈ " + si(dm, 1) + " kg en 90 jours"]);
+      var SS = Math.min(W / 3.62, 113), CY = 146 + 1.25 * SS; CY += Math.max(0, 420 - CY - 1.2 * SS) * 0.5; var Y = Q.cadre(SS, W / 2, CY, dk, orb, [[-A1, -A1, 0], [-0.61, 0.61, 1.55], [0.61, -0.61, 1.55], [A1, A1, -0.2], [-A1, A1, -0.2], [A1, -A1, -0.2]], W, 92, 430), SA = SL.map(function(z){ return UV(z[0], z[1]); }), PA = SP.map(function(z){ return UV(z[0], z[1]); }); th = tilt();
+      G.sol = SA.map(function(z){ return Y.I(z[0], z[1], 0.10); }); var o = bout(-1, th), z0 = haut(-1, th), e = bout(1, th); G.pla = PA.map(function(z){ return Y.I(o[0] + z[0], o[1] + z[1], z0 + 0.05); });
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ decor(x, Y); }); var L = [[o[0], o[1], function(){ plateau(ctx, Y, -1, th, dk); }], [0, 0, function(){ colonne(ctx, Y, th, dk); }], [e[0], e[1], function(){ plateau(ctx, Y, 1, th, dk); }]];
+        Y.trie(ctx, L); Y.trie(ctx, SA.map(function(z, i){ return [z[0], z[1], function(){ if (!on && st.sel === i) Y.disque(ctx, z[0], z[1], 0.008, 0.145, dk ? "#ffb060" : "#f6b26b", 0.6); Y.disque(ctx, z[0] + 0.015, z[1] + 0.015, 0.009, 0.10, "#1b2c47", 0.16); aliment(ctx, Y, i, z[0], z[1], 0.01, 1.36); }]; }));
+        st.vol.forEach(function(v){ var i = v[0], u = D.ease(v[1]), nb = st.n[i], a = D.lerp(SA[i][0], o[0] + PA[i][0], u), b = D.lerp(SA[i][1], o[1] + PA[i][1], u), c2 = D.lerp(0.02, z0 + (PILE[i] ? PILE[i] * Math.min(nb, 4) : 0), u) + 0.45 * Math.sin(Math.PI * u); aliment(ctx, Y, i, a, b, c2, D.lerp(1.36, 1, u)); }); });
+      /* étiquettes des plateaux */
+      var s0 = mob ? 13 : 14, s1 = mob ? 15 : 16.5; q = Y.I(o[0], o[1], o[2]); Q.tag(ctx, q[0], q[1] - 36, [["apports", OTX, s0], [D.fx(Math.round(st.E), 0) + " kJ", null, s1]], q[0], q[1] - 3, W); q = Y.I(e[0], e[1], e[2]); Q.tag(ctx, q[0], q[1] - 36, [["dépense", BLX, s0], [D.fx(dep, 0) + " kJ", null, s1]], q[0], q[1] - 3, W);
+      if (!on){ Q.tag(ctx, W - 90, 410, [["+ " + F[st.sel][0] + " : " + D.fx(kj(st.sel), 0) + " kJ", OTX, 13.5]], null, null, W); if (!SFA.studio) orb.conseil(ctx, 96, 416, T0); }
+      /* ---- carte : apports et dépense sur la même échelle, puis la masse ---- */
+      var x0 = 12, y0 = 434, w0 = W - 24, bx = x0 + 14, R = G.R = [bx + 68, x0 + w0 - (mob ? 92 : 98), y0 + 45], X = function(v){ return D.lerp(R[0], R[1], D.clamp(v, 0, 16000) / 16000); }, j; Q.carte(ctx, x0, y0, w0, H - y0 - 10);
+      [[y0 + 21, "apports", st.E, D.OTX, dk ? "#f0a24a" : "#e58a2b"], [y0 + 45, "dépense", dep, D.BLUE, dk ? "#5b93ea" : "#3f78c4"]].forEach(function(b){ D.T(ctx, b[1], bx, b[0], {s: 14, w: 800, c: b[3], a: "left"}); D.raw(ctx, function(){ D.rr(ctx, R[0], b[0] - 6, R[1] - R[0], 12, 6); ctx.fillStyle = dk ? "#2a3a55" : "#e9eef4"; ctx.fill(); ctx.save(); D.rr(ctx, R[0], b[0] - 6, R[1] - R[0], 12, 6); ctx.clip(); ctx.fillStyle = b[4]; ctx.fillRect(R[0], b[0] - 6, X(b[2]) - R[0], 12); ctx.restore(); }); D.T(ctx, D.fx(Math.round(b[2]), 0) + " kJ", x0 + w0 - 14, b[0], {s: 14, w: 800, c: b[3], a: "right"}); });
+      if (!on) D.appel(ctx, X(dep), R[2], 8, "#1f57b0", T0); D.dot(ctx, X(dep), R[2], D.BLUE, 7);
+      var ab = Math.abs(dm), pa = ab <= 4 ? 2 : ab <= 8 ? 4 : ab <= 20 ? 10 : ab <= 40 ? 20 : 40, M = on ? 8 : Math.max(4, Math.ceil(ab / pa - 1e-9) * pa), lo = on ? -1.6 : dm < -0.5 ? -M : -M * 0.2, hi = on ? 8 : dm < -0.5 ? M * 0.2 : M, yt = [[0, "0"]]; if (on) pa = 4; for (j = pa; j <= M + 1e-9; j += pa){ if (hi > M * 0.5) yt.push([j, "+" + D.nz(j, 0)]); else yt.push([-j, "−" + D.nz(j, 0)]); }
+      var A = D.plot(ctx, {L: bx + 30, R: x0 + w0 - (mob ? 74 : 78), T: y0 + 84, B: H - 32, x0: 0, x1: 90, y0: lo, y1: hi, xt: [[0, "0"], [30, "30"], [60, "60"], [90, "90 jours"]], yt: yt}), cm = eq ? D.GREEN : bil > 0 ? D.RED : D.BLUE, nj = on ? st.j : 90; D.T(ctx, "variation de masse (kg)", bx, A.T - 15, {s: 14, w: 800, c: D.INK, a: "left"}); D.line(ctx, [[A.L, A.Y(0)], [A.R, A.Y(0)]], D.MUT, 1.2);
+      if (on && t >= 12) D.line(ctx, [[A.X(0), A.Y(0)], [A.X(90), A.Y(88 * 90 / 32000)]], D.GREEN, 2, [5, 4]); var vis = !on || t >= 8 && t < 12 || t >= 18.5; if (vis){ D.line(ctx, [[A.X(0), A.Y(0)], [A.X(nj), A.Y(bil * nj / 32000)]], cm, 3.2); D.dot(ctx, A.X(nj), A.Y(bil * nj / 32000), cm, 5.5); if (nj >= 89.9) D.T(ctx, eq ? "stable" : si(dm, 1) + " kg", A.X(90) + 11, D.clamp(A.Y(dm), A.T + 2, A.B - 3), {s: 14, w: 800, c: cm, a: "left"}); }
+      V.end();
+      var att = on && t < 7.6, pg = T.tot ? Math.round(T.g * 17 / T.tot * 100) : 0, pl = T.tot ? Math.round(T.l * 37 / T.tot * 100) : 0, cache = on && (t < 10.6 || t >= 12 && t < 21.5); ro.set(0, D.fx(T.tot, 0) + " kJ (≈ " + D.fx(T.tot / 4.184, 0) + " kcal)"); ro.set(1, att ? "?" : si(bil, 0) + " kJ"); ro.set(2, T.tot ? pg + " / " + pl + " / " + D.fx(T.p * 17 / T.tot * 100, 0) + " %" : "—"); ro.set(3, cache ? "?" : "≈ " + si(dm, 1) + " kg");
+      nt("Apports : " + D.fx(T.g, 0) + " g de glucides × 17 + " + D.fx(T.l, 0) + " g de lipides × 37 + " + D.fx(T.p, 0) + " g de protéines × 17 = " + D.fx(T.tot, 0) + " kJ. " + (att ? "Un poids bleu = 2 000 kJ dépensés (organes, chaleur, mouvements)." : eq ? "Autant que la dépense, à 300 kJ près : la masse varie à peine." : bil > 0 ? "L'excès est stocké, surtout en graisse (32 000 kJ par kg)." : "Le corps puise dans ses réserves de glycogène et de graisse.") + " Projection simplifiée.", att ? "" : eq ? "ok" : "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else { st.vol.forEach(function(v){ v[1] += dt / DV; if (v[1] >= 1) st.n[v[0]] = Math.min(9, st.n[v[0]] + 1); }); st.vol = st.vol.filter(function(v){ return v[1] < 1; }); var g = total(st.n).tot; st.E += (g - st.E) * Math.min(1, dt * 7); if (Math.abs(g - st.E) < 1) st.E = g; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b4-c07-bilan> */
 
 /* <v8 b4-c07-plante> */
 (function(){

@@ -496,7 +496,7 @@ SFA.sim({
       [7.2, "On continue de remplir"],
       [9.4, [["À mi-hauteur : un "], ["hexagone", CR]], ["l'eau touche les 6 faces : 6 côtés égaux", "6 faces touchées, 6 côtés égaux"]],
       [13.4, "On penche le cube"],
-      [15.8, [["Posé à plat : un "], ["carré", CR]], ["l'eau ne touche plus que 4 faces"]],
+      [15.8, [["Posé à plat : un "], ["carré", CR]], ["la surface ne touche plus que 4 faces"]],
       [19.4, [["Un côté par face : "], ["6 au plus", CR]], ["triangle, carré, pentagone ou hexagone, jamais plus", "jamais plus de 6 côtés"]]];
     /* ---- démo : tout l'état vient du temps ; cube à demi plein : le plan passe par le centre, quelle que soit l'inclinaison ---- */
     function drive(t){ var s = t < 13.4 ? 1 : t < 19.4 ? 1 - D.ease(D.u(t, 13.6, 15.7)) : D.ease(D.u(t, 19.6, 22)), d = t < 9.4 ? (tour && t < 1 ? D.lerp(1.5, 0.3, D.ease(t)) : va(t, [[tour ? 1 : 0, 0.3], [3.4, 0.8], [7.2, 0.95], [9.4, 1.5]])) : (2 * s + 1) / 2;

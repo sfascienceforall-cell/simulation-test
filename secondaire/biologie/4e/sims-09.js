@@ -322,48 +322,74 @@ X.M = M; X.Q = Q;
   B4.comp = {A:"T", T:"A", G:"C", C:"G"};
 })();
 
+/* <v8 b4-c09-transcription> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « manuel » : la bulle de transcription au trait, l'ARN qui s'écrit face au brin matrice et sort de l'enzyme ; les quatre règles d'appariement se complètent en haut, tout le gène se compare à l'ARNm en bas */
+var M = D.M, H = 620, TF = 25.5;
 SFA.sim({
   id:"b4-c09-transcription", ch:"c09", tag:"Classique · animation",
   titre:"Transcription : de l'ADN à l'ARN messager",
-  resume:"Fais avancer l'ARN polymérase : le brin matrice est copié en ARNm, où T devient U.",
-  but:"Choisis un gène et déplace la position de l'ARN polymérase. Lis les trois brins : codant, matrice et ARNm.",
+  resume:"Fais avancer l'ARN polymérase : le brin matrice est copié en ARNm, où U remplace T.",
+  but:"Glisse l'ARN polymérase le long du gène, ou touche une lettre en bas. Lis les trois brins : codant, matrice et ARNm. Cache le brin matrice et retrouve-le.",
   aRetenir:"L'ARN polymérase lit le brin matrice de l'ADN (3' → 5') et fabrique un ARN messager complémentaire (5' → 3'), avec U à la place de T. L'ARNm a donc la même séquence que le brin codant (non transcrit), U au lieu de T. L'ARNm quitte ensuite le noyau par les pores.",
   piege:"L'ARN contient de l'uracile (U), jamais de thymine (T). La transcription copie un seul des deux brins (le brin matrice), sur la région du gène seulement, pas tout l'ADN.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:.7});
-    var gene = k.select("Gène", [["hbb","β-globine (début du gène)"],["art","Gène court n° 1"],["art2","Gène court n° 2"]], "hbb");
-    var pos = k.slider("Position de l'ARN polymérase", 0, 39, 1, 8, "bases");
-    var showT = k.toggle("Afficher le brin matrice", true);
-    var ro = k.readouts(["Bases transcrites", "ARNm déjà formé", "Brin lu par l'enzyme"]);
-    var nt = k.note("", "");
-    var lp = k.loop(function(dt){ var n = B4.GENES[gene.value].s.length; var v = Math.min(n, pos.value + dt * 4); pos.set(Math.round(v * 10) / 10); if (v >= n) lp.pause(); k.redraw(); });
-    k.button("▶ Animer", function(){ if (pos.value >= B4.GENES[gene.value].s.length) pos.set(0); lp.play(); }, true);
-    k.button("❚❚ Pause", function(){ lp.pause(); });
-    var COL = {A:"#2e6b55", T:"#b42318", G:"#1e3f8f", C:"#B45309", U:"#5B21B6"};
-    k.draw(function(){
-      c.clear(); var W = c.W, H = c.H, cs = B4.GENES[gene.value].s, n = cs.length, p = Math.min(n, Math.floor(pos.value + 1e-6)), vis = 13, cw = Math.min(30, (W - 30) / vis);
-      var off = Math.max(0, Math.min(n - vis, p - 8)), x0 = (W - cw * vis) / 2;
-      var y1 = H * 0.14, y2 = y1 + cw + 10, y3 = H * 0.62;
-      function cell(x, y, b, fill){ B4.rr(c, x + 1, y, cw - 2, cw - 2, 4, fill ? COL[b] : "#f1f5f9", fill ? null : "#cbd5e1", 1); if (fill) B4.txt(c, b, x + cw / 2, y + (cw - 2) / 2, "#fff", Math.min(15, cw * 0.55)); }
-      B4.txt(c, "Brin codant (non transcrit) 5' → 3'", x0, y1 - 12, "#5f6b7a", 12, "left");
-      if (showT.value) B4.txt(c, "Brin matrice (transcrit) 3' → 5'", x0, y2 + cw + 12, "#5f6b7a", 12, "left");
-      B4.txt(c, "ARNm en cours de formation 5' → 3'", x0, y3 - 14, B4.pal.violet, 12, "left");
-      for (var i = 0; i < vis; i++){
-        var j = off + i; if (j >= n) break; var b = cs[j], x = x0 + i * cw;
-        cell(x, y1, b, true); if (showT.value) cell(x, y2, B4.comp[b], true);
-        if (showT.value) S.draw.line(c, x + cw / 2, y1 + cw - 2, x + cw / 2, y2, "#cbd5e1", 1.5);
-        cell(x, y3, b === "T" ? "U" : b, j < p);
-      }
-      var rx = x0 + (Math.min(Math.max(p - off, 0), vis)) * cw;
-      B4.ell(c, rx, y1 + cw + 4, cw * 1.1, cw * 1.5, "rgba(244,197,66,.3)", B4.pal.amber, 2.5);
-      B4.txt(c, "ARN polymérase ↑", Math.max(60, Math.min(W - 60, rx)), y3 + cw + 12, B4.pal.amber, 12);
-      var m = cs.slice(0, p).replace(/T/g, "U");
-      ro.set(0, p + " / " + n); ro.set(1, p ? (m.length > 16 ? "…" + m.slice(-16) : m) : "—"); ro.set(2, "matrice (3' → 5')");
-      nt.set(p === 0 ? "L'ARN polymérase est au début du gène. Elle va lire le brin matrice." : p >= n ? "Fin de la transcription : l'ARNm " + m + " est identique au brin codant, avec U à la place de T. Il quitte le noyau." : "Chaque base du brin matrice est lue : A→U, T→A, G→C, C→G. L'ARNm formé : " + m + ". Compare-le au brin codant (même séquence, U au lieu de T).", p >= n ? "ok" : "");
-    });
-    gene.el.addEventListener("change", function(){ pos.el.max = B4.GENES[gene.value].s.length; pos.set(Math.min(pos.value, pos.el.max)); k.redraw(); });
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), T0 = 0, G = {}, bas = null, p = 8, auto = false;
+    var gene = k.select("Gène", [["hbb", "β-globine (début du gène)"], ["art", "Gène court n° 1"], ["art2", "Gène court n° 2"]], "hbb", function(){ stop(); pos.el.max = N(); auto = false; aller(Math.min(pos.value, N())); });
+    var pos = k.slider("Position de l'ARN polymérase", 0, 39, 1, 8, "bases", function(){ stop(); auto = false; p = pos.value; }), showT = k.toggle("Afficher le brin matrice", true, function(){ stop(); });
+    var demo = D.demo(k, function(){ gene.set("hbb"); pos.el.max = 39; showT.set(true); auto = false; }); k.button("Transcrire jusqu'au bout", function(){ stop(); if (p >= N() - 0.01) p = 0; auto = true; });
+    var ro = k.readouts(["Bases transcrites", "ARNm déjà formé", "Brin lu par l'enzyme"]), nt = D.note(k);
+    function sq(){ return B4.GENES[gene.value].s; } function N(){ return sq().length; } function aller(v){ p = D.clamp(v, 0, N()); pos.set(Math.round(p)); } function stop(){ if (demo.on){ var z = Math.round(etat(demo.t).p); demo.stop(); p = z; pos.set(z); } }
+    function ar(b){ return {A:"U", T:"A", G:"C", C:"G"}[b]; }   /* lettre de l'ARN posée face à la lettre b du brin matrice */
+    /* démo : p = nombre de lettres transcrites, o = ouverture de la bulle */
+    function etat(t){ var K = [[0, 17], [3.3, 20.6], [3.3001, 0], [5.8, 0], [9.9, 4], [10.4, 4.15], [11.8, 4.9], [13.2, 5.9], [13.8, 7], [19.6, 39], [40, 39]], i = 1; while (i < K.length - 1 && K[i][0] < t) i++; return {p:D.lerp(K[i - 1][1], K[i][1], D.u(t, K[i - 1][0], K[i][0])), o:t < 3.3 ? 1 : D.ease(D.u(t, 3.5, 5.4))}; }
+    var TI = [[0, ""], [3.3, "L'ADN s'ouvre", "une enzyme, l'ARN polymérase, sépare les deux brins"], [5.8, [["Elle lit un seul "], ["brin", "BL"]], "et pose une lettre d'ARN en face de chaque lettre"], [10, [["Face à "], ["A", "BL"], [", elle pose "], ["U", "RO"]], "il n'y a jamais de T dans l'ARN"], [13.3, "Jusqu'au bout du gène"], [19.8, [["Presque : "], ["U remplace T", "RO"]], ["toutes les autres lettres sont celles du brin codant", "les autres lettres ne changent pas"]]];
+    c.pointer(function(type, e){ var q = V.pt(e), sc = q.y > 150 && q.y < 416, L = G.L && G.L.filter(function(l){ return Math.abs(q.x - l[0]) < l[2] / 2 && Math.abs(q.y - l[1] - 10) < 22; })[0]; if (type === "move"){ c.cv.style.cursor = sc ? "ew-resize" : L ? "pointer" : "default"; return; }
+      if (type === "down"){ if (sc){ stop(); auto = false; bas = {x:q.x, p:p}; } else if (L){ stop(); auto = false; aller(L[3] + 1); } } else if (type === "drag" && bas){ p = D.clamp(bas.p + (q.x - bas.x) / G.pas, 0, N()); pos.set(Math.round(p)); } else if (type === "up" && bas){ bas = null; aller(Math.round(p)); } });
+    c.cv.style.touchAction = "pan-y";
+    function sm(u){ return D.ease(u); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, E = on ? etat(t) : {p:p, o:1}, z = E.p, s = sq(), n = s.length, q0 = on && t < 3.3, h = D.titre(t, TI), fin = z >= n - 0.01, i, j, lu = Math.min(n, Math.floor(z + 1e-6));
+      M.page(ctx, W, H); var der = lu > 0 ? D.clamp(Math.floor(z - 1e-6), 0, n - 1) : 0, act = z > 0 ? der : 0, ml = B4.comp[s[act]];
+      if (q0){ var aq = D.u(t, 0, 0.3); ctx.save(); ctx.globalAlpha *= aq; M.T(ctx, "L'ARN : une copie exacte", 20, 32, {s:mob ? 25 : 29, st:"b"}); M.T(ctx, "du gène ?", 20, mob ? 62 : 65, {s:mob ? 25 : 29, st:"b"}); ctx.restore(); }
+      else if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, fin ? [["Même texte, mais "], ["U remplace T", "RO"]] : z < 0.01 ? "L'enzyme est au début du gène" : [["Face à "], [showT.value ? ml : "?", "BL"], [", elle pose "], [ar(ml), ar(ml) === "U" ? "RO" : "OR"]], fin ? ["les " + n + " lettres du brin codant, recopiées en ARNm", n + " lettres recopiées en ARNm"] : lu + (lu > 1 ? " lettres" : " lettre") + " sur " + n + (lu > 1 ? " transcrites" : " transcrite"));
+      /* ---- les quatre règles : chacune apparaît à sa première utilisation ---- */
+      var RG = ["T", "A", "C", "G"], vus = {}; for (j = 0; j < (q0 ? 0 : lu); j++) vus[B4.comp[s[j]]] = 1; if (!q0 && z > 0) vus[ml] = 1; var es = mob ? 22.5 : 30, ew = (W - 30) / 4; RG.forEach(function(b, i){ var cc = !q0 && z > 0 && !fin && b === ml, x = 15 + ew * (i + 0.5), v = vus[b] || fin; ctx.save(); ctx.globalAlpha *= cc || fin ? 1 : v ? 0.55 : 0.38; M.eq(ctx, [[b, "BL"], ["\u2009→\u2009", "GR"], [v ? ar(b) : "?", v ? (b === "A" ? "RO" : "OR") : "GR"]], x, 112, {s:cc ? es * (mob ? 1.08 : 1.14) : es}); ctx.restore(); if (cc) M.line(ctx, [[x - ew * 0.34, 134], [x + ew * 0.34, 134]], "EN", 1.6); });
+      /* ---- la bulle ---- */
+      var nb = mob ? 15 : 18.5, pas = G.pas = (W - 20) / nb, place = mob ? 10.6 : 13.2, off = D.clamp(z - place, mob ? -7 : -8.5, 99), yC = 290, yM = 326, hy = 7.5, ls = mob ? 17.5 : 19.5; function X(j){ return 10 + (j - off + 0.5) * pas; }
+      function ou(j){ return E.o * sm((j - (z - 10)) / 2.6) * (1 - sm((j - (z + 0.1)) / 2.2)); } function yc(j){ return yC - 64 * ou(j); } function ym(j){ return yM + 34 * ou(j); }
+      var a = Math.floor(off) - 2, b = Math.ceil(off + nb) + 2, PC = [], PM = []; for (j = a; j <= b; j += 0.25){ PC.push([X(j), yc(j) - 14]); PM.push([X(j), ym(j) + 14]); }
+      /* enzyme */
+      var ex = X(z - 3.8), ey = 296, erx = pas * 5.9, ery = 92; function blob(x){ for (var i = 0; i <= 60; i++){ var th = i / 60 * 6.2832, r = 1 + 0.045 * Math.cos(3 * th + 0.6) + 0.02 * Math.cos(5 * th); x[i ? "lineTo" : "moveTo"](ex + erx * r * Math.cos(th), ey + ery * r * Math.sin(th)); } x.closePath(); }
+      ctx.save(); ctx.globalAlpha *= q0 ? 1 : on ? D.u(t, 3.3, 3.9) : 1; M.zone(ctx, blob, "VE", 0.10); D.raw(ctx, function(){ ctx.beginPath(); blob(ctx); ctx.strokeStyle = M.col(ctx, "VE"); ctx.lineWidth = 1.6; ctx.stroke(); }); ctx.restore();
+      M.T(ctx, "ARN polymérase", D.clamp(ex, 70, W - 70), ey + ery + 17, {s:16, c:"VE", a:"center", st:"i"});
+      /* ARN sorti de l'enzyme : trajet du brin après l'hybride */
+      var jh = z - hy, xh = X(jh), yh = yM + 34 - 36, TR = [[xh, yh], [xh - pas * 0.5, yh - 3], [xh - pas * 1.0, yh - 22], [xh - pas * 1.35, yh - 58], [xh - pas * 1.7, yh - 98], [xh - pas * 2.3, yh - 124], [xh - pas * 3.2, yh - 133], [xh - pas * 40, yh - 133]], SL = [0], PP = [];
+      (function(){ var i, u, q; for (i = 0; i < TR.length - 2; i++) for (u = 0; u < 1; u += 0.1){ var A = TR[Math.max(0, i - 1)], B = TR[i], C = TR[i + 1], Dd = TR[i + 2]; if (i === TR.length - 3) Dd = [C[0] - pas, C[1]]; q = [0, 1].map(function(d){ return 0.5 * (2 * B[d] + (C[d] - A[d]) * u + (2 * A[d] - 5 * B[d] + 4 * C[d] - Dd[d]) * u * u + (-A[d] + 3 * B[d] - 3 * C[d] + Dd[d]) * u * u * u); }); PP.push(q); } PP.push(TR[6], TR[7]); for (i = 1; i < PP.length; i++) SL.push(SL[i - 1] + Math.hypot(PP[i][0] - PP[i - 1][0], PP[i][1] - PP[i - 1][1])); })();
+      function sortie(d){ d *= pas * 0.92; var i = 1; while (i < SL.length - 1 && SL[i] < d) i++; var u = (d - SL[i - 1]) / (SL[i] - SL[i - 1]), A = PP[i - 1], B = PP[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, dx = (B[0] - A[0]) / L, dy = (B[1] - A[1]) / L; return [D.lerp(A[0], B[0], u), D.lerp(A[1], B[1], u), -dy, dx]; }
+      function pr(j){ if (j >= jh) return [X(j), ym(j) - 36, 0, -1]; return sortie(jh - j); }
+      var PR = [], fj = z; if (z > 0.02){ for (j = -0.5; j <= z - 0.5 + 0.001; j += 0.125){ var q = pr(j); if (q[0] > -40) PR.push([q[0] + q[2] * 14, q[1] + q[3] * 14]); } }
+      function bord(x){ return D.clamp((Math.min(x, W - x) - 10) / 14, 0, 1); }
+      /* brins : l'ARN passe derrière le brin codant */
+      if (PR.length > 1) M.line(ctx, PR, "OR", 2.6); M.line(ctx, PC, "EN", 2.4); M.line(ctx, PM, "BL", 2.4);
+      for (j = a; j <= b; j++){ var x = X(j), yy = yc(j), y2 = ym(j), o = ou(j), dg = j >= 0 && j < n; if (o < 0.3) M.line(ctx, [[x, yy + (dg ? 11 : -10)], [x, y2 - (dg ? 11 : -10)]], dg ? "GR" : "CL", 1.3); if (!dg || x < 12 || x > W - 12) continue; ctx.save(); ctx.globalAlpha *= bord(x); M.T(ctx, s[j], x, yy, {s:ls, st:"b", a:"center"}); M.T(ctx, showT.value ? B4.comp[s[j]] : "?", x, y2, {s:ls, st:"b", c:showT.value ? "BL" : "CL", a:"center"}); ctx.restore(); }
+      [["5′", -0.95, 0, "EN"], ["3′", -0.95, 1, "BL"], ["3′", n - 0.05, 0, "EN"], ["5′", n - 0.05, 1, "BL"]].forEach(function(e){ var x = X(e[1]); if (x > 14 && x < W - 14) M.T(ctx, e[0], x, e[2] ? ym(e[1]) : yc(e[1]), {s:14.5, c:e[3], a:"center"}); });
+      /* lettres de l'ARN : la dernière arrive d'en bas à droite */
+      for (j = 0; j < z - 0.02 && j < n; j++){ var u = D.ease(D.u(z - j, 0, 0.75)), q = pr(j), al = 1, r = ar(B4.comp[s[j]]); if (q[0] < 12) continue; if (j < jh) al = 1 - D.u(q[1], yh - 84, yh - 70) * (1 - D.u(q[1], yh - 26, yh - 8)); var lx = q[0] + (1 - u) * pas * 2.2, ly = q[1] - (1 - u) * 20; ctx.save(); ctx.globalAlpha *= al * D.clamp(u * 3, 0, 1) * bord(q[0]); if (j >= jh && u > 0.95) M.line(ctx, [[q[0], q[1] + 11], [q[0], q[1] + 25]], "GR", 1.3); M.T(ctx, r, lx, ly, {s:ls, st:"b", c:r === "U" && !q0 ? "RO" : "OR", a:"center"}); ctx.restore(); }
+      if (jh > 3.4) M.T(ctx, "ARNm", Math.max(20, xh - pas * 6), yh - 159, {s:16, c:"OR", st:"i"}); if (z > 0.5 && jh <= 3.4){ var q5 = pr(-0.5); M.T(ctx, "5′", q5[0] - 13, q5[1] - 2, {s:14.5, c:"OR", a:"center"}); }
+      if (!on && !bas){ M.poi(ctx, ex, ey + ery * 0.95, "VE", 7, T0); }
+      /* ---- tout le gène, puis l'ARNm dessous ---- */
+      var par = n > 18 ? 15 : 9, lg = Math.ceil(n / par), pb = Math.min((W - 44) / (par + (par / 3 - 1) * 0.35), 34), sb = mob ? (par > 9 ? 16.5 : 20) : par > 9 ? 19 : 23, hl = par > 9 ? 51 : 64, yb = par > 9 ? 462 : 474, x0 = (W - pb * (par + (par / 3 - 1) * 0.35)) / 2; G.L = []; M.line(ctx, [[20, 430], [W - 20, 430]], "CL", 1);
+      for (j = 0; j < n; j++){ var l = Math.floor(j / par), i2 = j % par, xx = x0 + pb * (i2 + 0.5 + Math.floor(i2 / 3) * 0.35), y = yb + l * hl, dif = s[j] === "T", ok = j < lu || fin; G.L.push([xx, y, pb, j]); if (fin && dif && !q0) (function(xx, y){ M.zone(ctx, function(x){ D.rr(x, xx - pb * 0.46, y - sb * 0.66, pb * 0.92, sb * 2.45, 5); }, "RO", 0.15); })(xx, y); M.T(ctx, s[j], xx, y, {s:sb, c:dif && fin && !q0 ? "RO" : "EN", a:"center", st:"b"}); if (q0) continue; if (ok) M.T(ctx, dif ? "U" : s[j], xx, y + sb * 1.13, {s:sb, c:dif ? "RO" : "OR", a:"center", st:"b"}); else if (j === lu) M.line(ctx, [[xx - 6, y + sb * 1.6], [xx + 6, y + sb * 1.6]], "OR", 2); }
+      if (q0) for (i = 0; i < lg; i++) M.T(ctx, "?", W / 2, yb + i * hl + sb * 1.13, {s:sb + 2, c:"OR", a:"center", st:"b"});
+      M.leg(ctx, W, 444 + (lg < 3 ? 2 : 0), [], 15); M.leg(ctx, W, 606, [["brin codant", "EN"], ["brin matrice", "BL"], ["ARNm", "OR"]], mob ? 15 : 16);
+      V.end(); var m = s.slice(0, lu).replace(/T/g, "U"); ro.set(0, lu + " / " + n); ro.set(1, q0 ? "?" : lu ? (m.length > 16 ? "…" + m.slice(-16) : m) : "—"); ro.set(2, "matrice (3′ → 5′)");
+      nt(q0 ? "L'ARN polymérase avance sur le gène et fabrique un brin d'ARN." : lu === 0 ? "L'ARN polymérase est au début du gène : elle ouvre l'ADN et va lire le brin matrice." : fin ? "Fin de la transcription : l'ARNm " + m + " a la même séquence que le brin codant, avec U à la place de T. Il quitte ensuite le noyau." : "Face à chaque lettre du brin matrice : A → U, T → A, G → C, C → G. ARNm formé : " + m + ".", ""); }
+    k.draw(render); k.loop(function(){ var dt = Math.min(tick(), 0.4); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } else if (auto){ p = Math.min(N(), p + dt * 3); pos.set(Math.round(p)); if (p >= N()) auto = false; } render(); }).play();
   }
 });
+})();
+/* </v8 b4-c09-transcription> */
 
 /* <v8 b4-c09-traduction> */
 (function(){

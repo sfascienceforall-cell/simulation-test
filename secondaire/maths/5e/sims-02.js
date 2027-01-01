@@ -415,7 +415,7 @@ SFA.sim({
   titre:"L'escalier et la boule de neige",
   resume:"Ajouter 2 à chaque marche ou multiplier par 1,2 à chaque tour : l'escalier mène longtemps, puis la boule de neige passe devant.",
   but:"Attrape la boule (ou le marcheur) et fais avancer les deux suites en même temps. Change u₀, la raison r de l'escalier, la raison q de la boule et le dernier rang N. Glisse la maquette pour la tourner. Sur le graphique, glisse le premier point pour changer u₀.",
-  aRetenir:"Arithmétique : uₙ = u₀ + n·r, somme de u₀ à u_N = (N + 1)(u₀ + u_N)/2. Géométrique : uₙ = u₀·qⁿ, somme = u₀(q^(N+1) − 1)/(q − 1) si q ≠ 1. Avec q > 1, la suite géométrique finit toujours par dépasser la suite arithmétique.",
+  aRetenir:"Arithmétique : uₙ = u₀ + n·r, somme de u₀ à u_N = (N + 1)(u₀ + u_N)/2. Géométrique : uₙ = u₀·qⁿ, somme = u₀(q^(N+1) − 1)/(q − 1) si q ≠ 1. Avec q > 1 et u₀ > 0, la suite géométrique finit toujours par dépasser la suite arithmétique.",
   piege:"De u₀ à u_N il y a N + 1 termes mais seulement N raisons. « Augmente de 5 % » signifie q = 1,05, pas q = 5.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, drag = "", orb = Q.orbite(c);

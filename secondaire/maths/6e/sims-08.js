@@ -593,7 +593,7 @@ SFA.sim({
       [12.8, [["Au milieu : "], ["73 billes", "#1a5fa8"], [", "], ["70 prévues", VE]], ["en vert, le nombre de billes prévu par le calcul", "en vert, le nombre prévu"]],
       [16.6, "On compte les chemins vers le milieu"],
       [19.7, [["70 chemins", VE], [" au milieu, 1 seul au bord"]], ["une bille a 70 fois plus de chances d'aller au milieu qu'à un bord", "70 fois plus de chances qu'à un bord"]],
-      [23, "Oui : presque toujours une cloche", ["plus il y a de billes, plus on s'approche de la prévision", "plus de billes : plus près de la prévision"]]];
+      [23, "Oui : presque toujours une cloche", ["plus il y a de billes, plus les proportions sont proches du calcul", "plus de billes : proportions plus proches"]]];
     /* tous les chemins vers la case j */
     var CH = {}; function chemins(j){ if (CH[j]) return CH[j]; var L = [], m, i; for (m = 0; m < 256; m++){ var q = [], s = 0; for (i = NR - 1; i >= 0; i--){ q.push(m >> i & 1); s += m >> i & 1; } if (s === j) L.push(q); } return (CH[j] = L); }
     c.pointer(function(type, z){ var q = V.pt(z), g = G.g; if (!g) return; var tr = Math.abs(q.x - g.cx) < 80 && q.y > 90 && q.y < 152, cs = q.y > g.yc - 6 && q.y < H - 8 ? Math.floor((q.x - g.cx) / g.cw + 4.5) : -1, bon = cs >= 0 && cs <= 8;
@@ -604,7 +604,7 @@ SFA.sim({
       var th = n.map(function(z, j){ return C(NR, j) * Math.pow(P, j) * Math.pow(1 - P, NR - j); }), nT = on ? 256 : tot, mx = 0; n.forEach(function(v, j){ if (v > n[mx]) mx = j; });
       var vert = !on || t >= 12.8, si = sel;
       if (on) D.head(ctx, W, h[1], h[2] || "", null, D.u(t, h[0], h[0] + 0.3)); else if (sel != null) D.head(ctx, W, [[C(NR, sel) + (C(NR, sel) > 1 ? " chemins" : " chemin"), VE], [" vers la case " + sel]], [sel + " pas" + " à droite sur 8 : C(8 ; " + sel + ") = " + C(NR, sel), "C(8 ; " + sel + ") = " + C(NR, sel)]); else if (!tot) D.head(ctx, W, "La planche est vide", ["clique la trémie pour lâcher dix billes", "clique la trémie, en haut"]);
-      else D.head(ctx, W, [["Case " + mx + " : "], [n[mx] + (n[mx] > 1 ? " billes" : " bille"), "#1a5fa8"], [", "], [D.nz(th[mx] * tot, th[mx] * tot < 10 ? 1 : 0) + (th[mx] * tot < 2 ? " prévue" : " prévues"), VE]], tot < 60 ? ["avec peu de billes, le hasard s'écarte beaucoup de la prévision", "peu de billes : gros écarts"] : P !== 0.5 ? ["p = " + D.nz(P, 2) + " : la cloche se décale " + (P > 0.5 ? "vers la droite" : "vers la gauche"), "la cloche se décale"] : ["plus il y a de billes, plus on s'approche de la prévision", "plus de billes : plus près de la prévision"]);
+      else D.head(ctx, W, [["Case " + mx + " : "], [n[mx] + (n[mx] > 1 ? " billes" : " bille"), "#1a5fa8"], [", "], [D.nz(th[mx] * tot, th[mx] * tot < 10 ? 1 : 0) + (th[mx] * tot < 2 ? " prévue" : " prévues"), VE]], tot < 60 ? ["avec peu de billes, le hasard s'écarte beaucoup de la prévision", "peu de billes : gros écarts"] : P !== 0.5 ? ["p = " + D.nz(P, 2) + " : la cloche se décale " + (P > 0.5 ? "vers la droite" : "vers la gauche"), "la cloche se décale"] : ["plus il y a de billes, plus les proportions sont proches du calcul", "plus de billes : proportions plus proches"]);
       /* ---- planche : panneau, cadre d'aluminium ---- */
       var x0 = 10, y0 = 92, w0 = W - 20, h0 = H - y0 - 10, cx = W / 2, cw = (w0 - 30) / 9, yh = 150, dy = 25.5, yc = yh + NR * dy + 6, yb = H - 66, RB = (cw - 4) / (mob ? 7.05 : 9.05), RP = mob ? 3.1 : 3.8; G.g = {cx:cx, cw:cw, yc:yc};
       var X = function(r, q){ return cx + (q - r / 2) * cw; }, Yp = function(r){ return yh + 10 + r * dy; }, off = RB + RP;

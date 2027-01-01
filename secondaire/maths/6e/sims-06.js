@@ -563,7 +563,7 @@ SFA.sim({
   id:"m6-c06-melange", ch:"c06", tag:"Modélisation",
   titre:"Fabriquer un alliage avec trois fournisseurs",
   resume:"Trois silos, une cuve, trois jauges à remplir : chaque métal donne une équation, et le système donne les kilogrammes de A, de B et de C.",
-  but:"Un alliage contient du cuivre, du zinc et de l'étain ; trois alliages A, B et C sont disponibles. Glisse les repères des jauges pour choisir la recette : le système 3 × 3 donne les masses a, b et c à prendre dans chaque silo. Glisse la maquette pour la tourner.",
+  but:"Un alliage contient du cuivre, du zinc et de l'étain ; trois alliages A, B et C sont disponibles (compositions inventées pour l'exemple). Glisse les repères des jauges pour choisir la recette : le système 3 × 3 donne les masses a, b et c à prendre dans chaque silo. Glisse la maquette pour la tourner.",
   aRetenir:"Mettre en équation : une équation par métal (cuivre, zinc, étain) et trois inconnues (a, b, c : les kilogrammes de A, de B et de C). En additionnant les trois équations, on retrouve a + b + c = masse totale. La solution n'est réalisable que si a, b et c sont positifs ou nuls : on ne peut pas « retirer » du B.",
   piege:"Une solution mathématique n'est pas toujours une solution physique : si une inconnue est négative, le système a bien une solution, mais le mélange est impossible à fabriquer.",
   build:function(k, S){

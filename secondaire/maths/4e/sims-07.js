@@ -387,6 +387,8 @@ SFA.sim({
 var D = SFA.LX8;
 /* refonte du 01/01/2027, style « page de manuel » : l'équation en grand, le cercle et la courbe coupés par la même droite ; un point fait le tour et trouve les solutions */
 var M = D.M, H = 620, PI = Math.PI;
+/* question de départ en grand : une ligne si elle tient, sinon deux */
+function question(ctx, W, L){ var s = W < 420 ? 27 : 30, j = L.join(" "); if (M.w(ctx, j, s, "b") <= W - 40) M.T(ctx, j, 20, 40, {s:s, st:"b"}); else { while (Math.max(M.w(ctx, L[0], s, "b"), M.w(ctx, L[1], s, "b")) > W - 40) s -= 0.5; M.T(ctx, L[0], 20, 27, {s:s, st:"b"}); M.T(ctx, L[1], 20, 59, {s:s, st:"b"}); } }
 SFA.sim({
   id:"m4-c07-equation-trigo", ch:"c07", tag:"Manipuler",
   titre:"Résoudre sin x = a, cos x = a ou tan x = a",
@@ -395,22 +397,23 @@ SFA.sim({
   aRetenir:"Sur un tour : sin x = a a deux solutions, x₁ et π − x₁ (une seule pour a = ±1, aucune si |a| > 1). cos x = a : x₁ et 2π − x₁. tan x = a : x₁ et x₁ + π. On ajoute ensuite 2kπ (ou kπ pour tan), avec k entier.",
   piege:"La calculatrice ne donne qu'UNE solution. Il faut chercher l'autre sur le cercle. Et mets la calculatrice en radians ou en degrés selon l'unité voulue !",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 24, T0 = 0, G = {h:[]}, drag = null, a = 0.5, xm = 0;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {h:[]}, drag = null, a = 0.5, xm = 0;
     var fn = k.seg("Équation", [["sin", "sin x = a"], ["cos", "cos x = a"], ["tan", "tan x = a"]], "sin", stop), as = k.slider("Valeur a", -1.5, 1.5, 0.05, 0.5, "", function(){ stop(); a = +as.value; });
     function exact(v){ return function(){ stop(); if (fn.value === "tan") fn.set("sin"); as.set(Math.round(v * 20) / 20); a = v; }; }
     k.button("a = √2/2", exact(Math.SQRT1_2)); k.button("a = √3/2", exact(Math.sqrt(3) / 2));
     var demo = D.demo(k, function(){ fn.set("sin"); drive(0); }), ro = k.readouts(["Équation", "Solution x₁", "Solution x₂", "Solutions dans ℝ"]), nt = D.note(k);
     function stop(){ if (demo.on){ a = Math.round(a * 20) / 20; as.set(a); } demo.stop(); }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
-    function drive(t){ a = va(t, [[0, 0.5], [12.7, 0.5], [14.5, 1], [17.6, 1], [18.8, 1.3], [20.2, 1.3], [22, 0.5]]); as.set(Math.round(a * 20) / 20);
-      xm = t < 2.5 ? 2 * PI * t / 2.5 : t < 12.6 ? va(t, [[2.5, 0], [3.5, PI / 6], [7.4, PI / 6], [9.1, 5 * PI / 6]]) : t < 19 ? PI - Math.asin(Math.min(1, a)) : t < 22 ? Math.asin(Math.min(1, a)) : va(t, [[22.2, PI / 6], [23.8, 0]]); }
-    var TI = [[0, "Combien d'angles ont 0,5 pour sinus ?"],
-      [3.5, [["Premier angle : "], ["*x* = π/6", "RO"]], ["la hauteur du point vaut 0,5 ; la calculatrice donne celui-là", "c'est celui de la calculatrice"]],
-      [7.4, "On continue le tour"],
+    function drive(t){ a = va(t, [[0, 0.5], [12.6, 0.5], [14.5, 1], [17.5, 1], [18.3, 1.3], [20.8, 1.3], [21.6, 0.5]]); as.set(Math.round(a * 20) / 20);
+      xm = t < 2.5 ? 2 * PI * t / 2.5 : va(t, [[2.5, 0], [3.5, PI / 6], [7.4, PI / 6], [9.2, 5 * PI / 6]]); }
+    var TI = [[0, ["Combien d'angles", "ont 0,5 pour sinus ?"]],
+      [3.5, [["Premier angle : "], ["*x* = π/6", "RO"]], "c'est celui de la calculatrice"],
+      [7.4, [["Deuxième angle : "], ["*x* = ?", "GR"]], "on continue le tour"],
       [9.2, [["Deuxième angle : "], ["*x* = 5π/6", "RO"]], ["même hauteur, de l'autre côté : π − π/6 = 5π/6", "de l'autre côté : π − π/6 = 5π/6"]],
-      [12.5, "On monte la droite"],
-      [14.6, [["Hauteur 1 : "], ["un seul angle", "RO"]], ["*x* = π/2, tout en haut du cercle"]],
-      [17.5, [["Deux angles", "RO"], [", un seul ou aucun"]], ["sur un tour, tout dépend de la hauteur de la droite", "tout dépend de la hauteur"]]];
+      [12.6, "On monte la droite"],
+      [14.5, [["Hauteur 1 : "], ["un seul angle", "RO"]], "tout en haut du cercle"],
+      [17.5, [["Hauteur 1,3 : "], ["aucun angle", "RO"]], ["la droite passe au-dessus du cercle"]],
+      [20.8, [["Deux angles", "RO"], [" par tour"]], "*x* = π/6 et *x* = 5π/6 ont la même hauteur, 0,5"]];
     c.pointer(function(type, q){ var p = V.pt(q), b = null, bd = 30; G.h.forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; b = h[0]; } }); if (!b && G.A && p.x > G.A.L && Math.abs(p.y - G.A.Y(a)) < 14 && p.y > G.A.T - 14) b = "g";
       if (type === "move"){ c.cv.style.cursor = b ? "grab" : "default"; return; } if (type === "down" && b){ stop(); drag = b; }
       if (type === "drag" && drag){ var v = drag === "g" ? G.A.iy(p.y) : drag === "v" ? (p.x - G.cx) / G.r : (G.cy - p.y) / G.r; a = D.clamp(Math.round(v * 20) / 20, -1.5, 1.5); as.set(a); } if (type === "up") drag = null; });
@@ -419,17 +422,17 @@ SFA.sim({
     function exa(x){ return Math.abs(x / PI * 12 - Math.round(x / PI * 12)) < 1e-6; }
     function sols(f){ var L = [], x; if (f === "tan"){ x = Math.atan(a); L = [x, x + PI]; } else if (Math.abs(a) <= 1 + 1e-12){ x = f === "sin" ? Math.asin(D.clamp(a, -1, 1)) : Math.acos(D.clamp(a, -1, 1)); L = f === "sin" ? [x, PI - x] : [x, 2 * PI - x]; }
       L = L.map(function(s){ s = (s % (2 * PI) + 2 * PI) % (2 * PI); return 2 * PI - s < 1e-9 ? 0 : s; }).sort(function(p, q){ return p - q; }); return L.length === 2 && Math.abs(L[0] - L[1]) < 1e-9 ? [L[0]] : L; }
-    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, hd = D.titre(t, TI), mob = W < 420, f = fn.value, tan = f === "tan", L = sols(f), nb = L.length, F = function(x){ return f === "sin" ? Math.sin(x) : f === "cos" ? Math.cos(x) : Math.tan(x); }, r2 = Math.abs(Math.abs(a) - Math.SQRT1_2) < 1e-9 ? "2" : Math.abs(Math.abs(a) - Math.sqrt(3) / 2) < 1e-9 ? "3" : null, sa = r2 ? (a < 0 ? "−" : "") + "√" + r2 + "/2" : D.nz(a, 2), mv = on && ((t > 12.6 && t < 14.55) || (t > 17.55 && t < 18.85) || (t > 20.2 && t < 22));
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, hd = D.titre(t, TI), mob = W < 420, f = fn.value, tan = f === "tan", L = sols(f), nb = L.length, F = function(x){ return f === "sin" ? Math.sin(x) : f === "cos" ? Math.cos(x) : Math.tan(x); }, r2 = Math.abs(Math.abs(a) - Math.SQRT1_2) < 1e-9 ? "2" : Math.abs(Math.abs(a) - Math.sqrt(3) / 2) < 1e-9 ? "3" : null, sa = r2 ? (a < 0 ? "−" : "") + "√" + r2 + "/2" : D.nz(a, 2), mv = on && ((t > 12.6 && t < 14.5) || (t > 17.5 && t < 18.3) || (t > 20.8 && t < 21.6));
       M.page(ctx, W, H); var sy = f === "sin" ? ["même hauteur : *x*_{1} et π − *x*_{1}"] : f === "cos" ? ["même abscisse : *x*_{1} et 2π − *x*_{1}"] : ["face à face sur le cercle : *x*_{1} et *x*_{1} + π", "*x*_{1} et *x*_{1} + π"];
-      if (on) M.head(ctx, W, hd[1], hd[2], D.u(t, hd[0], hd[0] + 0.3)); else M.head(ctx, W, [[nb === 2 ? "Deux solutions" : nb ? "Une seule solution" : "Aucune solution", "RO"], [" sur un tour"]], nb === 2 ? sy : nb ? ["la droite touche le cercle en un seul point"] : [(f === "sin" ? "un sinus" : "un cosinus") + " reste toujours entre −1 et 1"]);
+      if (on && !hd[0]) question(ctx, W, hd[1]); else if (on) M.head(ctx, W, hd[1], hd[2], 0.5 + 0.5 * D.u(t, hd[0], hd[0] + 0.25)); else M.head(ctx, W, [[nb === 2 ? "Deux solutions" : nb ? "Une seule solution" : "Aucune solution", "RO"], [" sur un tour"]], nb === 2 ? sy : nb ? ["la droite touche le cercle en un seul point"] : [(f === "sin" ? "un sinus" : "un cosinus") + " reste toujours entre −1 et 1"]);
       M.eq(ctx, [f + " ", ["*x*", "BL"], " = ", r2 ? {f:[[(a < 0 ? "−" : ""), {q:[r2]}], "2"], c:"OR"} : [sa, "OR"]], W / 2, 108, {s:mob ? 36 : 42});
       /* cercle trigonométrique */
-      var r = G.r = Math.min(W * 0.25, 94), cx = G.cx = mob ? r + 34 : r + 52, cy = G.cy = mob ? 268 : 273, px = function(x, k){ return cx + r * (k || 1) * Math.cos(x); }, py = function(x, k){ return cy - r * (k || 1) * Math.sin(x); }, vu = [!on || t >= 3.5, !on || t >= 9.15]; G.h = [];
+      var r = G.r = Math.min(W * 0.25, 94), cx = G.cx = mob ? r + 34 : r + 52, cy = G.cy = mob ? 268 : 273, px = function(x, k){ return cx + r * (k || 1) * Math.cos(x); }, py = function(x, k){ return cy - r * (k || 1) * Math.sin(x); }, vu = [!on || t >= 3.5, !on || t >= 9.2]; G.h = [];
       M.fl(ctx, cx - r - 18, cy, cx + r + 24, cy, "EN", 1.2, 8); M.fl(ctx, cx, cy + r + 14, cx, cy - r - 24, "EN", 1.2, 8); M.cercle(ctx, cx, cy, r, "EN", 1.8);
       var ya = cy - a * r, xa = cx + a * r;
       if (f === "sin"){ M.line(ctx, [[cx - r - 22, ya], [cx + r + 22, ya]], "OR", 2.2); } else if (f === "cos") M.line(ctx, [[xa, cy - r - 18], [xa, cy + r + 18]], "OR", 2.2); else { M.line(ctx, [[cx + r, cy - r * 1.5 - 4], [cx + r, cy + r * 1.5 + 4]], "GR", 1.3, [5, 4]); var q = Math.atan(a); M.line(ctx, [[px(q + PI, 1.15), py(q + PI, 1.15)], [cx + r, ya]], "GR", 1.3, [5, 4]); M.line(ctx, [[cx + r, cy], [cx + r, ya]], "OR", 3); }
       /* point qui fait le tour */
-      var pm = on ? xm : (T0 * 0.8) % (2 * PI), sm = !on || t < 9.15 || t > 22; if (sm){ M.line(ctx, [[cx, cy], [px(pm), py(pm)]], "GR", 1.3); M.pt(ctx, px(pm), py(pm), "EN", 5); }
+      var pm = on ? xm : (T0 * 0.8) % (2 * PI), sm = !on || t < 9.2; if (sm){ M.line(ctx, [[cx, cy], [px(pm), py(pm)]], "GR", 1.3); M.pt(ctx, px(pm), py(pm), "EN", 5); }
       /* solutions : rayons, angles, points */
       var CO = ["BL", "VE"]; L.forEach(function(x, i){ if (!vu[i]) return; var ra = r * (i ? 0.44 : 0.28); M.line(ctx, [[cx, cy], [px(x), py(x)]], CO[i], 1.8); if (x > 0.02){ M.angle(ctx, cx, cy, ra, 0, -x, CO[i]); var e = -x, m = 7; M.fl(ctx, cx + ra * Math.cos(-x + 0.16), cy + ra * Math.sin(-x + 0.16), cx + ra * Math.cos(e), cy + ra * Math.sin(e), CO[i], 1.6, m); } });
       L.forEach(function(x, i){ if (!vu[i]) return; M.pt(ctx, px(x), py(x), "RO", 6.5); var kx = 1.20, xd = tan ? x + 0.27 : x, xx = px(xd, kx) + (f === "cos" ? (a >= 0 ? 15 : -15) : Math.abs(Math.cos(x)) < 0.12 ? 17 : 0), yy = py(xd, kx); if (!tan && Math.abs(Math.sin(x)) < 0.12) yy += (x > 6 || x < 0.2 ? -14 : 14); M.T(ctx, "*x*" + (nb > 1 ? "_{" + (i + 1) + "}" : ""), xx, yy + (f === "sin" && Math.abs(Math.abs(a) - Math.abs(Math.sin(x)) ) < 1e-6 && Math.abs(Math.sin(x)) >= 0.12 ? (a >= 0 ? -9 : 9) : 0), {s:19, c:nb > 1 ? CO[i] : "BL", a:"center"}); });
@@ -438,7 +441,7 @@ SFA.sim({
       var X0 = mob ? cx + r + 42 : cx + r + 66, s = mob ? 24 : 31, dy = mob ? 62 : 70, yy0 = cy - dy / 2; if (!nb) M.T(ctx, mob ? "aucune" : "aucune solution", X0, cy, {s:mob ? 20 : 22, c:"RO", mx:W - X0 - 14}); else for (var i = 0; i < (on && t < 12.6 ? 2 : nb); i++){ var x = L[i], known = vu[i] && !mv, nom = "*x*" + (nb > 1 ? "_{" + (i + 1) + "}" : ""); M.eq(ctx, [[nom, nb > 1 ? CO[i] : "BL"], known && !exa(x) ? " ≈ " : " = ", known ? (function(z){ return typeof z === "string" ? [z, "RO"] : {f:z.f, c:"RO"}; })(rad(x, 1)) : ["?", "GR"]], X0, nb > 1 ? yy0 + i * dy : cy, {s:s, a:"left", mx:W - X0 - 10}); }
       if (nb){ var kp = tan ? "+ *k*π" : "+ 2*k*π", ss = mob ? 17 : 18; M.T(ctx, M.pick(ctx, [(tan ? "et tous les demi-tours : " : "et tous les tours : ") + kp, kp + " (*k* entier)", kp], ss, "", W - X0 - 14), X0, cy + dy + (mob ? 8 : 8), {s:ss, c:"GR"}); }
       /* courbe, coupée par la même droite */
-      var yM = tan ? 3 : 1.5, A = G.A = M.axes(ctx, {L:44, R:W - 40, T:426, B:560, x0:0, x1:2 * PI, y0:-yM, y1:yM, xt:[[PI / 2, "π/2"], [PI, "π"], [3 * PI / 2, "3π/2"], [2 * PI, "2π"]].map(function(z){ return [z[0], a < 0 || L.some(function(x, i){ return vu[i] && Math.abs(x - z[0]) <= 0.6; }) ? null : z[1]]; }), yt:tan ? [[-2, "−2"], [2, "2"]] : [[-1, "−1"], [1, "1"]], nx:null}), np = on && t < 2.5 ? xm : 2 * PI;
+      var yM = tan ? 3 : 1.5, A = G.A = M.axes(ctx, {L:44, R:W - 40, T:426, B:560, x0:0, x1:2 * PI, y0:-yM, y1:yM, xt:[[PI / 2, "π/2"], [PI, "π"], [3 * PI / 2, "3π/2"], [2 * PI, "2π"]].map(function(z){ return [z[0], a < 0 || on && t < 2.5 && z[0] > 6 && xm > 5.5 || L.some(function(x, i){ return vu[i] && Math.abs(x - z[0]) <= 0.6; }) ? null : z[1]]; }), yt:tan ? [[-2, "−2"], [2, "2"]] : [[-1, "−1"], [1, "1"]], nx:null}), np = on && t < 2.5 ? xm : 2 * PI;
       M.T(ctx, "*x*", A.R + 21, A.ay, {s:17, a:"center"});
       if (tan) [PI / 2, 3 * PI / 2].forEach(function(z){ M.line(ctx, [[A.X(z), A.T], [A.X(z), A.B]], "CL", 1.3, [4, 4]); }); if (tan) [[0, 1.55], [1.59, 4.69], [4.735, 2 * PI]].forEach(function(z){ M.courbe(ctx, F, A, z[0], z[1], "EN", 2.6); }); else { if (np < 2 * PI) M.courbe(ctx, F, A, 0, 2 * PI, "CL", 2); M.courbe(ctx, F, A, 0, np, "EN", 2.6); }
       M.T(ctx, "*y* = " + f + " *x*", tan ? A.X(PI / 2) + 8 : f === "sin" ? A.X(PI * 1.5) : A.X(PI) , tan ? A.T + 4 : a < -0.9 ? A.Y(0.8) : A.Y(-1) + 15, {s:16, c:"EN", a:tan ? "left" : "center"});
@@ -449,8 +452,8 @@ SFA.sim({
       if (!on){ M.poi(ctx, A.R, A.Y(a), "OR", 8, drag ? null : T0); G.h.push(["g", A.R, A.Y(a)]); }
       M.leg(ctx, W, H - 24, [["*x* : angle, en radians", "BL"], [tan ? "*a* : valeur cherchée" : f === "sin" ? "*a* : hauteur de la droite" : "*a* : abscisse cherchée", "OR"]], mob ? 14.5 : 16); V.end();
       var tx = function(i){ var x = L[i]; if (!vu[i] && nb > i) return "?"; if (x == null) return nb ? "(la même)" : "aucune"; var d = x * 180 / PI; return rad(x) + (exa(x) ? "" : " rad") + " = " + D.nz(d, 1) + "°"; }; var ap = function(s){ return s.indexOf(",") >= 0 ? "≈ " + s.replace(" = ", " ≈ ") : s; };
-      ro.set(0, f + " x = " + (mv ? D.nz(a, 1) : sa)); ro.set(1, ap(tx(0))); ro.set(2, ap(tx(1))); var per = tan ? "kπ" : "2kπ"; ro.set(3, on && t < 9.15 ? "?" : !nb ? "aucune" : tan ? "x₁ + kπ" : nb > 1 ? "x₁ + 2kπ ou x₂ + 2kπ" : "x₁ + 2kπ");
-      nt(on && t < 9.15 ? "Le point noir fait un tour : on note chaque passage sur la droite orange." : !nb ? "|a| > 1 : la droite ne touche ni le cercle ni la courbe. Aucune solution." : nb === 1 ? "a = " + sa + " : la droite touche le cercle en un seul point." : "Sur un tour, [0 ; 2π[, deux points sont à la bonne " + (f === "sin" ? "hauteur." : f === "cos" ? "abscisse." : "pente.") + " Ajouter " + (tan ? "un demi-tour" : "un tour complet") + " redonne une solution.", nb ? "" : "warn"); }
+      ro.set(0, f + " x = " + (mv ? D.nz(a, 1) : sa)); ro.set(1, ap(tx(0))); ro.set(2, ap(tx(1))); var per = tan ? "kπ" : "2kπ"; ro.set(3, on && t < 9.2 ? "?" : !nb ? "aucune" : tan ? "x₁ + kπ" : nb > 1 ? "x₁ + 2kπ ou x₂ + 2kπ" : "x₁ + 2kπ");
+      nt(on && t < 9.2 ? "Le point noir fait un tour : on note chaque passage sur la droite orange." : !nb ? "|a| > 1 : la droite ne touche ni le cercle ni la courbe. Aucune solution." : nb === 1 ? "a = " + sa + " : la droite touche le cercle en un seul point." : "Sur un tour, [0 ; 2π[, deux points sont à la bonne " + (f === "sin" ? "hauteur." : f === "cos" ? "abscisse." : "pente.") + " Ajouter " + (tan ? "un demi-tour" : "un tour complet") + " redonne une solution.", nb ? "" : "warn"); }
     k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });

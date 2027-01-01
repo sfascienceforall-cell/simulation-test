@@ -615,106 +615,128 @@ SFA.sim({
 /* </v8 b5-c02-arc> */
 
 /* ---------- drogues ---------- */
+/* <v8 b5-c02-drogues> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : une synapse en coupe, en volume ; une pipette graduée dose la substance ; la courbe des récepteurs actifs se trace dessous */
+var H = 620, BL = "#1f6fc4", OR = "#d9650f", VE = "#14865f", VI = "#6a55b8", RO = "#c8372d";
 SFA.sim({
   id: "b5-c02-drogues", ch: "c02", tag: "Substances",
   titre: "Que font les drogues à la synapse ?",
-  resume: "Cocaïne, curare, nicotine : dose → neurotransmetteur, récepteurs occupés, réponse.",
-  but: "Regarde la synapse en fonctionnement : le neurone libère son neurotransmetteur, qui est recapturé puis éliminé. Choisis une substance et une dose, puis observe qui reste dans la fente, quels récepteurs s'allument et la réponse totale par rapport à la situation normale (pointillés).",
+  resume: "Cocaïne, curare, nicotine : chacune dérègle la synapse à sa façon. Règle la dose et regarde le message s'allonger ou s'éteindre.",
+  but: "Regarde la synapse en coupe : le neurone libère son neurotransmetteur, qui active les récepteurs, puis est éliminé. Choisis une substance et fais descendre le niveau de la pipette pour changer la dose. Compare l'aire sous la courbe (le message reçu) à celle de la synapse normale, en pointillés. Glisse sur la courbe pour revoir un instant.",
   aRetenir: "Une substance peut agir à plusieurs niveaux : en bloquant l'élimination du neurotransmetteur (cocaïne : la dopamine reste plus longtemps), en bloquant les récepteurs (curare : le message n'est plus reçu, d'où la paralysie), ou en imitant le neurotransmetteur (nicotine : elle active les récepteurs de l'acétylcholine).",
-  piege: "Toutes les drogues n'augmentent pas l'activité : le curare la diminue. Et « stimulant » ne veut pas dire « sans risque ». Modèle de principe : les unités sont arbitraires, aucune donnée de dosage réel.",
+  piege: "Toutes les substances n'augmentent pas l'activité : le curare la diminue. Et « stimulant » ne veut pas dire « sans risque ». Modèle de principe : doses et valeurs d'exemple, aucune donnée de dosage réel. La dopamine est recaptée par le neurone ; l'acétylcholine, elle, est détruite dans la fente par une enzyme.",
   build: function(k, S){
-    var c = k.canvas(470), pal = S.draw.palette, D = S.draw;
-    var dr = k.select("Substance", [["a", "Aucune (témoin)"], ["c", "Cocaïne (bloque la recapture)"], ["u", "Curare (bloque les récepteurs)"], ["n", "Nicotine (agoniste des récepteurs)"]], "c");
-    var dose = k.slider("Dose", 0, 100, 5, 60, "%");
-    var ro = k.readouts(["Durée du neurotransmetteur", "Récepteurs actifs (pic)", "Réponse totale (témoin = 100 %)"]);
-    var nt = k.note("", "");
-    var Kd = 0.5, T = 12, NP = 16, MS = 0.5;       /* MS : secondes réelles par ms du modèle */
-    function curves(drug, d){
-      var kk = 1, blk = 0, ag = 0; d = d / 100;
-      if (drug === "c") kk = 1 - 0.8 * d; if (drug === "u") blk = d; if (drug === "n") ag = 0.6 * d;
-      var nts = [], occ = [], A = 0;
-      for (var t = 0; t <= T + 1e-9; t += 0.1){
-        var N = Math.exp(-kk * t), o = N / (N + Kd);
-        o = 1 - (1 - o * (1 - blk)) * (1 - ag * (1 - blk));
-        nts.push([t, N]); occ.push([t, o]); A += o * 0.1;
-      }
-      return {nts: nts, occ: occ, area: A, kk: kk, blk: blk, ag: ag};
-    }
-    var base = curves("a", 0);
-    var rnd = B5.rng(7), P = [];
-    for (var i = 0; i < NP; i++) P.push({u: rnd(), tx: rnd(), ty: rnd(), ph: rnd() * 6.28, fq: 2 + rnd() * 3, sx: rnd() * 2 - 1});
-    var tm = 0, GAP = 1.6;
-    var lp = k.loop(function(dt){ tm += dt; if (tm > T * MS + GAP) tm = 0; k.redraw(); });
-    lp.play();
-    k.button("Rejouer la libération", function(){ tm = 0; }, true);
-    k.draw(function(){
-      c.clear(); var ctx = c.ctx, W = c.W, H = c.H, cu = curves(dr.value, dose.value);
-      var tms = Math.min(T, tm / MS);                       /* temps du modèle (ms) */
-      /* ---------- scène ---------- */
-      var sh = 262, yT = 56, yM = 190;                       /* bas du neurone pré, haut de la membrane post */
-      var bg = ctx.createLinearGradient(0, 0, 0, sh); bg.addColorStop(0, "#f4f0fc"); bg.addColorStop(1, "#fdf3f1");
-      D.rrect(c, 8, 8, W - 16, sh, 12); ctx.fillStyle = bg; ctx.fill();
-      ctx.save(); D.rrect(c, 8, 8, W - 16, sh, 12); ctx.clip();
-      /* neurone présynaptique */
-      ctx.fillStyle = "#d9ccf3"; ctx.beginPath(); ctx.moveTo(40, 8); ctx.lineTo(40, 36); ctx.quadraticCurveTo(40, yT, 70, yT); ctx.lineTo(W - 70, yT); ctx.quadraticCurveTo(W - 40, yT, W - 40, 36); ctx.lineTo(W - 40, 8); ctx.fill();
-      ctx.strokeStyle = "#8d77cf"; ctx.lineWidth = 2.5; ctx.stroke();
-      D.text(c, "neurone présynaptique", 56, 22, {align: "left", size: 11.5, color: "#5b45a0", weight: 800});
-      /* vésicules */
-      var rx0 = W / 2 - 36, vp = tms < 0.4 ? 1 : 0;
-      for (var v = 0; v < 4; v++){ var vx = W / 2 - 54 + v * 36; B5.circ(c, vx, yT - 14, 9, tms < 0.4 || v > 1 ? "#f4c542" : "#f8e4a0", "#b8860b", 1.5); }
-      /* transporteurs de recapture */
-      var blocked = dr.value === "c" ? dose.value / 100 : 0, pumps = [W * 0.2, W * 0.8];
-      pumps.forEach(function(px){
-        D.rrect(c, px - 10, yT - 5, 20, 12, 3); ctx.fillStyle = blocked > 0.5 ? "#e8b4ac" : "#7a6aa8"; ctx.fill();
-        if (blocked > 0.05){ B5.circ(c, px, yT + 14, 8, pal.red); D.text(c, "×", px, yT + 14, {size: 14, color: "#fff", weight: 900}); }
-        else { D.arrow(c, px, yT + 22, px, yT + 2, "#7a6aa8", 1.5); }
-      });
-      D.text(c, "recapture", pumps[0], yT + 34, {size: 10.5, color: "#5b45a0", weight: 700});
-      /* membrane postsynaptique + récepteurs */
-      var gm = ctx.createLinearGradient(0, yM, 0, sh + 8); gm.addColorStop(0, "#f2b8ad"); gm.addColorStop(1, "#e89a8c"); ctx.fillStyle = gm; ctx.fillRect(8, yM + 14, W - 16, sh);
-      D.text(c, "cellule postsynaptique (neurone ou muscle)", 20, yM + 33, {align: "left", size: 11.5, color: "#8a2a1a", weight: 800});
-      var NR = 6, rcx = [], o = Math.max(0, tms < 0 ? 0 : B5.interp(cu.occ, tms));
-      var nact = Math.round(o * NR), nblk = Math.round(cu.blk * NR), nag = Math.round(cu.ag * NR);
-      for (var r = 0; r < NR; r++){
-        var rx = W / 2 + (r - (NR - 1) / 2) * Math.min(52, (W - 140) / NR), act = r < nact;
-        rcx.push(rx);
-        ctx.fillStyle = act ? pal.green : "#b86a5c"; ctx.beginPath(); ctx.moveTo(rx - 15, yM + 16); ctx.lineTo(rx - 15, yM + 2); ctx.quadraticCurveTo(rx, yM + 22, rx + 15, yM + 2); ctx.lineTo(rx + 15, yM + 16); ctx.closePath(); ctx.fill();
-        if (act){ D.glow(c, rx, yM + 8, 28, pal.green, .6); }
-        if (dr.value === "u" && r >= NR - nblk){ B5.circ(c, rx, yM - 1, 9, "#4b3a2a"); D.text(c, "C", rx, yM - 1, {size: 10, color: "#fff", weight: 800}); }
-        if (dr.value === "n" && r < nag && !(r < 0)){ B5.circ(c, rx, yM - 1, 8, "#f08a1c", "#fff", 1.5); }
-      }
-      /* neurotransmetteur : durée de vie exponentielle (taux kk) */
-      for (var i = 0; i < NP; i++){
-        var p = P[i], td = -Math.log(1 - p.u * 0.98) / cu.kk * 0.9, tr = i * 0.03;
-        var a = tms - tr; if (a < 0) continue;
-        if (a > td + 0.5) continue;
-        var e = Math.min(1, a / 1.2), x = W / 2 + (p.tx - 0.5) * (W - 160) * e + Math.sin(p.fq * a + p.ph) * 7, y = yT + 8 + (p.ty * (yM - yT - 24)) * e + Math.cos(p.fq * a * 1.3 + p.ph) * 5;
-        var out = Math.max(0, Math.min(1, (a - td) / 0.5));
-        if (a > td){ var pxx = p.sx < 0 ? pumps[0] : pumps[1]; x = x + (pxx - x) * out; y = y + (yT + 6 - y) * out; }
-        ctx.globalAlpha = 1 - out * 0.8; B5.circ(c, x, y, 5, "#f4a413", "#a56300", 1.2); ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-      /* légende */
-      var items = [["#f4a413", "neurotransmetteur"]].concat(dr.value === "u" ? [["#4b3a2a", "curare"]] : dr.value === "n" ? [["#f08a1c", "nicotine"]] : [[pal.green, "récepteur actif"]]), lx = 20;
-      items.forEach(function(it){ B5.circ(c, lx + 5, yM + 52, 5, it[0], "#fff", 1); D.text(c, it[1], lx + 14, yM + 52, {align: "left", size: 11, color: "#6b1f12", weight: 700}); lx += 30 + it[1].length * 6.2; });
-      /* ---------- courbes ---------- */
-      var gy = sh + 22;
-      D.panel(c, 8, gy - 4, W - 16, H - gy - 4, {shadow: false, fill: "#fbfcfe"});
-      var ax = D.axes(c, {x0: 0, x1: T, y0: 0, y1: 1.05, xl: "t (ms)", stepX: 2, stepY: 0.5, t: gy + 8, b: 34, l: 42, r: 20});
-      B5.poly(c, ax, base.nts, "#d5b27a", 1.6, [5, 4]); B5.poly(c, ax, cu.nts, pal.amber, 2.8);
-      B5.poly(c, ax, base.occ, "#b9b0d6", 1.6, [5, 4]); B5.poly(c, ax, cu.occ, pal.violet, 3);
-      D.line(c, ax.X(tms), ax.T, ax.X(tms), ax.B, pal.ink, 1.2, [3, 3]);
-      D.legend(c, [[pal.amber, "neurotransmetteur"], [pal.violet, "récepteurs actifs"], [pal.grey, "témoin (pointillés)", true]], ax.R - 4, ax.T + 4, {align: "right"});
-      var half = Math.LN2 / cu.kk, peak = Math.max.apply(null, cu.occ.map(function(p){ return p[1]; })), rel = cu.area / base.area * 100;
-      ro.set(0, "demi-vie " + S.fmt(half, 1) + " ms"); ro.set(1, S.fmt(peak * 100, 0) + " %"); ro.set(2, S.fmt(rel, 0) + " %");
-      var msg = {a: "Situation normale : le neurotransmetteur est éliminé en quelques ms, la réponse est brève.",
-        c: "La recapture est freinée : le neurotransmetteur reste dans la fente, les récepteurs sont stimulés plus longtemps (réponse × " + S.fmt(rel / 100, 1) + ").",
-        u: "Les récepteurs sont occupés par le curare : même avec autant de neurotransmetteur, la réponse tombe à " + S.fmt(rel, 0) + " % (paralysie musculaire si la dose augmente).",
-        n: "La nicotine active les récepteurs même quand il n'y a plus de neurotransmetteur : activation persistante (réponse × " + S.fmt(rel / 100, 1) + ")."};
-      nt.set(msg[dr.value], dr.value === "u" ? "warn" : "ok");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 25.8, T0 = 0, G = {}, TM = 12, NR = 8, NP = 18, ORD = [3, 5, 1, 6, 2, 4, 0, 7], prise = "";
+    var dr = k.select("Substance", [["a", "Aucune (témoin)"], ["c", "Cocaïne (bloque la recapture)"], ["u", "Curare (bloque les récepteurs)"], ["n", "Nicotine (imite le neurotransmetteur)"]], "c", jeu), dose = k.slider("Dose", 0, 100, 5, 60, "%", jeu);
+    var ro = k.readouts(["Demi-vie du neurotransmetteur", "Récepteurs actifs (pic)", "Message total (témoin = 100 %)"]), nt = D.note(k), z = {d: "a", p: 1, t: -1, fin: false}, joue = true, tm = -1;
+    k.button("Rejouer la libération", function(){ jeu(); }, true);
+    var demo = D.demo(k, function(){ dose.set(60); drive(0); });
+    function jeu(){ demo.stop(); joue = true; tm = -1; }
+    /* ---- modèle : N = e^(−k·t), part de récepteurs occupés = N / (N + 0,5) ; cocaïne : k baisse ; curare : récepteurs bouchés ; nicotine : récepteurs actifs en permanence ---- */
+    var memo = {};
+    function calc(d, q){ var key = d + q; if (memo[key]) return memo[key]; q /= 100; var kk = d === "c" ? 1 - 0.8 * q : 1, blk = d === "u" ? q : 0, ag = d === "n" ? 0.6 * q : 0, A = 0, i;
+      function f(t){ var N = t < 0 ? 0 : Math.exp(-kk * t); return 1 - (1 - N / (N + 0.5) * (1 - blk)) * (1 - ag * (1 - blk)); } for (i = 0; i <= 120; i++) A += f(i * 0.1) * 0.1;
+      var nag = Math.round(ag * NR), R = [], t; for (i = 0; i < NR; i++){ t = 0; while (t < 14 && Math.round(f(t) * NR) - nag > i) t += 0.05; R.push(t); }
+      return (memo[key] = {f: f, A: A, kk: kk, blk: blk, ag: ag, nag: nag, nbl: Math.round(blk * NR), lib: R, pic: f(0), dv: Math.LN2 / kk}); }
+    var REF = calc("a", 0);
+    function rel(m){ return m.A / REF.A; } function dit(r){ return r >= 0.995 ? "× " + D.nz(r, 1) : r < 0.005 ? "nul ou presque" : "÷ " + D.nz(1 / r, 1); }
+    function h1(i, s){ var v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }
+    /* ---- démonstration : témoin sous la question, puis les trois substances, puis le bilan ---- */
+    var PH = [[3.6, "c"], [9.4, "u"], [15.2, "n"], [21, "c"]];
+    function drive(t){ var p = null; PH.forEach(function(q){ if (t >= q[0]) p = q; }); if (!p) z = {d: "a", p: 0, t: -1 + D.clamp((t - 0.05) * 4, 0, 13), fin: false}; else z = {d: p[1], p: D.ease(D.u(t, p[0], p[0] + 1)), t: -1 + D.clamp((t - p[0] - 0.9) * 4, 0, 13), fin: t >= p[0] + 4.15, b: t >= 21}; if (z.fin) z.t2 = D.clamp(-0.6 + (t - p[0] - 4.2) * 4, -0.6, TM); if (dr.value !== (p ? p[1] : "c")) dr.set(p ? p[1] : "c"); }
+    var TI = [[0, "Drogue, poison : quel effet sur un neurone ?"], [3.6, "c", ["la reprise est freinée : le neurotransmetteur reste", "le neurotransmetteur est moins repris"]], [9.4, "u", ["il bouche les récepteurs : le muscle répond moins", "il bouche les récepteurs du muscle"]], [15.2, "n", ["elle imite le neurotransmetteur, même au repos", "elle imite le neurotransmetteur"]], [21, "Bloquer, boucher, imiter", ["trois façons de dérégler le message d'un neurone", "trois façons de dérégler le message"]]];
+    var NOM = {a: "sans substance", c: "cocaïne", u: "curare", n: "nicotine"};
+    /* ---- gestes : niveau de la pipette, lecture de la courbe ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), P = G.P, A = G.A, hp = P && Math.abs(p.x - P.x) < 28 && p.y > P.y0 - 22 && p.y < P.y1 + 22, ha = A && p.y > A.T - 14 && p.y < A.B + 20 && p.x > A.L - 12 && p.x < A.R + 12;
+      if (type === "down"){ prise = hp ? "p" : ha ? "a" : ""; if (prise){ demo.stop(); if (prise === "p" && dr.value === "a") dr.set("c"); if (prise === "p"){ joue = true; tm = -1; } } } if (type === "up") prise = "";
+      if (prise === "p") dose.set(D.clamp(Math.round((p.y - P.y0) / (P.y1 - P.y0) * 20) * 5, 0, 100)); if (prise === "a"){ joue = false; tm = D.clamp(A.ix(p.x), -1, TM); } if (type === "move") c.cv.style.cursor = hp ? "ns-resize" : ha ? "ew-resize" : "default"; });
+    /* ---- objets ---- */
+    function bille(x, a, b, r, col){ D.disc(x, a, b, r, D.shade(col, -0.25)); D.disc(x, a - r * 0.06, b - r * 0.06, r * 0.9, col); D.disc(x, a - r * 0.32, b - r * 0.34, r * 0.3, "rgba(255,255,255,.75)"); }
+    function hexa(x, a, b, r, rot){ var i; x.beginPath(); for (i = 0; i < 6; i++) x[i ? "lineTo" : "moveTo"](a + Math.cos(rot + i * 1.0472) * r, b + Math.sin(rot + i * 1.0472) * r); x.closePath(); x.fillStyle = D.lin(x, a - r, b - r, a + r, b + r, [[0, "#ffb26b"], [1, "#cf5a0a"]]); x.fill(); x.strokeStyle = "#8f3c04"; x.lineWidth = 1.2; x.stroke(); }
+    function membrane(x, P, n, c0, c1, dk){ var i, e; D.line(x, P.map(function(q){ return [q[0], q[1] + 4.5 * n]; }), D.rgba(c0, 0.55), 9); [0, 9].forEach(function(o, j){ for (i = 0; i < P.length; i++){ e = P[i]; D.disc(x, e[0], e[1] + o * n, 2.7, j ? c1 : c0); } }); }
+    function recep(x, a, b, rot, etat, glow){ var i, c0 = etat === "on" ? "#1fa574" : etat === "bl" ? "#8a8f9a" : "#7f93b2"; x.save(); x.translate(a, b); x.rotate(rot);
+      if (etat === "on"){ x.fillStyle = D.rad(x, 0, 4, 2, 24, [[0, "rgba(40,200,140," + 0.55 * glow + ")"], [1, "rgba(40,200,140,0)"]]); x.beginPath(); x.arc(0, 4, 24, 0, 6.2832); x.fill(); }
+      [-1, 1].forEach(function(s){ x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(1.6, 22); x.lineTo(1.6, 6); x.quadraticCurveTo(2, 2.5, 4.6, 1); x.lineTo(5.6, -7); x.quadraticCurveTo(8, -10, 10.4, -7); x.lineTo(10.6, 18); x.quadraticCurveTo(10, 23, 6, 23); x.closePath(); x.fillStyle = D.lin(x, 1, 0, 11, 0, [[0, D.shade(c0, s > 0 ? 0.3 : 0.45)], [1, D.shade(c0, s > 0 ? -0.22 : 0)]]); x.fill(); x.strokeStyle = D.shade(c0, -0.42); x.lineWidth = 1; x.stroke(); x.restore(); }); x.restore(); }
+    function transp(x, a, b, rot, bl){ x.save(); x.translate(a, b); x.rotate(rot); [-1, 1].forEach(function(s){ x.save(); x.scale(s, 1); x.beginPath(); x.moveTo(3, -17); x.quadraticCurveTo(7, -20, 11, -15); x.lineTo(12, 7); x.quadraticCurveTo(11, 13, 6.4, 11); x.quadraticCurveTo(2.5, 4, 3, -17); x.closePath(); x.fillStyle = D.lin(x, 2, 0, 12, 0, [[0, D.shade(VI, 0.4)], [1, D.shade(VI, s > 0 ? -0.12 : 0.12)]]); x.fill(); x.strokeStyle = D.shade(VI, -0.35); x.lineWidth = 1; x.stroke(); x.restore(); }); x.restore(); }
+    function enzyme(x, a, b){ x.save(); x.translate(a, b); var cl = "#3f8fa0"; D.line(x, [[0, 8], [0, 22]], D.shade(cl, -0.2), 4); x.beginPath(); x.moveTo(2, -3); x.lineTo(9.6, -10.5); x.arc(0, 0, 14, -0.84, -2.3, false); x.lineTo(-3, -3.4); x.closePath(); x.fillStyle = D.rad(x, -4, 2, 2, 17, [[0, D.shade(cl, 0.42)], [1, D.shade(cl, -0.12)]]); x.fill(); x.strokeStyle = D.shade(cl, -0.4); x.lineWidth = 1.1; x.stroke(); x.restore(); }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), d = on ? z.d : dr.value, q = on ? 60 : +dose.value, pr = on ? z.p : 1, ts = on ? (z.t2 != null ? z.t2 : z.t) : tm, tg = on ? z.t : tm, m = calc(d, d === "a" ? 0 : q), r = rel(m), res = on ? z.fin : true, ach = d === "u" || d === "n", h = D.titre(t, TI);
+      /* titre */
+      function nom(x, ok){ var w = x === "c" ? "Cocaïne : " : x === "u" ? "Curare : " : x === "n" ? "Nicotine : " : "Synapse normale : "; return [[w], [ok ? (x === "a" ? "message bref" : r < 0.005 ? "aucun message" : q === 0 ? "message normal" : "message " + dit(r)) : "quel message ?", ok ? (Math.abs(r - 1) < 0.005 ? VE : RO) : D.MUT]]; }
+      if (on && h[0] === 0){ D.card(ctx, 10, 10, W - 20, 72); D.seg(ctx, [["Drogue, poison :"]], W / 2, 33, mob ? 22 : 24, "center", 800); D.T(ctx, "quel effet sur un neurone ?", W / 2, 61, {s: mob ? 19.5 : 21, w: 800, c: D.INK}); }
+      else if (on && h[1].length > 1) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else if (on) D.head(ctx, W, nom(h[1], z.fin), h[2], null, D.u(t, h[0], h[0] + 0.3));
+      else D.head(ctx, W, nom(d, true), d === "a" ? ["le neurone reprend vite son neurotransmetteur", "le neurotransmetteur est vite repris"] : q === 0 ? "dose zéro : la synapse travaille normalement" : r < 0.005 ? ["tous les récepteurs du muscle sont bouchés : il est paralysé", "tous les récepteurs sont bouchés"] : TI[d === "c" ? 1 : d === "u" ? 2 : 3][2]);
+      /* géométrie : bouton convexe, cellule suivante en creux */
+      var xc = (W - 62) / 2 + 6, hw = Math.min(200, (W - 88) / 2), yb = 268, gap = 62, yE = 414, i, j, KK = 17 / (hw * hw); function yB(x){ return yb - KK * (x - xc) * (x - xc); } function yP(x){ return yB(x) + gap; } function pente(x){ return Math.atan(-2 * KK * (x - xc)); }
+      var corps = dk ? ["#5b5089", "#453b70"] : ["#efeafb", "#cfc4ee"], suiv = d === "u" ? (dk ? ["#7a4a4c", "#4c2c30"] : ["#f6cfc8", "#eab0a6"]) : (dk ? ["#4f5f86", "#333f61"] : ["#dde7f6", "#bccde8"]), f0 = ts < 0 ? m.f(-1) : m.f(ts), act = Math.round(f0 * NR), nNT = Math.max(0, act - m.nag), px = W - 36, p0 = 128, p1 = 236, ya1 = p0 + (p1 - p0) * (d === "a" ? 0 : q / 100) * (on && t < 21 ? pr : 1); G.P = {x: px, y0: p0, y1: p1};
+      D.raw(ctx, function(){ ctx.save(); D.rr(ctx, 10, 90, W - 20, yE - 90, 14); ctx.fillStyle = dk ? "#101d33" : D.lin(ctx, 0, 90, 0, yE, [[0, "#ffffff"], [1, "#f3f7fc"]]); ctx.fill(); ctx.strokeStyle = dk ? D.N.edge : "rgba(120,140,170,.28)"; ctx.lineWidth = 1; ctx.stroke(); ctx.clip();
+        /* cellule suivante */
+        ctx.beginPath(); ctx.moveTo(-10, yE + 10); ctx.lineTo(-10, yP(0) + 4); var P2 = [], x; for (x = 0; x <= W; x += 6.3) P2.push([x, x > xc + hw + 20 ? yP(xc + hw + 20) + 0 : x < xc - hw - 20 ? yP(xc - hw - 20) : yP(x)]); P2.forEach(function(p){ ctx.lineTo(p[0], p[1] + 4); }); ctx.lineTo(W + 10, yE + 10); ctx.closePath(); ctx.fillStyle = D.lin(ctx, 0, yb + gap - 10, 0, yE, [[0, suiv[0]], [1, suiv[1]]]); ctx.fill();
+        if (f0 > 0.02){ ctx.fillStyle = D.rad(ctx, xc, yb + gap + 12, 10, hw * 1.1, [[0, "rgba(40,190,130," + (0.42 * f0) + ")"], [1, "rgba(40,190,130,0)"]]); ctx.fillRect(10, yb + gap, W - 20, yE - yb - gap); }
+        /* message : ondes qui partent des récepteurs actifs */
+        for (i = 0; i < 3; i++){ var w0 = (T0 * 0.9 + i / 3) % 1; ctx.strokeStyle = "rgba(20,134,95," + (0.55 * Math.sin(Math.PI * w0) * Math.min(1, f0 * 1.6)) + ")"; ctx.lineWidth = 2.4; ctx.beginPath(); for (x = xc - hw * 0.7; x <= xc + hw * 0.7; x += 8){ var yy = yP(x) + 30 + w0 * 34; ctx[x === xc - hw * 0.7 ? "moveTo" : "lineTo"](x, yy); } ctx.stroke(); }
+        membrane(ctx, P2, 1, d === "u" ? (dk ? "#b06a66" : "#cf7d72") : (dk ? "#7d93c4" : "#7f9ccb"), d === "u" ? (dk ? "#d08d86" : "#e2a097") : (dk ? "#a5b6dc" : "#a9bee0"), dk);
+        /* bouton synaptique : axone puis renflement */
+        var aw = 30, ya = 88, P1 = [], n; function contour(){ ctx.beginPath(); ctx.moveTo(xc - aw, ya); ctx.lineTo(xc - aw, ya + 22); ctx.bezierCurveTo(xc - aw, ya + 52, xc - hw, ya + 46, xc - hw - 2, yb - 62); ctx.bezierCurveTo(xc - hw - 2, yb - 34, xc - hw * 1.0, yb - 20, xc - hw * 0.93, yB(xc - hw * 0.93)); for (x = xc - hw * 0.93; x <= xc + hw * 0.93; x += 6) ctx.lineTo(x, yB(x)); ctx.lineTo(xc + hw * 0.93, yB(xc + hw * 0.93)); ctx.bezierCurveTo(xc + hw, yb - 20, xc + hw + 2, yb - 34, xc + hw + 2, yb - 62); ctx.bezierCurveTo(xc + hw, ya + 46, xc + aw, ya + 52, xc + aw, ya + 22); ctx.lineTo(xc + aw, ya); }
+        ctx.save(); if (!dk){ ctx.shadowColor = "rgba(60,45,120,.25)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; } contour(); ctx.fillStyle = D.lin(ctx, 0, ya, 0, yb, [[0, corps[0]], [1, corps[1]]]); ctx.fill(); ctx.restore(); contour(); ctx.strokeStyle = dk ? "#9a8bd6" : "#8d7bcb"; ctx.lineWidth = 3; ctx.stroke(); ctx.save(); contour(); ctx.clip(); ctx.strokeStyle = "rgba(255,255,255," + (dk ? 0.10 : 0.65) + ")"; ctx.lineWidth = 9; ctx.stroke(); ctx.restore();
+        for (x = xc - hw * 0.93; x <= xc + hw * 0.93; x += 6.3) P1.push([x, yB(x)]); membrane(ctx, P1, -1, dk ? "#8f7fd0" : "#8d7bcb", dk ? "#b3a7e4" : "#b7abe2", dk);
+        /* mitochondrie */
+        var mx = xc + hw * 0.58, my = yb - 78, ml = Math.min(34, hw * 0.24); ctx.save(); ctx.translate(mx, my); ctx.rotate(-0.35); D.rr(ctx, -ml, -13, 2 * ml, 26, 13); ctx.fillStyle = D.lin(ctx, 0, -13, 0, 13, [[0, dk ? "#a9788a" : "#f3c6cf"], [1, dk ? "#7c4f62" : "#d995a5"]]); ctx.fill(); ctx.strokeStyle = dk ? "#d09cb0" : "#b46a7d"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.lineWidth = 1.5; for (i = -2; i <= 2; i++){ ctx.beginPath(); ctx.moveTo(i * ml * 0.32, i % 2 ? -11 : 11); ctx.lineTo(i * ml * 0.32, i % 2 ? 4 : -4); ctx.stroke(); } ctx.restore();
+        /* vésicules : deux s'ouvrent à chaque libération */
+        function ves(a, b, r0, pl){ D.disc(ctx, a + 1, b + 2, r0, "rgba(60,45,120,.18)"); ctx.fillStyle = D.rad(ctx, a - r0 * 0.35, b - r0 * 0.4, 1, r0 * 1.25, [[0, "#ffffff"], [1, dk ? "#9db5dc" : "#c3d6f1"]]); ctx.beginPath(); ctx.arc(a, b, r0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "#5f86bd"; ctx.lineWidth = 1.5; ctx.stroke(); if (pl) [[-0.42, -0.1], [0.38, -0.32], [0.05, 0.44], [-0.05, -0.5], [0.48, 0.28]].forEach(function(e){ D.disc(ctx, a + e[0] * r0, b + e[1] * r0, r0 * 0.24, BL); }); }
+        var rv = mob ? 12.5 : 14.5; [[-0.60, -82], [-0.34, -93], [-0.36, -54], [-0.07, -74], [0.20, -90], [0.38, -46]].forEach(function(e, n){ ves(xc + e[0] * hw + Math.sin(T0 * 0.7 + n * 2) * 1.6, yb + e[1] + Math.cos(T0 * 0.6 + n) * 1.6, rv, true); });
+        [-0.13, 0.13].forEach(function(e){ var a = xc + e * hw, y0 = yB(a), o = D.u(ts, -0.15, 1.1); if (ts < -0.15) ves(a, D.lerp(y0 - 40, y0 - rv - 6, D.ease(D.u(ts, -1, -0.35))), rv, true); else if (o < 1){ var R = rv * (1 - o * 0.75), b = y0 - R * (0.55 - o * 0.5); ctx.fillStyle = dk ? "#101d33" : "#fbfdff"; ctx.beginPath(); ctx.arc(a, b, R, 0, 6.2832); ctx.fill(); ctx.fillRect(a - R * 0.8, y0 - 11, R * 1.6, 14); ctx.strokeStyle = "#5f86bd"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a, b, R, 2.4, 0.74); ctx.stroke(); } });
+        /* élimination : transporteurs (dopamine) ou enzymes (acétylcholine) */
+        var nb = d === "c" ? Math.round(0.8 * q / 100 * 4) : 0, SX = ach ? [-0.94, 0.94] : [-0.80, 0.80, -0.50, 0.50], sx = SX.map(function(e){ return xc + e * hw; }); if (ach) sx.forEach(function(a){ enzyme(ctx, a, yP(a) - 14); }); else sx.forEach(function(a, n){ transp(ctx, a, yB(a) - 1, pente(a), n < nb); });
+        /* récepteurs */
+        var rx = []; for (i = 0; i < NR; i++) rx.push(xc + (i - 3.5) * hw * 0.215);
+        var occ = {}; for (i = 0; i < m.nag; i++) occ[ORD[i]] = pr > 0.95 ? "n" : ""; for (i = 0; i < m.nbl; i++) occ[ORD[NR - 1 - i]] = pr > 0.95 ? "b" : ""; for (i = 0; i < NR - m.nag - m.nbl; i++) if (ts > 0.55 && ts < m.lib[i] && i < nNT) occ[ORD[m.nag + i]] = "t"; 
+        for (i = 0; i < NR; i++) recep(ctx, rx[i], yP(rx[i]) - 3, pente(rx[i]), occ[i] === "n" || occ[i] === "t" ? "on" : occ[i] === "b" ? "bl" : "off", 0.8 + 0.2 * Math.sin(T0 * 5 + i));
+        /* pipette graduée : le niveau descend quand la dose monte */
+        function tube(){ ctx.beginPath(); ctx.moveTo(px - 12, 108); ctx.lineTo(px - 12, p1 + 4); ctx.quadraticCurveTo(px - 11, p1 + 20, px - 3.5, p1 + 28); ctx.lineTo(px - 3, yB(xc + hw) + 32); ctx.lineTo(px + 3, yB(xc + hw) + 32); ctx.lineTo(px + 3.5, p1 + 28); ctx.quadraticCurveTo(px + 11, p1 + 20, px + 12, p1 + 4); ctx.lineTo(px + 12, 108); ctx.closePath(); }
+        tube(); ctx.fillStyle = dk ? "rgba(190,215,245,.10)" : "rgba(225,235,247,.75)"; ctx.fill(); if (d !== "a"){ ctx.save(); tube(); ctx.clip(); ctx.fillStyle = D.lin(ctx, px - 12, 0, px + 12, 0, [[0, "#e57a22"], [0.35, "#ffc38a"], [1, "#d2600f"]]); ctx.fillRect(px - 14, ya1, 28, 200); ctx.restore(); } tube(); ctx.strokeStyle = dk ? "#9fb6d6" : "#7f93ad"; ctx.lineWidth = 1.8; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(px - 8.5, 112, 3, p1 - 112); ctx.fillStyle = dk ? "#9fb6d6" : "#7f93ad"; D.rr(ctx, px - 16, 103, 32, 7, 3.5); ctx.fill();
+        for (i = 0; i <= 10; i++) D.line(ctx, [[px + 12, p0 + (p1 - p0) * i / 10], [px + (i % 5 ? 7 : 3), p0 + (p1 - p0) * i / 10]], dk ? "#c9d9ee" : "#5b6b80", 1.1);
+        /* molécules de la substance */
+        var T1 = [], yo = yB(xc + hw) + 36; if (d === "c") for (i = 0; i < nb; i++) T1.push([sx[i], yB(sx[i]) + 11]); if (d === "u") for (i = 0; i < m.nbl; i++){ j = ORD[NR - 1 - i]; T1.push([rx[j], yP(rx[j]) - 11]); } if (d === "n") for (i = 0; i < m.nag; i++){ j = ORD[i]; T1.push([rx[j], yP(rx[j]) - 11]); }
+        if (d !== "a"){ var nl = q ? 1 + Math.round(q / 100 * 4) : 0; for (i = 0; i < nl; i++) T1.push([xc + (h1(i, 3) * 1.5 - 0.75) * hw + Math.sin(T0 * 0.9 + i * 2.2) * 9, yb + 26 + h1(i, 8) * 14 - KK * Math.pow((h1(i, 3) * 1.5 - 0.75) * hw, 2) + Math.cos(T0 * 1.1 + i) * 4, 1]); T1.forEach(function(e, n){ var u = D.ease(D.clamp(pr * 1.5 - n * 0.06, 0, 1)); ctx.save(); ctx.globalAlpha *= D.clamp(pr * 6, 0, 1) * (e[2] ? 0.85 : 1); hexa(ctx, D.lerp(px, e[0], u), D.lerp(yo, e[1], u), e[2] ? 5 : 6.4, e[2] ? T0 * 0.5 + n : 0.52); ctx.restore(); }); }
+        /* neurotransmetteur : il se répand, active les récepteurs, puis il est éliminé */
+        if (ts > -0.15) for (i = 0; i < NP; i++){ var a0 = xc + (i % 2 ? 0.13 : -0.13) * hw, b0 = yB(a0) - 2, li = i < NR && i < Math.round(m.f(0) * NR) - m.nag, td = li ? m.lib[i] : -Math.log(1 - (i - 4) / 14.6) / m.kk, tb = ts - (i % 5) * 0.05; if (tb < 0 || ts > td + 1) continue;
+          var e1 = D.ease(D.u(tb, 0, 0.75)), gx = li ? rx[ORD[m.nag + i]] : xc + (h1(i, 1) * 1.7 - 0.85) * hw, gy = li ? yP(gx) - 11 : yB(gx) + 17 + h1(i, 2) * 24, jit = li ? 0 : 1, X1 = D.lerp(a0, gx, e1) + jit * Math.sin(T0 * 2.1 + i * 1.7) * 6 * e1, Y1 = D.lerp(b0, gy, e1) + jit * Math.cos(T0 * 2.6 + i) * 4 * e1, al = 1;
+          if (ts > td){ var u1 = D.u(ts, td, td + 1), best = null; sx.forEach(function(s, n){ if (!ach && n < nb) return; if (best === null || Math.abs(s - X1) < Math.abs(best - X1)) best = s; }); if (best === null) best = sx[3]; var ty = ach ? yP(best) - 20 : yB(best) + 8, u2 = D.ease(D.u(u1, 0, 0.65)), u3 = D.u(u1, 0.65, 1); X1 = D.lerp(X1, best, u2); Y1 = D.lerp(Y1, ty, u2); if (ach){ if (u3 > 0){ ctx.save(); ctx.globalAlpha = 1 - u3; [-1, 1].forEach(function(s){ ctx.fillStyle = BL; ctx.beginPath(); ctx.arc(X1 + s * (3 + 9 * u3), Y1 - 8 * u3, 4, s > 0 ? -1.57 : 1.57, s > 0 ? 1.57 : 4.71); ctx.fill(); }); ctx.restore(); continue; } } else { Y1 -= u3 * 34; al = 1 - 0.9 * D.u(u3, 0.5, 1); } }
+          ctx.save(); ctx.globalAlpha *= al; bille(ctx, X1, Y1, 5, BL); ctx.restore(); }
+        ctx.restore(); });
+      /* poignée de la pipette et étiquettes */
+      if (d !== "a"){ if (!on) D.appel(ctx, px, ya1, 11, OR, T0); D.raw(ctx, function(){ D.disc(ctx, px, ya1, 10, "#ffffff"); D.line(ctx, [[px - 4, ya1 - 1.6], [px, ya1 - 5.4], [px + 4, ya1 - 1.6]], OR, 1.8); D.line(ctx, [[px - 4, ya1 + 1.6], [px, ya1 + 5.4], [px + 4, ya1 + 1.6]], OR, 1.8); }); ctx.strokeStyle = OR; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(px, ya1, 10, 0, 6.2832); ctx.stroke(); }
+      var fs = mob ? 13 : 14; if (d !== "a"){ D.T(ctx, NOM[d], W - 46 - (mob ? 8 : 12), 106, {s: fs + 1, w: 800, c: OR, a: "right", halo: true}); D.T(ctx, "dose " + q + " %", W - 46 - (mob ? 8 : 12), 124, {s: fs, w: 700, c: OR, a: "right", halo: true}); }
+      D.raw(ctx, function(){ var wn = D.tw(ctx, "neurotransmetteur", fs, 800); bille(ctx, xc - wn / 2 - 4, yb - 121, 5, BL); D.T(ctx, "neurotransmetteur", xc + 7, yb - 121, {s: fs, w: 800, c: dk ? "#a9d0ff" : "#1b5fae"}); if (!ach) D.T(ctx, "reprise", xc - hw * 0.68, yb - 46, {s: fs, w: 800, c: dk ? "#d8cffa" : "#54409f"}); });
+      if (ach) D.T(ctx, "enzyme", Math.max(48, xc - hw * 0.94), yP(xc - hw) + 42, {s: fs, w: 800, c: "#2f7686"}); D.T(ctx, "neurone", 22, 108, {s: fs + 1, w: 800, c: VI, a: "left"}); D.T(ctx, d === "u" ? "muscle" : "neurone suivant", 22, yE - 16, {s: fs + 1, w: 800, c: d === "u" ? "#a4473a" : "#2f5590", a: "left"}); D.T(ctx, act > 0 ? "message reçu" : "au repos", W - 24, yE - 16, {s: fs + 1, w: 800, c: act > 0 ? VE : D.MUT, a: "right"});
+      /* ---- courbe ---- */
+      var yc = 424; D.card(ctx, 10, yc, W - 20, H - yc - 12);
+      if (on && z.b){ var L = [["cocaïne", "c"], ["curare", "u"], ["nicotine", "n"]], x0 = mob ? 92 : 112, x1 = W - 74; function bx(v){ return x0 + (x1 - x0) * v / 4.6; } D.T(ctx, "message reçu, dose 60 %", 24, yc + 20, {s: 13.5, w: 700, c: D.MUT, a: "left"}); L.forEach(function(e, n){ var v = rel(calc(e[1], 60)), y = yc + 56 + n * 38, u = D.ease(D.u(t, 21.2 + n * 0.3, 22.2 + n * 0.3)); D.T(ctx, e[0], x0 - 10, y, {s: 14.5, w: 800, c: OR, a: "right"}); D.raw(ctx, function(){ D.rr(ctx, x0, y - 10, Math.max(2, (bx(v) - x0) * u), 20, 4); ctx.fillStyle = D.nt(ctx, VE); ctx.fill(); }); if (u > 0.95) D.T(ctx, dit(v), Math.max(bx(v), bx(1)) + 10, y, {s: 16.5, w: 800, c: RO, a: "left"}); }); D.line(ctx, [[bx(1), yc + 38], [bx(1), yc + 148]], D.INK, 1.8, [5, 4]); D.T(ctx, "normal", bx(1), yc + 158, {s: 13, w: 700, c: D.INK}); }
+      else { var A = G.A = D.plot(ctx, {L: 52, R: W - 28, T: yc + 34, B: H - 44, x0: -1, x1: TM, y0: 0, y1: 100, xt: [0, 3, 6, 9, 12].map(function(v){ return [v, "" + v]; }), yt: [0, 50, 100].map(function(v){ return [v, "" + v]; })});
+        D.T(ctx, "récepteurs actifs (%)", 22, yc + 17, {s: 13.5, w: 800, c: VE, a: "left"}); D.T(ctx, "temps (ms)", A.R, H - 22, {s: 12.5, w: 700, c: D.MUT, a: "right"});
+        function pts(mm, a, b){ var P = [], x; for (x = a; x < b; x += 0.1){ if (x >= 0 && x - 0.1 < 0) P.push([A.X(0), A.Y(100 * mm.f(-1))], [A.X(0), A.Y(100 * mm.f(0))]); P.push([A.X(x), A.Y(100 * mm.f(x))]); } P.push([A.X(b), A.Y(100 * mm.f(b))]); return P; }
+        var Q1 = pts(m, -1, tg), full = on ? [] : pts(m, -1, TM); if (full.length){ D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(A.X(-1), A.B); full.forEach(function(e){ ctx.lineTo(e[0], e[1]); }); ctx.lineTo(A.X(TM), A.B); ctx.fillStyle = dk ? "rgba(63,207,154,.10)" : "rgba(20,134,95,.07)"; ctx.fill(); }); D.line(ctx, full, dk ? "#2b6b58" : "#a9d6c5", 2); }
+        D.raw(ctx, function(){ ctx.beginPath(); ctx.moveTo(A.X(-1), A.B); Q1.forEach(function(e){ ctx.lineTo(e[0], e[1]); }); ctx.lineTo(A.X(tg), A.B); ctx.fillStyle = dk ? "rgba(63,207,154,.28)" : "rgba(20,134,95,.20)"; ctx.fill(); }); if (d !== "a"){ D.line(ctx, pts(REF, -1, TM), D.INK, 1.8, [5, 4]); }
+        D.line(ctx, Q1, VE, 3.2); D.dot(ctx, A.X(ts), A.Y(100 * (ts < 0 ? m.f(-1) : m.f(ts))), VE, 4.8);
+        if (d !== "a") D.T(ctx, "- - normale", A.R, yc + 17, {s: 13, w: 800, c: D.INK, a: "right"});
+        if (d !== "a" && res && (on ? true : q > 0)) D.T(ctx, r < 0.005 ? "aucun message" : "message " + dit(r), A.R - 6, A.T + (d === "n" ? 12 : 24), {s: mob ? 18 : 20, w: 800, c: RO, a: "right", halo: true}); }
+      V.end();
+      /* cases et note */
+      var cach = on && !z.b && (!z.fin || d === "a"); if (on && d === "a"){ ro.set(0, "?"); ro.set(1, "?"); ro.set(2, "?"); } else { ro.set(0, cach ? "?" : D.fx(m.dv, 1) + " ms"); ro.set(1, cach ? "?" : D.fx(m.pic * 100, 0) + " %"); ro.set(2, cach ? "?" : D.fx(r * 100, 0) + " %"); }
+      if (on && d === "a") nt("Le neurone libère son neurotransmetteur : il active les récepteurs de la cellule suivante, puis il est repris en quelques millisecondes.");
+      else if (on && z.b) nt("Même neurone, trois cibles : la reprise (cocaïne), les récepteurs bouchés (curare), les récepteurs activés à la place du neurotransmetteur (nicotine). Valeurs d'exemple, à dose 60 %."); else if (d === "a") nt("Synapse normale : le neurotransmetteur est éliminé en quelques millisecondes, le message est bref. C'est la référence (100 %).", "ok");
+      else if (q === 0) nt("Dose zéro : la synapse travaille comme le témoin (message à 100 %).", "");
+      else if (d === "c") nt(cach ? "La cocaïne se loge dans les transporteurs qui reprennent la dopamine." : "La recapture est freinée : la dopamine reste dans la fente, les récepteurs sont stimulés plus longtemps. Le pic ne change pas, c'est la durée qui augmente (message " + dit(r) + ").", "warn");
+      else if (d === "u") nt(cach ? "Le curare se fixe sur les récepteurs du muscle sans les activer : la place est prise." : "Le curare occupe " + D.fx(m.blk * 100, 0) + " % des récepteurs sans les activer : même avec autant d'acétylcholine, le message tombe à " + D.fx(r * 100, 0) + " %. Le muscle répond de moins en moins : c'est la paralysie.", "warn");
+      else nt(cach ? "La nicotine se fixe sur les récepteurs de l'acétylcholine et les active, même sans message du neurone." : "La nicotine active des récepteurs même quand le neurone n'a rien libéré (" + D.fx(m.ag * 100, 0) + " % au repos) : le message ne s'arrête plus (" + dit(r) + " sur 12 ms).", "warn"); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (joue){ tm += dt * 3.2; if (tm >= TM){ tm = TM; G.fin = (G.fin || 0) + dt; if (G.fin > 1.6){ tm = -1; G.fin = 0; } } else G.fin = 0; } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 b5-c02-drogues> */
 
 /* ---------- temps de réaction ---------- */
 /* <v8 b5-c02-regle> */

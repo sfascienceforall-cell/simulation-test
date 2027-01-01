@@ -481,7 +481,7 @@ SFA.sim({
   titre:"L'intégrale compte les aires sous l'axe en négatif",
   resume:"Un engin aplanit une bosse et un trou : la bosse remplit sa benne, le trou la vide. Ce qui reste dans la benne, c'est l'intégrale.",
   but:"Fais avancer l'engin jusqu'à x = b (attrape-le, ou glisse sur le graphique). La terre de la bosse compte en plus, celle du trou en moins. En bas, A(b) = ∫₀ᵇ f : sa pente en b est f(b).",
-  aRetenir:"∫<sub>a</sub><sup>b</sup> f est une aire <i>algébrique</i> : positive au-dessus de l'axe, négative en dessous. Pour l'aire géométrique, on découpe aux zéros de f et on prend les valeurs absolues. De plus A(b) = ∫₀ᵇ f est une primitive de f : A′(b) = f(b) (théorème fondamental).",
+  aRetenir:"∫<sub>a</sub><sup>b</sup> f(x) dx est une aire <i>algébrique</i> : positive au-dessus de l'axe, négative en dessous. Pour l'aire géométrique, on découpe aux zéros de f et on prend les valeurs absolues. De plus A(b) = ∫₀ᵇ f est une primitive de f : A′(b) = f(b) (théorème fondamental).",
   piege:"Une intégrale nulle ne veut pas dire que l'aire est nulle : pour f(x) = x(x − 2)(x − 4), ∫<sub>0</sub><sup>4</sup> f = 0 car les deux parties se compensent, mais l'aire géométrique vaut 8.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), xb = 0, vit = 0, dern = 0, ob = {get a(){ return Math.max(-0.74, orb.a - 0.60); }, get e(){ return orb.e; }};

@@ -476,28 +476,32 @@ SFA.sim({
     function stop(){ demo.stop(); wake = 3; }
     function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
     /* ---- démo : tout l'état vient du temps ---- */
-    function drive(t){ v = {a:va(t, [[21.6, 50], [23.2, 25], [23.6, 25], [25, 60], [25.2, 60], [26.6, 50]]), b:va(t, [[21.6, 35], [23.2, 60], [23.6, 60], [25, 45], [25.2, 45], [26.6, 35]])}; sa.set(Math.round(v.a / 5) * 5); sb.set(Math.round(v.b / 5) * 5); }
-    var TI = [[0, "Peut-on couper sin(*a* + *b*) en deux ?"],
-      [3.6, [["Pas comme ça : on obtient "], ["1,34", "RO"]], ["un sinus ne dépasse jamais 1"]],
+    function drive(t){ v = {a:va(t, [[21.6, 50], [23.2, 30], [23.6, 30], [25, 60], [25.3, 60], [26.6, 50]]), b:va(t, [[21.6, 35], [23.2, 50], [23.6, 50], [25, 25], [25.3, 25], [26.6, 35]])}; sa.set(Math.round(v.a / 5) * 5); sb.set(Math.round(v.b / 5) * 5); }
+    var TI = [[0, {l:["Peut-on couper", "sin(*a* + *b*) en deux ?"]}],
+      [3.6, {l:[[["Pas comme ça : "], ["1,34", "RO"]], "or un sinus ne dépasse pas 1"]}],
       [7.2, "On projette *B* sur la droite (*OA*)"],
-      [10.4, [["Hauteur de *P* : "], ["sin *a* cos *b*", "BL"]], ["*OP* = cos *b*, incliné de l'angle *a*"]],
-      [14, [["De *P* à *B* : "], ["cos *a* sin *b*", "OR"]], ["*PB* = sin *b*, incliné de *a* sur la verticale"]],
-      [17.6, [["La somme : "], ["la hauteur de *B*", "VE"]], ["sin 85° ≈ 0,9962"]],
-      [21.6, "Oui, en croisant sinus et cosinus", ["vrai pour tous les angles *a* et *b*"]]];
+      [10.4, [["Morceau bleu : "], ["sin *a* cos *b*", "BL"]]],
+      [14, [["Morceau orange : "], ["cos *a* sin *b*", "OR"]]],
+      [17.6, [["La somme : "], ["la hauteur de *B*", "VE"]]],
+      [21.6, {l:["Oui, en croisant", "sinus et cosinus"]}]];
     /* ---- gestes : A et B glissent sur le cercle ---- */
     c.pointer(function(type, q){ var p = V.pt(q), b = null, bd = 32; G.h.forEach(function(h){ var d = Math.hypot(p.x - h[1], p.y - h[2]); if (d < bd){ bd = d; b = h[0]; } }); wake = 3;
       if (type === "move"){ c.cv.style.cursor = b ? "grab" : "default"; return; } if (type === "down" && b){ if (b === "b" && dup.value) return; stop(); drag = b; }
-      if (type === "drag" && drag){ var an = (Math.atan2(G.cy - p.y, p.x - G.cx) / RA + 360) % 360; if (drag === "a") sa.set(D.clamp(Math.round((an > 270 ? 0 : an) / 5) * 5, 0, zo > 0.3 ? Math.max(0, 105 - sb.value) : 180)); else { an = (an - sa.value + 360) % 360; sb.set(D.clamp(Math.round((an > 270 ? 0 : an) / 5) * 5, 0, zo > 0.3 ? Math.max(0, 105 - sa.value) : 180)); } }
+      if (type === "drag" && drag){ var an = (Math.atan2(G.cy - p.y, p.x - G.cx) / RA + 360) % 360; if (drag === "a") sa.set(D.clamp(Math.round((an > 270 ? 0 : an) / 5) * 5, 0, zo > 0.3 ? Math.max(0, 98 - sb.value) : 180)); else { an = (an - sa.value + 360) % 360; sb.set(D.clamp(Math.round((an > 270 ? 0 : an) / 5) * 5, 0, zo > 0.3 ? Math.max(0, 98 - sa.value) : 180)); } }
       if (type === "up") drag = null; });
     function n4(z){ return D.fx(z, 4); }
     function part(ctx, o, f){ if (o > 0.01){ ctx.save(); ctx.globalAlpha *= Math.min(1, o); f(); ctx.restore(); } }
     function bloc(ctx, x, y0, y1, w, col, hz){ M.zone(ctx, function(z){ if (hz) z.rect(Math.min(y0, y1), x, Math.abs(y1 - y0), w); else z.rect(x, Math.min(y0, y1), w, Math.abs(y1 - y0)); }, col, 0.34); var L = hz ? [[y0, x], [y1, x], [y1, x + w], [y0, x + w], [y0, x]] : [[x, y0], [x + w, y0], [x + w, y1], [x, y1], [x, y0]]; M.line(ctx, L, col, 1.6); }
+    /* titre : sans sous-titre, il est écrit en grand, sur deux lignes s'il le faut (ou {l:[ligne 1, ligne 2]}) */
+    function bandeau(ctx, W, big, small, al){ var s = W < 420 ? 25 : 29, m = W - 40, L, i, a, b, w, best = 1e9, N; if (small && small.length){ M.head(ctx, W, big, small, al); return; } function lg(z){ return z.reduce(function(q, p){ return q + M.w(ctx, p[0], s, "b"); }, 0); }
+      if (big.l) L = big.l; else if (typeof big === "string" && M.w(ctx, big, s, "b") > m){ N = big.replace(/ ([?:])/g, "\u00a0$1").split(" "); i = big.indexOf(" : ") + 2; if (i < 2) i = big.indexOf(", ") + 1; if (i > 1 && M.w(ctx, big.slice(i + 1), s, "b") <= m) L = [big.slice(0, i), big.slice(i + 1)]; else for (i = 1; i < N.length; i++){ a = N.slice(0, i).join(" "); b = N.slice(i).join(" "); w = Math.max(M.w(ctx, a, s, "b"), M.w(ctx, b, s, "b")); if (w < best){ best = w; L = [a, b]; } } } else L = [big];
+      L = L.map(function(z){ return typeof z === "string" ? [[z]] : z; }); while (s > 15 && L.some(function(z){ return lg(z) > m; })) s -= 0.5; ctx.save(); if (al != null) ctx.globalAlpha *= al; L.forEach(function(z, j){ var x = 20; z.forEach(function(p){ x += M.T(ctx, p[0], x, L.length > 1 ? 28 + j * 32 : 42, {s:s, st:"b", c:p[1]}); }); }); ctx.restore(); }
     function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, mob = W < 470, hd = D.titre(t, TI), cs = fo.value === "c", A = v.a * RA, B = v.b * RA, sn = Math.sin, co = Math.cos, du = dup.value && !on;
       var v1 = cs ? co(A) * co(B) : sn(A) * co(B), v2 = cs ? -sn(A) * sn(B) : co(A) * sn(B), tot = v1 + v2, faux = cs ? co(A) + co(B) : sn(A) + sn(B), dir = cs ? co(A + B) : sn(A + B), deg = Math.round(v.a) + Math.round(v.b), nf = cs ? "cos" : "sin";
       M.page(ctx, W, H);
-      if (on) M.head(ctx, W, hd[1], hd[2], D.u(t, hd[0], hd[0] + 0.3)); else M.head(ctx, W, [[nf + " " + deg + "°" + D.sg(dir, 4)], [D.nz(dir, 4), "VE"]], cs ? ["abscisse de *P*, puis recul de *P* à *B*"] : ["hauteur de *P*, puis " + (v2 < -5e-5 ? "descente" : "montée") + " de *P* à *B*"]);
+      if (on) bandeau(ctx, W, hd[1], hd[2], 0.5 + 0.5 * D.u(t, hd[0], hd[0] + 0.25)); else M.head(ctx, W, [[nf + " " + deg + "°" + D.sg(dir, 4)], [D.nz(dir, 4), "VE"]], cs ? ["abscisse de *P*, puis recul de *P* à *B*"] : ["hauteur de *P*, puis " + (v2 < -5e-5 ? "descente" : "montée") + " de *P* à *B*"]);
       /* ---- l'équation se complète ---- */
-      var q1 = !on || t >= 10.6, q2 = !on || t >= 14.2, q3 = !on || t >= 17.6, g = [[nf + "(*a* + *b*)", "VE"], " = "], dd = [[cs ? "cos *a* cos *b*" : "sin *a* cos *b*", "BL"], cs ? " − " : " + ", [cs ? "sin *a* sin *b*" : "cos *a* sin *b*", "OR"]];
+      var q1 = !on || t >= 10.6, q2 = !on || t >= 14, q3 = !on || t >= 17.6, g = [[nf + "(*a* + *b*)", "VE"], " = "], dd = [[cs ? "cos *a* cos *b*" : "sin *a* cos *b*", "BL"], cs ? " − " : " + ", [cs ? "sin *a* sin *b*" : "cos *a* sin *b*", "OR"]];
       if (du){ g = [[nf + " 2*a*", "VE"], " = "]; dd = cs ? [["cos^{2}*a*", "BL"], " − ", ["sin^{2}*a*", "OR"]] : [["sin *a* cos *a*", "BL"], " + ", ["cos *a* sin *a*", "OR"]]; }
       var ye, MQ = function(L, y, s){ M.eq(ctx, L, W / 2, y, {s:s, mx:W - 30}); }, dr = q1 ? [dd[0], dd[1], q2 ? dd[2] : ["?", "GR"]] : [["?", "GR"]];
       if (on && t < 7.2){ var fx = [["sin(*a* + *b*)", "VE"], t < 3.6 ? " = " : " ≠ ", ["sin *a* + sin *b*", "RO"]]; if (t < 3.6) fx.push(" ?"); MQ(fx, mob ? 120 : 114, mob ? 29 : 36); ye = mob ? 158 : 152; if (t >= 3.6) M.T(ctx, "0,766 + 0,574 ≈ 1,34", W / 2, ye, {s:mob ? 18 : 19, c:"RO", a:"center"}); }
@@ -505,8 +509,8 @@ SFA.sim({
       if (!on || t >= 7.2){ var s4 = mob ? 18 : 19, z4 = function(z){ return D.nz(z, 4); }, nn = [[q3 ? z4(tot) : "?", q3 ? "VE" : "GR"], q3 && D.sg(tot, 4) + D.sg(v1, 4) + D.sg(v2, 4) !== " =  =  = " ? " ≈ " : " = ", q1 ? [z4(v1), "BL"] : ["?", "GR"], cs || v2 < -5e-5 ? " − " : " + ", q2 ? [z4(Math.abs(v2)), "OR"] : ["?", "GR"]]; part(ctx, on ? D.u(t, 10.6, 11) : 1, function(){ MQ(nn, ye, s4); }); }
       /* ---- cercle trigonométrique ---- */
       /* démo : on voit de près le haut du cercle (zo = 1) ; réglages : le cercle entier (zo = 0) */
-      var ez = D.ease(zo), dt2 = mob ? 84 : 158, rz = Math.min((W - 16 - dt2) / 1.34, 232), rf = Math.min((W - 34 - dt2 + (mob ? 14 : 0)) / 2, 168), tp = mob ? 190 : 172, r = G.r = D.lerp(rf, rz, ez), cx = G.cx = D.lerp(32 + rf, 16 + 0.34 * rz, ez), cy = G.cy = D.lerp(cs ? tp + rf + 34 : tp + 1.3 * rf + (mob ? 38 : 28), Math.max(tp + 1.36 * rz + 6, mob ? 474 : 490), ez), X = function(x){ return cx + x * r; }, Y = function(y){ return cy - y * r; }, lw = 20, xc = cx + r + (mob ? 16 : 30), ba = D.lerp(r + 10, 0.13 * r, ez);
-      M.fl(ctx, Math.max(8, cx - r - 10), cy, cs ? cx + r + 30 : xc + lw + (mob ? 24 : 34), cy, "EN", 1.2, 8); M.fl(ctx, cx, cy + ba, cx, cy - r - 26, "EN", 1.2, 8); D.raw(ctx, function(){ ctx.beginPath(); ctx.arc(cx, cy, r, D.lerp(PI, 0.12, ez), -D.lerp(PI, 1.90, ez), true); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.8; ctx.stroke(); }); M.T(ctx, "*O*", cx - 12, cy + 13, {s:17, a:"center"}); M.T(ctx, "1", cx + r + 9, cy + 14, {s:15, c:"GR", a:"center"});
+      var ez = D.ease(zo), dt2 = mob ? 84 : 158, rz = Math.min((W - 18 - (mob ? 92 : 156)) / 1.2, 262), rf = Math.min((W - 34 - dt2 + (mob ? 14 : 0)) / 2, 168), tp = mob ? 190 : 172, r = G.r = D.lerp(rf, rz, ez), cx = G.cx = D.lerp(32 + rf, 18 + 0.2 * rz, ez), cy = G.cy = D.lerp(cs ? tp + rf + 34 : tp + 1.3 * rf + (mob ? 38 : 28), Math.max(tp + 1.36 * rz + 6, mob ? 474 : 490), ez), X = function(x){ return cx + x * r; }, Y = function(y){ return cy - y * r; }, lw = 20, xc = cx + r + D.lerp(mob ? 16 : 30, mob ? 15 : 22, ez), ba = D.lerp(r + 10, 0.13 * r, ez);
+      M.fl(ctx, Math.max(8, cx - r - 10), cy, cs ? cx + r + 30 : xc + lw + (mob ? 24 : 34), cy, "EN", 1.2, 8); M.fl(ctx, cx, cy + ba, cx, cy - r - 26, "EN", 1.2, 8); D.raw(ctx, function(){ ctx.beginPath(); ctx.arc(cx, cy, r, D.lerp(PI, 0.12, ez), -D.lerp(PI, 1.75, ez), true); ctx.strokeStyle = M.col(ctx, "EN"); ctx.lineWidth = 1.8; ctx.stroke(); }); M.T(ctx, "*O*", cx - 12, cy + 13, {s:17, a:"center"}); M.T(ctx, "1", cx + r + 9, cy + 14, {s:15, c:"GR", a:"center"});
       var xa = co(A), ya = sn(A), xb = co(A + B), yb = sn(A + B), xp = co(B) * xa, yp = co(B) * ya;
       var f0 = on ? 1 - D.u(t, 6.8, 7.2) : 0, pj = on ? D.ease(D.u(t, 7.5, 9.2)) : 1, h1 = on ? D.ease(D.u(t, 10.6, 11.8)) : 1, h2 = on ? D.ease(D.u(t, 14.2, 15.4)) : 1, h3 = on ? D.u(t, 17.6, 18.2) : 1;
       /* hauteur 1 : le sinus ne va pas plus haut */
@@ -523,7 +527,7 @@ SFA.sim({
       /* ---- projection : OP = cos b, PB = sin b ---- */
       if (pj > 0){ var ux = D.lerp(xb, xp, pj), uy = D.lerp(yb, yp, pj); M.line(ctx, [[X(xb), Y(yb)], [X(ux), Y(uy)]], "EN", 3); part(ctx, D.u(pj, 0.9, 1), function(){ M.line(ctx, [[cx, cy], [X(xp), Y(yp)]], "EN", 3);
           var e = 9 / r, sg = co(B) < 0 ? -1 : 1, a1 = [-xa * e * sg, -ya * e * sg], b1 = [-ya * e, xa * e]; if (Math.abs(co(B)) > 0.08 && sn(B) > 0.08) M.line(ctx, [[X(xp + a1[0]), Y(yp + a1[1])], [X(xp + a1[0] + b1[0]), Y(yp + a1[1] + b1[1])], [X(xp + b1[0]), Y(yp + b1[1])]], "EN", 1.3);
-          if (r * sn(B) > 80 && r * co(B) > 95 && xp > 0){ M.T(ctx, "sin *b*", X(xp * 0.56 + xb * 0.44 - xa * 0.12), Y(yp * 0.56 + yb * 0.44 - ya * 0.12), {s:16, c:"GR", a:"center"}); M.T(ctx, "cos *b*", X(xp * 0.72 - ya * 0.145), Y(yp * 0.72 + xa * 0.115), {s:16, c:"GR", a:"center"}); } }); }
+          if ((!on || t < 21.6) && r * sn(B) > 95 && r * co(B) > 115 && xp > 0){ M.T(ctx, "sin *b*", X(xp * 0.56 + xb * 0.44 - xa * 0.12), Y(yp * 0.56 + yb * 0.44 - ya * 0.12), {s:16, c:"GR", a:"center"}); M.T(ctx, "cos *b*", X(xp * 0.72 - ya * 0.145), Y(yp * 0.72 + xa * 0.115), {s:16, c:"GR", a:"center"}); } }); }
       /* ---- les deux morceaux ---- */
       if (!cs){ if (h1 > 0){ M.line(ctx, [[X(xp), cy], [X(xp), Y(yp * h1)]], "BL", 4.5); bloc(ctx, xc, cy, Y(v1 * h1), v1 * v2 < -1e-6 ? lw / 2 : lw, "BL"); }
         if (h1 >= 1) part(ctx, 1, function(){ M.line(ctx, [[X(Math.min(xp, xb)), Y(yp)], [xc, Y(yp)]], "GR", 1.1, [4, 4]); });
@@ -531,7 +535,7 @@ SFA.sim({
         part(ctx, h3, function(){ M.line(ctx, [[X(xb), Y(yb)], [xc + lw + 10, Y(yb)]], "VE", 1.3, [5, 4]); M.fl(ctx, xc + lw + 10, cy, xc + lw + 10, Y(tot), "VE", 2.6, 10); });
         if (!mob && Math.abs(v1) > 0.13) part(ctx, h1, function(){ M.T(ctx, du ? "sin *a* cos *a*" : "sin *a* cos *b*", xc + lw + 18, Y(v1 / 2), {s:17, c:"BL"}); }); if (!mob && Math.abs(v2) > 0.13 && Math.abs(v1 + v2 / 2 - v1 / 2) > 0.12) part(ctx, h2, function(){ M.T(ctx, du ? "cos *a* sin *a*" : "cos *a* sin *b*", xc + lw + 18, Y(v1 + v2 / 2), {s:17, c:"OR"}); });
         /* la fausse formule, en repère */
-        if (!on && Math.abs(faux - tot) > 0.03){ var yf = Math.max(Y(faux), cy - 1.3 * r), hors = Y(faux) < cy - 1.3 * r; if (hors) M.fl(ctx, xc + lw / 2, yf + 16, xc + lw / 2, yf + 2, "RO", 2, 9); else M.line(ctx, [[xc - 5, yf], [xc + lw + 5, yf]], "RO", 2.4); if (mob || hors) M.T(ctx, mob ? D.nz(faux, 2) : (du ? "2 sin *a* = " : "sin *a* + sin *b* = ") + D.nz(faux, 2), mob ? xc + lw / 2 : W - 14, yf - 12, {s:16, c:"RO", a:mob ? "center" : "right"}); else if (Math.abs(Y(v1 / 2) - yf) > 18 && Math.abs(Y(v1 + v2 / 2) - yf) > 18 && Math.abs(Y(1) - yf) > 14) M.T(ctx, du ? "2 sin *a*" : "sin *a* + sin *b*", xc + lw + 18, yf, {s:16, c:"RO"}); } }
+        if (!on && Math.abs(faux - tot) > 0.03){ var yf = Math.max(Y(faux), cy - 1.3 * r), hors = Y(faux) < cy - 1.3 * r; if (hors) M.fl(ctx, xc + lw / 2, yf + 16, xc + lw / 2, yf + 2, "RO", 2, 9); else M.line(ctx, [[xc - 5, yf], [xc + lw + 5, yf]], "RO", 2.4); if (mob || hors) M.T(ctx, mob ? D.nz(faux, 2) : (du ? "2 sin *a*" : "sin *a* + sin *b*") + D.sg(faux, 2) + D.nz(faux, 2), mob ? xc + lw / 2 : W - 14, yf - 12, {s:16, c:"RO", a:mob ? "center" : "right"}); else if (Math.abs(Y(v1 / 2) - yf) > 18 && Math.abs(Y(v1 + v2 / 2) - yf) > 18 && Math.abs(Y(1) - yf) > 14) M.T(ctx, du ? "2 sin *a*" : "sin *a* + sin *b*", xc + lw + 18, yf, {s:16, c:"RO"}); } }
       else { var yh = cy + r + 22; M.line(ctx, [[cx, Y(yp)], [X(xp), Y(yp)]], "BL", 4.5); M.line(ctx, [[X(xp), Y(yb)], [X(xb), Y(yb)]], "OR", 4.5); M.line(ctx, [[X(xp), Y(Math.max(yp, yb))], [X(xp), yh]], "GR", 1.1, [4, 4]); M.line(ctx, [[X(xb), Y(yb)], [X(xb), yh + 16]], "VE", 1.3, [5, 4]); bloc(ctx, yh, cx, X(v1), 9, "BL", 1); bloc(ctx, yh + 9, X(v1), X(v1 + v2), 9, "OR", 1); M.line(ctx, [[cx, yh - 3], [cx, yh + 26]], "EN", 1.2); M.fl(ctx, cx, yh + 24, X(tot), yh + 24, "VE", 2.6, 10); }
       /* ---- points, poignées ---- */
       G.h = []; part(ctx, D.u(pj, 0.5, 1), function(){ M.pt(ctx, X(xp), Y(yp), "EN", 5); if (sn(B) > 0.12) M.T(ctx, "*P*", X(xp + ya * 0.12), Y(yp - xa * 0.12), {s:18, a:"center"}); });

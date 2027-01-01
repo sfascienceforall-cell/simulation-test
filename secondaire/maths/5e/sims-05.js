@@ -588,7 +588,7 @@ SFA.sim({
   resume:"Une bille tombe : s(t) = 4,9·t². Rapproche deux portes de mesure : la vitesse moyenne devient la vitesse à un instant précis.",
   but:"Glisse la porte bleue pour choisir l'instant t₀, puis rapproche la porte orange (ou les deux points du graphe). Regarde la vitesse moyenne et la droite orange.",
   aRetenir:"Vitesse moyenne = Δs/Δt = pente de la sécante. Vitesse instantanée = s′(t₀) = limite de la vitesse moyenne quand Δt tend vers 0 : pente de la tangente à la courbe s(t). Ici s′(t) = 9,8·t (en m/s), sans frottements.",
-  piege:"La vitesse moyenne entre 0 et t₀ (s(t₀)/t₀ = 4,9·t₀) vaut la moitié de la vitesse instantanée à t₀, car la bille accélère.",
+  piege:"La vitesse moyenne entre 0 et t₀ (s(t₀)/t₀ = 4,9·t₀) vaut la moitié de la vitesse instantanée à t₀, car la bille part de 0 et sa vitesse augmente régulièrement.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 25.4, T0 = 0, G = {}, drag = null, tb = 0, t0 = 2, dt = 1;
     var s0 = k.slider("Instant t₀", 0.5, 3, 0.1, 2, "s", stop), sd = k.slider("Écart de temps Δt", 0.001, 1.5, 0.001, 1, "s", stop);
@@ -633,7 +633,7 @@ SFA.sim({
       if (!on && !drag){ D.appel(ctx, Z.cx + Z.r + 8, yb, 10, D.ORANGE, T0); }
       /* ---- à droite, en haut : le calcul ---- */
       var X0 = 18 + TW, CW = W - 10 - X0, CH = 172; D.card(ctx, X0, 94, CW, CH); var xg = X0 + 14, chr = on && !mes, run = chr ? (t < 4.1 ? null : tau < t0 ? null : Math.min(tau - t0, dt)) : dt, fs = mob ? 16 : 19;
-      D.T(ctx, "vitesse moyenne", xg, 113, {s:mob ? 14.5 : 16, w:800, c:D.OTX, a:"left"}); var ne = {f:[[[mes ? (dt < 0.0995 ? D.nz(ds, 4) : D.nz(ds, 3)) + " m" : "? m", D.INK]], [[run === null ? "? s" : (chr ? D.fx(run, 2) : nd(dt)) + " s", D.INK]]]}; D.eq(ctx, [ne, mes && !bouge ? AP(vm, dec) : " = ", [mes && !bouge ? D.nz(vm, dec) + " m/s" : "?", D.OTX]], xg - 2, 149, {s:fs, mx:CW - 22});
+      D.T(ctx, "vitesse moyenne", xg, 113, {s:mob ? 14.5 : 16, w:800, c:D.OTX, a:"left"}); var ne = {f:[[[mes ? (dt < 0.0095 && !mob ? D.nz(ds, 6) : dt < 0.0995 ? D.nz(ds, 4) : D.nz(ds, 3)) + " m" : "? m", D.INK]], [[run === null ? "? s" : (chr ? D.fx(run, 2) : nd(dt)) + " s", D.INK]]]}; D.eq(ctx, [ne, mes && !bouge ? AP(vm, dec) : " = ", [mes && !bouge ? D.nz(vm, dec) + " m/s" : "?", D.OTX]], xg - 2, 149, {s:fs, mx:CW - 22});
       D.line(ctx, [[xg, 190], [X0 + CW - 14, 190]], dk ? "#8a97aa" : "#c9d1dc", 1); D.T(ctx, "vitesse pile à " + nd(t0) + " s", xg, 210, {s:mob ? 14.5 : 16, w:800, c:D.GREEN, a:"left"}); D.T(ctx, fin ? D.nz(vi, 2) + " m/s" : "?", xg, 241, {s:mob ? 23 : 27, w:800, c:D.GREEN, a:"left"});
       /* ---- à droite, en bas : la courbe, la sécante, la tangente ---- */
       var yc = 94 + CH + 8; D.card(ctx, X0, yc, CW, H - 12 - yc); var A = G.A = D.plot(ctx, {L:X0 + 34, R:X0 + CW - 14, T:yc + 38, B:H - 62, x0:0, x1:3.6, y0:0, y1:62, xt:[0, 1, 2, 3].map(function(v){ return [v, null]; }), yt:[0, 20, 40, 60].map(function(v){ return [v, null]; })}); [0, 1, 2, 3].forEach(function(v){ D.T(ctx, "" + v, A.X(v), A.B + 12, {s:13.5, w:600, c:D.MUT}); }); [0, 20, 40, 60].forEach(function(v){ D.T(ctx, "" + v, A.L - 7, A.Y(v), {s:13.5, w:600, c:D.MUT, a:"right"}); });

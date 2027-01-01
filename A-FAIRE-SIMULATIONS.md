@@ -554,3 +554,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : b3-3d-coeur, b4-c02-mito, b4-c04-substrat, b4-c05-spectre ; retouches m4-c01-lecture, m4-c04-delta, m5-c04-prolongement, b3-c04-circuit, b3-c06-levures. Lots W71, W72 finis.
 - Vague 11 : b4-c03-diffusion, b4-c09-polysome (maquettes), b4-c07-cycle (manuel), b5-c01-seuil ; retouches m4-c04-nombre-or, m4-c06-manege, m5-c06-cloture.
 - Vague 11 : b4-c05-phases, b4-3d-atp, b5-c01-myeline (maquettes), b3-c10-peche-durable (manuel), b4-c03-osmose, b4-c04-inhib, b4-c09-traduction ; retouche m4-c06-manege. Lot W73 fini : la biologie de 3e est toute refaite.
+- Vague 11 : b4-c07-bilan (maquette), b4-c06-bilan, b4-c09-transcription (manuel), b5-c02-drogues, b5-c04-ectotherme ; retouches m4-c07-equation-trigo, m5-c07-famille, m5-c08-addition-cercle. Relecture scientifique des lots W58 à W69 : 32 corrections, 20 pages. Lot W74 fini.

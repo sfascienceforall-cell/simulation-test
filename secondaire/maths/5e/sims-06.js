@@ -450,7 +450,7 @@ SFA.sim({
       [9.4, [["Pente 0", "BL"], [" : "], ["un creux", "RO"]], "la courbe descendait, la pente était négative"],
       [12, [["Puis la pente redevient "], ["positive", "BL"]], "la courbe remonte"],
       [14.8, [["Et la courbe de "], ["*x*^{3}"], [" ?"]]],
-      [20.5, [["Pente 0", "BL"], [" : "], ["ni sommet ni creux", "RO"]], ["la pente reste positive, elle ne change pas de signe", "la pente ne change pas de signe"]]];
+      [20.5, [["Pente 0", "BL"], [" : "], ["ni sommet ni creux", "RO"]], ["la pente est positive avant et après 0", "la pente ne change pas de signe"]]];
     c.pointer(function(type, q){ var p = V.pt(q), A = G.A; if (!A) return; var z = p.y > A.T - 14 && p.y < G.bt && p.x > A.L - 24 && p.x < A.R + 24; wake = 4;
       if (type === "move"){ c.cv.style.cursor = z ? "ew-resize" : "default"; return; } if (type === "down" && z){ if (demo.on){ xs.set(D.clamp(Math.round(A.ix(p.x) * 20) / 20, -2.2, 2.2)); demo.stop(); } drag = vu = true; }
       if (drag && type !== "up"){ xs.set(D.clamp(Math.round(A.ix(p.x) * 20) / 20, -2.2, 2.2)); lire(); } if (type === "up") drag = false; render(); });
@@ -459,7 +459,7 @@ SFA.sim({
       if (on) M.head(ctx, W, h[1], h[2], h === TI[0] ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (ici) M.head(ctx, W, [["Pente 0", "BL"], [" : "], [ici[1] > 0 ? "un sommet" : ici[1] < 0 ? "un creux" : "ni sommet ni creux", "RO"]], ici[1] ? ["la pente change de signe : " + (ici[1] > 0 ? "maximum" : "minimum") + " local " + D.nz(y, 2), (ici[1] > 0 ? "maximum" : "minimum") + " local " + D.nz(y, 2)] : ["la pente est positive avant et après : elle ne change pas de signe", "la pente ne change pas de signe"]);
       else M.head(ctx, W, [["Pente "], [sg(m), "BL"], [m > 0 ? " : la courbe monte" : " : la courbe descend"]], m > 0 ? "*f* ′(*x*) > 0 : *f* est croissante" : "*f* ′(*x*) < 0 : *f* est décroissante");
       /* la dérivée, avec sa valeur du moment ; ancrée à gauche pour ne pas trembler */
-      var es = mob ? 29 : 36, E = function(n){ return [["*f* ′(*x*)", "BL"], [" = " + F.p + " = ", "EN"], [n, "BL"]]; }, ew = M.eqb(ctx, E("−10,23"), es).w; while (ew > W - 36){ es -= 0.5; ew = M.eqb(ctx, E("−10,23"), es).w; } M.eq(ctx, E(nul ? "0" : sg(m)), (W - ew) / 2, 110, {s:es, a:"left"});
+      var es = mob ? 29 : 36, E = function(n){ return [["*f* ′(*x*)", "BL"], [" = " + F.p + (nul ? " = " : D.sg(m, 2)), "EN"], [n, "BL"]]; }, ew = M.eqb(ctx, E("−10,23"), es).w; while (ew > W - 36){ es -= 0.5; ew = M.eqb(ctx, E("−10,23"), es).w; } M.eq(ctx, E(nul ? "0" : sg(m)), (W - ew) / 2, 110, {s:es, a:"left"});
       /* graphe ; les colonnes du tableau tombent juste sous les points de la courbe */
       var tx = mob ? 60 : 74, A = G.A = M.axes(ctx, {L:tx + 16, R:W - 30, T:158, B:412, x0:-2.2, x1:2.2, y0:-F.M, y1:F.M, quad:true, xt:[-2, -1, 1, 2].map(function(z){ return [z, z === -1 && id === "b" || z === -2 && id !== "b" || z === 2 && id === "c" ? null : D.fx(z, 0)]; }), yt:[-2, -1, 1, 2].map(function(z){ return [z * F.g, Math.abs(y - m * X - z * F.g) * 254 / (2 * F.M) < 13 && Math.abs(X) * (W - tx - 46) / 4.4 < 100 ? null : D.fx(z * F.g, 0)]; }), nxb:true, nx:"*x*", ny:"*y*"}), al = on && t > 14.8 ? D.u(t, 14.8, 15.2) : 1, px = A.X(X), py = A.Y(y);
       ctx.save(); ctx.globalAlpha *= al; M.courbe(ctx, F.f, A, -2.2, 2.2, "EN", 3); ctx.restore(); M.T(ctx, F.e, A.L + 12, A.T - 2, {s:mob ? 18 : 20});

@@ -367,7 +367,7 @@ SFA.sim({
   titre:"La machine à composer f∘g",
   resume:"Un nombre passe dans deux machines, g puis f. Échange les machines : le résultat change.",
   but:"Regarde le nombre traverser les deux machines, puis échange-les : le même nombre de départ ressort différent. Change x avec le curseur ou en glissant le rond bleu de la carte, choisis f et g, touche une machine pour les échanger. Glisse la maquette pour la tourner.",
-  aRetenir:"f∘g(x) = f(g(x)) : on applique g d'abord, puis f. En général f∘g ≠ g∘f. Pour calculer f(g(x)), x doit être dans l'ensemble de définition de g, et g(x) dans celui de f.",
+  aRetenir:"(f∘g)(x) = f(g(x)) : on applique g d'abord, puis f. En général f∘g ≠ g∘f. Pour calculer f(g(x)), x doit être dans l'ensemble de définition de g, et g(x) dans celui de f.",
   piege:"« f∘g = g∘f » est faux en général. Exemple : f(x) = x² et g(x) = x − 3 donnent (x − 3)² d'un côté, x² − 3 de l'autre. Autre piège : dans f∘g, c'est g, écrite en second, qui s'applique en premier.",
   build:function(k, S){
     var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.8, T0 = 0, G = {}, mem = {}, drag = false, orb = Q.orbite(c), tap = null, rt = 0, dom = {k:""};
@@ -458,7 +458,7 @@ SFA.sim({
       V.end();
       /* cases et note */
       var v1ok = p1 > 7.5, v2ok = p1 > 21.1, se = function(v){ return isFinite(v) ? ap(v) : "impossible"; }; ro.set(0, v1ok ? se(fg) : "?"); ro.set(1, v2ok ? se(gf) : "?"); ro.set(2, !(v1ok && v2ok) ? "?" : !isFinite(fg) && !isFinite(gf) ? "aucun des deux n'existe" : isFinite(fg) && isFinite(gf) && Math.abs(fg - gf) < 1e-9 ? "oui, pour ce x" : "non");
-      var e1 = "f(g(x)) = " + sy(sf.value, sy(sg.value, "x")), e2 = "g(f(x)) = " + sy(sg.value, sy(sf.value, "x")); nt(!(v1ok && v2ok) ? "Suis le cube bleu : chaque machine transforme le nombre qu'il porte." : "<b>" + e1 + "</b> et <b>" + e2 + "</b>. " + (dd.eg ? "Ici, les deux ordres donnent le même résultat pour tous les x." : "Les deux ordres ne donnent pas la même fonction."), v1ok && v2ok && !isFinite(res) ? "warn" : ""); }
+      var e1 = "f(g(x)) = " + sy(sf.value, sy(sg.value, "x")), e2 = "g(f(x)) = " + sy(sg.value, sy(sf.value, "x")); nt(!(v1ok && v2ok) ? "Suis le cube bleu : chaque machine transforme le nombre qu'il porte." : "<b>" + e1 + "</b> et <b>" + e2 + "</b>. " + (dd.eg ? "Ici, les deux ordres donnent le même résultat pour tous les x acceptés." : "Les deux ordres ne donnent pas la même fonction."), v1ok && v2ok && !isFinite(res) ? "warn" : ""); }
     k.draw(render); k.loop(function(){ var dt = tick(), b = ordre.value === "fg" ? 1 : 0; T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (swu !== b){ swu = b > swu ? Math.min(b, swu + dt / 2) : Math.max(b, swu - dt / 2); rt = 0; } else { rt += dt; if (rt > 10.9) rt = 0; } render(); }).play(); drive(0);
   }
 });

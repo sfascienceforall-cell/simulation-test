@@ -441,7 +441,7 @@ SFA.sim({
     var XP = (2 + Math.sqrt(13)) / 3;   /* sommet pour k = 3 */
     function drive(t){ X = va(t, [[0.5, 0], [3.1, 2 / 3], [6.2, 2 / 3], [8.2, XP], [11, XP], [15.2, 12]]); sx.set(X); }
     var TI = [[0, "Il vise 2 m : va-t-il dépasser ?"],
-      [3.2, [["Oui : il "], ["coupe la ligne", LIG]], ["après 0,67 m parcouru, il est pile à 2 m", "après 0,67 m, il est pile à 2 m"]],
+      [3.2, [["Oui : il "], ["coupe la ligne", LIG]], ["après 2/3 de mètre parcouru, il est pile à 2 m", "après 0,67 m, il est pile à 2 m"]],
       [6.2, "Il continue de monter"],
       [8.3, [["Au plus haut : "], ["2,80 m", ORA]], "0,80 m de trop"],
       [11, "Puis il redescend"],

@@ -493,32 +493,31 @@ const D=SFA.LX8;
 const M=D.M,TF=27.5,TW=8,RA=Math.PI/180;
 design=w=>620;
 fond=()=>{if(!C.dk){ctx.fillStyle='#ffffff';ctx.fillRect(0,-OY,W,H+2*OY);}};
-let A=8,Tp=2,phi=0,tm=0,pause=false,showF=false,clk=0,main=null,G={},st={};
+let A=8,Tp=2,phi=0,tm=0,pause=false,showF=false,clk=0,main=null,nL=null,G={},st={};
 const part=(o,f)=>{if(o<=.01)return;ctx.save();ctx.globalAlpha*=o;f();ctx.restore();};
 const om=()=>TAU/Tp,xt=t=>A*Math.cos(om()*t+phi*RA),boucle=()=>Math.floor(TW/Tp+1e-9)*Tp,tc=()=>tm%boucle();
 const rad_=()=>{const v=phi*RA;return Math.abs(v)<1e-6?'':(v<0?' − ':' + ')+fr(Math.abs(v),2);};
 /* ---------- démo ---------- */
-const TI=[[0,'Ressort et pendule : même loi ?'],
+const TI=[[0,'Ressort et pendule : le même mouvement ?'],
  [3.2,[['La force '],['ramène toujours au centre','OR']],['plus on s\'écarte, plus elle est grande']],
- [7.4,'Même équation pour les deux',['accélération opposée à l\'écart, et proportionnelle','accélération opposée à l\'écart']],
- [11.2,[['Même solution : '],['un cosinus','BL']],['8 cm de part et d\'autre du centre']],
- [15,[['Période 2 s : '],['ω = 3,14 rad/s','VE']],['ω = 2π/T, la même pour les deux']],
- [18.8,'φ décale la courbe',['φ = 90° : un quart de période d\'avance','90° : un quart de période d\'avance'],20],
- [22.8,[['Oui : '],['la même équation','RO']],['force de rappel proportionnelle à l\'écart, donc sinusoïde','rappel proportionnel à l\'écart']]];
-function drive(t){A=8;Tp=2;tm=t;const e=ease(seg(t,18.9,19.9));phi=90*e;const z=1-seg(t,TF-.4,TF);
-  st={F:seg(t,3.3,3.8)*(1-seg(t,18.6,19)+seg(t,22.9,23.3))*z,eq:t<7.4?0:t<11.2?1:2,ea:seg(t,t<7.4?0:t<11.2?7.4:11.2,t<7.4?.01:t<11.2?7.9:11.7),loc:t<3.2?0:t<7.4?1:2,la:seg(t,3.3,3.8)*z,tr:Math.min(t,TW),al:z,cA:seg(t,11.5,12),cT:seg(t,15.1,15.6)*(1-seg(t,18.7,18.9)),cw:t>=15,gh:seg(t,18.9,19.2),dec:seg(t,20,20.4)};}
-const libre=()=>{st={F:showF?1:0,eq:2,ea:1,loc:2,la:1,tr:TW,al:1,cA:1,cT:1,cw:true,gh:0,dec:0};};
-function entete(){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});M.head(ctx,W,h[1],h[3]&&t<h[3]?null:h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
+ [8.6,'Même équation pour les deux','accélération opposée à l\'écart'],
+ [13.2,[['Même solution : '],['un cosinus','BL']],['8 cm de part et d\'autre du centre']],
+ [18.2,[['Période 2 s : '],['ω = 3,14 rad/s','VE']],['ω = 2π/T, la même pour les deux']],
+ [22.8,[['Oui : '],['la même équation','RO']],'donc le même mouvement']];
+function drive(t){A=8;Tp=2;tm=t;phi=0;const z=1-seg(t,TF-.4,TF);
+  st={F:seg(t,3.3,3.8)*z,eq:t<8.6?0:t<13.2?1:2,ea:seg(t,t<8.6?0:t<13.2?8.6:13.2,t<8.6?.01:t<13.2?9.1:13.7),loc:t<3.2?0:t<8.6?1:2,la:seg(t,3.3,3.8)*z,tr:Math.min(t,TW),al:z,cA:seg(t,13.5,14)*z,cT:seg(t,18.3,18.8)*z,cw:t>=18.2};}
+const libre=()=>{st={F:showF?1:0,eq:2,ea:1,loc:2,la:1,tr:TW,al:1,cA:1,cT:1,cw:true};};
+function entete(){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(z=>{if(t>=z[0])h=z;});if(h===TI[0]&&W<440){['Ressort et pendule :','le même mouvement ?'].forEach((q,i)=>M.T(ctx,q,20,34+i*29,{s:25,st:'b',mx:W-40}));return;}M.head(ctx,W,h[1],h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
   const p=phi,x0=xt(0),s=Math.abs(p)<1?['à *t* = 0, il part de l\'écart maximal']:Math.abs(Math.abs(p)-180)<1?['à *t* = 0, il part de l\'autre extrémité']:Math.abs(p-90)<1?['à *t* = 0, il passe au centre vers les *x* négatifs']:Math.abs(p+90)<1?['à *t* = 0, il passe au centre vers les *x* positifs']:['à *t* = 0, *x* = *A* cos *φ* = '+fr(x0,1)+' cm'];
   M.head(ctx,W,[['T = '+fr(Tp,1)+' s, donc '],['ω = '+fr(om(),2)+' rad/s','VE']],main!=null?['lâche : il repart de '+fr(main,1)+' cm']:s);}
 /* ressort à boucles de (x0, y) à (x1, y) */
 function ressort(x0,x1,y,r){const n=W<440?7:9,a=x0+9,b=x1-9,P=[[x0,y],[a,y]];for(let i=0;i<=n*24;i++){const u=i/(n*24),q=u*n*TAU;P.push([a+(b-a)*u+4*(Math.cos(q)-1)*(1-u)*0+5*Math.sin(q)*(u>.02&&u<.98?1:0),y-r*Math.sin(q+Math.PI/2)+(u===0||u===1?r:0)]);}P[2]=[a,y];P[P.length-1]=[b,y];P.push([x1,y]);M.line(ctx,P,'EN',1.9);}
-function draw(){M.page(ctx,W,H);const mob=W<440,cx=W/2,x=main!=null?main:xt(tm),am=Math.min(W*.0118,6.4),yb=290,bs=mob?38:50,wall=mob?16:24+Math.max(0,(W-620)*.19),eq=wall+(mob?100:154),px=W-(mob?66:118)-Math.max(0,(W-620)*.19),py=188,LP=152,om_=om();entete();
+function draw(){M.page(ctx,W,H);const mob=W<440,cx=W/2,x=main!=null?main:xt(tm),am=Math.min(W*.0118,6.4),yb=290,bs=mob?38:50,wall=mob?16:24+Math.max(0,(W-620)*.19),eq=wall+(mob?100:154),px=W-(mob?66:118)-Math.max(0,(W-620)*.19),py=202,LP=146,om_=om();entete();
   ctx.save();ctx.globalAlpha=st.al;
   /* grande équation : elle se complète au fil de la démo */
-  const s=mob?33:41,yE=mob?112:114;part(st.ea,()=>{if(st.eq===0)M.eq(ctx,[['*x*','BL'],'(*t*)  =  ?'],cx,yE,{s,mx:W-36});else if(st.eq===1)M.eq(ctx,[{f:[['d^{2}',['*x*','BL']],'d*t*^{2}']},'  =  −',['*ω*^{2}','VE'],['*x*','BL']],cx,yE,{s,mx:W-36});
-    else M.eq(ctx,[['*x*','BL'],'  =  ',['*A*','BL'],' cos(',['*ω*','VE'],'*t* + *φ*)'],cx,yE,{s,mx:W-36});});
-  if(st.eq===2&&st.cw)M.eq(ctx,[['*x*','BL'],'  =  ',[fr(A,1)+' cm','BL'],' · cos(',[fr(om_,2),'VE'],' *t*'+rad_()+')'],cx,yE+47,{s:mob?18:21,mx:W-30});
+  const s=mob?33:41,yE=mob?124:128;part(st.ea,()=>{if(st.eq===0)M.eq(ctx,[['*x*','BL'],'(*t*)  =  ?'],cx,yE,{s,mx:W-36});else if(st.eq===1)M.eq(ctx,[{f:[['d^{2}',['*x*','BL']],'d*t*^{2}']},'  =  −',['*ω*^{2}','VE'],['*x*','BL']],cx,yE,{s,mx:W-36});
+    else M.eq(ctx,[['*x*','BL'],'  =  ',['*A*','BL'],' cos(',['*ω*','VE'],demo.on?'*t*)':'*t* + *φ*)'],cx,yE,{s,mx:W-36});});
+  if(st.eq===2&&st.cw)M.eq(ctx,[['*x*','BL'],'  =  ',[fr(A,1)+' cm','BL'],' · cos(',[fr(om_,2),'VE'],' *t*'+rad_()+')'],cx,yE+(mob?40:43),{s:mob?18:21,mx:W-30});
   /* masse et ressort */
   const X=eq+x*am,F=-x/10;M.appui(ctx,wall,yb+bs/2,wall,yb-bs/2-16,'EN');M.sol(ctx,wall,eq+10*am+bs/2+(mob?4:14),yb+bs/2,'EN');
   M.line(ctx,[[eq,yb-bs/2-22],[eq,yb+bs/2+30]],'GR',1.1,[4,4]);ressort(wall,X-bs/2,yb,mob?11:15);
@@ -530,20 +529,18 @@ function draw(){M.page(ctx,W,H);const mob=W<440,cx=W/2,x=main!=null?main:xt(tm),
   M.line(ctx,[[px,py],[bx,by]],'EN',1.9);M.pt(ctx,px,py,'EN',3.6);M.cercle(ctx,bx,by,rb,'EN',2,M.pale(ctx,'BL',.78));const fy=py+LP+rb+13;if(Math.abs(x)>.5){M.fl(ctx,px,fy,bx,fy,'BL',2.4,8);M.T(ctx,'*x*',bx+(x>0?10:-10),fy,{s:18,c:'BL',a:'center'});}
   part(st.F,()=>{if(Math.abs(x)>.6){const g=Math.sign(F),l=Math.abs(F)*(mob?40:54),c=Math.cos(th),s_=Math.sin(th),a=bx+g*(rb+3)*c,b=by-g*(rb+3)*s_;M.vec(ctx,a,b,a+g*l*c,b-g*l*s_,'OR','F',{s:19,w:2.8,dx:g*13,dy:-10});}});
   /* formules propres à chaque montage */
-  part(st.la,()=>{const y=397,z=mob?16:20;if(st.loc===1){M.eq(ctx,[['*F*','OR'],' = −*k* ',['*x*','BL']],eq-(mob?8:14),y,{s:z});M.eq(ctx,[['*F*','OR'],' ≈ −(*mg*/*L*) ',['*x*','BL']],px-(mob?8:0),y,{s:z});}else if(st.loc===2){M.eq(ctx,[['*ω*^{2}','VE'],' = *k*/*m*'],eq-(mob?8:14),y,{s:z});M.eq(ctx,[['*ω*^{2}','VE'],' = *g*/*L*'],px,y,{s:z});}});
+  part(st.la,()=>{const y=402,z=mob?16:20;if(st.loc===1){M.eq(ctx,[['*F*','OR'],' = −*k* ',['*x*','BL']],eq-(mob?8:14),y,{s:z});M.eq(ctx,[['*F*','OR'],' ≈ −(*mg*/*L*) ',['*x*','BL']],px-(mob?8:0),y,{s:z});}else if(st.loc===2){M.eq(ctx,[['*ω*^{2}','VE'],' = *k*/*m*'],eq-(mob?8:14),y,{s:z});M.eq(ctx,[['*ω*^{2}','VE'],' = *g*/*L*'],px,y,{s:z});}});
   /* sinusoïde, tracée en même temps que le mouvement */
   const gL=mob?50:60,gR=W-(mob?48:56),gT=446,gB=556,ax=M.axes(ctx,{L:gL,R:gR,T:gT,B:gB,x0:0,x1:TW,y0:-11,y1:11,xt:[[2,''],[4,''],[6,''],[8,'']],yt:[[-10,'−10'],[10,'10']],s:13.5});M.T(ctx,'*x* (cm)',gL+(mob?-10:-14),gT-25,{s:mob?15:16});M.T(ctx,'*t*',gR+4,ax.Y(0)+15,{s:16});[2,4,6,8].forEach(v=>M.T(ctx,v===8?'8 s':String(v),ax.X(v)-(v===8?6:0),gB+12,{s:13.5,c:'GR',a:'center'}));
   const t0=demo.on?Math.min(tm,1e9):tm,c_=main!=null?0:demo.on&&tm<TW?tm:tc();
-  part(st.gh*(1-seg(demo.on?demo.t:0,22.7,23)),()=>M.courbe(ctx,t=>A*Math.cos(om_*t),ax,0,TW,M.pale(ctx,'BL',.6),1.7,[5,4]));
   M.courbe(ctx,xt,ax,0,st.tr,'BL',2.7);
-  /* cotes : période entre deux sommets, amplitude au premier sommet */
-  let t1=(-phi*RA)/om_;while(t1<-1e-6)t1+=Tp;while(t1>=Tp-1e-6)t1-=Tp;if(t1<1e-6)t1=0;const t2=t1+Tp,yT=gT-8,h=!demo.on;
-  part(st.cT,()=>{[t1,t2].forEach(v=>M.line(ctx,[[ax.X(v),ax.Y(A)-3],[ax.X(v),yT-5]],M.pale(ctx,'VE',.4),1.1,[3,3]));const a=ax.X(t1),b=ax.X(t2),z=mob?15:17,t='*T* = '+fr(Tp,1)+' s',w=M.w(ctx,t,z);if(t1===0&&b-a>w+56){M.cote(ctx,a+4,yT,b-(h?9:0),yT,t,'VE',z);}else if(b-a>w+(h?46:30)){M.cote(ctx,a,yT,b-(h?9:0),yT,t,'VE',z);}else{M.fl(ctx,(a+b)/2,yT,a,yT,'VE',1.3,7);M.fl(ctx,(a+b)/2,yT,b-(h?9:0),yT,'VE',1.3,7);M.T(ctx,t,b+(h?14:9),yT,{s:z,c:'VE'});}if(h)M.poi(ctx,b,yT,'VE',7.5,touched?null:clk);G.hT=[b,yT,ax.X(t1)];});
+  /* cotes : période entre le 2e et le 3e sommet (loin de l'axe), amplitude au dernier */
+  let t1=(-phi*RA)/om_;while(t1<-1e-6)t1+=Tp;while(t1>=Tp-1e-6)t1-=Tp;if(t1<1e-6)t1=0;const nT=nL!=null?nL:t1+2*Tp<=TW+1e-6?1:0,f1=t1/Tp;t1+=nT*Tp;const t2=t1+Tp,yT=gT-8,h=!demo.on;
+  part(st.cT,()=>{[t1,t2].forEach(v=>M.line(ctx,[[ax.X(v),ax.Y(A)-3],[ax.X(v),yT-5]],M.pale(ctx,'VE',.4),1.1,[3,3]));const a=ax.X(t1),b=ax.X(t2),z=mob?15:17,t='*T* = '+fr(Tp,1)+' s',w=M.w(ctx,t,z);if(t1===0&&b-a>w+56){M.cote(ctx,a+4,yT,b-(h?9:0),yT,t,'VE',z);}else if(b-a>w+(h?46:30)){M.cote(ctx,a,yT,b-(h?9:0),yT,t,'VE',z);}else{M.fl(ctx,(a+b)/2,yT,a,yT,'VE',1.3,7);M.fl(ctx,(a+b)/2,yT,b-(h?9:0),yT,'VE',1.3,7);M.T(ctx,t,b+(h?14:9),yT,{s:z,c:'VE'});}if(h)M.poi(ctx,b,yT,'VE',7.5,touched?null:clk);G.hT=[b,yT,ax.X(t1)];G.nT=nT;G.f1=f1;});
   part(st.cA,()=>{let v=t1;while(v+Tp<=TW+1e-6)v+=Tp;const X2=gR+(mob?17:24);M.line(ctx,[[ax.X(v),ax.Y(A)],[X2+5,ax.Y(A)]],'BL',1.1,[4,3]);M.fl(ctx,X2,ax.Y(0),X2,ax.Y(A),'BL',1.8,8);M.T(ctx,'*A*',X2+(mob?11:13),A<4?ax.Y(0)+13:ax.Y(A*.45),{s:19,c:'BL',a:'center'});if(h)M.poi(ctx,X2,ax.Y(A),'BL',7.5,touched?null:clk+.6);G.hA=[X2,ax.Y(A),ax.Y(0),(ax.Y(0)-ax.Y(10))/10];});
-  part(st.dec,()=>{const y=ax.Y(0)+12;M.fl(ctx,ax.X(4),ax.Y(A)-9,ax.X(3.5),ax.Y(A)-9,'EN',2.2,9);M.T(ctx,'*T*/4',ax.X(4)+7,ax.Y(A)-10,{s:16});});
   if(st.tr>.05||!demo.on)M.pt(ctx,ax.X(c_),ax.Y(main!=null?main:xt(c_)),'EN',6);ctx.restore();
   G.m=[X,yb];G.b=[bx,by];G.eq=eq;G.px=px;G.am=am;G.bs=bs;G.ax=ax;
-  M.leg(ctx,W,H-(mob?28:25),[['*x* : écart, *A* : écart maximal','BL'],['*ω* = 2π/*T*','VE']].concat(mob?[]:[['*φ* : phase à *t* = 0','EN']]),mob?14.5:16);textes();}
+  M.leg(ctx,W,H-(mob?28:25),[['*x* : écart, *A* : écart maximal','BL'],['*ω* = 2π/*T*','VE']].concat(mob||demo.on?[]:[['*φ* : phase à *t* = 0','EN']]),mob?14.5:16);textes();}
 /* ---------- textes et commandes ---------- */
 let wT=-1;
 function textes(){if(demo.on&&clk-wT<.15&&wT>0)return;wT=clk;sync();const w=om(),b=(c,t)=>'<b style="color:'+c+'">'+t+'</b>';
@@ -557,7 +554,7 @@ $('bF').onclick=()=>{const v=!(showF||demo.on&&st.F>.5);stop();showF=v;libre();s
 /* tirer puis lâcher : x₀ donne A, avec φ = 0 ou 180° */
 const tire=c=>({move(o){main=clamp((o.x-G[c])/G.am,-10,10);},up(){if(main==null)return;const v=Math.round(main*2)/2;A=Math.max(2,Math.abs(v));phi=v<0?180:0;tm=0;main=null;pause=false;sync();}});
 pointer((p,touch)=>{if(!G.m)return null;const r=touch?12:4,h=!demo.on;if(Math.abs(p.x-G.m[0])<G.bs/2+r&&Math.abs(p.y-G.m[1])<G.bs/2+r)return tire('eq');if(near(p,G.b[0],G.b[1],22+r))return tire('px');
-  if(h&&G.hT&&near(p,G.hT[0],G.hT[1],touch?26:17)){const g0=G.hT[2],k=G.ax.X(1)-G.ax.X(0),v0=phi;return{over:'ew-resize',cur:'ew-resize',move(o){const f=((-v0/360)%1+1)%1;const v=clamp(Math.round((o.x-G.ax.X(0))/k/(1+f)*10)/10,1,4);tm=tm/Tp*v;Tp=v;sync();}};}
+  if(h&&G.hT&&near(p,G.hT[0],G.hT[1],touch?26:17)){const k=G.ax.X(1)-G.ax.X(0),q=G.nT+1+G.f1,n=G.nT;return{over:'ew-resize',cur:'ew-resize',down(){nL=n;},move(o){const v=clamp(Math.round((o.x-G.ax.X(0))/k/q*10)/10,1,Math.min(4,Math.floor(TW/q*10+1e-6)/10));tm=tm/Tp*v;Tp=v;sync();},up(){nL=null;}};}
   if(h&&G.hA&&near(p,G.hA[0],G.hA[1],touch?26:17))return{over:'ns-resize',cur:'ns-resize',move(o){A=clamp(Math.round((G.hA[2]-o.y)/G.hA[3]*2)/2,2,10);sync();}};return null;});
 window.__os={get:()=>({A,Tp,phi,tm,x:main!=null?main:xt(tm),om:om(),on:demo.on,m:G.m,b:G.b,hT:G.hT,hA:G.hA}),set:o=>{stop();main=null;if(o.A)A=o.A;if(o.T)Tp=o.T;if(o.phi!=null)phi=o.phi;if(o.t!=null)tm=o.t;if(o.F!=null){showF=o.F;libre();}sync();}};
 function tick(dt){clk+=dt;if(demo.on){demo.t%=TF;drive(demo.t);}else{if(main==null&&!pause)tm+=dt;if(tm>=boucle())tm-=boucle();}}

@@ -331,16 +331,20 @@ function drawObj(c, o, x, y){
   ctx.restore();
 }
 
+/* <v8 p4-c03-tube-vide> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré » : un grand tube de verre, deux objets, une pompe ; les forces se lisent sur les flèches et v(t) se trace dans une seule carte */
+var H = 620, CA = "#1a5fa8", CB = "#b25a12", CP = "#13233a", CF = "#c8372d";
 SFA.sim({
   id:"p4-c03-tube-vide", ch:"c03", tag:"Classique",
   titre:"Tube à vide : qui tombe le premier ?",
-  resume:"Une plume et un autre objet lâchés ensemble : dans l'air, dans le vide, puis sur la Lune. Forces, vitesses et graphe v(t).",
-  but:"Choisis un scénario : ① dans l'air, ② dans le vide (la pompe a retiré l'air du tube), ③ sur la Lune. Choisis l'autre objet (ou touche-le dans le tube) et la hauteur. Sur chaque objet, lis le poids P, la force de l'air f, la somme des forces ΣF et la vitesse v ; dessous, compare les courbes v(t). Les images pâles sont prises à intervalles de temps égaux.",
+  resume:"Une boule de 7 kg et une plume lâchées ensemble : 0,90 s contre 6,71 s dans l'air, 0,90 s toutes les deux dans le vide.",
+  but:"Touche la pompe pour retirer l'air du tube ou le remettre. Touche la boule pour changer d'objet, glisse sur le graphique pour choisir l'instant. Les flèches montrent le poids P et la force de l'air f ; les images pâles sont prises à intervalles de temps égaux.",
   aRetenir:"Dans le vide, la seule force est le poids P = m·g, donc a = P/m = g pour tous les objets : la plume et la boule tombent ensemble, et leurs courbes v(t) se superposent (droite de pente g = 9,8 m/s² sur Terre, 1,62 m/s² sur la Lune). Dans l'air, la force de frottement f grandit avec la vitesse. Pour la plume, f rattrape le poids en un dixième de seconde environ : ΣF = 0 et la vitesse reste constante, c'est la vitesse limite (≈ 0,6 m/s).",
   piege:"« Les objets lourds tombent plus vite » : faux dans le vide. La boule a un poids bien plus grand, mais aussi une masse bien plus grande à mettre en mouvement : a = P/m = g pour les deux. Dans l'air, ce qui compte, c'est la force de l'air comparée au poids. (Modèle simplifié : f proportionnelle à v² ; masses et vitesses limites en ordres de grandeur.)",
-  build:function(k,S){
-    var D = S.draw, G0 = 9.8, GL = 1.62, RHO = 1.2, HOLD = 0.7, AFTER = 1.8;
-    var CP = "#3d4a5c", CF = "#E24B4A", CS = "#7F77DD", CV = "#1D9E75", CA = "#2f6fd1", CB = "#c8691c", INK = "#0f1b2d", MUTE = "#5f6b7a";
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G0 = 9.8, GL = 1.62, RHO = 1.2, HOLD = 0.7, AFTER = 1.8, G = {}, drag = false, aa = 1, lift = 0, i;
     /* vitesse limite dans l'air (100 %) : vlim = √(2·m·g / (ρ·Cx·S)), S = π·d²/4 */
     function vl(m, d, cx){ return Math.sqrt(2 * m * G0 / (RHO * cx * Math.PI * d * d / 4)); }
     var OB = {
@@ -357,70 +361,43 @@ SFA.sim({
     function pos(vt, g, t){ return isFinite(vt) ? vt * vt / g * lnch(g * t / vt) : 0.5 * g * t * t; }
     function vel(vt, g, t){ return isFinite(vt) ? vt * Math.tanh(g * t / vt) : g * t; }
     function tfall(vt, g, h){ if (!isFinite(vt)) return Math.sqrt(2 * h / g); var u = g * h / (vt * vt); return vt / g * (u + Math.log(1 + Math.sqrt(-Math.expm1(-2 * u)))); }
-    /* nombre à décimales fixes, virgule décimale (S.fmt retire les zéros de fin) */
-    function fx(x, d){ var s = Number(x).toFixed(d); if (/^-0(\.0*)?$/.test(s)) s = s.slice(1); return s.replace("-", "−").replace(".", ","); }
-    function fF(x){ x = Math.abs(x); if (x === 0) return "0 N"; return x < 0.1 ? fx(x * 1000, x * 1000 < 10 ? 2 : 1) + " mN" : fx(x, x < 10 ? 2 : 1) + " N"; }
-    function lin(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; }
+    function fx(x, d){ return D.fx(x, d); }
+    function lin(ctx, x0, y0, x1, y1, s){ return D.lin(ctx, x0, y0, x1, y1, s); }
+    var st = {t:-HOLD, paused:false, sc:"air", sA:false, sB:false}, seed = 7, mol = [], stars = []; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (i = 0; i < 130; i++) mol.push({x:rnd(), y:rnd(), vx:(rnd() - 0.5) * 0.3, vy:(rnd() - 0.5) * 0.3}); for (i = 0; i < 70; i++) stars.push([rnd(), rnd(), 0.6 + rnd() * 1.2]);
 
-    var st = {t:-HOLD, paused:false, sc:"air"};
-    var seed = 7; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    var mol = [], stars = [], i;
-    for (i = 0; i < 130; i++) mol.push({x:rnd(), y:rnd(), vx:(rnd() - 0.5) * 0.3, vy:(rnd() - 0.5) * 0.3});
-    for (i = 0; i < 70; i++) stars.push([rnd(), rnd(), 0.5 + rnd() * 1.1]);
+    /* commandes */
+    var scn = k.seg("Où ?", [["air", "Dans l'air"], ["vide", "Dans le vide"], ["lune", "Sur la Lune"]], "air", function(v){ stop(); milieu(v); });
+    var other = k.select("L'autre objet (ou touche-le dans le tube)", keys.map(function(q){ return [q, OB[q].n]; }), "bowling", function(){ stop(); restart(); });
+    var h = k.slider("Hauteur de chute", 1, 10, 0.5, 4, "m", function(){ stop(); restart(); });
+    var air = k.slider("Air dans le tube", 0, 100, 5, 100, "%", function(v){ stop(); aa = v / 100; st.sc = v >= 100 ? "air" : v <= 0 ? "vide" : null; scn.set(st.sc || ""); restart(); });
+    var spd = k.seg("Vitesse de l'animation", [[1, "Temps réel"], [0.25, "Ralenti ×¼"]], 1, function(){ stop(); });
+    k.button("▶ Lâcher", function(){ stop(); restart(); }, true); var pb = k.button("❚❚ Pause", function(){ stop(); st.paused = !st.paused; });
+    var demo = D.demo(k, function(){ other.set("bowling"); h.set(4); st.sA = st.sB = false; st.paused = false; drive(0); }), ro = k.readouts(["Temps de chute · boule", "Temps de chute · plume", "Vitesse d'arrivée · boule", "Vitesse d'arrivée · plume"]), roL = ro.el.querySelectorAll("small"), nt = D.note(k);
+    function stop(){ if (demo.on){ aa = aa > 0.5 ? 1 : 0; air.set(aa * 100); st.sc = aa ? "air" : "vide"; scn.set(st.sc); spd.set(1); lift = 0; } demo.stop(); }
+    function restart(){ st.t = -HOLD; st.sA = st.sB = false; st.paused = false; lift = 0; }
+    function milieu(v){ st.sc = v; scn.set(v); if (v === "air") aa = 1; if (v === "vide") aa = 0; if (v !== "lune") air.set(aa * 100); restart(); }
+    /* ---- démo : dans l'air, on pompe, puis dans le vide au ralenti ---- */
+    function drive(t){ var s = t < 11.6 ? "air" : "vide", r = t < 9.6 ? 1 : 0.25; aa = 1 - D.ease(D.u(t, 10.2, 12.5)); lift = 0; if (t < 0.5) st.sA = st.sB = false;
+      if (t < 9.6) st.t = t - 0.8; else if (t < 20.2){ st.t = t < 13 ? -HOLD : (t - 13) * 0.25; lift = 1 - D.ease(D.u(t, 9.6, 10.3)); } else { st.t = t < 21 ? -HOLD : (t - 21) * 0.25; lift = 1 - D.ease(D.u(t, 20.2, 20.9)); } if (t >= 9.6 && t < 16.5) st.sA = st.sB = false;
+      air.set(Math.round(aa * 20) * 5); if (st.sc !== s){ st.sc = s; scn.set(s); } if (+spd.value !== r) spd.set(r); }
+    var TI = [[0, "Boule ou plume : qui gagne ?"],
+      [3, [["Dans l'air, "], ["la boule gagne", CA]], ["en 0,90 s ; la plume, freinée, descend à 0,60 m/s", "en 0,90 s ; l'air freine la plume"]],
+      [7.6, [["La plume met "], ["6,71 s", CB]], ["l'air la retient autant que son poids la tire", "l'air la retient autant qu'elle pèse"]],
+      [9.7, "On retire l'air du tube"],
+      [12.9, "Et sans air ?"],
+      [16.65, [["Ex æquo : "], ["0,90 s", "#0f7a5c"]], ["il ne reste que le poids"]],
+      [20.3, [["Sans air, "], ["tout tombe ensemble", "#0f7a5c"]], ["7 kg ou 0,1 g : la masse ne change rien"]]];
 
-    /* scénarios ① ② ③ et Pause, au-dessus de la scène (comme la page « inertie ») */
-    var scn = k.seg("", [["air", "① Dans l'air"], ["vide", "② Dans le vide"], ["lune", "③ Sur la Lune"]], "air", function(v){
-      st.sc = v; if (v === "air") air.set(100); if (v === "vide") air.set(0); restart();
-    });
-    var segBox = k.ctrl.lastElementChild, bar = document.createElement("div"), pb = document.createElement("button");
-    bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between";
-    pb.type = "button"; pb.className = "btn"; pb.textContent = "❚❚ Pause";
-    pb.addEventListener("click", function(){ st.paused = !st.paused; pb.textContent = st.paused ? "▶ Reprendre" : "❚❚ Pause"; k.redraw(); });
-    bar.appendChild(segBox); bar.appendChild(pb); k.stage.insertBefore(bar, k.stage.firstChild);
+    function model(){ var lune = st.sc === "lune", g = lune ? GL : G0, a = lune ? 0 : aa < 0.004 ? 0 : aa, HH = +h.value; function mk(o){ var vt = a > 0 ? o.vt / Math.sqrt(a) : Infinity; return {o:o, vt:vt, tf:tfall(vt, g, HH)}; } var A = mk(OB[other.value] || OB.bowling), B = mk(PL); return {g:g, a:a, H:HH, lune:lune, A:A, B:B, tEnd:Math.max(A.tf, B.tf)}; }
+    function state(q, g, t){ var tt = D.clamp(t, 0, q.tf), v = t < 0 ? 0 : vel(q.vt, g, tt), r2 = isFinite(q.vt) ? (v / q.vt) * (v / q.vt) : 0; return {d:t < 0 ? 0 : pos(q.vt, g, tt), v:v, r:r2, held:t < 0, down:t >= q.tf}; }
+    /* ---- gestes : la pompe, l'objet, le graphique ---- */
+    c.cv.style.touchAction = "pan-y";
+    c.pointer(function(type, q){ var p = V.pt(q), M, n = D.inBox(G.P, p, 6) ? "p" : Math.abs(p.x - G.xA) < 38 && Math.abs(p.y - G.yA) < 42 ? "o" : G.A && p.x > G.A.L - 10 && p.x < G.A.R + 10 && p.y > G.A.T - 14 && p.y < G.A.B + 16 ? "t" : null;
+      if (type === "move"){ c.cv.style.cursor = n === "t" ? "ew-resize" : n ? "pointer" : "default"; return; }
+      if (type === "down"){ if (n === "p"){ stop(); milieu(aa > 0 && st.sc !== "lune" ? "vide" : "air"); } if (n === "o"){ stop(); other.set(keys[(keys.indexOf(other.value) + 1) % keys.length]); restart(); } if (n === "t"){ stop(); drag = true; } }
+      if (drag && (type === "down" || type === "drag")){ M = model(); st.paused = true; st.t = D.clamp(G.A.ix(p.x), 0, M.tEnd); } if (type === "up") drag = false; });
 
-    var c = PX.canvas(k, 0.98, 1.2), gc = PX.canvas(k, 0.52, 0.7);
-    c.cv.style.touchAction = "pan-y"; gc.cv.style.touchAction = "pan-y";
-    var other = k.select("L'autre objet (ou touche-le dans le tube)", keys.map(function(q){ return [q, OB[q].n]; }), "bowling", function(){ restart(); });
-    var h = k.slider("Hauteur de chute", 1, 10, 0.5, 4, "m", function(){ restart(); });
-    var air = k.slider("Air dans le tube", 0, 100, 5, 100, "%", function(v){ st.sc = v >= 100 ? "air" : v <= 0 ? "vide" : null; scn.set(st.sc || ""); restart(); });
-    var spd = k.seg("Vitesse de l'animation", [[1, "Temps réel"], [0.25, "Ralenti ×¼"]], 1);
-    var ro = k.readouts(["Temps de chute · objet", "Temps de chute · plume", "Vitesse d'arrivée · objet", "Vitesse d'arrivée · plume"]);
-    var roL = ro.el.querySelectorAll("small");
-    var nt = k.note("", "");
-    k.button("▶ Lâcher", function(){ st.paused = false; pb.textContent = "❚❚ Pause"; restart(); }, true);
-    function restart(){ st.t = -HOLD; }
-
-    function model(){
-      var lune = st.sc === "lune", g = lune ? GL : G0, a = lune ? 0 : air.value / 100, H = h.value;
-      function mk(o){ var vt = a > 0 ? o.vt / Math.sqrt(a) : Infinity; return {o:o, vt:vt, tf:tfall(vt, g, H)}; }
-      var A = mk(OB[other.value] || OB.bowling), B = mk(PL);
-      return {g:g, a:a, H:H, lune:lune, A:A, B:B, tEnd:Math.max(A.tf, B.tf)};
-    }
-    /* état d'un objet à l'instant t : distance parcourue, vitesse, forces, accélération */
-    function state(q, g, t){
-      var tt = Math.max(0, Math.min(t, q.tf)), v = t < 0 ? 0 : vel(q.vt, g, tt), r2 = isFinite(q.vt) ? (v / q.vt) * (v / q.vt) : 0;
-      var Pw = q.o.m * g, f = t < 0 ? 0 : Pw * r2;
-      return {d:t < 0 ? 0 : pos(q.vt, g, tt), v:v, P:Pw, f:f, S:t < 0 ? 0 : Pw - f, a:t < 0 || t >= q.tf ? 0 : g * (1 - r2), held:t < 0, down:t >= q.tf};
-    }
-
-    var lp = k.loop(function(dt){
-      if (!st.paused){
-        var M = model();
-        st.t += dt * spd.value;
-        if (st.t > M.tEnd + AFTER) st.t = -HOLD;
-        mol.forEach(function(m){ m.x += m.vx * dt; m.y += m.vy * dt; if (m.x < 0 || m.x > 1) m.vx = -m.vx; if (m.y < 0 || m.y > 1) m.vy = -m.vy; m.x = Math.max(0, Math.min(1, m.x)); m.y = Math.max(0, Math.min(1, m.y)); });
-      }
-      k.redraw();
-    });
-    lp.play();
-
-    var L = {};   /* géométrie, pour la saisie au doigt */
-    c.pointer(function(type, p){
-      if (type !== "down" || !L.xA) return;
-      if (Math.abs(p.x - L.xA) < 34 && Math.abs(p.y - L.yA) < 40){ other.set(keys[(keys.indexOf(other.value) + 1) % keys.length]); restart(); k.redraw(); }
-    });
-
-    /* ---------- objets dessinés en volume ; (x, yb) = point le plus bas ; renvoie le centre et la demi-largeur ---------- */
     function drawObj(ctx, kind, x, yb, R, sway, alpha){
       ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
       var cy, hw, g;
@@ -454,10 +431,10 @@ SFA.sim({
         if (sway) { ctx.translate(x, cy); ctx.rotate(sway.ang * 0.15); ctx.translate(-x, -cy); }
         ctx.fillStyle = "rgba(15,27,45,.25)";
         g = lin(ctx, x - R * 0.18, 0, x + R * 0.18, 0, [[0, "#8a5a2b"], [0.45, "#d6a46a"], [1, "#7a4c22"]]);
-        ctx.fillStyle = g; PX.rr(ctx, x - R * 0.17, yb - Lm, R * 0.34, Lm - R * 0.5, R * 0.14); ctx.fill();
+        ctx.fillStyle = g; D.rr(ctx, x - R * 0.17, yb - Lm, R * 0.34, Lm - R * 0.5, R * 0.14); ctx.fill();
         ctx.strokeStyle = "rgba(60,35,10,.5)"; ctx.lineWidth = 1; ctx.stroke();
         g = lin(ctx, 0, yb - R * 0.72, 0, yb, [[0, "#e9eef3"], [0.35, "#9aa5b1"], [1, "#4a5562"]]);
-        ctx.fillStyle = g; PX.rr(ctx, x - hwH, yb - R * 0.72, hwH * 2, R * 0.72, R * 0.16); ctx.fill(); ctx.strokeStyle = "rgba(15,27,45,.45)"; ctx.stroke();
+        ctx.fillStyle = g; D.rr(ctx, x - hwH, yb - R * 0.72, hwH * 2, R * 0.72, R * 0.16); ctx.fill(); ctx.strokeStyle = "rgba(15,27,45,.45)"; ctx.stroke();
         ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x - hwH + 3, yb - R * 0.64, hwH * 2 - 6, 2);
         ctx.restore(); return {cx:x, cy:cy, hw:hw, top:yb - Lm};
       }
@@ -476,7 +453,7 @@ SFA.sim({
       var col = kind === "acier" ? "#8d99a8" : kind === "pingpong" ? "#f6a04a" : "#24306e";
       g = ctx.createRadialGradient(x - rad * 0.4, cy - rad * 0.45, rad * 0.06, x, cy, rad * 1.05);
       if (kind === "acier"){ g.addColorStop(0, "#ffffff"); g.addColorStop(0.18, "#dfe5ec"); g.addColorStop(0.55, "#7d8896"); g.addColorStop(0.8, "#4b5563"); g.addColorStop(1, "#a9b3bf"); }
-      else { g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.25, col); g.addColorStop(1, PX.shade(col, -0.5)); }
+      else { g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.25, col); g.addColorStop(1, D.shade(col, -0.5)); }
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, rad, 0, 6.2832); ctx.fill();
       ctx.strokeStyle = "rgba(15,27,45,.35)"; ctx.lineWidth = 1; ctx.stroke();
       if (kind === "bowling"){
@@ -486,280 +463,66 @@ SFA.sim({
       if (kind === "pingpong"){ ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, cy, rad * 0.98, 0.2, 2.6); ctx.stroke(); }
       ctx.restore(); return {cx:x, cy:cy, hw:hw, top:cy - rad};
     }
+    function hob(kind, R){ return kind === "plume" ? R * 4.1 : kind === "marteau" ? R * 2.6 : kind === "piece" ? R * 0.84 : kind === "acier" ? R * 1.44 : kind === "pingpong" ? R * 1.56 : R * 2.16; }
+    /* ---- décor ---- */
+    function metal(ctx, x, y, w, hh, r){ D.rr(ctx, x, y, w, hh, r || 5); ctx.fillStyle = lin(ctx, 0, y, 0, y + hh, [[0, "#c4ccd6"], [0.35, "#8f9bab"], [1, "#566274"]]); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x + 5, y + 2, w - 10, 1.6); }
+    function lune(ctx, W, a, b){ ctx.save(); D.rr(ctx, 10, a, W - 20, b - a, 14); ctx.clip(); ctx.fillStyle = lin(ctx, 0, a, 0, b, [[0, "#04060d"], [1, "#18203a"]]); ctx.fillRect(0, a, W, b - a); ctx.fillStyle = "rgba(255,255,255,.8)"; stars.forEach(function(s){ ctx.fillRect(10 + s[0] * (W - 20), a + s[1] * (b - a - 60), s[2], s[2]); });
+      var ex = W - 58, ey = a + 62, er = 24, g = ctx.createRadialGradient(ex - er * 0.4, ey - er * 0.4, 1, ex, ey, er); g.addColorStop(0, "#bfe0ff"); g.addColorStop(0.5, "#2f73c9"); g.addColorStop(1, "#0d2a55"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.ellipse(ex - 5, ey - 7, 12, 4, 0.3, 0, 6.2832); ctx.fill(); ctx.fillStyle = "rgba(80,165,100,.85)"; ctx.beginPath(); ctx.ellipse(ex + 5, ey + 6, 9, 6, -0.4, 0, 6.2832); ctx.fill(); ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.arc(ex + 14, ey, er * 1.1, 0, 6.2832); ctx.fill(); ctx.restore();
+      var x, f = G.yF; ctx.fillStyle = "#474d58"; ctx.beginPath(); ctx.moveTo(0, b); for (x = 0; x <= W; x += 8) ctx.lineTo(x, f - 14 - 9 * Math.sin(x / 60 + 0.7) - 5 * Math.sin(x / 23)); ctx.lineTo(W, b); ctx.fill(); ctx.fillStyle = lin(ctx, 0, f - 6, 0, b, [[0, "#a3a7ae"], [1, "#747983"]]); ctx.fillRect(0, f - 6, W, b - f + 6); ctx.restore(); }
+    function tube(ctx, xL, xR, yC, yF, a){ var yT = yC + 13, w = xR - xL, n = Math.round(a * mol.length), j;
+      ctx.fillStyle = "rgba(15,27,45,.16)"; ctx.beginPath(); ctx.ellipse((xL + xR) / 2 + 6, yF + 17, w * 0.56, 7, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = lin(ctx, xL, 0, xR, 0, [[0, "rgba(120,155,195,.55)"], [0.09, "rgba(205,224,243,.40)"], [0.5, "rgba(240,247,255,.22)"], [0.9, "rgba(205,224,243,.40)"], [1, "rgba(120,155,195,.55)"]]); ctx.fillRect(xL, yT, w, yF - yT + 2); ctx.strokeStyle = "rgba(75,98,130,.75)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xL, yT); ctx.lineTo(xL, yF); ctx.moveTo(xR, yT); ctx.lineTo(xR, yF); ctx.stroke();
+      for (j = 0; j < mol.length; j++){ var al = D.clamp(a * mol.length - j, 0, 1); if (al > 0) D.disc(ctx, xL + 9 + mol[j].x * (w - 18), yT + 8 + mol[j].y * (yF - yT - 14), 2.1, "rgba(64,132,220," + 0.55 * al + ")"); } }
+    function verre(ctx, xL, xR, yC, yF){ var yT = yC + 13; ctx.fillStyle = "rgba(255,255,255,.55)"; D.rr(ctx, xL + 8, yT + 10, 6, yF - yT - 20, 3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(xL + 19, yT + 12, 2, yF - yT - 24); ctx.fillRect(xR - 12, yT + 12, 3, yF - yT - 24); metal(ctx, xL - 8, yC, xR - xL + 16, 15); metal(ctx, xL - 12, yF, xR - xL + 24, 16); [[yC + 8, xL - 8, xR + 8], [yF + 9, xL - 12, xR + 12]].forEach(function(q){ for (var b = 0; b < 5; b++) D.disc(ctx, q[1] + 10 + b * (q[2] - q[1] - 20) / 4, q[0], 2.4, "#3c4756"); }); }
+    function pompe(ctx, x0, x1, yF, a, on, mob){ var w = x1 - x0, mx = (x0 + x1) / 2, hp = mob ? 62 : 76, py = yF + 16 - hp, mr = mob ? 25 : 34, my = py - mr - 20, q, b; ctx.fillStyle = "rgba(15,27,45,.16)"; ctx.beginPath(); ctx.ellipse(mx + 3, yF + 17, w * 0.55, 5, 0, 0, 6.2832); ctx.fill();
+      ctx.lineCap = "round"; ctx.strokeStyle = "#3a4657"; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x0 - 14, yF + 7); ctx.lineTo(x0 + 6, yF + 7); ctx.stroke(); ctx.strokeStyle = "#7b8798"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0 - 14, yF + 5); ctx.lineTo(x0 + 6, yF + 5); ctx.stroke(); ctx.strokeStyle = "#6b7787"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(mx, py + 4); ctx.lineTo(mx, my + mr); ctx.stroke();
+      D.rr(ctx, x0, py, w, hp, 9); ctx.fillStyle = lin(ctx, 0, py, 0, py + hp, [[0, "#3f7cc4"], [1, "#1f4f8c"]]); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.fillRect(x0 + 7, py + 3, w - 14, 2); var fy = py + hp - (mob ? 24 : 29), fr = mob ? 16 : 20; D.disc(ctx, mx, fy, fr, "#122640"); ctx.strokeStyle = "#a9c4e6"; ctx.lineWidth = 4; var z = on ? T0 * 15 : 0.4; for (b = 0; b < 3; b++){ ctx.beginPath(); ctx.moveTo(mx, fy); ctx.lineTo(mx + fr * 0.72 * Math.cos(z + b * 2.0944), fy + fr * 0.72 * Math.sin(z + b * 2.0944)); ctx.stroke(); }
+      D.disc(ctx, mx, my + 2, mr + 5, "rgba(15,27,45,.14)"); D.disc(ctx, mx, my, mr + 4, "#4f5c6e"); D.disc(ctx, mx, my, mr, "#ffffff"); ctx.lineWidth = 5; ctx.lineCap = "butt"; ctx.strokeStyle = "#dbe4ee"; ctx.beginPath(); ctx.arc(mx, my, mr - 5, 2.36, 7.07); ctx.stroke(); if (a > 0.004){ ctx.strokeStyle = "#4084dc"; ctx.beginPath(); ctx.arc(mx, my, mr - 5, 2.36, 2.36 + 4.71 * a); ctx.stroke(); } q = 2.36 + 4.71 * a; ctx.strokeStyle = "#c8372d"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(q) * mr * 0.66, my + Math.sin(q) * mr * 0.66); ctx.stroke(); D.disc(ctx, mx, my, 4, "#2b3442"); G.P = [x0, py, x1, yF + 16]; return [mx, my - mr - 17, py + 15]; }
 
-    /* ---------- décors ---------- */
-    function lab(c, xL, xR, yCap, yFl, M, T){
-      var ctx = c.ctx, W = c.W, H = c.H;
-      ctx.fillStyle = lin(ctx, 0, 0, 0, yFl, [[0, "#e9eef4"], [1, "#d7dee7"]]); ctx.fillRect(0, 0, W, yFl + 18);
-      ctx.strokeStyle = "rgba(120,135,155,.12)"; ctx.lineWidth = 1;
-      for (var y = yFl + 18 - 26; y > 0; y -= 26){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-      for (var x = 0, r = 0; x < W; x += 34, r++){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, yFl + 18); ctx.stroke(); }
-      ctx.fillStyle = lin(ctx, 0, yFl + 16, 0, H, [[0, "#8792a1"], [1, "#5d6878"]]); ctx.fillRect(0, yFl + 16, W, H - yFl - 16);
-      ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(0, yFl + 16, W, 2);
-    }
-    function moon(c, xL, xR, yFl){
-      var ctx = c.ctx, W = c.W, H = c.H;
-      ctx.fillStyle = lin(ctx, 0, 0, 0, yFl, [[0, "#03050b"], [1, "#151b29"]]); ctx.fillRect(0, 0, W, yFl + 20);
-      ctx.fillStyle = "rgba(255,255,255,.8)"; stars.forEach(function(s){ ctx.fillRect(s[0] * W, s[1] * (yFl - 10), s[2], s[2]); });
-      /* la Terre dans le ciel */
-      var ex = W - (W < 460 ? 40 : 58), ey = yFl * 0.42, er = W < 460 ? 15 : 20, g = ctx.createRadialGradient(ex - er * 0.4, ey - er * 0.4, 1, ex, ey, er);
-      g.addColorStop(0, "#bfe0ff"); g.addColorStop(0.5, "#2f73c9"); g.addColorStop(1, "#0d2a55");
-      D.glow(c, ex, ey, er * 2.2, "#6aa7ff", 0.25); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.beginPath(); ctx.ellipse(ex - er * 0.2, ey - er * 0.25, er * 0.45, er * 0.16, 0.3, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = "rgba(70,160,90,.85)"; ctx.beginPath(); ctx.ellipse(ex + er * 0.25, ey + er * 0.2, er * 0.3, er * 0.22, -0.4, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.beginPath(); ctx.arc(ex + er * 0.35, ey, er * 1.02, -1.4, 1.4); ctx.closePath(); ctx.fill();
-      /* collines et régolithe */
-      ctx.fillStyle = "#4a4f58"; ctx.beginPath(); ctx.moveTo(0, yFl + 6);
-      for (var x = 0; x <= W; x += 10) ctx.lineTo(x, yFl - 10 - 9 * Math.sin(x / 60 + 0.7) - 5 * Math.sin(x / 23));
-      ctx.lineTo(W, yFl + 6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = lin(ctx, 0, yFl - 2, 0, H, [[0, "#9a9ea6"], [1, "#5f646d"]]); ctx.fillRect(0, yFl - 2, W, H - yFl + 2);
-      [[0.12, 14, 22], [0.5, 26, 34], [0.86, 12, 18], [0.33, 34, 14]].forEach(function(q){
-        var cx = q[0] * W, cy = yFl + q[1], rx = q[2];
-        if (cy > H - 6) return;
-        ctx.fillStyle = "rgba(40,42,48,.35)"; ctx.beginPath(); ctx.ellipse(cx, cy, rx, rx * 0.26, 0, 0, 6.2832); ctx.fill();
-        ctx.strokeStyle = "rgba(230,232,236,.45)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(cx, cy + 1, rx, rx * 0.26, 0, 0.2, 2.9); ctx.stroke();
-      });
-    }
-    function astronaut(ctx, x, yb, hp){
-      var u = hp / 100; ctx.save(); ctx.translate(x, yb); ctx.lineCap = "round";
-      ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0, 0, 20 * u, 4 * u, 0, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = lin(ctx, -14 * u, 0, 14 * u, 0, [[0, "#c9ced6"], [0.5, "#ffffff"], [1, "#b5bcc6"]]);
-      PX.rr(ctx, -12 * u, -46 * u, 10 * u, 44 * u, 4 * u); ctx.fill(); PX.rr(ctx, 2 * u, -46 * u, 10 * u, 44 * u, 4 * u); ctx.fill();
-      ctx.fillStyle = "#e4e7ec"; PX.rr(ctx, 6 * u, -86 * u, 18 * u, 34 * u, 5 * u); ctx.fill();
-      ctx.fillStyle = lin(ctx, -16 * u, 0, 16 * u, 0, [[0, "#cfd4dc"], [0.5, "#ffffff"], [1, "#c1c8d2"]]); PX.rr(ctx, -16 * u, -88 * u, 32 * u, 46 * u, 9 * u); ctx.fill();
-      ctx.strokeStyle = "rgba(40,50,70,.35)"; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = "#c0392b"; ctx.fillRect(-10 * u, -78 * u, 8 * u, 5 * u);
-      ctx.strokeStyle = "#e9ecf1"; ctx.lineWidth = 8 * u; ctx.beginPath(); ctx.moveTo(-14 * u, -80 * u); ctx.lineTo(-30 * u, -104 * u); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(14 * u, -80 * u); ctx.lineTo(20 * u, -54 * u); ctx.stroke();
-      var g = ctx.createRadialGradient(-4 * u, -106 * u, 2 * u, 0, -100 * u, 15 * u); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#c3c9d2");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -100 * u, 14 * u, 0, 6.2832); ctx.fill();
-      g = ctx.createLinearGradient(-9 * u, -108 * u, 9 * u, -94 * u); g.addColorStop(0, "#ffe08a"); g.addColorStop(0.5, "#c8901c"); g.addColorStop(1, "#6b4a0b");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(-3 * u, -100 * u, 9 * u, 7 * u, 0, 0, 6.2832); ctx.fill();
-      ctx.restore();
-    }
-    function tube(c, xL, xR, yCap, yFl, M, held){
-      var ctx = c.ctx, yT = yCap + 14, w = xR - xL;
-      ctx.save();
-      /* ombre portée sur le mur */
-      ctx.fillStyle = "rgba(15,27,45,.07)"; PX.rr(ctx, xL + 10, yT + 6, w, yFl - yT, 12); ctx.fill();
-      ctx.fillStyle = lin(ctx, xL, 0, xR, 0, [[0, "rgba(140,170,205,.50)"], [0.1, "rgba(215,230,246,.30)"], [0.5, "rgba(240,247,255,.12)"], [0.9, "rgba(215,230,246,.30)"], [1, "rgba(140,170,205,.50)"]]);
-      PX.rr(ctx, xL, yT, w, yFl - yT + 2, 10); ctx.fill(); ctx.strokeStyle = "rgba(80,100,128,.65)"; ctx.lineWidth = 2; ctx.stroke();
-      /* air : molécules (leur nombre suit le pourcentage d'air) */
-      var n = Math.round(M.a * mol.length); ctx.fillStyle = "rgba(47,111,209,.5)";
-      for (var j = 0; j < n; j++){ ctx.beginPath(); ctx.arc(xL + 8 + mol[j].x * (w - 16), yT + 6 + mol[j].y * (yFl - yT - 10), 1.7, 0, 6.2832); ctx.fill(); }
-      /* reflets */
-      ctx.fillStyle = "rgba(255,255,255,.55)"; PX.rr(ctx, xL + 8, yT + 8, 6, yFl - yT - 16, 3); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(xL + 19, yT + 10, 2, yFl - yT - 20);
-      ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(xR - 12, yT + 10, 3, yFl - yT - 20);
-      /* couvercle et socle métalliques, boulons */
-      [[yCap, 16, xL - 6, w + 12], [yFl, 16, xL - 9, w + 18]].forEach(function(q){
-        ctx.fillStyle = lin(ctx, 0, q[0], 0, q[0] + q[1], [[0, "#9aa5b3"], [0.45, "#6b7787"], [1, "#3c4756"]]); PX.rr(ctx, q[2], q[0], q[3], q[1], 5); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(q[2] + 4, q[0] + 2, q[3] - 8, 1.5);
-        ctx.fillStyle = "#2b3442"; for (var b = 0; b < 5; b++){ ctx.beginPath(); ctx.arc(q[2] + 10 + b * (q[3] - 20) / 4, q[0] + q[1] / 2 + 1, 2.2, 0, 6.2832); ctx.fill(); }
-      });
-      ctx.fillStyle = "#2e3744"; ctx.fillRect(xL + 4, yFl + 16, 10, 6); ctx.fillRect(xR - 14, yFl + 16, 10, 6);
-      ctx.restore();
-    }
-    function clamps(ctx, xs, y, held){
-      xs.forEach(function(x){
-        ctx.fillStyle = lin(ctx, x - 11, 0, x + 11, 0, [[0, "#39424f"], [0.5, "#7b8695"], [1, "#39424f"]]); PX.rr(ctx, x - 11, y, 22, 12, 3); ctx.fill();
-        ctx.strokeStyle = "rgba(200,120,40,.8)"; ctx.lineWidth = 1; for (var s = -7; s <= 7; s += 3.5){ ctx.beginPath(); ctx.moveTo(x + s, y + 2); ctx.lineTo(x + s, y + 10); ctx.stroke(); }
-        ctx.fillStyle = held ? "#e5483a" : "#2fbf71"; ctx.beginPath(); ctx.arc(x + 15, y + 6, 2.6, 0, 6.2832); ctx.fill();
-      });
-    }
-    function pump(c, x0, x1, yFl, M, T){
-      var ctx = c.ctx, ph = c.W < 460, w = x1 - x0, py = yFl - 22;
-      /* tuyau vers le socle du tube */
-      ctx.strokeStyle = "#2d3540"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0 - 8, yFl + 9); ctx.quadraticCurveTo(x0 + 2, yFl + 10, x0 + 8, py + 10); ctx.stroke();
-      ctx.fillStyle = lin(ctx, 0, py, 0, yFl + 16, [[0, "#3e6fb0"], [1, "#22406b"]]); PX.rr(ctx, x0 + 4, py, w - 8, yFl + 16 - py, 5); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(x0 + 8, py + 3, w - 16, 2);
-      var fx = x0 + w / 2, fy = py + (yFl + 16 - py) / 2 + 5, fr = Math.min(9, w * 0.18), on = !M.lune && M.a < 1;
-      ctx.fillStyle = "#18263d"; ctx.beginPath(); ctx.arc(fx, fy, fr, 0, 6.2832); ctx.fill();
-      ctx.strokeStyle = "#9db6d8"; ctx.lineWidth = 1.6; var a0 = on ? T * 14 : 0.4;
-      for (var b = 0; b < 3; b++){ ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + fr * 0.85 * Math.cos(a0 + b * 2.094), fy + fr * 0.85 * Math.sin(a0 + b * 2.094)); ctx.stroke(); }
-      /* manomètre */
-      var mx = x0 + w / 2, my = py - (ph ? 34 : 42), mr = ph ? 15 : 19, p = M.a * 1013;
-      ctx.strokeStyle = "#5b6676"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx, py); ctx.lineTo(mx, my + mr); ctx.stroke();
-      var g = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, 1, mx, my, mr); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#d7dde5");
-      ctx.fillStyle = "#4d5868"; ctx.beginPath(); ctx.arc(mx, my, mr + 3, 0, 6.2832); ctx.fill();
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.2832); ctx.fill();
-      ctx.strokeStyle = "#8a95a3"; ctx.lineWidth = 1; for (var q = 0; q <= 4; q++){ var an = 2.36 + q / 4 * 4.71; ctx.beginPath(); ctx.moveTo(mx + Math.cos(an) * mr * 0.72, my + Math.sin(an) * mr * 0.72); ctx.lineTo(mx + Math.cos(an) * mr * 0.92, my + Math.sin(an) * mr * 0.92); ctx.stroke(); }
-      var na = 2.36 + M.a * 4.71; ctx.strokeStyle = "#c0321d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(na) * mr * 0.8, my + Math.sin(na) * mr * 0.8); ctx.stroke();
-      ctx.fillStyle = "#2b3442"; ctx.beginPath(); ctx.arc(mx, my, 2.2, 0, 6.2832); ctx.fill();
-      D.text(c, S.fmt(p, 0) + " hPa", mx, my + mr + 12, {size:ph ? 10 : 10.5, color:INK, bg:"rgba(255,255,255,.85)"});
-      D.text(c, "POMPE", x0 + w / 2, py + 8, {size:8, color:"#e8edf3", weight:800});
-    }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, M = model(), T = st.t, a = M.A, b = M.B, sA = state(a, M.g, T), sB = state(b, M.g, T), ti = D.titre(t, TI), ra = a.o.ar, Ra = ra.charAt(0).toUpperCase() + ra.slice(1), lent = +spd.value < 1 && T >= 0 && !st.paused; if (sA.down) st.sA = true; if (sB.down) st.sB = true;
+      var ch = lent ? {t:["ralenti × ¼"], c:D.MUT} : st.paused ? {t:["pause"], c:D.MUT} : null, lieu = M.lune ? "Sur la Lune" : M.a <= 0 ? "Dans le vide" : M.a >= 1 ? "Dans l'air" : "Avec " + Math.round(M.a * 100) + " % d'air";
+      if (on && !ti[2]){ D.card(ctx, 10, 10, W - 20, 72); var hs = mob ? 23 : 27, cw = ch ? D.tagW(ctx, ch.t[0], mob ? 12.5 : 13.5) + 10 : 0; while (hs > 15 && D.tw(ctx, ti[1], hs, 800) + cw > W - 46) hs -= 0.5; ctx.save(); ctx.globalAlpha = D.u(t, ti[0], ti[0] + 0.3); D.T(ctx, ti[1], 24, 46, {s:hs, w:800, a:"left"}); ctx.restore(); if (ch) D.tag(ctx, ch.t[0], W - 22, 46, {s:mob ? 12.5 : 13.5, a:"right", c:ch.c}); } else if (on) D.head(ctx, W, ti[1], ti[2], ch, D.u(t, ti[0], ti[0] + 0.3)); else if (M.a <= 0) D.head(ctx, W, st.sA ? [[lieu + " : "], [fx(a.tf, 2) + " s", D.GREEN]] : lieu, st.sA ? ["les deux objets arrivent ensemble", "ils arrivent ensemble"] : ["seul le poids agit ; qui arrive d'abord ?"], ch); else D.head(ctx, W, st.sA ? [[Ra + " : "], [fx(a.tf, 2) + " s", CA]] : lieu, st.sB ? ["la plume met " + fx(b.tf, 2) + " s"] : ["l'air freine surtout la plume"], ch);
+      var xL = mob ? 56 : 66, xR = W - (mob ? 90 : 122), yC = 96, yF = G.yF = 402, R = mob ? 20 : 23, RB = mob ? 15 : 16.5, yRel = yC + 27 + 4 + hob("plume", RB), sc = (yF - yRel) / M.H, xA = xL + (xR - xL) * (mob ? 0.29 : 0.30), xB = xL + (xR - xL) * 0.72, pt, sol = M.lune ? "#d6dde8" : D.MUT;
+      D.raw(ctx, function(){ if (M.lune){ lune(ctx, W, 90, 422); ctx.fillStyle = lin(ctx, xL, 0, xL + 9, 0, [[0, "#6b7787"], [0.5, "#d5dbe3"], [1, "#6b7787"]]); ctx.fillRect(xL, yC + 8, 9, yF - yC - 6); metal(ctx, xL - 4, yC, xR - xL + 8, 15); } else tube(ctx, xL, xR, yC, yF, M.a); });
+      /* règle */
+      var pas = M.H <= 2 ? 0.5 : M.H <= 5 ? 1 : 2, z; D.line(ctx, [[xL - 20, yRel], [xL - 20, yF]], sol, 1.5); for (z = 0; z <= M.H + 1e-6; z += pas){ var yz = yF - z * sc; D.line(ctx, [[xL - 25, yz], [xL - 20, yz]], sol, 1.5); if (z + pas > M.H + 1e-6) D.T(ctx, D.nz(z, 1) + " m", xL - 21, yRel - 12 + (yz - yRel), {s:mob ? 13 : 14, w:700, c:sol}); else D.T(ctx, D.nz(z, 1), xL - 27, yz - (z ? 0 : 3), {s:mob ? 12.5 : 13.5, w:700, c:sol, a:"right"}); }
+      /* images à intervalles de temps égaux */
+      var dt = D.nice(Math.min(a.tf, b.tf) / 9), FA = on && t >= 9.6 && t < 10.3 ? 1 : 0;
+      D.raw(ctx, function(){ [[a, xA, R, CA, sA], [b, xB, RB, CB, sB]].forEach(function(q){ var hh = hob(q[0].o.kind, q[2]), pv = yRel, s, n = 0; for (s = dt; s < Math.min(T, q[0].tf) - 1e-6 && n < 300; s += dt, n++){ var yy = yRel + Math.min(M.H, pos(q[0].vt, M.g, s)) * sc; if (yy - pv >= hh * 0.5){ drawObj(ctx, q[0].o.kind, q[1], yy, q[2], null, 0.22); pv = yy; } D.disc(ctx, q[1] - (q[1] === xA ? R * 1.4 + 6 : RB * 1.5 + 9), yy - hh / 2, 2.6, D.nt(ctx, q[3])); } });
+        /* pinces */
+        [xA, xB].forEach(function(x){ D.rr(ctx, x - 13, yC + 13, 26, 13, 4); ctx.fillStyle = lin(ctx, x - 13, 0, x + 13, 0, [[0, "#39424f"], [0.5, "#8591a1"], [1, "#39424f"]]); ctx.fill(); D.disc(ctx, x, yC + 20, 3.4, T < 0 ? "#ff5a48" : "#35c77b"); });
+        var LP = 46, sw = M.a > 0 && T > 0 && !sB.down ? {dx:9 * Math.sqrt(M.a) * Math.sin(2.6 * T), ang:0.45 * Math.sqrt(M.a) * Math.sin(4.4 * T + 0.6)} : null, sp = M.a > 0 && T > 0 && !sA.down && a.o.kind === "piece" ? {dx:0, ang:0.5 * Math.sin(7 * T)} : null;
+        G.fl = []; [[sA, a, xA, R, sp, CA], [sB, b, xB, RB, sw, CB]].forEach(function(q){ var s = q[0], kd = q[1].o.kind, yb = yRel + (lift > 0 ? lift * M.H : Math.min(M.H, s.d)) * sc, top = yb - hob(kd, q[3]); if (T < 0 && top > yC + 27 && lift < 0.02){ ctx.fillStyle = "#4b5563"; ctx.fillRect(q[2] - 1.5, yC + 26, 3, top - yC - 24); } if (s.down){ ctx.fillStyle = "rgba(15,27,45,.25)"; ctx.beginPath(); ctx.ellipse(q[2], yF + 0.5, q[3] * 1.2, 3, 0, 0, 6.2832); ctx.fill(); } if (M.lune){ ctx.fillStyle = D.rad(ctx, q[2], (yb + top) / 2, 0, 44, [[0, "rgba(225,233,255,.30)"], [1, "rgba(225,233,255,0)"]]); ctx.fillRect(q[2] - 44, (yb + top) / 2 - 44, 88, 88); }
+          var e = drawObj(ctx, kd, q[2], yb, q[3], q[4], 1); if (q[2] === xA){ G.xA = e.cx; G.yA = e.cy; } G.fl.push([e, s, LP, q[1], q[5]]); });
+        if (!M.lune){ verre(ctx, xL, xR, yC, yF); pt = pompe(ctx, xR + (mob ? 20 : 26), W - 14, yF, M.a, on ? t > 10 && t < 21 : M.a < 1, mob); } else G.P = null; });
+      /* forces : le poids vers le bas, l'air vers le haut */
+      var cp = M.lune ? "#ffffff" : CP; if (lift < 0.02) G.fl.forEach(function(f){ var e = f[0], s = f[1], lf = f[2] * s.r, x = e.cx, y = e.cy, dx = e.hw + 9; if (s.down) return; (M.lune ? D.raw : function(_, g){ g(); })(ctx, function(){ D.arrow(ctx, x + dx, y, x + dx, y + f[2], cp, 3.6, 11); D.T(ctx, "P", x + dx + 12, y + f[2] - 8, {s:16, w:800, c:cp, halo:M.lune ? "rgba(10,16,32,.8)" : true}); }); if (lf > 3){ D.arrow(ctx, x + dx, y, x + dx, y - lf, CF, 3.6, 11); if (lf > 12) D.T(ctx, "f", x + dx + 11, y - lf + 7, {s:16, w:800, c:CF, halo:true}); } });
+      /* temps d'arrivée, au-dessus de l'objet posé */
+      G.fl.forEach(function(f){ if (f[1].down && lift < 0.02) D.tag(ctx, fx(f[3].tf, 2) + " s", f[0].cx, f[0].top - 16, {s:mob ? 15 : 16, c:f[4]}); });
+      if (pt){ D.T(ctx, fx(M.a * 1013, 0) + " hPa", pt[0], pt[1], {s:mob ? 13 : 15, w:800, c:M.a > 0.004 ? D.BLUE : D.GREEN}); D.raw(ctx, function(){ D.T(ctx, "pompe", pt[0], pt[2], {s:mob ? 13 : 14, w:800, c:"#ffffff"}); }); if (!on && T < 0) D.raw(ctx, function(){ ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; D.rr(ctx, G.P[0] + 3, G.P[1] + 3, G.P[2] - G.P[0] - 6, G.P[3] - G.P[1] - 6, 7); ctx.stroke(); }); }
 
-    function e0top(kind, yb, R){ return yb - (kind === "plume" ? R * 4.1 : kind === "marteau" ? R * 2.6 : kind === "piece" ? R * 0.84 : kind === "acier" ? R * 1.44 : kind === "pingpong" ? R * 1.56 : R * 2.16); }
-    /* étiquette sur pastille blanche */
-    function tag(s, x, y, col, al){ D.text(c, s, x, y, {size:c.W < 460 ? 10.5 : 11.5, color:col, weight:800, align:al || "center", bg:"rgba(255,255,255,.9)"}); }
-
-    k.draw(function(){
-      var M = model(), W = c.W, H = c.H, ph = W < 460, ctx = c.ctx, T = st.t;
-      var topB = ph ? 68 : 72, xL = ph ? 46 : 58, xR = W - (ph ? 70 : 118), yCap = topB + 4, yRel = topB + 80, yFl = H - (ph ? 46 : 52);
-      var sc = (yFl - yRel) / M.H, xA = xL + (xR - xL) * 0.3, xB = xL + (xR - xL) * 0.7, R = ph ? 12 : 15;
-      var sA = state(M.A, M.g, T), sB = state(M.B, M.g, T);
-      c.clear();
-      if (M.lune) moon(c, xL, xR, yFl); else lab(c, xL, xR, yCap, yFl, M, T);
-      /* règle graduée en mètres le long de la chute */
-      PX.vruler(c, xL - 12, yFl, yRel, 0, M.H, M.H <= 2 ? 0.5 : 1, "m", {col:M.lune ? "#c3cad6" : "#5f6b7a"});
-      if (M.lune){
-        /* potence de largage */
-        ctx.fillStyle = lin(ctx, xL, 0, xL + 8, 0, [[0, "#6b7787"], [0.5, "#d5dbe3"], [1, "#6b7787"]]); ctx.fillRect(xL - 2, yCap + 6, 8, yFl - yCap - 4);
-        ctx.fillStyle = lin(ctx, 0, yCap + 2, 0, yCap + 14, [[0, "#d5dbe3"], [1, "#6b7787"]]); ctx.fillRect(xL - 2, yCap + 2, xR - xL + 6, 12);
-        ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(xL + 2, yFl + 2, 16, 4, 0, 0, 6.2832); ctx.fill();
-      } else tube(c, xL, xR, yCap, yFl, M, sA.held);
-      clamps(ctx, [xA, xB], yCap + 14, sA.held);
-      /* personnage à l'échelle (1,75 m) si la place le permet */
-      var hp = 1.75 * sc;
-      if (M.lune) astronaut(ctx, W - (ph ? 34 : 46), yFl + 14, Math.min(hp * 1.05, (yFl - topB) * 0.72, ph ? 96 : 999));
-      else {
-        if (!ph && hp < (yFl - topB) * 0.9 && hp > 40) PX.person(c, W - 28, yFl + 18, hp, {col:"#f2f4f7", armX:-14, armY:-62});
-        pump(c, xR + 10, xR + (ph ? 62 : 70), yFl, M, st.t);
-      }
-      /* étiquettes des objets sur le couvercle */
-      D.text(c, M.A.o.c, xA, yCap + 8, {size:10.5, color:"#fff", weight:800, bg:CA});
-      D.text(c, "plume", xB, yCap + 8, {size:10.5, color:"#fff", weight:800, bg:CB});
-
-      /* chronophotographie : une image toutes les dtS secondes */
-      var dtS = P4.nice(Math.min(M.A.tf, M.B.tf) / 12), cnt = 0, s;
-      [[M.A, xA, M.lune ? 0.4 : 0.2, CA], [M.B, xB, M.lune ? 0.3 : 0.16, CB]].forEach(function(q){
-        var prev = yRel, hgt = yRel - e0top(q[0].o.kind, yRel, R);
-        for (s = dtS; s < Math.min(T, q[0].tf) - 1e-6 && cnt < 400; s += dtS, cnt++){
-          var yy = yRel + Math.min(M.H, pos(q[0].vt, M.g, s)) * sc;
-          if (yy - prev >= hgt * 0.6) drawObj(ctx, q[0].o.kind, q[1], yy, R, null, q[2]);
-          prev = yy;
-          ctx.fillStyle = q[3]; ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(q[1] + (q[1] === xA ? -1 : 1) * (R * 1.5 + 4), yy - hgt / 2, 2.2, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-        }
-      });
-
-      /* objets, flèches de force et de vitesse */
-      var LP = Math.max(28, Math.min(46, (yFl - yRel) * 0.14)), vRef = Math.sqrt(2 * G0 * M.H), LV = (yFl - yRel) * 0.2;
-      var fly = M.a > 0 && T > 0, swB = fly && !sB.down ? {dx:9 * Math.sqrt(M.a) * Math.sin(2.6 * T), ang:0.45 * Math.sqrt(M.a) * Math.sin(4.4 * T + 0.6)} : null;
-      var swA = fly && !sA.down && M.A.o.kind === "piece" ? {dx:0, ang:0.5 * Math.sin(7 * T)} : null;
-      [[sA, M.A, xA, -1, swA], [sB, M.B, xB, 1, swB]].forEach(function(q){
-        var sx = q[0], o = q[1].o, side = q[3], yb = yRel + Math.min(M.H, sx.d) * sc;
-        if (sx.held && e0top(o.kind, yb, R) > yCap + 27){ ctx.fillStyle = "#4b5563"; ctx.fillRect(q[2] - 1.5, yCap + 26, 3, e0top(o.kind, yb, R) - yCap - 26); }
-        if (M.lune) D.glow(c, q[2], (yb + e0top(o.kind, yb, R)) / 2, R * 2.4, "#dfe8ff", 0.35);
-        var e = drawObj(ctx, o.kind, q[2], yb, R, q[4], 1);
-        if (o === OB[other.value]){ L.xA = e.cx; L.yA = e.cy; }
-        if (sx.down){
-          ctx.fillStyle = "rgba(15,27,45,.25)"; ctx.beginPath(); ctx.ellipse(q[2], yFl + 1, e.hw * 1.1, 3, 0, 0, 6.2832); ctx.fill();
-          tag("arrivée : " + fx(q[1].tf, 2) + " s", q[2], e.top - 12, CV);
-          return;
-        }
-        var cx = e.cx, cy = e.cy, Pw = sx.P, Lf = LP * sx.f / Pw, Ls = LP * sx.S / Pw, Lv = LV * sx.v / vRef;
-        /* P vers le bas depuis le centre ; ΣF à côté (vers l'extérieur) ; f vers le haut ; v de l'autre côté */
-        D.arrow(c, cx, cy, cx, cy + LP, CP, 3);
-        if (!sx.held){
-          if (Ls > 1.5) D.arrow(c, cx + side * (e.hw + 6), cy, cx + side * (e.hw + 6), cy + Ls, CS, 3);
-          if (Lf > 1.5) D.arrow(c, cx, cy, cx, cy - Lf, CF, 3);
-          if (Lv > 1.5) D.arrow(c, cx - side * (e.hw + 6), cy, cx - side * (e.hw + 6), cy + Lv, CV, 3);
-        }
-        var yP = Math.min(cy + LP + 10, yFl - 22), yS = yP + 15;
-        tag("P = " + fF(Pw), cx, yP, CP);
-        if (!sx.held) tag(sx.S < 0.004 * Pw ? "ΣF ≈ 0" : "ΣF = " + fF(sx.S), cx, yS, CS);
-        var yf = Math.min(e.top - 9, cy - Math.max(0, Lf) - 10), yv = yf - 15;
-        if (sx.held){ return; }
-        if (yv < topB + 8){   /* trop haut : étiquettes à côté de l'objet */
-          tag("v = " + fx(sx.v, 2) + " m/s", cx + side * (e.hw + 12), cy - 9, CV, side > 0 ? "left" : "right");
-          tag("f = " + fF(sx.f), cx + side * (e.hw + 12), cy + 8, CF, side > 0 ? "left" : "right");
-        } else {
-          tag("f = " + fF(sx.f), cx, yf, CF);
-          tag("v = " + fx(sx.v, 2) + " m/s", cx, yv, CV);
-        }
-      });
-
-      /* encadré en haut à gauche : temps, vitesses, distances ; encadré en haut à droite : milieu, g et accélérations */
-      var fs = ph ? 10.5 : 11.5, lh = fs + 5.5, T0 = Math.max(0, T);
-      function vNow(q, sx){ return sx.down ? vel(q.vt, M.g, q.tf) : sx.v; }
-      function lefts(full){ return [[M.A, sA, CA], [M.B, sB, CB]].map(function(q){ return [q[2], q[0].o.c + " : " + (full ? "v = " : "") + fx(vNow(q[0], q[1]), 2) + " m/s · " + fx(Math.min(M.H, q[1].d), 2) + " m"]; }); }
-      var rl = [(M.lune ? "Lune" : M.a <= 0 ? "Vide" : "Air " + fx(M.a * 100, 0) + " %") + " · g = " + fx(M.g, M.lune ? 2 : 1) + " m/s²"];
-      if (T < 0) rl.push("objets tenus : a = 0");
-      else if (M.a <= 0) rl.push(sA.down ? "au sol" : "a = g = " + fx(M.g, M.lune ? 2 : 1) + " m/s²", "pour les deux objets");
-      else [[M.A, sA], [M.B, sB]].forEach(function(q){ rl.push(q[0].o.c + " : " + (q[1].down ? "au sol" : "a = " + fx(q[1].a, 2) + " m/s²")); });
-      ctx.save(); ctx.font = "700 " + fs + "px Mulish, system-ui, sans-serif";
-      var rw = 0; rl.forEach(function(x){ rw = Math.max(rw, ctx.measureText(x).width); }); rw += 18;
-      var lines = lefts(true), bw = Math.max(ctx.measureText(lines[0][1]).width, ctx.measureText(lines[1][1]).width) + 30;
-      if (bw + rw + 30 > W){ lines = lefts(false); bw = Math.max(ctx.measureText(lines[0][1]).width, ctx.measureText(lines[1][1]).width) + 30; }
-      ctx.restore();
-      D.panel(c, 8, 8, bw, lh * 3 + 10, {});
-      D.text(c, "t = " + fx(Math.min(T0, M.tEnd), 2) + " s" + (st.paused ? "  (pause)" : ""), 16, 8 + 5 + lh / 2, {size:fs + 1.5, color:INK, align:"left", weight:800});
-      lines.forEach(function(l, j){ var yy = 8 + 5 + lh * (j + 1.5); ctx.fillStyle = l[0]; ctx.beginPath(); ctx.arc(20, yy, 4, 0, 6.2832); ctx.fill(); D.text(c, l[1], 29, yy, {size:fs, color:INK, align:"left", weight:700}); });
-      D.panel(c, W - 8 - rw, 8, rw, lh * rl.length + 10, {});
-      rl.forEach(function(x, j){ D.text(c, x, W - 8 - rw + 9, 8 + 5 + lh * (j + 0.5), {size:fs, color:j === 0 ? (M.a > 0 ? CA : "#24775a") : "#5b4fc4", align:"left", weight:800}); });
-      /* légende des flèches et rappel de la chronophotographie (sur le sol) */
-      var lg = [[CP, "P poids"], [CF, "f air"], [CS, "ΣF somme des forces"], [CV, "v vitesse"]], lfs = ph ? 9.5 : 10.5, ly = H - (ph ? 20 : 24);
-      ctx.save(); ctx.font = "700 " + lfs + "px Mulish, system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-      var tw = -10; lg.forEach(function(q){ tw += ctx.measureText(q[1]).width + 25; });
-      var lx = Math.max(6, (W - tw) / 2);
-      ctx.fillStyle = "rgba(15,27,45,.55)"; PX.rr(ctx, lx - 7, ly - 8, tw + 14, 16, 8); ctx.fill();
-      lg.forEach(function(q){ ctx.fillStyle = q[0]; PX.rr(ctx, lx, ly - 2.5, 12, 5, 2.5); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.fillText(q[1], lx + 15, ly); lx += ctx.measureText(q[1]).width + 25; });
-      var ctxt = "● et pâles : une image toutes les " + fx(dtS, dtS < 0.1 ? 2 : 1) + " s (intervalles de temps égaux)";
-      ctx.font = "700 " + (lfs - 0.5) + "px Mulish, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.fillText(ctxt, W / 2, ly + (ph ? 13 : 15));
-      ctx.restore();
-      /* ---------- graphe v(t) des deux objets ---------- */
-      gc.clear();
-      var gw = gc.W, gph = gw < 460, tmax = Math.max(0.5, M.tEnd * 1.06), vmax = Math.sqrt(2 * M.g * M.H) * 1.14;
-      var ax = D.axes(gc, {x0:0, x1:tmax, y0:0, y1:vmax, xl:"t (s)", yl:"v (m/s)", l:42, r:16, t:30, b:34});
-      var Tg = Math.max(0, Math.min(T, M.tEnd));
-      if (M.a > 0) D.fn(gc, ax, function(t){ return M.g * t; }, "#b8c0cc", 1.6, [6, 5]);
-      function cur(q){ return function(t){ return t <= Math.min(Tg, q.tf) + 1e-9 ? vel(q.vt, M.g, t) : NaN; }; }
-      D.fn(gc, ax, cur(M.A), CA, 3);
-      D.fn(gc, ax, cur(M.B), CB, M.a > 0 ? 3 : 2.4, M.a > 0 ? null : [7, 6]);
-      /* lâché */
-      D.line(gc, ax.X(0), ax.T - 4, ax.X(0), ax.B, "#24775a", 1.4, [3, 3]);
-      D.text(gc, "▼ lâché (t = 0)", ax.X(0) - 4, ax.T - 13, {size:10.5, color:"#24775a", align:"left", weight:800});
-      /* légende (au-dessus du tracé) */
-      var gx2 = gc.ctx; gx2.save(); gx2.font = "700 10.5px Mulish, system-ui, sans-serif";
-      var leg = [[CA, M.A.o.c, 0], [CB, "plume", M.a > 0 ? 0 : 1]].concat(M.a > 0 ? [["#b8c0cc", "sans air", 1]] : []), lw = 0;
-      leg.forEach(function(q){ lw += gx2.measureText(q[1]).width + 30; });
-      var gx = gw - 14 - lw;
-      leg.forEach(function(q){ gx2.strokeStyle = q[0]; gx2.lineWidth = 3; gx2.setLineDash(q[2] ? [5, 4] : []); gx2.beginPath(); gx2.moveTo(gx, ax.T - 13); gx2.lineTo(gx + 18, ax.T - 13); gx2.stroke(); gx2.setLineDash([]);
-        gx2.fillStyle = INK; gx2.textAlign = "left"; gx2.textBaseline = "middle"; gx2.fillText(q[1], gx + 22, ax.T - 13); gx += gx2.measureText(q[1]).width + 30; });
-      gx2.restore();
-      /* annotations */
-      if (M.a <= 0){
-        var tm = Math.min(Tg, M.A.tf) * 0.55;
-        if (Tg > 0.15 * M.A.tf){
-          var pt = "pente = g = " + fx(M.g, M.lune ? 2 : 1) + " m/s²", pfs = gph ? 10.5 : 11.5, gx3 = gc.ctx; gx3.save(); gx3.font = "800 " + pfs + "px Mulish, system-ui, sans-serif"; var pw = gx3.measureText(pt).width; gx3.restore();
-          var okL = ax.X(tm) - 10 - pw > ax.L + 6;
-          D.text(gc, pt, ax.X(tm) + (okL ? -10 : 12), ax.Y(M.g * tm) + (okL ? -12 : 14), {size:pfs, color:INK, align:okL ? "right" : "left", weight:800, bg:"rgba(255,255,255,.9)"});
-        }
-      } else {
-        var vtB = M.B.vt;
-        if (vtB < vmax){
-          D.line(gc, ax.L, ax.Y(vtB), ax.R, ax.Y(vtB), CB, 1.2, [3, 4]);
-          D.text(gc, "vitesse limite de la plume ≈ " + fx(vtB, 2) + " m/s", ax.R - 4, ax.Y(vtB) - 10, {size:gph ? 10 : 11, color:INK, align:"right", weight:800, bg:"rgba(255,255,255,.9)"});
-        }
-      }
-      /* points en direct et temps de chute */
-      [[M.A, CA], [M.B, CB]].forEach(function(q, j){
-        var tq = Math.min(Tg, q[0].tf), vq = vel(q[0].vt, M.g, tq);
-        if (T >= 0) D.dot(gc, ax.X(tq), ax.Y(vq), 5.5, q[1]);
-      });
-      var same = Math.abs(M.A.tf - M.B.tf) < 0.005;
-      [[M.A, CA, M.A.o.c], [M.B, CB, "plume"]].forEach(function(q, j){
-        if (T < q[0].tf) return;
-        if (same && j === 1) return;
-        var x = ax.X(q[0].tf), y = ax.Y(vel(q[0].vt, M.g, q[0].tf));
-        D.line(gc, x, y, x, ax.B, q[1], 1.2, [2, 3]);
-        var txt = (same ? M.A.o.c + " et plume" : q[2]) + " : " + fx(q[0].tf, 2) + " s", right = x < ax.L + (ax.R - ax.L) * 0.6;
-        var yy = j === 0 ? Math.max(ax.T + 10, y - 2) : (M.a > 0 ? Math.max(ax.T + 10, y - 34) : Math.min(ax.B - 12, y - 14));
-        D.text(gc, txt, x + (right ? 7 : -7), yy, {size:gph ? 10.5 : 11.5, color:INK, align:right ? "left" : "right", weight:800, bg:"rgba(255,255,255,.9)"});
-      });
-
-      /* lectures et note */
-      roL[0].textContent = "Temps de chute · " + M.A.o.c; roL[2].textContent = "Vitesse d'arrivée · " + M.A.o.c;
-      ro.set(0, fx(M.A.tf, 2) + " s"); ro.set(1, fx(M.B.tf, 2) + " s");
-      ro.set(2, fx(vel(M.A.vt, M.g, M.A.tf), 2) + " m/s"); ro.set(3, fx(vel(M.B.vt, M.g, M.B.tf), 2) + " m/s");
-      var t0 = Math.sqrt(2 * M.H / M.g);
-      if (M.lune) nt.set("Sur la Lune, pas d'air : seul le poids agit. t = √(2h/g) = √(2 × " + S.fmt(M.H, 1) + " / 1,62) = " + fx(t0, 2) + " s pour les deux. C'est l'expérience de l'astronaute David Scott (Apollo 15, 1971) avec un marteau et une plume.", "ok");
-      else if (M.a <= 0) nt.set("Vide : seul le poids agit, a = P/m = g. t = √(2h/g) = √(2 × " + S.fmt(M.H, 1) + " / 9,8) = " + fx(t0, 2) + " s pour " + M.A.o.ar + " et pour la plume.", "ok");
-      else nt.set("Dans l'air, la plume atteint sa vitesse limite (" + fx(M.B.vt, 2) + " m/s) en un dixième de seconde environ : f = P, donc ΣF = 0. " + (M.A.tf < M.B.tf ? M.A.o.ar.charAt(0).toUpperCase() + M.A.o.ar.slice(1) + " arrive " + fx(M.B.tf - M.A.tf, 2) + " s avant elle." : "") + " Retire l'air : l'écart diminue.", "warn");
-    });
+      /* ---- carte : v(t) ---- */
+      D.card(ctx, 14, 432, W - 28, H - 446, 14); var tm = Math.max(0.5, a.tf * 1.62), vm = Math.sqrt(2 * M.g * M.H) * 1.16, sx = D.nice(tm / 7), sy = D.nice(vm / 4), xt = [], yt = []; for (z = 0; z <= tm + 1e-9; z += sx) xt.push([z, D.nz(z, 2)]); for (z = 0; z <= vm + 1e-9; z += sy) yt.push([z, D.nz(z, 1)]);
+      var A = G.A = D.plot(ctx, {L:58, R:W - 32, T:464, B:564, x0:0, x1:tm, y0:0, y1:vm, xt:xt, yt:yt}); D.T(ctx, "vitesse (m/s)", 26, 447, {s:13.5, w:700, c:D.MUT, a:"left"}); D.T(ctx, "temps (s)", A.R, A.B + 27, {s:13.5, w:700, c:D.MUT, a:"right"});
+      if (T >= 0 && lift < 0.02){ var P = [[a, CA, a.o.c], [b, CB, "plume"]], ens = M.a <= 0, lab = []; P.forEach(function(q, j){ var te = Math.min(T, q[0].tf), L = [], i, n = 90, tx = Math.min(te, tm); for (i = 0; i <= n; i++) L.push([A.X(tx * i / n), A.Y(vel(q[0].vt, M.g, tx * i / n))]); D.line(ctx, L, q[1], j && ens ? 3 : ens ? 6 : 3.6, j && ens ? [9, 8] : null); });
+        P.forEach(function(q, j){ var te = Math.min(T, q[0].tf), v = vel(q[0].vt, M.g, te), x = A.X(Math.min(te, tm)), y = A.Y(v); if (ens && j) return; if (te > tm) D.arrow(ctx, A.R - 6, y, A.R + 13, y, q[1], 3.6, 11); else { if (!on && st.paused) D.appel(ctx, x, y, 7, q[1], T0); D.dot(ctx, x, y, q[1], 6); }
+          var s = (ens ? "ensemble" : q[2]) + " : " + fx(v, v < 1 ? 2 : 1) + " m/s", w = D.tw(ctx, s, 14, 800), dr = x + 14 + w < A.R + 8; lab.push([s, dr ? x + 13 : x - 12 - w, j ? y - 14 : dr ? Math.min(y, A.B - 9) : Math.max(y - 4, A.T), q[1]]); });
+        if (lab.length > 1 && Math.abs(lab[0][2] - lab[1][2]) < 17 && lab[0][1] < lab[1][1] + 130 && lab[1][1] < lab[0][1] + 130) lab[0][2] = lab[1][2] - 17; lab.forEach(function(l){ D.T(ctx, l[0], l[1], l[2], {s:14, w:800, c:ens ? D.GREEN : l[3], a:"left", halo:true}); }); }
+      V.end();
+      /* cases et note */
+      roL[0].textContent = "Temps de chute · " + a.o.c; roL[2].textContent = "Vitesse d'arrivée · " + a.o.c; ro.set(0, st.sA ? fx(a.tf, 2) + " s" : "?"); ro.set(1, st.sB ? fx(b.tf, 2) + " s" : "?"); ro.set(2, st.sA ? fx(vel(a.vt, M.g, a.tf), 2) + " m/s" : "?"); ro.set(3, st.sB ? fx(vel(b.vt, M.g, b.tf), 2) + " m/s" : "?");
+      var t0 = Math.sqrt(2 * M.H / M.g), ca = "t = √(2h/g) = √(2 × " + D.nz(M.H, 1) + " / " + D.nz(M.g, 2) + ") ≈ " + fx(t0, 2) + " s", h1, kd = "";
+      if (on && t >= 9.6 && t < 12.9) h1 = "La pompe aspire l'air : il y a de moins en moins de molécules pour freiner la plume.";
+      else if (M.lune) h1 = "Sur la Lune, pas d'air : seul le poids agit." + (st.sA ? " " + ca + " pour les deux." : "") + " L'astronaute David Scott l'a montré avec un marteau et une plume (Apollo 15, 1971).";
+      else if (M.a <= 0) h1 = "Vide : seul le poids agit, a = P/m = g." + (st.sA ? " " + ca + " pour " + ra + " et pour la plume." : "");
+      else { h1 = "Dans l'air, la plume atteint sa vitesse limite (" + fx(b.vt, 2) + " m/s) très vite : la force de l'air f vaut alors son poids P, et sa vitesse ne change plus." + (st.sB ? " " + Ra + " arrive " + fx(b.tf - a.tf, 2) + " s avant elle." : ""); kd = "warn"; } nt(h1, kd); }
+    k.draw(render);
+    k.loop(function(){ var dt = tick(), M; T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!st.paused){ M = model(); st.t += dt * +spd.value; if (st.t > M.tEnd + AFTER * +spd.value) st.t = -HOLD * +spd.value; } if (!st.paused) mol.forEach(function(m){ m.x += m.vx * dt; m.y += m.vy * dt; if (m.x < 0 || m.x > 1) m.vx = -m.vx; if (m.y < 0 || m.y > 1) m.vy = -m.vy; m.x = D.clamp(m.x, 0, 1); m.y = D.clamp(m.y, 0, 1); }); render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c03-tube-vide> */
 
 /* <v8 p4-c03-lancer-vertical> */
 (function(){

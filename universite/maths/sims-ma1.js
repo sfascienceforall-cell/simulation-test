@@ -819,142 +819,82 @@ function spAbove(S, m){
   if (S.max !== null) return {x:S.max};
   var lo = Math.max(m, S.a); return {x:(lo + S.b) / 2};
 }
+/* <v8 ma-sup-plafond> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « page de manuel » : un plafond hachuré descend sur les éléments de A ; la définition du supremum s'écrit en même temps */
+var M = D.M, H = 620, NB = 24;
 SFA.sim({
   id:"ma-sup-plafond", ch:"c12", tag:"Nombres réels · borne supérieure",
   titre:"Le supremum, c'est le plus bas des plafonds",
   resume:"Un plafond posé au-dessus d'un ensemble A est un majorant. Descends-le : il se bloque au supremum, le plus petit des majorants, qui n'est pas forcément un élément de A.",
-  but:"Attrape le plafond et descends-le. Il reste vert tant qu'aucun élément de A ne dépasse (c'est un majorant) ; en dessous du supremum, un élément le perce et il devient rouge, puis il remonte au plus bas possible quand tu le lâches. La bande orange de hauteur ε sous le plafond montre la caractérisation : au supremum, elle contient toujours un élément de A, si petit que soit ε. Compare une suite, un intervalle ouvert ou fermé, et un ensemble non majoré.",
+  but:"Attrape le plafond et descends-le. Tant qu'aucun élément de A ne dépasse, c'est un majorant ; en dessous du supremum, des éléments le percent, et il remonte au plus bas possible quand tu le lâches. La bande orange de hauteur ε sous le plafond montre la caractérisation : au supremum, elle contient toujours un élément de A, si petit que soit ε. Compare une suite, un intervalle ouvert ou fermé, et un ensemble non majoré.",
   aRetenir:"M est un majorant de A si x ≤ M pour tout x de A. Le supremum sup A est le plus petit des majorants. Caractérisation : s = sup A si et seulement si s majore A et, pour tout ε > 0, il existe x ∈ A avec x > s − ε. Si sup A appartient à A, c'est le maximum ; sinon A n'a pas de maximum. Dans ℝ, toute partie non vide et majorée a un supremum (axiome de la borne supérieure).",
   piege:"Confondre supremum et maximum : [0,5 ; 2[ a pour supremum 2, mais pas de maximum, car 2 n'est pas dans l'ensemble. Et un majorant n'est pas unique : tout réel au-dessus du supremum en est un.",
   build:function(k, S){
-    var c = k.canvas(0, {ratio:1}); ma1Ratio(c, 1.0, 1.32);
-    var M = 2.55, auto = true, tA = 0, back = null, dragging = false;
-    var sel = k.select("Ensemble A", [["suite", "Suite qui monte : 2 − 2/(n + 1)"], ["alt", "Suite alternée : 1 + (−1)ⁿ/n"], ["ouvert", "Intervalle [0,5 ; 2["], ["ferme", "Intervalle [0,5 ; 2]"], ["union", "]0 ; 1[ ∪ {1,5}"], ["racine", "{x > 0 : x² < 2}"], ["nat", "{1, 2, 3, …} (non majorée)"]], "suite", function(){ var Sd = SP_SETS[sel.value]; M = Sd.vmax - 0.05; tA = 0; auto = true; setBtn(); showCtl(); });
-    var se = k.slider("Largeur ε de la bande", 0.01, 1, 0.01, 0.3, "", function(){ auto = false; setBtn(); });
-    var tb = k.toggle("Montrer la bande ε sous le plafond", true);
-    var bA = k.button("⏸ Pause", function(){ auto = !auto; if (auto){ tA = 3.2; } setBtn(); }, true);
-    var bDown = k.button("⤓ Descendre au plus bas", function(){ var Sd = SP_SETS[sel.value]; if (Sd.s !== null) back = {from:M, to:Sd.s, t:0}; });
-    function setBtn(){ bA.textContent = auto ? "⏸ Pause" : "▶ Animation"; }
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27.6, T0 = 0, G = {}, drag = null, wake = 5, m = 2.5, ep = 0.3, back = null;
+    var NOM = {suite:"*A* = { 2 − 2/(*n* + 1) : *n* ≥ 1 }", alt:"*A* = { 1 + (−1)^{*n*}/*n* : *n* ≥ 1 }", ouvert:"*A* = [0,5 ; 2[", ferme:"*A* = [0,5 ; 2]", union:"*A* = ]0 ; 1[ ∪ {1,5}", racine:"*A* = { *x* > 0 : *x*^{2} < 2 }", nat:"*A* = {1, 2, 3, …}"};
+    var sel = k.select("Ensemble A", [["suite", "Suite qui monte : 2 − 2/(n + 1)"], ["alt", "Suite alternée : 1 + (−1)ⁿ/n"], ["ouvert", "Intervalle [0,5 ; 2["], ["ferme", "Intervalle [0,5 ; 2]"], ["union", "]0 ; 1[ ∪ {1,5}"], ["racine", "{x > 0 : x² < 2}"], ["nat", "{1, 2, 3, …} (non majorée)"]], "suite", function(){ stop(); var E = SP_SETS[sel.value]; m = E.s === null ? 2.4 : E.vmax - 0.1; back = E.s === null ? null : {a:m, b:E.s + 0.22, t:0}; montre(); });
+    var se = k.slider("Largeur ε de la bande", 0.01, 1, 0.01, 0.3, "", function(){ stop(); }), tb = k.toggle("Montrer la bande ε sous le plafond", true, function(){ stop(); });
+    var bD = k.button("⤓ Descendre au plus bas", function(){ stop(); var E = SP_SETS[sel.value]; if (E.s !== null) back = {a:m, b:E.s, t:0}; }, true);
+    var demo = D.demo(k, function(){ sel.set("suite"); tb.set(true); back = null; montre(); drive(0); }), tbBox = [].slice.call(k.ctrl.querySelectorAll(".ctl.tg")).filter(function(d){ return d.textContent.indexOf("bande ε") >= 0; })[0];
     /* {1, 2, 3, …} n'a pas de supremum : ε, la bande et « Descendre » n'ont pas d'objet, on les cache */
-    var tbBox = [].slice.call(k.ctrl.querySelectorAll(".ctl.tg")).filter(function(d){ return d.textContent.indexOf("bande ε") >= 0; })[0];
-    function showCtl(){ var on = SP_SETS[sel.value].s !== null, seBox = se.el.closest ? se.el.closest(".ctl") : se.el.parentNode; [seBox, tbBox, bDown].forEach(function(e){ if (e) e.style.display = on ? "" : "none"; }); }
-    var ro = k.readouts(["Plafond M", "M est un majorant ?", "sup A", "max A", "Témoin dans ]M − ε ; M]"]);
-    var nt = k.note("", "ok");
-    var geo = null; showCtl();
-    var lp = k.loop(function(dt){
-      var Sd = SP_SETS[sel.value];
-      if (back){ back.t += dt / 0.6; var e = Math.min(1, back.t); M = back.from + (back.to - back.from) * (1 - Math.pow(1 - e, 3)); if (e >= 1){ M = back.to; back = null; } }
-      else if (auto && !dragging){
-        tA += dt;
-        if (Sd.s === null){ M = 2.4 + 1.9 * (0.5 + 0.5 * Math.sin(tA * 0.7)); }
-        else if (tA < 3.2){ var u = tA / 3.2, top = Sd.vmax - 0.05; M = top + (Sd.s - top) * (1 - Math.pow(1 - u, 3)); }
-        else { M = Sd.s; var ph = ((tA - 3.2) / 9) % 1, w = ph < 0.5 ? ph * 2 : 2 - ph * 2; se.set(Math.max(0.01, Math.round(Math.exp(Math.log(0.8) + (Math.log(0.01) - Math.log(0.8)) * w) * 100) / 100)); }
-      }
-      k.redraw();
-    });
-    c.cv.style.touchAction = "none";
-    function nearPlank(p){ return geo && p.x > geo.xs - 4 && Math.abs(p.y - (geo.Y(M) - 9)) < 26; }
-    c.pointer(function(t, p){
-      if (!geo) return; var Sd = SP_SETS[sel.value];
-      if (t === "down" && nearPlank(p)){ dragging = true; auto = false; back = null; setBtn(); geo.off = p.y - geo.Y(M); c.cv.style.cursor = "grabbing"; }
-      else if (t === "drag" && dragging){ var v = geo.iY(p.y - geo.off); v = Math.max(Sd.vmin + 0.05, Math.min(Sd.vmax - 0.02, v)); if (Sd.s !== null && Math.abs(geo.Y(v) - geo.Y(Sd.s)) < 6) v = Sd.s; M = v; k.redraw(); }
-      else if (t === "up" && dragging){ dragging = false; c.cv.style.cursor = "grab"; if (Sd.s !== null && M < Sd.s) back = {from:M, to:Sd.s, t:0}; }
-      else if (t === "move") c.cv.style.cursor = nearPlank(p) ? "grab" : "default";
-    });
-
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, mob = ma1Mobile(c), Sd = SP_SETS[sel.value], eps = se.value, i;
-      c.clear();
-      var yTop = 54, yFl = H - 46, Y = function(v){ return yFl - (v - Sd.vmin) / (Sd.vmax - Sd.vmin) * (yFl - yTop); }, iY = function(py){ return Sd.vmin + (yFl - py) / (yFl - yTop) * (Sd.vmax - Sd.vmin); };
-      var rx0 = mob ? 6 : 10, rw = mob ? 44 : 46, xs = rx0 + rw + (mob ? 12 : 18), xe = W - (mob ? 34 : 44);
-      geo = {Y:Y, iY:iY, xs:xs, off:geo ? geo.off : 0};
-      /* décor : mur d'atelier, sol */
-      var g = ctx.createLinearGradient(0, 0, 0, yFl); g.addColorStop(0, "#e9eef4"); g.addColorStop(1, "#d5dde7"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, yFl);
-      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; for (var by = yFl - 26; by > 0; by -= 26){ var off = Math.round((yFl - by) / 26) % 2 ? 0 : 30; ctx.beginPath(); ctx.moveTo(0, by); ctx.lineTo(W, by); ctx.stroke(); for (var bx = off; bx < W; bx += 60){ ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by + 26); ctx.stroke(); } } ctx.restore();
-      g = ctx.createLinearGradient(0, yFl, 0, H); g.addColorStop(0, "#8d939c"); g.addColorStop(1, "#b8bec6"); ctx.fillStyle = g; ctx.fillRect(0, yFl, W, H - yFl);
-      g = ctx.createLinearGradient(0, 0, 0, 28); g.addColorStop(0, "#4a525e"); g.addColorStop(1, "#7d8796"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 26); ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0, 26, W, 3);
-      /* règle verticale graduée */
-      var rg = ctx.createLinearGradient(rx0, 0, rx0 + rw, 0); rg.addColorStop(0, "#f3dcab"); rg.addColorStop(0.6, "#e2bf82"); rg.addColorStop(1, "#b98c4f");
-      ma1Shadow(ctx, rx0 + rw / 2 + 4, yFl + 4, rw * 0.7, 5, 0.3); ctx.fillStyle = rg; ma1RR(ctx, rx0, yTop - 16, rw, yFl - yTop + 22, 4); ctx.fill();
-      var tyM = Y(M) - 8, span = Sd.vmax - Sd.vmin, st1 = span > 3 ? 0.5 : 0.25, labStep = span > 3 ? 1 : 0.5, v;
-      for (v = Math.ceil(Sd.vmin / st1) * st1; v <= Sd.vmax + 1e-9; v += st1){ var yy = Y(v), major = Math.abs(v / labStep - Math.round(v / labStep)) < 1e-9; ctx.strokeStyle = "#5b3a1a"; ctx.lineWidth = major ? 1.6 : 1; ctx.beginPath(); ctx.moveTo(rx0 + rw, yy); ctx.lineTo(rx0 + rw - (major ? 12 : 7), yy); ctx.stroke(); if (major && Math.abs(yy - tyM) >= 15) ma1Text(ctx, F(v, 1), rx0 + rw - 15, yy, {size:mob ? 10 : 11, color:"#4a2f12", weight:800, align:"right"}); }
-      /* les éléments de A */
-      var showN = Math.max(8, Math.min(26, Math.floor((xe - xs) / (mob ? 17 : 19)))), dxp = (xe - xs) / (showN + 1);
-      var cand = spAbove(Sd, M), isMaj = cand === null, wit = (Sd.s !== null && M - eps < Sd.s - 1e-12) ? spAbove(Sd, M - eps) : null;
-      if (wit && (wit.x > M + 1e-12 || !isMaj)) wit = null;
-      function onRuler(v2, col, wdt){ if (v2 > Sd.vmax || v2 < Sd.vmin) return; ctx.strokeStyle = col; ctx.lineWidth = wdt || 2; ctx.beginPath(); ctx.moveTo(rx0 + 3, Y(v2)); ctx.lineTo(rx0 + 13, Y(v2)); ctx.stroke(); }
-      /* bande ε sous le plafond */
-      if (tb.value && Sd.s !== null){
-        var yM = Y(M), ye = Math.min(yFl - 2, Y(Math.max(Sd.vmin, M - eps))); ctx.fillStyle = wit ? "rgba(245,166,35,.28)" : "rgba(180,35,24,.16)"; ctx.fillRect(xs - 6, yM, xe - xs + 12, ye - yM);
-        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = wit ? AMBER : RED; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(xs - 6, ye); ctx.lineTo(xe + 6, ye); ctx.stroke(); ctx.restore();
-        var bxr = W - (mob ? 18 : 24); ctx.strokeStyle = AMBER; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(bxr - 5, yM); ctx.lineTo(bxr, yM); ctx.lineTo(bxr, ye); ctx.lineTo(bxr - 5, ye); ctx.stroke();
-        ma1Text(ctx, "ε", bxr + (mob ? 8 : 11), Math.min(yFl - 9, ye - yM < 14 ? yM - 9 : (yM + ye) / 2), {size:mob ? 13 : 15, color:AMBER, math:true, weight:700});
-      }
-      /* le plafond (planche suspendue par deux câbles) */
-      var yM2 = Y(M), pl = xs - 10, pr = xe + 8, ph2 = 16, okc = isMaj ? GREEN : RED;
-      ctx.strokeStyle = "#3c4450"; ctx.lineWidth = 1.6; [0.22, 0.78].forEach(function(f2){ var cx = pl + (pr - pl) * f2; ctx.beginPath(); ctx.moveTo(cx, 30); ctx.lineTo(cx, yM2 - ph2); ctx.stroke(); ma1Ball(ctx, cx, 31, 5, "#9aa4b1"); });
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
-      g = ctx.createLinearGradient(0, yM2 - ph2, 0, yM2); g.addColorStop(0, ma1Shade(okc, 0.35)); g.addColorStop(1, ma1Shade(okc, -0.2)); ctx.fillStyle = g; ma1RR(ctx, pl, yM2 - ph2, pr - pl, ph2, 4); ctx.fill(); ctx.restore();
-      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(pl + 4, yM2 - ph2 + 2, pr - pl - 8, 2);
-      ctx.strokeStyle = ma1Shade(okc, -0.45); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, yM2); ctx.lineTo(pr, yM2); ctx.stroke();
-      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = okc; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(rx0 + rw, yM2); ctx.lineTo(pl, yM2); ctx.stroke(); ctx.restore();
-      function pillar(px, v2, hot, wt, lab){
-        var top = Math.max(yTop - 8, Y(v2)), clip = Y(v2) < yTop - 8;
-        ma1Shadow(ctx, px + 3, yFl + 2, 8, 2.5, 0.35);
-        var pg = ctx.createLinearGradient(px - 2, 0, px + 2, 0); pg.addColorStop(0, "#c9d2dd"); pg.addColorStop(1, "#7c8796"); ctx.fillStyle = pg; ctx.fillRect(px - 1.6, top, 3.2, yFl - top);
-        var col = hot ? RED : wt ? GOLD : BLUE; if (hot){ ctx.save(); var hg = ctx.createRadialGradient(px, top, 1, px, top, 16); hg.addColorStop(0, "rgba(220,40,30,.5)"); hg.addColorStop(1, "rgba(220,40,30,0)"); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(px, top, 16, 0, 7); ctx.fill(); ctx.restore(); }
-        ma1Ball(ctx, px, top, mob ? 5 : 6, col); if (wt){ ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, top, 10, 0, 7); ctx.stroke(); }
-        if (clip) ma1Text(ctx, "↑", px, top + 14, {size:12, color:RED, weight:800});
-        if (lab) ma1Text(ctx, lab, px, yFl + 12, {size:mob ? 9 : 10, color:"#2b3440", weight:800});
-      }
-      if (Sd.kind === "seq"){
-        for (i = 1; i <= showN; i++){ var uv = Sd.u(i); onRuler(uv, uv > M + 1e-12 ? RED : "rgba(30,63,143,.75)", 2); }
-        for (i = 1; i <= showN; i++){ var u2 = Sd.u(i), lab = (i <= 3 || i % 5 === 0) ? String(i) : ""; pillar(xs + i * dxp, u2, u2 > M + 1e-12, wit && wit.n === i, lab); }
-        ma1Text(ctx, "…", xe - dxp * 0.2 + (mob ? 4 : 6), yFl - 8, {size:16, color:"#2b3440", weight:800});
-      } else {
-        /* intervalle : liquide dans un tube de verre */
-        var tx = xs + (xe - xs) * 0.38, tw2 = mob ? 13 : 16, ya = Y(Sd.a), yb = Y(Sd.b);
-        ma1Shadow(ctx, tx + 4, yFl + 2, tw2 * 1.6, 4, 0.35);
-        ctx.fillStyle = "rgba(255,255,255,.45)"; ma1RR(ctx, tx - tw2, yTop - 4, tw2 * 2, yFl - yTop + 4, tw2); ctx.fill(); ctx.strokeStyle = "rgba(90,110,140,.55)"; ctx.lineWidth = 1.3; ctx.stroke();
-        var lg2 = ctx.createLinearGradient(tx - tw2, 0, tx + tw2, 0); lg2.addColorStop(0, "#7fb2ff"); lg2.addColorStop(0.45, "#2f6fd6"); lg2.addColorStop(1, "#173f86");
-        ctx.fillStyle = lg2; ctx.fillRect(tx - tw2 + 3, yb, tw2 * 2 - 6, ya - yb);
-        if (M < Sd.b){ var rg2 = ctx.createLinearGradient(tx - tw2, 0, tx + tw2, 0); rg2.addColorStop(0, "#ff9a8a"); rg2.addColorStop(0.5, "#d6342a"); rg2.addColorStop(1, "#8e1a12"); ctx.fillStyle = rg2; ctx.fillRect(tx - tw2 + 3, yb, tw2 * 2 - 6, Math.max(0, Math.min(ya, Y(M)) - yb)); }
-        ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(tx - tw2 + 5, yTop, 3, yFl - yTop - 4);
-        function cap(yv, closed, val, txt){ ctx.save(); ctx.lineWidth = 2.4; ctx.strokeStyle = INK; ctx.fillStyle = closed ? INK : "#ffffff"; ctx.beginPath(); ctx.arc(tx, yv, 6.5, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); ma1Text(ctx, (txt || F(val, 4)) + (closed ? " ∈ A" : " ∉ A"), tx + tw2 + 8, yv + (Math.abs(yv - (Y(M) - 8)) < 20 ? 22 : 0), {size:mob ? 10 : 11.5, color:closed ? INK : RED, weight:800, align:"left", halo:"rgba(233,238,244,.95)"}); }
-        cap(ya, Sd.ca, Sd.a, Sd.aTxt); cap(yb, Sd.cb, Sd.b, Sd.bTxt);
-        ctx.lineWidth = 6; ctx.strokeStyle = "rgba(30,63,143,.75)"; ctx.beginPath(); ctx.moveTo(rx0 + 8, ya); ctx.lineTo(rx0 + 8, Math.max(yb, Y(Math.max(Sd.a, M)))); ctx.stroke(); if (M < Sd.b){ ctx.strokeStyle = RED; ctx.beginPath(); ctx.moveTo(rx0 + 8, Math.min(ya, Y(M))); ctx.lineTo(rx0 + 8, yb); ctx.stroke(); }
-        if (Sd.iso != null){ onRuler(Sd.iso, Sd.iso > M + 1e-12 ? RED : "rgba(30,63,143,.75)", 3); pillar(xs + (xe - xs) * 0.64, Sd.iso, Sd.iso > M + 1e-12, wit && Math.abs(wit.x - Sd.iso) < 1e-12, "point isolé"); }
-        if (wit && Sd.iso == null){ var wy = Y(wit.x); ctx.strokeStyle = GOLD; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(tx, wy, 9, 0, 7); ctx.stroke(); }
-      }
-      var atS = Sd.s !== null && Math.abs(M - Sd.s) < 1e-9;
-      var fsz = mob ? 10.5 : 12, mtx = "M = " + F(M, 3), stx = atS ? "M = sup A ✓" : isMaj ? "majorant ✓" : "percé ✗";
-      ctx.save(); ctx.font = ma1Font(fsz, 800); var sw = ctx.measureText(stx).width + 12; ctx.restore();
-      ctx.fillStyle = ma1Shade(okc, -0.12); ma1RR(ctx, pr - 3 - sw, yM2 - ph2 + 1.5, sw, ph2 - 3, 4); ctx.fill();
-      ma1Text(ctx, stx, pr - 9, yM2 - ph2 / 2, {size:fsz, color:"#fff", weight:800, align:"right"});
-      /* curseur M sur la règle */
-      var ty0 = yM2 - ph2 / 2, tl = rx0 - 3, tr = rx0 + rw + 4;
-      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1; ctx.fillStyle = okc; ctx.beginPath(); ctx.moveTo(tl + 3, ty0 - 9); ctx.lineTo(tr, ty0 - 9); ctx.lineTo(tr + 8, ty0); ctx.lineTo(tr, ty0 + 9); ctx.lineTo(tl + 3, ty0 + 9); ctx.quadraticCurveTo(tl, ty0 + 9, tl, ty0 + 6); ctx.lineTo(tl, ty0 - 6); ctx.quadraticCurveTo(tl, ty0 - 9, tl + 3, ty0 - 9); ctx.closePath(); ctx.fill(); ctx.restore();
-      ma1Text(ctx, mtx, (tl + tr) / 2 + 1, ty0, {size:mob ? 10 : 11, color:"#fff", weight:800, maxW:tr - tl - 4});
-      if (!isMaj && cand && Sd.kind === "seq" && cand.n <= showN){ var cxp = xs + cand.n * dxp, cyp = Math.max(yTop - 8, Y(cand.x)); ctx.strokeStyle = RED; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cxp, cyp, 10, 0, 7); ctx.stroke(); }
-      /* légende du témoin, posée au sol */
-      var wp = wit ? spPair(wit.x, M - eps) : null;
-      var wtxt = wit ? (wit.n ? "témoin : u" + spSub(wit.n) + " = " + wp[0] : "témoin : x = " + wp[0]) + " > M − ε = " + wp[1] : (Sd.s === null ? "A n'est pas majorée : aucun plafond ne tient" : isMaj ? "bande vide : M n'est pas le plus petit majorant" : (cand.n ? "u" + spSub(cand.n) + " = " + F(cand.x, 3) : "x = " + F(cand.x, 3)) + " > M : le plafond est percé");
-      if (wtxt) ma1Text(ctx, wtxt, W / 2, H - 14, {size:mob ? 10.5 : 12, color:wit ? "#7a4a00" : RED, weight:800, maxW:W - 16});
-      ma1Text(ctx, Sd.nom, W / 2, 13, {size:mob ? 12 : 13.5, color:"#ffffff", weight:800, math:true, maxW:W - 20});
-      if (Sd.kind === "seq") ma1Text(ctx, "n :", xs + dxp * 0.5 - 6, yFl + 12, {size:mob ? 9.5 : 10.5, color:"#2b3440", weight:800, align:"right"});
-      /* lectures */
-      ro.set(0, F(M, 4)); ro.set(1, isMaj ? "oui" : "non"); ro.set(2, Sd.sTxt);
-      ro.set(3, Sd.max !== null ? F(Sd.max, 2) + (Sd.maxN ? " (n = " + Sd.maxN + ")" : "") : "n'existe pas");
-      ro.set(4, Sd.s === null ? "—" : wit ? (wit.n ? "u" + spSub(wit.n) + " = " + wp[0] : "x = " + wp[0]) : isMaj ? "aucun" : "—");
-      var msg;
-      if (Sd.s === null) msg = "<b>A n'est pas majorée</b> : quel que soit M, l'entier n = ⌊M⌋ + 1 est dans A et dépasse M. Pas de majorant, donc pas de supremum.";
-      else if (!isMaj) msg = "<b>M = " + F(M, 3) + " n'est pas un majorant</b> : " + (cand.n ? "u" + spSub(cand.n) + " = " + F(cand.x, 3) : "x = " + F(cand.x, 3)) + " dépasse le plafond. Lâche-le : il remonte au plus bas possible, sup A.";
-      else if (atS) msg = "<b>M = sup A</b> : c'est un majorant, et la bande ]M − ε ; M] contient un élément de A pour tout ε > 0 (ici ε = " + F(eps, 3) + "). " + (Sd.max !== null ? "Le supremum appartient à A : c'est le maximum." : "Le supremum n'appartient pas à A : A n'a pas de maximum.");
-      else if (!wit) msg = "<b>M est un majorant, mais pas le plus petit</b> : avec ε = " + F(eps, 3) + ", la bande ]M − ε ; M] ne contient aucun élément de A. Descends le plafond.";
-      else msg = "<b>M est un majorant</b>, et la bande contient un élément pour ce ε ; mais pour ε < M − sup A = " + spSmall(M - Sd.s) + ", elle serait vide : M n'est pas le supremum.";
-      nt.set(msg, isMaj ? "ok" : "warn");
-    });
-    lp.play();
+    function montre(){ var on = SP_SETS[sel.value].s !== null; [se.el.closest ? se.el.closest(".ctl") : se.el.parentNode, tbBox, bD].forEach(function(e){ if (e) e.style.display = on ? "" : "none"; }); }
+    var ro = k.readouts(["Plafond M", "M est un majorant ?", "sup A", "max A", "Témoin dans ]M − ε ; M]"]), nt = D.note(k);
+    function stop(){ if (demo.on){ demo.stop(); m = Math.round(m * 1000) / 1000; if (m < 2) back = {a:m, b:2, t:0}; } ep = +se.value; wake = 2; }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* ---- démo : tout l'état vient du temps ---- */
+    function drive(t){ m = va(t, [[0.3, 2.5], [2.8, 2.35], [3.6, 2.35], [5.4, 2.15], [6.6, 2.15], [7.8, 1.7], [10.3, 1.7], [11.3, 2], [26.6, 2], [27.6, 2.5]]); ep = va(t, [[14.6, 0.5], [16, 0.5], [16.7, 0.2], [18, 0.2], [18.7, 0.1]]); var e = t < 14.6 || t > 20.4 ? 0.3 : Math.round(ep * 100) / 100; if (Math.abs(+se.value - e) > 1e-9) se.set(e); }
+    var TI = [[0, "Jusqu'où descendre ce plafond ?", ""],
+      [3.2, [["Au-dessus de tous : un "], ["majorant", "OR"]], ["aucun élément de *A* ne dépasse *M*"]],
+      [7.06, [["Trop bas : il est "], ["percé", "RO"]], "p"],
+      [11.3, [["Le plus bas possible : "], ["2", "VE"]], ["c'est le supremum de *A*, noté sup *A*"]],
+      [14.7, [["Juste dessous, il en reste toujours un"]], "e"],
+      [20.4, [["Mais "], ["2 n'est pas dans *A*", "RO"]], ["il manque toujours 2/(*n* + 1) : pas de maximum"]],
+      [22.9, [["On descend jusqu'à "], ["sup *A* = 2", "VE"]], ["le plus petit de tous les majorants"]]];
+    c.pointer(function(type, q){ var p = V.pt(q), X = G.X; if (!X) return; var h = p.x > X.L - 20 && Math.abs(p.y - (X.Y(m) - 6)) < 26; if (type === "move"){ c.cv.style.cursor = h ? "ns-resize" : "default"; return; }
+      if (type === "down" && h){ var y0 = X.Y(m); stop(); back = null; drag = {o:p.y - y0}; } var E = SP_SETS[sel.value]; if (type === "drag" && drag){ var v = D.clamp(X.iy(p.y - drag.o), E.vmin + 0.1, E.vmax - 0.05); if (E.s !== null && Math.abs(X.Y(v) - X.Y(E.s)) < 6) v = E.s; m = v === E.s ? v : Math.round(v * 100) / 100; }
+      if (type === "up" && drag){ drag = null; if (E.s !== null && m < E.s) back = {a:m, b:E.s, t:0}; } wake = 2; render(); });
+    function eg(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-10 ? " = " : " ≈ "; }
+    /* ---- dessin ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, E = SP_SETS[sel.value], seq = E.kind === "seq", nb = sel.value === "nat" ? 8 : NB, atS = E.s !== null && Math.abs(m - E.s) < 1e-9, cand = spAbove(E, m), maj = cand === null, bande = tb.value && E.s !== null && maj && (!on || t > 14.6 && t < 20.4), wit = E.s !== null && maj && m - ep < E.s - 1e-12 ? spAbove(E, m - ep) : null, i; if (wit && wit.x > m + 1e-12) wit = null;
+      var cn = cand && (cand.n ? "*u*_{" + cand.n + "}" : "*x*"), ct = cand ? cn + eg(cand.x, 3) + D.nz(cand.x, 3) : "", wn = wit && (wit.n ? "*u*_{" + wit.n + "}" : "*x*"), wd = wit ? Math.max(3, Math.min(6, 1 + Math.ceil(-Math.log10(Math.max(1e-7, wit.x - (m - ep)))))) : 3, wt = wit ? wn + eg(wit.x, wd) + D.nz(wit.x, wd) : "", ms = D.nz(m, sel.value === "racine" && atS ? 4 : 2), cM = !maj ? "RO" : atS ? "VE" : "OR", sN = E.s === null ? "" : sel.value === "racine" ? "√2" : D.nz(E.s, 2);
+      M.page(ctx, W, H); var sub = h[2] === "p" ? (cand ? [ct + " dépasse *M* = " + ms] : "") : h[2] === "e" ? ["ε = " + D.nz(ep, 2) + " : " + wt + " est dans la bande", "ε = " + D.nz(ep, 2) + " : " + wt] : h[2];
+      if (on) M.head(ctx, W, h[1], sub, t < 1 ? 1 : D.u(t, h[0], h[0] + 0.3)); else if (E.s === null) M.head(ctx, W, [["Aucun plafond ne tient", "RO"]], ["l'entier " + cand.n + " dépasse *M* = " + ms + ", et ainsi de suite", "l'entier " + cand.n + " dépasse *M* = " + ms]); else if (!maj) M.head(ctx, W, [["*M* = " + ms + " est "], ["percé", "RO"]], [ct + " dépasse : ce n'est pas un majorant", ct + " dépasse le plafond"]);
+      else if (atS) M.head(ctx, W, [["Le plus bas possible : "], [sN, "VE"]], E.max !== null ? [sN + " est dans *A* : c'est aussi le maximum"] : [sN + " n'est pas dans *A* : pas de maximum"]); else M.head(ctx, W, [["*M* = " + ms + " : un "], ["majorant", "OR"]], ["mais pas le plus petit : descends encore"]);
+      /* formule, toujours à la même place */
+      var F = on && (t < 3.2) ? ["sup *A* = ", ["?", "VE"]] : E.s === null ? ["sup *A* ", ["n'existe pas", "RO"]] : !maj ? [[cn, "BL"], [" > ", "RO"], ["*M*", "RO"]] : on && t >= 20.4 && t < 22.9 ? [["2", "VE"], [" ∉ ", "RO"], ["*A*", "BL"]] : on && t >= 11.2 && (t < 14.7 || t >= 22.9) ? ["sup *A* = ", ["2", "VE"]] : atS ? ["∀", ["ε", "OR"], " > 0  ∃", ["*x*", "BL"], " ∈ *A* :  ", ["*x*", "BL"], " > ", [sN, "VE"], " − ", ["ε", "OR"]] : [["*x*", "BL"], " ≤ ", ["*M*", "OR"], "  pour tout  ", ["*x*", "BL"], " ∈ *A*"];
+      M.eq(ctx, F, W / 2, 116, {s:mob ? 31 : 38, mx:W - 34}); M.T(ctx, NOM[sel.value], W / 2, 162, {s:mob ? 17 : 18.5, c:"BL", a:"center"});
+      /* axe vertical, sol */
+      var gr = E.vmax - E.vmin > 3 ? 1 : 0.5, yt = [], v; for (v = Math.ceil(E.vmin / gr - 1e-9) * gr; v <= E.vmax + 1e-9; v += gr) yt.push(v); var X = G.X = {L:54, R:W - 66, T:212, B:H - 78}; X.Y = function(z){ return X.B - (z - E.vmin) / (E.vmax - E.vmin) * (X.B - X.T); }; X.iy = function(y){ return E.vmin + (X.B - y) / (X.B - X.T) * (E.vmax - E.vmin); }; var yS = X.Y(Math.max(0, E.vmin)), ym = X.Y(m);
+      yt.forEach(function(z){ M.line(ctx, [[X.L, X.Y(z)], [X.R, X.Y(z)]], M.pale(ctx, "CL", 0.45), 1); }); M.line(ctx, [[X.L, yS], [X.R + 12, yS]], "EN", 1.3); M.fl(ctx, X.L, X.B + 4, X.L, X.T - 14, "EN", 1.3, 9);
+      var su = E.s !== null && (atS && (!on || t > 11.2)); yt.forEach(function(z){ var y = X.Y(z), fs = su && Math.abs(z - E.s) < 1e-9; M.line(ctx, [[X.L - 4, y], [X.L + 4, y]], "EN", 1.2); if (!(sel.value === "racine" && su && Math.abs(z - E.s) < 0.15)) M.T(ctx, D.nz(z, 1), X.L - 9, y, {s:fs ? 20 : 15, c:fs ? "VE" : "GR", a:"right", st:fs ? "b" : ""}); }); if (sel.value === "racine" && su) M.T(ctx, "√2", X.L - 9, ym, {s:19, c:"VE", a:"right", st:"b"});
+      /* bande de hauteur ε sous le plafond */
+      var yb = Math.min(yS, X.Y(m - ep)); if (bande){ M.zone(ctx, function(x){ x.rect(X.L, ym, X.R - X.L, yb - ym); }, wit ? "OR" : "GR", 0.20); M.line(ctx, [[X.L, yb], [X.R, yb]], wit ? "OR" : "GR", 1.6, [6, 4]); }
+      /* éléments de A */
+      var dx = (X.R - X.L - 12) / (nb + (nb > 10 ? 1.5 : 0.8)), bw = Math.min(26, dx * 0.70), barre = function(x0, w, y0, y1, col, a){ M.zone(ctx, function(z){ z.rect(x0, y1, w, y0 - y1); }, col, a); if (w > 8.5) M.line(ctx, [[x0, y0], [x0, y1], [x0 + w, y1], [x0 + w, y0]], col, 1.1); }, xw = null, yw = 0, haut = [];
+      if (seq){ for (i = 1; i <= nb; i++){ var u = E.u(i), x0 = X.L + 8 + (i - 0.5) * dx - bw / 2 + dx * 0.1, y1 = Math.max(X.T - 6, X.Y(u)), ww = bande && wit && wit.n === i, sur = u > m + 1e-12; if (ww){ xw = x0 + bw / 2; yw = y1; } barre(x0, bw, yS, sur ? Math.min(yS, ym) : y1, "BL", ww ? 0.66 : bw > 8.5 ? 0.17 : 0.30); if (!sur) M.line(ctx, [[x0, y1], [x0 + bw, y1]], "BL", 3.2); else haut.push([x0, y1]); if (i === 1 || i % (nb > 10 ? 5 : 1) === 0) M.T(ctx, i === 1 && nb > 10 ? "*n* = 1" : String(i), x0 + bw / 2, yS + 15, {s:14.5, c:"GR", a:"center"}); } M.T(ctx, "…", X.R + 2, yS - 10, {s:20, c:"BL", a:"center"}); if (wit && wit.n > nb) xw = X.R - 4; }
+      else { var wA = Math.min(150, (X.R - X.L) * 0.42), xA = (X.L + X.R) / 2 - wA / 2 - (mob ? 24 : 0), ya = X.Y(E.a), yh = X.Y(E.b), bas = Math.min(ya, Math.max(yh, ym)); M.zone(ctx, function(z){ z.rect(xA, bas, wA, ya - bas); }, "BL", 0.20); [[xA, ya, xA, bas], [xA + wA, ya, xA + wA, bas]].forEach(function(s){ M.line(ctx, [[s[0], s[1]], [s[2], s[3]]], "BL", 1.4); }); if (m < E.b) haut.push([xA, yh]);
+        M.line(ctx, [[xA, ya], [xA + wA, ya]], "BL", 3, E.ca ? 0 : [5, 4]); if (m >= E.b) M.line(ctx, [[xA, yh], [xA + wA, yh]], "BL", 3.2, E.cb ? 0 : [5, 4]); xw = xA + wA / 2; if (E.iso != null){ var yi = X.Y(E.iso), pi = E.iso > m + 1e-12; M.line(ctx, [[xA, yi], [xA + wA, yi]], pi ? "RO" : "BL", 5); M.T(ctx, "1,5 ∈ *A*", xA + wA + 10, yi + 16, {s:16, c:"BL"}); }
+        if (bande && wit){ yw = X.Y(wit.x); if (E.max === null || Math.abs(wit.x - E.max) > 1e-9) M.line(ctx, [[xA + 2, yw], [xA + wA - 2, yw]], "BL", 2.2); } M.T(ctx, D.nz(E.a, 1) + (E.ca ? " ∈ *A*" : " ∉ *A*"), xA + wA + 10, ya - (E.ca ? 0 : 12), {s:16, c:"BL"}); if (E.iso == null && m >= E.b) M.T(ctx, sN + (E.cb ? " ∈ *A*" : " ∉ *A*"), xA + wA + 10, Math.max(yh + 18, bande && Math.abs(yb - yh - 18) < 12 ? yb + 16 : 0), {s:16, c:E.cb ? "BL" : "RO"}); }
+      if (bande && !wit) M.T(ctx, "bande vide : aucun élément", X.L + 20, ym - 31, {s:16, c:"GR", mx:X.R - X.L - 62});
+      /* plafond hachuré, puis ce qui le perce */
+      var EP = 15, dalle = function(z){ z.rect(X.L + 2, ym - EP, X.R + 8 - X.L, EP); }; [X.L + 12, X.R - 20].forEach(function(q){ if (ym - EP > 190) M.line(ctx, [[q, 184], [q, ym - EP]], "GR", 1.2); }); M.zone(ctx, dalle, "FD", 1); M.zone(ctx, dalle, cM, 0.16); M.hach(ctx, dalle, cM, 7, [X.L, ym - EP - 2, X.R + 14, ym + 2]); M.line(ctx, [[X.L + 2, ym - EP], [X.R + 10, ym - EP]], cM, 1.1); M.line(ctx, [[X.L + 2, ym], [X.R + 10, ym]], cM, 3.6); haut.forEach(function(z){ if (seq){ barre(z[0], bw, ym, z[1], "RO", 0.45); M.line(ctx, [[z[0], z[1]], [z[0] + bw, z[1]]], "RO", 3.2); } else { M.zone(ctx, function(q){ q.rect(z[0], z[1], wA, Math.min(ym, ya) - z[1]); }, "RO", 0.34); M.line(ctx, [[z[0], ym], [z[0], z[1]], [z[0] + wA, z[1]], [z[0] + wA, ym]], "RO", 1.6); } });
+      if (sel.value === "nat") for (i = Math.floor(E.vmax) + 1; i <= nb; i++){ var xf = X.L + 8 + (i - 0.5) * dx + dx * 0.1; M.fl(ctx, xf, X.T + 22, xf, X.T - 2, "RO", 2, 8); }
+      /* noms : plafond à droite, ε, témoin au-dessus du plafond */
+      if (!on) M.poi(ctx, X.R + 10, ym, cM, 8.5, T0); else M.pt(ctx, X.R + 10, ym, cM, 5); M.T(ctx, atS ? "sup *A*" : "*M* = " + ms, X.R + 50, ym - 31, {s:17, c:cM, a:"right"});
+      if (bande && yb - ym > 3) M.cote(ctx, X.R - 3, ym, X.R - 3, yb, "", "OR"); if (bande) M.T(ctx, "ε = " + D.nz(ep, 2), X.R + 3, Math.max((ym + yb) / 2, ym + 20), {s:mob ? 14.5 : 15, c:"OR"});
+      if (bande && wit && (seq || E.iso == null)){ var lw = M.w(ctx, wt, 18), xl = D.clamp(xw, X.L + lw / 2 + 20, X.R - lw / 2 - 28), yl = ym - 36; M.line(ctx, [[xl, yl + 11], [xw, Math.min(yw || ym, ym + 400)]], "BL", 1.3); if (yw) M.pt(ctx, xw, yw, "BL", 5); M.T(ctx, wt, xl, yl, {s:18, c:"BL", a:"center"}); }
+      if (on && t >= 20.4 && t < 22.9){ var xe = X.L + 8 + (nb - 0.5) * dx + dx * 0.1; M.line(ctx, [[xe, ym], [xe, X.Y(E.u(nb))]], "RO", 4); M.T(ctx, "il manque encore " + D.nz(2 - E.u(nb), 2), xe - 30, ym - 34, {s:17, c:"RO", a:"right"}); }
+      M.leg(ctx, W, H - 28, [[seq ? "éléments *u*_{*n*} de *A*" : "éléments de *A*", "BL"], [atS ? "plafond : sup *A*" : "plafond *M*", cM]].concat(bande ? [["bande de hauteur ε", "OR"]] : []), mob ? 14.5 : 16); V.end();
+      /* cases et note */
+      var su2 = !on || t >= 11.3, wf = function(z){ return z.replace(/\*/g, "").replace(/_\{(\d+)\}/g, function(a, b){ return "<sub>" + b + "</sub>"; }); }; ro.set(0, D.nz(m, 4)); ro.set(1, maj ? "oui" : "non"); ro.set(2, su2 ? E.sTxt : "?"); ro.set(3, !su2 || on && t < 20.4 ? "?" : E.max !== null ? D.nz(E.max, 2) + (E.maxN ? " (n = " + E.maxN + ")" : "") : "n'existe pas"); ro.set(4, E.s === null || !maj || on && !bande ? "—" : wit ? wf(wt) : "aucun");
+      if (E.s === null) nt("<b>A n'est pas majorée</b> : quel que soit M, l'entier n = ⌊M⌋ + 1 est dans A et dépasse M. Pas de majorant, donc pas de supremum.", "warn"); else if (!maj) nt("<b>M = " + D.nz(m, 2) + " n'est pas un majorant</b> : " + wf(ct) + " dépasse le plafond." + (on ? "" : " Lâche-le : il remonte au plus bas possible, sup A."), "warn"); else if (on && t < 11.3) nt("<b>M est un majorant</b> : x ≤ M pour tout x de A. Tout réel plus grand en est un aussi.");
+      else if (atS) nt("<b>M = sup A</b> : c'est un majorant, et la bande ]M − ε ; M] contient un élément de A pour tout ε > 0. " + (E.max !== null ? "Le supremum appartient à A : c'est le maximum." : "Le supremum n'appartient pas à A : A n'a pas de maximum.")); else if (!wit) nt("<b>M est un majorant, mais pas le plus petit</b> : avec ε = " + D.nz(ep, 2) + ", la bande ]M − ε ; M] ne contient aucun élément de A. Descends le plafond."); else nt("<b>M est un majorant</b>, et la bande contient un élément pour ce ε ; mais pour ε < M − sup A = " + spSmall(m - E.s) + ", elle serait vide : M n'est pas le supremum."); }
+    montre(); k.draw(function(){ if (!demo.on) ep = +se.value; wake = 2; render(); });
+    k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); render(); return; } if (back){ back.t += dt / 0.7; m = back.t >= 1 ? back.b : D.lerp(back.a, back.b, D.ease(back.t)); if (back.t >= 1) back = null; wake = 2; } if ((wake -= dt) > 0 || drag) render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 ma-sup-plafond> */
 })();

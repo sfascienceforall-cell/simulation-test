@@ -524,14 +524,14 @@ function cab(Wd){const p=PR.C;if(drag&&drag.c)return Object.assign({},drag.c);co
 function vect(k,x,y,f,K,al,bas){const v=[f[0]*K,-f[1]*K],l=Math.hypot(...v);if(al<=.01||l<1.5)return;ctx.save();ctx.globalAlpha*=al;M.fl(ctx,x,y,x+v[0],y+v[1],COL[k],2.8);
   const u=[v[0]/l,v[1]/l],s=20,tx=x+v[0],ty=y+v[1],mx=x+v[0]/2,my=y+v[1]/2;let n;
   if(bas)n=k==='P'?[mx+(S==='C'?16:-15),my]:k==='N'?[mx+16,my]:k==='f'?[tx-3,ty-15]:k==='F'?[mx-u[1]*15,my+u[0]*16]:[mx+u[1]*17,my-u[0]*16];
-  else if(k==='P')n=S==='A'?[x+27,y+l*.66]:G.pl&&l<G.pl[1]?[x,y+20+G.pl[2]+17]:[x+17,ty-6];else if(k==='N')n=[x+17,ty+6];else if(k==='f')n=[tx-13,ty-5];else if(k==='F')n=[tx+2,ty-25];
+  else if(k==='P')n=S==='A'?[x+27,y+l*.66]:G.pl&&l<G.pl[1]?[x,y+20+G.pl[2]+17]:[x+17,ty-6];else if(k==='N')n=[x+17,ty+6];else if(k==='f')n=[mx,ty+20];else if(k==='F')n=[tx+2,ty-25];
   else{const q=Math.max(l/2,32),d=k==='T1'?1:-1;n=[x+u[0]*q+d*u[1]*19,y+u[1]*q-d*u[0]*19];}
   if(l>5)M.nomvec(ctx,NOM[k][0],NOM[k][1],Math.max(19,n[0]),n[1],s,COL[k],'center');ctx.restore();}
 
 /* ---------- traîneau ---------- */
 function sapins(x0,x1,gy,Z,b0,b1){for(let i=-1;i<9;i++){const q=150*Z,x=x0+i*q-((pos*9)%q+q)%q+((i%2)?34:0)*0,h=(26+((((Math.floor(pos*9/q)+i)*7)%5+5)%5)*3.4)*Z;const al=Math.max(seg(x,b1,b1+34),seg(-x,-b0,-b0+34))*seg(x,x0,x0+20)*seg(-x,-x1,-x1+20);if(al<=.01)continue;const c='GR';ctx.save();ctx.globalAlpha*=al*.5;M.line(ctx,[[x,gy],[x,gy-h*.2]],c,1.6);M.line(ctx,[[x-h*.27,gy-h*.2],[x,gy-h],[x+h*.27,gy-h*.2],[x-h*.27,gy-h*.2]],c,1.4);ctx.restore();}}
 function sol(x0,x1,gy){M.line(ctx,[[x0,gy],[x1,gy]],'EN',2);const p=17,o=((pos*42)%p+p)%p;for(let x=x0+p-o;x<x1;x+=p)if(x>x0+8)M.line(ctx,[[x,gy],[x-8,gy+8]],'GR',1);}
-function sceneT(h,K,Z,gy,X0,Wd){const p=PR.T,cw=clamp(Wd*.2,74,104)*Z,L=cw*1.75,ch=cw*.60,cx=X0+Wd*(.36+.03*cam),x0=cx-L/2,x1=cx+L/2,top=gy-cw*.27,cy=top-ch/2,e=(a,b)=>clamp(Z,1,1.3)*a;
+function sceneT(h,K,Z,gy,X0,Wd){const p=PR.T,cw=clamp(Wd*.2,74,104)*Z,L=cw*1.75,ch=cw*.60,cx=X0+Math.max(20+L/2,Wd*(.36+.03*cam)),x0=cx-L/2,x1=cx+L/2,top=gy-cw*.27,cy=top-ch/2,e=(a,b)=>clamp(Z,1,1.3)*a;
   const ax=x1+cw*.16,ay=top-2,a=p.al*DEG,u=[Math.cos(a),-Math.sin(a)];sapins(0,W,gy,Z,x0-46,ax+Math.hypot(...h.L.F)*K*u[0]+34);sol(0,W,gy);
   /* corde : du patin jusqu'au bord du cadre */
   const rl=Math.min((W-ax)/Math.max(.05,u[0]),(ay-164)/Math.max(.001,-u[1]));M.line(ctx,[[ax,ay],[ax+u[0]*rl,ay+u[1]*rl]],'GR',1.8);
@@ -544,7 +544,7 @@ function sceneT(h,K,Z,gy,X0,Wd){const p=PR.T,cw=clamp(Wd*.2,74,104)*Z,L=cw*1.75,
   if(iso>.01){ctx.save();ctx.globalAlpha*=iso;ctx.setLineDash([6,5]);ctx.strokeStyle=M.col(ctx,'EN');ctx.lineWidth=1.6;rr(x0-9,top-ch-10,ax-x0+17,gy-top+ch+15,14);ctx.stroke();ctx.restore();}
   if(p.al>=4&&ap.F>.01){const r=34*Z;ctx.save();ctx.globalAlpha*=ap.F;M.line(ctx,[[ax,ay],[ax+r*1.35,ay]],'GR',1.1,[4,3]);M.angle(ctx,ax,ay,r,-a,0,'OR');M.T(ctx,p.al+'°',ax+r*1.02+4,ay-Math.tan(a/2)*(r+18)+(p.al<16?15:2),{s:14,c:'OR',a:'left'});ctx.restore();}
   /* accélération et vitesse, à gauche, hors de l'objet */
-  const o={P:[cx,cy],N:[cx,cy],F:[ax,ay],f:[x0,gy-3]};
+  const o={P:[cx,cy],N:[cx,cy],F:[ax,ay],f:[x0+L*.30,gy+14]};
   const vx=18,mv=Math.max(30,cx-vx-22),lv=Math.max(14,cx-cw/2-vx-26);if(res>.01&&Math.abs(h.acc)>.005){ctx.save();ctx.globalAlpha*=res;const l=clamp(h.acc*16,-90,Math.min(90,mv-18)),y=gy-cw*.27-ch-26*Z,s=l<0?vx-l:vx;M.fl(ctx,s,y,s+l,y,'RO',3.2);M.nomvec(ctx,'a',0,Math.max(s,s+l)+13,y,20,'RO','center');ctx.restore();}
   if(run_&&vel>.05){const l=Math.min(lv,8+vel*7),y=gy-cw*.27-ch+2;const vv=clamp(vel*3,0,1);ctx.save();ctx.globalAlpha*=vv;M.fl(ctx,vx,y,vx+l,y,'BL',1.8);M.nomvec(ctx,'v',0,vx+l+12,y,18,'BL','center');ctx.restore();}
   return o;}
@@ -593,7 +593,7 @@ function nombres(h,X0,Wd,al){if(al<=.01)return;const V=val(h),x=X0+Wd*.43,mx=Wd*
   ctx.restore();}
 
 /* ---------- titres ---------- */
-const RO='RO',TI=[[0,'Tu tires : quelle accélération ?'],[3.6,[['1. ','GR'],['On isole le traîneau']]],[6.2,[['2. ','GR'],['Son poids : 196,2 N']],'vers le bas'],[9.2,[['3. ','GR'],['Ce qui le touche']],'le sol, la corde'],[13.2,[['4. ','GR'],['On met tout bout à bout']]],[17.4,[['Il reste '],['69,9 N',RO],[' vers l\'avant']]],[20.8,[['Accélération : '],['3,49 m/s²',RO]],'69,9 N divisés par 20 kg']];
+const RO='RO',TI=[[0,'Tu tires : quelle accélération ?'],[3.6,[['1. ','GR'],['On isole le traîneau']]],[6.2,[['2. ','GR'],['Son poids : 196,2 N']]],[9.2,[['3. ','GR'],['Ce qui le touche : sol, corde']]],[13.2,[['4. ','GR'],['On met tout bout à bout']]],[17.4,[['Il reste '],['69,9 N',RO],[' vers l\'avant']]],[20.8,[['Accélération : '],['3,49 m/s²',RO]],'69,9 N divisés par 20 kg']];
 const QUI={T:'le traîneau',A:'la personne',C:'la charge'};
 function titre(h){if(demo.on){let z=TI[0];TI.forEach(q=>{if(demo.t>=q[0])z=q;});M.head(ctx,W,z[1],z[2],z[0]?seg(demo.t,z[0],z[0]+.3):1);return;}
   const V=val(h),I=h.I;if(gs===1)return M.head(ctx,W,[['1. ','GR'],['On isole '+QUI[S]]],['on garde seulement les forces exercées sur '+(S==='T'?'lui':'elle'),'seulement les forces sur '+(S==='T'?'lui':'elle')]);
@@ -607,7 +607,7 @@ function titre(h){if(demo.on){let z=TI[0];TI.forEach(q=>{if(demo.t>=q[0])z=q;});
   const s=V.T1+V.T2;return M.head(ctx,W,[['Immobile : '],['les trois s\'annulent',RO]],s>V.P*1.01?['les câbles tirent '+n1(rd(s,1))+' N à eux deux, pour un poids de '+n1(V.P)+' N',n1(rd(s,1))+' N de câbles pour '+n1(V.P)+' N de poids']:'bout à bout, les forces reviennent au départ');}
 function equation(){const t=k=>{const n=NOM[k],a=ap[k]||0;return{v:n[0],i:n[1]?String(n[1]):'',c:a>.5?COL[k]:M.pale(ctx,'GR',.55)};},L=[];APP[S].forEach((k,i)=>{if(i)L.push(' + ');L.push(t(k));});L.push(' = ');if(S==='C')L.push({v:'0',c:RO});else L.push('*m*',{v:'a',c:RO});
   if(S==='C')L[L.length-1]=['0',RO];M.eq(ctx,L,W/2,118,{s:W<440?32:38,mx:W-40});}
-const LEG={T:[['*P* : poids','EN'],['*N* : sol','BL'],['*F* : corde','OR'],['*f* : frottement','VE']],A:[['*P* : poids','EN'],['*N* : poussée de la balance','BL']],C:[['*P* : poids','EN'],['*T*_{1} : câble gauche','OR'],['*T*_{2} : câble droit','BL']]};
+const LEG={T:[['*P* : poids','EN'],['*N* : le sol pousse','BL'],['*F* : la corde tire','OR'],['*f* : frottement','VE']],A:[['*P* : poids','EN'],['*N* : poussée de la balance','BL']],C:[['*P* : poids','EN'],['*T*_{1} : câble gauche','OR'],['*T*_{2} : câble droit','BL']]};
 
 /* ---------- démo ---------- */
 function drive(t){S='T';Object.assign(PR.T,JSON.parse(DEF));gs=0;const e=(a,b)=>ease(seg(t,a,b)),a=3.4936;
@@ -615,14 +615,15 @@ function drive(t){S='T';Object.assign(PR.T,JSON.parse(DEF));gs=0;const e=(a,b)=>
   const q=Math.min(t,3.5);pos=.5*a*q*q;vel=a*q;run_=t<3.5;if(t>3.5)vel=1e-3;if(t>20.8){const z=t-20.8;run_=true;vel=a*z;pos+=.5*a*z*z;}}
 function etapes(){/* hors démo : l'avancement suit les gestes et l'horloge bc */const n=APP[S],fin=!gs||gs===4;iso=gs&&gs<4?1:0;ap={};fl={};n.forEach((k,i)=>{ap[k]=gs===1?0:gs===2?(k==='P'?A1(0,.6):0):gs===3?(k==='P'?1:A1(.1+(i-1)*.6,.7+(i-1)*.6)):gs===4?1:A1(.1+i*.25,.6+i*.25);});ORD[S].forEach((k,i)=>{fl[k]=fin?A1(1.1+i*.45,1.7+i*.45):0;});const z=1.1+ORD[S].length*.45+.25;su=fin?A1(z,z+.6):0;res=fin?A1(z+.5,z+1):0;cam=fin?A1(.2,1):0;if(gs===0)cam=1;run_=!gs||gs===4;}
 
-function draw(){const h=phys(),Wd=Math.min(W,620),X0=(W-Wd)/2,Zm=W<440?1.14:1.34,Z=S==='C'?1:lerp(Zm,1,cam),gy=lerp(430,334,cam),kt=echelle(h,Wd);if(!kF||demo.on)kF=kt;else if(!drag)kF+=(kt-kF)*.18;const K=kF*Z;G={};
+function draw(){const h=phys(),Wd=Math.min(W,620),X0=(W-Wd)/2,gy=lerp(W<440?430:452,334,cam),kt=echelle(h,Wd);if(!kF||demo.on)kF=kt;else if(!drag)kF+=(kt-kF)*.18;/* gestes 1 à 3 : l'objet est agrandi, sans que la flèche F sorte du cadre */const Zm=S==='T'?clamp((W-X0-60)/(clamp(Wd*.2,74,104)*1.91+Math.max(0,h.L.F[0])*kF),.9,W<440?1.52:1.78):W<440?1.14:1.34,Z=S==='C'?1:lerp(Zm,1,cam),K=kF*Z;G={};
   let o;if(S==='T')o=sceneT(h,K,Z,gy,X0,Wd);else if(S==='A')o=sceneA(h,K,Z,lerp(430,352,cam),X0,Wd);else o=sceneC(h,K,1,gy,X0,Wd);
   /* forces sur l'objet ; une fois portée en bas, il en reste la trace */
   APP[S].forEach(k=>vect(k,o[k][0],o[k][1],h.L[k].map(v=>v*(ap[k]||0)),K,1));
   if(S==='T'&&ap.F>.9){const f=h.L.F,l=Math.hypot(...f)*K,u=[Math.cos(PR.T.al*DEG),-Math.sin(PR.T.al*DEG)],q=[o.F[0]+u[0]*(l+11),o.F[1]+u[1]*(l+11)];M.poi(ctx,q[0],q[1],'OR',7,touched?null:clk);G.F={x:q[0],y:q[1],o:o.F,K};}
   if(S==='C'&&G.knot){M.poi(ctx,G.knot.x,G.knot.y,'EN',7,touched?null:clk);}
+  if(S==='T'&&ap.N>.5&&cam<1&&h.L.N[1]*K>clamp(Wd*.2,74,104)*.3*Z+18){const y=o.N[1]-h.L.N[1]*K*ap.N+6;ctx.save();ctx.globalAlpha*=(ap.N-.5)*2*(1-cam);M.T(ctx,': le sol pousse',o.N[0]+30,y,{s:W<440?16:18,c:'BL',mx:W-o.N[0]-44});ctx.restore();}
   if(S!=='C')M.pt(ctx,o.P[0],o.P[1],'EN',3.6);
-  bout(h,K,o,X0,Wd);nombres(h,X0,Wd,gs&&gs<4?0:clamp(cam*2-1,0,1));
+  bout(h,K,o,X0,Wd);nombres(h,X0,Wd,gs&&gs<4?0:clamp(cam*4-3,0,1));
   if(ap.P>.9){const c=[10,20,50,100,200,500,1000,2000].filter(v=>v*K<=70).pop()||10;const xx=cam>.5?X0+Wd*.43:18;ctx.save();ctx.globalAlpha*=Math.abs(cam*2-1);M.fl(ctx,xx,603,xx+c*K,603,'GR',1.6,7);M.T(ctx,fr(c)+' N',xx+8+c*K,603,{s:14,c:'GR'});ctx.restore();}
   titre(h);equation();M.leg(ctx,W,W<440?636:626,LEG[S],W<440?14.5:15.5);textes(h);}
 

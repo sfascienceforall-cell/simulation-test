@@ -387,7 +387,7 @@ function cornea(){const NR=7,NA=36,ar=al*D2R;
   // reflet
   const hp=PU(corneaX(-1.6,2.2)-0.05,-1.6,2.2);const g=ctx.createRadialGradient(hp[0],hp[1],0,hp[0],hp[1],10);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hp[0],hp[1],10,0,7);ctx.fill();
   const e=Pm[Pm.length-1],q=Pq[Pq.length-1];if(pulse>0){ctx.save();ctx.globalAlpha=.55*pulse;pline(Pm,RED,8);ctx.restore();pline(Pm,RED,3.4);}
-  if(A>0.01){lab('pb','plus bombé',[[e[0],e[1]-13,'center'],[e[0]-8,e[1]-13,'right'],[e[0]+10,e[1]-13,'left']],C.red);lab('mb','moins bombé',[[q[0]-6,q[1]+15,'right'],[q[0],q[1]+17,'center'],[q[0]-6,q[1]-15,'right']],C.blue);}
+  if(A>0.01&&lensOn){}else if(A>0.01){lab('pb','plus bombé',[[e[0],e[1]-13,'center'],[e[0]-8,e[1]-13,'right'],[e[0]+10,e[1]-13,'left']],C.red);lab('mb','moins bombé',[[q[0]-6,q[1]+15,'right'],[q[0],q[1]+17,'center'],[q[0]-6,q[1]-15,'right']],C.blue);}
   else lab('pb','cornée ronde',[[e[0],e[1]-13,'center']],C.ink);}
 const XL=-6.5,RL=8.2;
 function lensThick(phi){// épaisseur au bord : un cylindre concave est plus épais au bord dans son méridien actif
@@ -400,9 +400,9 @@ function lens(part){if(!lensOn)return;const N=72;
   const c=PU(XL,0,0),g=ctx.createLinearGradient(c[0]-RL*c[3],c[1]-RL*c[3],c[0]+RL*c[3],c[1]+RL*c[3]);g.addColorStop(0,'rgba(220,240,255,.42)');g.addColorStop(0.5,'rgba(190,225,250,.18)');g.addColorStop(1,'rgba(160,205,235,.36)');poly(F,g,'rgba(60,110,140,.75)',1.6);
   // l'axe du cylindre (la direction sans vergence)
   const ba=be*D2R,ax=[PU(XL-0.6,RL*0.96*Math.cos(ba),-RL*0.96*Math.sin(ba)),PU(XL-0.6,-RL*0.96*Math.cos(ba),RL*0.96*Math.sin(ba))];pline(ax,BLU_D,2.2,[7,5]);
-  const tip=ax[1];ctx.fillStyle=BLU_D;ctx.beginPath();ctx.arc(tip[0],tip[1],4.5,0,7);ctx.fill();
+  const tip=ax[0];/* bout gauche de l'axe, loin de l'œil (0° à 90°) */ctx.fillStyle=BLU_D;ctx.beginPath();ctx.arc(tip[0],tip[1],4.5,0,7);ctx.fill();
   const hp=PU(XL-0.7,-RL*0.45,RL*0.5);const gh=ctx.createRadialGradient(hp[0],hp[1],0,hp[0],hp[1],16);gh.addColorStop(0,'rgba(255,255,255,.7)');gh.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gh;ctx.beginPath();ctx.arc(hp[0],hp[1],16,0,7);ctx.fill();
-  G.tip=tip;if(!demo.on)grip(tip[0],tip[1],C.blue,7.5);lab('ax','axe '+Math.round(be)%180+'°',[[tip[0]+13,tip[1]-10,'left'],[tip[0]-13,tip[1]-10,'right'],[tip[0]+13,tip[1]+14,'left']],C.blue,1);
+  G.tip=tip;if(!demo.on)grip(tip[0],tip[1],C.blue,7.5);const eg=ax[0][0]<=ax[1][0]+2?ax[0]:ax[1],bas=eg===ax[0],ey=eg[1]+(bas?19:-19);lab('ax','axe '+Math.round(be)%180+'°',[[eg[0]-3,ey,'left'],[eg[0]-12,eg[1]+4,'right']],C.blue,1);
   const lb=PU(XL,0,-RL);lab('vc','verre cylindrique',[[lb[0],lb[1]+17,'center'],[lb[0]-4,lb[1]+17,'left']],C.blue);}
 /* ---------- les rayons ---------- */
 const NRAY=16;
@@ -417,7 +417,7 @@ let scr=16;
 function section(x,N){const P=[];for(let i=0;i<N;i++){const a=i/N*2*Math.PI;P.push(rayAt([RP*Math.cos(a),RP*Math.sin(a)],x));}return P;}
 /* ---------- carte du bas : zoom près de la rétine ---------- */
 const dtx=f=>{const d=f-DR;return Math.abs(d)<.005?'sur la rétine':fr(Math.abs(d),2)+' mm '+(d<0?'avant':'après')+' la rétine';};
-function zoomView(){const[x0,y0,w,h]=L.card,mob=W<440,s=mob?13.5:15;card(x0,y0,w,h);TX('Près de la rétine, agrandi',x0+16,y0+19,{s,w:800,a:'left'});const bas=mob?44:50;ctx.save();rr(x0+2,y0+32,w-4,h-32-bas,6);ctx.clip();camZ(x0,y0+32,w,h-32-bas);
+function zoomView(){const[x0,y0,w,h]=L.card,mob=W<440,s=mob?14:15;card(x0,y0,w,h);TX('Près de la rétine, agrandi',x0+16,y0+19,{s,w:800,a:'left'});const bas=mob?44:50;ctx.save();rr(x0+2,y0+32,w-4,h-32-bas,6);ctx.clip();camZ(x0,y0+32,w,h-32-bas);
   pline([PZ(XA,0,0),PZ(XB,0,0)],C.dk?'rgba(220,230,245,.3)':'rgba(31,41,51,.3)',1,[4,4]);const sq=(x,z,f,st)=>poly([PZ(x,-z,-z),PZ(x,z,-z),PZ(x,z,z),PZ(x,-z,z)],f,st,1.4),RS=CZ.bw*1.1;sq(DR,RS,'rgba(225,120,105,.26)','rgba(190,70,55,.75)');
   const S=rayStarts(),lw=mob?1.8:2.2;S.forEach(r=>{const c=r.kind===1?'#e0402f':r.kind===2?'#2f7df0':'rgba(215,160,30,.55)',P=[],Z=[];for(let k=0;k<=12;k++){const x=XA+(DR-XA)*k/12,q=rayAt(r.p,x);P.push(PZ(x,q[0],q[1]));}for(let k=0;k<=4;k++){const x=DR+(XB-DR)*k/4,q=rayAt(r.p,x);Z.push(PZ(x,q[0],q[1]));}ctx.save();ctx.globalAlpha=.35;pline(Z,c,1,[3,4]);ctx.restore();pline(P,c,r.kind?lw:1);});
   const sp=section(scr,48).map(q=>PZ(scr,q[0],q[1]));sq(scr,RS*.9,C.dk?'rgba(200,220,245,.20)':'rgba(255,255,255,.50)',C.dk?'rgba(200,220,245,.6)':'rgba(60,70,80,.5)');poly(sp,'rgba(255,170,30,.85)','rgba(180,90,0,.9)',1.4);
@@ -445,7 +445,7 @@ const HOURS=th=>{let h1=Math.round(3-th/30);h1=((h1%12)+12)%12;let h2=(h1+6)%12;
 function sharpness(){const K=1;const w=[];for(let k=0;k<6;k++){const th=k*30*D2R,n=[-Math.sin(th),Math.cos(th)];const d1=n[0]*O.e1[0]+n[1]*O.e1[1],d2=n[0]*O.e2[0]+n[1]*O.e2[1];w.push(Math.sqrt(Math.pow(O.s1*d1,2)+Math.pow(O.s2*d2,2))*1000);}   // µm, flou perpendiculaire aux traits
   let kmin=0,kmax=0;w.forEach((v,k)=>{if(v<w[kmin])kmin=k;if(v>w[kmax])kmax=k;});return{w,kmin,kmax};}
 const HEU=k=>HOURS(k*30);
-function dialView(){const[x0,y0,w,h]=L.card,mob=W<440,haut=h>w*.95,s=mob?13.5:15;card(x0,y0,w,h);TX('Ce que voit cet œil',haut?x0+w/2:x0+16,y0+19,{s,w:800,a:haut?'center':'left'});
+function dialView(){const[x0,y0,w,h]=L.card,mob=W<440,haut=h>w*.95,s=mob?14:15;card(x0,y0,w,h);TX('Ce que voit cet œil',haut?x0+w/2:x0+16,y0+19,{s,w:800,a:haut?'center':'left'});
   const R=haut?Math.min((w-36)/2,(h-190)/2)/1.14:(h-44)/2/1.13,pad=Math.ceil(R*.16+4),cx=haut?x0+w/2:x0+R*1.13+(mob?10:30),cy=haut?y0+38+R*1.13+Math.max(0,(h-38-2.26*R-150)/2):y0+34+R*1.13;G.dial=[cx,cy,R*1.13];ctx.fillStyle='#fdfdfa';ctx.beginPath();ctx.arc(cx,cy,R*1.13,0,TAU);ctx.fill();ctx.strokeStyle=C.dk?'#5d789f':'#cfd8e2';ctx.lineWidth=1.6;ctx.stroke();
   const im=blurred(R,pad);ctx.drawImage(im,cx-R-pad,cy-R-pad,(R+pad)*2,(R+pad)*2);const S=sharpness(),net=S.w[S.kmax]<6,unif=S.w[S.kmax]-S.w[S.kmin]<4,nb=(R>70?12:4);
   for(let q=1;q<=12;q++){if(nb===4&&q%3)continue;const a=Math.PI/2-q*Math.PI/6;T(String(q),cx+Math.cos(a)*R*1.0,cy-Math.sin(a)*R*1.0,{s:R>70?13:12.5,w:800,c:'#5f6b7a'});}
@@ -453,16 +453,16 @@ function dialView(){const[x0,y0,w,h]=L.card,mob=W<440,haut=h>w*.95,s=mob?13.5:15
   const lx=haut?x0+w*.28:lerp(cx+R*1.13,x0+w,.5),ly=haut?cy+R*1.13+34:y0+h*(mob?.25:.24),z=mob?15.5:19;
   if(net){TX('tout',lx,ly,{s,w:700,c:C.mut});TX('net',lx,ly+22,{s:z+3,w:800,c:C.green});}else if(unif){TX('tout',lx,ly,{s,w:700,c:C.mut});TX('flou',lx,ly+22,{s:z+3,w:800,c:C.red});}else{TX(S.w[S.kmin]<3?'traits nets':'moins flous',lx,ly,{s,w:700,c:C.mut});TX(HEU(S.kmin),lx,ly+(mob?19:23),{s:z,w:800,c:C.ink});}
   /* image d'un point : la tache sur la rétine, agrandie */
-  const tx=haut?x0+w*.73:lx,ty=haut?ly+14:y0+h*(mob?.70:.69),k=Math.min(mob?190:250,(mob?20:30)/Math.max(O.s1,O.s2,.02));ctx.save();ctx.translate(tx,ty);ctx.fillStyle=C.dk?'#22324c':'#f1ece6';ctx.beginPath();ctx.arc(0,0,mob?25:37,0,TAU);ctx.fill();ctx.strokeStyle=C.edge;ctx.stroke();ctx.rotate(-O.th*D2R);ctx.fillStyle='#f0981c';ctx.beginPath();ctx.ellipse(0,0,Math.max(2,O.s1*k),Math.max(2,O.s2*k),0,0,TAU);ctx.fill();ctx.restore();TX('image d\'un point',tx,ty+(mob?36:52),{s:mob?12.5:14,w:700,c:C.mut});}
+  const tx=haut?x0+w*.73:lx,ty=haut?ly+14:y0+h*(mob?.70:.69),k=Math.min(mob?190:250,(mob?20:30)/Math.max(O.s1,O.s2,.02));ctx.save();ctx.translate(tx,ty);ctx.fillStyle=C.dk?'#22324c':'#f1ece6';ctx.beginPath();ctx.arc(0,0,mob?25:37,0,TAU);ctx.fill();ctx.strokeStyle=C.edge;ctx.stroke();ctx.rotate(-O.th*D2R);ctx.fillStyle='#f0981c';ctx.beginPath();ctx.ellipse(0,0,Math.max(2,O.s1*k),Math.max(2,O.s2*k),0,0,TAU);ctx.fill();ctx.restore();TX('image d\'un point',Math.min(tx,x0+w-10-tw('image d\'un point',14,700)/2),ty+(mob?36:52),{s:14,w:700,c:C.mut});}
 
 /* ---------- titre et démonstration ---------- */
-const TI=[[0,[['Pourquoi des traits flous ?']]],[3.6,[['Cornée plus bombée '],['de haut en bas','red']]],[7.6,[['Deux foyers','red'],[' au lieu d\'un']]],[12.4,[['On ajoute un '],['verre cylindrique','blue']]],[15.8,[['On le tourne…']]],[19.4,[['Un seul foyer : '],['tout est net','green']]]];
+const TI=[[0,[['Astigmate : pourquoi des traits flous ?']]],[3.6,[['Cornée plus bombée '],['de haut en bas','red']]],[7.6,[['Deux endroits nets','red'],[' au lieu d\'un']]],[12.4,[['On ajoute un '],['verre cylindrique','blue']]],[15.8,[['On le tourne…']]],[19.4,[['Les deux se rejoignent : '],['tout est net','green']]]];
 function drive(q){A=2;al=90;Cy=-2;lensOn=q>12.3&&q<24.7;lensA=ease(seg(q,12.3,13.2))*(1-seg(q,24.2,24.7));be=30*(1-ease(seg(q,16,18.9)));if(Math.abs(be)<.01)be=0;vue=q>7.5&&q<12.3?'Z':'D';cadA=Math.min(seg(q,0,.3),1-seg(q,24.7,25))*Math.min(Math.abs(q-7.5)/.3,Math.abs(q-12.3)/.3,1);pulse=seg(q,3.6,4)*(1-seg(q,7,7.5))*(.6+.4*Math.sin(q*5));t=q;if(!G.main_)yaw=-.5+.20*Math.sin(q*TAU/TF);}
 const cc=c=>c?C[c]:C.ink;
 function titre(big,small,o){if(noLab)return;const w=W-20,h=small?66:54,mob=W<440;card(10,10,w,h);let s=mob?23:28;const tot=()=>big.reduce((a,q)=>a+tw(q[0],s,800),0);while(s>14&&tot()>w-30)s-=.5;ctx.save();ctx.globalAlpha*=o;let q=W/2-tot()/2;big.forEach(k=>{q+=T(k[0],q,small?33:38,{s,w:800,a:'left',c:cc(k[1])});});if(small){const z=[].concat(small).find(u=>tw(u,mob?13.5:15,600)<w-26)||[].concat(small).pop();T(z,W/2,59,{s:fit(z,mob?13.5:15,600,w-26,12),w:600,c:C.mut});}ctx.restore();}
 function entete(){if(demo.on){const q=demo.t;let h=TI[0];TI.forEach(z=>{if(q>=z[0])h=z;});titre(h[1],null,seg(q,h[0],h[0]+.3));return;}
   const S=sharpness(),as=Math.abs(O.l1-O.l2)>.02,net=S.w[S.kmax]<6,un=S.w[S.kmax]-S.w[S.kmin]<4;titre(net?[['Tous les traits sont '],['nets','green']]:un?[['Tous les traits sont '],['flous','red']]:S.w[S.kmin]<3?[['Nets : seulement '],[HEU(S.kmin),'blue']]:[['Tout est flou, surtout '],[HEU(S.kmax),'red']],as?['deux foyers, à '+fr(Math.abs(O.f2-O.f1),2)+' mm l\'un de l\'autre','deux foyers, écartés de '+fr(Math.abs(O.f2-O.f1),2)+' mm']:'un seul foyer, '+dtx(O.f1),1);}
-function draw(){layout();O=optics();cam();const[mx,my,mw,mh]=L.main;LAB.reset([mx+8,my+2,mx+mw-8,my+mh]);
+function draw(){layout();O=optics();cam();const[mx,my,mw,mh]=L.main;LAB.reset([mx+13,my+2,mx+mw-8,my+mh]);
   ctx.save();ctx.beginPath();ctx.rect(mx,my-4,mw,mh+12);ctx.clip();globe(false);const vl=f=>{if(!lensOn)return;ctx.save();ctx.globalAlpha=lensA;lens(f);ctx.restore();};vl('back');raysMain();iris();globe(true);cornea();vl('front');ctx.restore();LAB.flush();
   ctx.save();ctx.globalAlpha=cadA;if(vue==='Z')zoomView();else dialView();ctx.restore();entete();if(!G.main_&&!noLab&&!C.dk){const mob=W<440,u=Math.sin(clk*2.2)*3,x=mx+16,y=my+mh-4;T('glisse pour tourner l\'œil',x+16+u,y-6,{s:12.5,w:700,c:C.mut,a:'left',halo:true});arrow(x+10+u,y-6,x-1+u,y-6,C.mut,1.6,6);}textes();}
 /* ---------- textes et commandes ---------- */

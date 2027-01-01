@@ -344,13 +344,6 @@ function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 function SIM(id,fn){ var m=META[id]; if(!m) throw new Error("meta "+id); m.build=fn; SFA.sim(m); }
 
 var META={};
-META["p3-c03-pile-citron"]={
-  id:"p3-c03-pile-citron", ch:"c03", tag:"Pour aller plus loin",
-  titre:"Une pile avec un citron : tension, montage, DEL",
-  resume:"Choisis les métaux, le nombre de fruits et le montage : la DEL s'allume-t-elle ?",
-  but:"Plante deux électrodes dans chaque fruit. Mesure la tension et vois si une DEL rouge (il lui faut environ 1,8 V) s'allume.",
-  aRetenir:"La tension d'un fruit dépend des deux métaux (le plus réactif est le pôle −), pas de la taille du fruit. En série, les tensions s'additionnent ; en dérivation, la tension reste celle d'un seul fruit (mais l'intensité disponible augmente).",
-  piege:"Deux électrodes identiques ne donnent aucune tension. Mettre les fruits en dérivation n'augmente pas la tension : la DEL ne s'allume pas. Valeurs : ordres de grandeur d'expériences en classe (± 0,2 V), pas des mesures exactes.",};
 function lead(c,a,b,col,bend){ var g=c.ctx; g.save(); g.strokeStyle=col; g.lineWidth=3.2; g.lineCap="round"; g.beginPath(); g.moveTo(a[0],a[1]); g.bezierCurveTo(a[0],a[1]+bend,b[0],b[1]-bend*0.5,b[0],b[1]); g.stroke(); g.restore(); }
 
 /* ---------- 1 · Le multimètre ---------- */
@@ -643,58 +636,96 @@ SFA.sim({
 
 /* ---------- 4 · Pile citron ---------- */
 var METAL=[["Cu","Cuivre",0,"#d98a4f"],["Fe","Fer (clou)",0.55,"#7d8794"],["Zn","Zinc (clou galvanisé)",0.95,"#bfc7d2"],["Mg","Magnésium (ruban)",1.6,"#e6e9ee"]];
-SIM("p3-c03-pile-citron", function(k,S){
-  var c = mkc(k,0.72,0.98);
-  var e1=k.select("Électrode 1 (reliée à la DEL, côté +)",METAL.map(function(m){return [m[0],m[1]];}),"Cu");
-  var e2=k.select("Électrode 2",METAL.map(function(m){return [m[0],m[1]];}),"Zn");
-  var n=k.slider("Nombre de fruits",1,6,1,3,"");
-  var mt=k.seg("Montage",[["s","En série"],["p","En dérivation"]],"s");
-  var fr=k.seg("Fruit",[["c","Citron"],["p","Pomme de terre"]],"c");
-  var ro=k.readouts(["Tension disponible","Intensité dans la DEL","DEL rouge"]);
-  var nt=k.note("","");
-  function m(id){ return METAL.filter(function(x){return x[0]===id;})[0]; }
-  var ph=0, lp=k.loop(function(dt){ ph+=dt; k.redraw(); }); lp.play();
-  c.pointer(function(t,p){ if(t==="down" && p.y>c.H*0.4 && p.y<c.H*0.75){ n.set(n.value>=6?1:n.value+1); k.redraw(); } });
-  k.draw(function(){
-    paper(c); var W=c.W,H=c.H,f=fs(c), N=n.value, ser=mt.value==="s", cit=fr.value==="c";
-    var d=m(e2.value)[2]-m(e1.value)[2], v=Math.abs(d)*(cit?1:0.9), rc=cit?1000:2500;
-    var V=ser?N*v:v, r=ser?N*rc:rc/N, ok=d>0, I=ok?Math.max(0,(V-1.8)/(r+60)):0, lit=I>2e-4?2:I>2e-5?1:0;
-    var gap=Math.min(86,(W-100)/N), sx=W/2-(N-1)*gap/2-(W<430?18:0), fy=H*0.56, rx=Math.min(34,gap*0.42), ry=rx*0.82, ey=fy-ry-8, lx=W-(W<430?34:50), ly=H*0.84;
-    var xa=function(i){ return sx+i*gap-rx*0.45; }, xb=function(i){ return sx+i*gap+rx*0.45; };
-    var top1=ey-16-(ser?0:0), top2=ey-34;
-    var col="#3a4a60", gl=lit?"#e0482b":"#c9d1dc";
-    /* fils (derrière les électrodes) */
-    if (ser){
-      for (var i=0;i<N-1;i++) wire(c,[[xb(i),ey],[xb(i),top1],[xa(i+1),top1],[xa(i+1),ey]],col,2.6);
-      wire(c,[[xa(0),ey],[xa(0),top2],[12,top2],[12,ly],[lx-16,ly]],col,2.6);
-      wire(c,[[xb(N-1),ey],[xb(N-1),top2-14],[W-10,top2-14],[W-10,ly+0],[lx+16,ly]],col,2.6);
-    } else {
-      for (i=0;i<N;i++){ wire(c,[[xa(i),ey],[xa(i),top1]],col,2.6); wire(c,[[xb(i),ey],[xb(i),top2-14]],col,2.6); }
-      wire(c,[[xa(0),top1],[xa(N-1),top1]],col,2.6); wire(c,[[xb(0),top2-14],[xb(N-1),top2-14]],col,2.6);
-      wire(c,[[xa(0),top1],[12,top1],[12,ly],[lx-16,ly]],col,2.6); wire(c,[[xb(N-1),top2-14],[W-10,top2-14],[W-10,ly],[lx+16,ly]],col,2.6);
-    }
-    /* fruits */
-    for (i=0;i<N;i++){ var fx=sx+i*gap, gg=c.ctx.createRadialGradient(fx-rx*0.3,fy-ry*0.3,2,fx,fy,rx*1.1);
-      gg.addColorStop(0,cit?"#fff3a0":"#e7cfa6"); gg.addColorStop(1,cit?"#e8c81a":"#b78c5c");
-      c.ctx.save(); c.ctx.beginPath(); c.ctx.ellipse(fx,fy,rx,ry,0,0,PI2); c.ctx.fillStyle=gg; c.ctx.fill(); c.ctx.strokeStyle=cit?"#b79a00":"#8d6a45"; c.ctx.lineWidth=2; c.ctx.stroke(); c.ctx.restore();
-      if (cit){ c.ctx.save(); c.ctx.fillStyle="#b79a00"; c.ctx.beginPath(); c.ctx.ellipse(fx+rx,fy,4,3,0,0,PI2); c.ctx.fill(); c.ctx.restore(); }
-      rect(c,xa(i)-3.5,ey,7,ry+16,m(e1.value)[3],"#566174",1.2,2); rect(c,xb(i)-3.5,ey,7,ry+16,m(e2.value)[3],"#566174",1.2,2);
-      T(c,"+",xa(i),ey-5,{size:12,color:P.red,weight:800}); T(c,"−",xb(i),ey-5,{size:13,color:P.acc,weight:800}); }
-    chip(c,e1.value+"  |  "+e2.value,sx+(N-1)*gap/2,fy+ry+22,P.grey,{size:f-1});
-    /* DEL */
-    if (lit) D.glow(c,lx,ly,lit===2?58:26,"#ff5b3a",lit===2?0.7:0.3);
-    circ(c,lx,ly,15,lit?(lit===2?"#ff6b5a":"#f0b0a8"):"#f4dcd9",P.red,2.4); var g=c.ctx; g.save(); g.fillStyle=P.red; g.beginPath(); g.moveTo(lx-6,ly-7); g.lineTo(lx-6,ly+7); g.lineTo(lx+6,ly); g.closePath(); g.fill(); g.fillRect(lx+6,ly-7,2,14); g.restore();
-    chip(c,"DEL",lx,ly+28,P.red,{size:f-1});
-    lcd(c,F(V,2)+" V",W/2,ly+4,Math.min(110,W*0.3),38,V>=1.8?"#13233a":"#9b5a2a","tension");
-    chip(c,"fruits en "+(ser?"série":"dérivation")+" · clique pour en ajouter",W/2,H*0.04+4,P.grey,{size:f-1});
-    ro.set(0,F(V,2)+" V"); ro.set(1,F(I*1000,2)+" mA"); ro.set(2,lit===2?"allumée":lit===1?"à peine lumineuse":"éteinte");
-    var msg;
-    if (d===0) msg="Électrodes identiques : <b>aucune tension</b>. Il faut deux métaux différents.";
-    else if (!ok) msg="Branchement inversé : le pôle + est l'électrode <b>"+m(e2.value)[1].split(" ")[0]+"</b> (le moins réactif). La DEL est montée à l'envers et ne laisse pas passer le courant.";
-    else if (V<1.8) msg="La tension disponible ("+F(V,2)+" V) est inférieure à environ 1,8 V : la DEL ne peut pas s'allumer."+(ser?" Ajoute des fruits en série.":" Les montages en dérivation n'augmentent pas la tension : passe en série.");
-    else msg="Tension suffisante ("+F(V,2)+" V). Le courant est très faible car chaque fruit a une grande résistance interne (environ "+(cit?"1 kΩ":"2,5 kΩ")+") : lueur faible.";
-    nt.set(msg,lit?"ok":"warn");
-  });
+/* <v8 p3-c03-pile-citron> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : des citrons, deux métaux et une DEL rouge ; les tensions s'empilent dans la carte jusqu'au seuil de la DEL */
+var Q = D.Q, H = 620, CU = "#a85a00", ROU = "#c8372d", VE = "#0f7a5c", SEUIL = 1.8, TAU = 6.2832;
+var MT = {Cu:["Cuivre", 0, "#cf7a3c"], Fe:["Fer (clou)", 0.55, "#77818d"], Zn:["Zinc (clou galvanisé)", 0.95, "#aebac8"], Mg:["Magnésium (ruban)", 1.6, "#dfe4ea"]};
+function nb(v){ return D.nz(Math.round(v * 1000 + 1e-6) / 1000 + 1e-9, 2); }
+function nom(m){ return MT[m][0].split(" ")[0].toLowerCase(); }
+SFA.sim({
+  id:"p3-c03-pile-citron", ch:"c03", tag:"Pour aller plus loin",
+  titre:"Une pile avec un citron : tension, montage, DEL",
+  resume:"Choisis les métaux, le nombre de fruits et le montage : la DEL s'allume-t-elle ?",
+  but:"Glisse la maquette pour la tourner. Ajoute ou retire des fruits avec les boutons + et − de la carte, change les métaux et le montage. Une DEL rouge a besoin d'environ 1,8 V pour s'allumer.",
+  aRetenir:"La tension d'un fruit dépend des deux métaux (le plus réactif est le pôle −), pas de la taille du fruit. En série, les tensions s'additionnent ; en dérivation, la tension reste celle d'un seul fruit (mais l'intensité disponible augmente).",
+  piege:"Deux électrodes identiques ne donnent aucune tension. Mettre les fruits en dérivation n'augmente pas la tension : la DEL ne s'allume pas. Valeurs : ordres de grandeur d'expériences en classe (± 0,2 V), pas des mesures exactes.",
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, orb = Q.orbite(c), nf = 3, sf = 1, pl = 1, lum = 0, ph = 0, L0 = Object.keys(MT).map(function(m){ return [m, MT[m][0]]; });
+    var e1 = k.select("Électrode 1 (reliée à la DEL, côté +)", L0, "Cu", function(){ stop(); }), e2 = k.select("Électrode 2", L0, "Zn", function(){ stop(); }), n = k.slider("Nombre de fruits", 1, 6, 1, 3, "", function(){ stop(); });
+    var mt = k.seg("Montage", [["s", "En série"], ["p", "En dérivation"]], "s", function(){ stop(); }), fr = k.seg("Fruit", [["c", "Citron"], ["p", "Pomme de terre"]], "c", function(){ stop(); });
+    var demo = D.demo(k, function(){ e1.set("Cu"); e2.set("Zn"); fr.set("c"); orb.remet(); nf = 1; sf = 1; lum = 0; drive(0); }), ro = k.readouts(["Tension disponible", "Intensité dans la DEL", "DEL rouge"]), nt = D.note(k);
+    function stop(){ demo.stop(); pl = 1; }
+    function drive(t){ pl = D.ease(D.u(t, 1.4, 2.4)); var N = t < 7.3 ? 1 : t < 11.3 ? 2 : t < 26.1 ? 3 : 1, m = t > 16.2 && t < 20.9 ? "p" : "s"; if (+n.value !== N) n.set(N); if (mt.value !== m) mt.set(m); }
+    var TI = [[0, "Allumer une DEL avec des citrons ?", null],
+      [3.2, [["Un citron : "], ["0,95 V", CU]], ["trop peu : la DEL a besoin d'environ 1,8 V", "il faut environ 1,8 V"]],
+      [7.7, [["Deux en série : "], ["1,9 V", CU]], ["les tensions s'ajoutent : la DEL rougit à peine", "la DEL rougit à peine"]],
+      [11.7, [["Trois en série : "], ["2,85 V", CU]], ["cette fois, la DEL s'allume"]],
+      [16.7, [["En dérivation : "], ["0,95 V", CU]], ["trois citrons, mais la tension d'un seul", "la tension d'un seul citron"]],
+      [21.4, [["En série, "], ["ça s'ajoute", VE]], ["0,95 + 0,95 + 0,95 = 2,85 V : la DEL s'allume", "3 × 0,95 V : la DEL s'allume"]]];
+    function calc(){ var cit = fr.value === "c", N = +n.value, ser = mt.value === "s", d = MT[e2.value][1] - MT[e1.value][1], v = Math.abs(d) * (cit ? 1 : 0.9) * (pl > 0.95 ? 1 : 0), rc = cit ? 1000 : 2500, U = ser ? N * v : v, r = ser ? N * rc : rc / N, I = d > 0 ? Math.max(0, (U - SEUIL) / (r + 60)) : 0; return {cit:cit, N:N, ser:ser, d:d, v:v, U:U, I:I, lit:I > 2e-4 ? 2 : I > 2e-5 ? 1 : 0}; }
+    /* ---- gestes : boutons − et + de la carte, maquette qui tourne ---- */
+    c.pointer(function(type, q){ var p = V.pt(q), b = (G.bt || []).filter(function(z){ return Math.hypot(p.x - z[0], p.y - z[1]) < 20; })[0]; if (orb.geste(type, p, b || p.y > 424)) return; if (type === "move"){ c.cv.style.cursor = b ? "pointer" : p.y < 424 ? "grab" : "default"; return; } if (type === "down" && b){ stop(); n.set(D.clamp(+n.value + b[2], 1, 6)); k.redraw(); } });
+    /* ---- objets ---- */
+    var LA = 2.3, BF = -0.20;
+    function place(i, N){ var sp = Math.min(0.78, LA / N); return (i - (N - 1) / 2) * sp + 0.06; }
+    function ray(N){ return D.clamp(0.43 * Math.min(0.78, LA / N), 0.155, 0.30); }
+    function bez(a, b, d, e, m){ var R = [], i; m = m || 18; for (i = 0; i <= m; i++){ var u = i / m, v = 1 - u; R.push([0, 1, 2].map(function(j){ return v * v * v * a[j] + 3 * v * v * u * b[j] + 3 * v * u * u * d[j] + u * u * u * e[j]; })); } return R; }
+    function fil(ctx, Y, P, col, al){ var e = Math.max(2.6, 0.036 * Y.S), L = P.map(function(p){ return Y.I(p[0], p[1], p[2]); }); ctx.save(); if (al != null) ctx.globalAlpha *= al; D.line(ctx, L, D.shade(col, -0.3), e); D.line(ctx, L.map(function(p){ return [p[0] - e * 0.12, p[1] - e * 0.16]; }), D.shade(col, 0.28), e * 0.4); ctx.restore(); }
+    function flot(ctx, Y, P, al){ var L = P.map(function(p){ return Y.I(p[0], p[1], p[2]); }), d = ph % 20, i; for (i = 1; i < L.length; i++){ var l = Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); while (d <= l && l > 0){ var x = D.lerp(L[i - 1][0], L[i][0], d / l), y = D.lerp(L[i - 1][1], L[i][1], d / l); ctx.save(); ctx.globalAlpha *= al; D.disc(ctx, x, y, 3.7, "#8a5a00"); D.disc(ctx, x, y, 2.9, "#ffd23e"); ctx.restore(); d += 20; } d -= l; } }
+    function fruit(ctx, Y, a, r, cit, al, h, i){ var p = Y.I(a, BF, r * 0.86 + h), q = Y.I(a, BF + 1, r * 0.86 + h), an = Math.atan2(q[1] - p[1], q[0] - p[0]), R = r * Y.S * 1.14, Lg = R * (cit ? 1.20 : 1.30), nu = Y.n; if (h < 0.4) Y.ombre(ctx, a + 0.02, BF + 0.04, r * 1.12, 0.26 * (1 - h)); ctx.save(); ctx.globalAlpha *= al; ctx.translate(p[0], p[1]); ctx.rotate(an);
+      function forme(){ ctx.beginPath(); if (cit){ for (var j = 0; j <= 72; j++){ var g = j / 72 * TAU, b1 = Math.cos(g), b2 = Math.sin(g), bo = Math.exp(-Math.pow(b2 / 0.17, 2)), x = b1 * (Lg + R * 0.17 * bo), y = b2 * R; ctx[j ? "lineTo" : "moveTo"](x, y); } } else { ctx.moveTo(-Lg, R * 0.05); ctx.bezierCurveTo(-Lg * 1.02, -R * 0.75, -Lg * 0.45, -R * 1.06, Lg * 0.05, -R * 0.96); ctx.bezierCurveTo(Lg * 0.6, -R * 0.94, Lg * 1.08, -R * 0.55, Lg * 1.02, R * 0.1); ctx.bezierCurveTo(Lg * 0.96, R * 0.8, Lg * 0.4, R * 1.02, -Lg * 0.1, R * 0.96); ctx.bezierCurveTo(-Lg * 0.65, R * 0.96, -Lg, R * 0.65, -Lg, R * 0.05); } ctx.closePath(); }
+      var C = cit ? (nu ? ["#fff0a0", "#e9c42a", "#8f6f0a"] : ["#fff8c0", "#f9d530", "#c99a08"]) : (nu ? ["#e0c090", "#a87c4a", "#5b3f22"] : ["#f0d6a8", "#c99a62", "#8a6238"]), u = [-R * 0.45, -R * 0.45], ca = Math.cos(-an), sa = Math.sin(-an), gx = u[0] * ca - u[1] * sa, gy = u[0] * sa + u[1] * ca; forme(); ctx.fillStyle = D.rad(ctx, gx, gy, R * 0.08, R * 1.75, [[0, C[0]], [0.42, C[1]], [1, C[2]]]); ctx.fill(); ctx.clip(); for (var j = 0; j < 26; j++){ var h1 = Math.sin(j * 12.9898 + i * 4.1) * 43758.5453, h2 = Math.sin(j * 78.233 + i * 9.7) * 12543.123, z = (h1 - Math.floor(h1)) * 2 - 1, w = (h2 - Math.floor(h2)) * 2 - 1; D.disc(ctx, z * Lg * 0.92, w * R * 0.85, cit ? R * 0.022 : R * 0.04 * (1 + (j % 3)), cit ? "rgba(150,110,0,.28)" : "rgba(90,58,28,.30)"); } ctx.restore();
+      ctx.save(); ctx.globalAlpha *= al * 0.55; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(p[0] - R * 0.42, p[1] - R * 0.5, R * 0.24, R * 0.12, -0.6, 0, TAU); ctx.fill(); ctx.restore(); }
+    /* électrode : plaque (cuivre, magnésium) ou clou (fer, zinc), enfoncée dans le fruit ; rend le point d'attache du fil */
+    function electrode(ctx, Y, a, r, m, al, h){ var col = Y.n ? D.mix(MT[m][2], "#1b2c47", 0.18) : MT[m][2], z = r * 1.52 + h + (1 - pl) * 0.24, l = 0.34, cl = m === "Fe" || m === "Zn", w = Math.min(0.13, r * 0.52); ctx.save(); ctx.globalAlpha *= al; var b0 = Y.I(a, BF, z); D.disc(ctx, b0[0], b0[1], 0, "#000"); if (pl > 0.6) { ctx.fillStyle = "rgba(90,60,0,.38)"; ctx.beginPath(); ctx.ellipse(b0[0], b0[1] + 1, w * 0.55 * Y.rx, w * 0.42 * Y.ry, 0, 0, TAU); ctx.fill(); }
+      if (cl){ Y.cyl(ctx, a, BF, z, 0.020, l, col); Y.cyl(ctx, a, BF, z + l, 0.052, 0.022, col); } else Y.boite(ctx, a - 0.014, BF - w / 2, z, 0.028, w, l, [D.shade(col, 0.35), D.shade(col, 0.06), D.shade(col, 0.16)]); ctx.restore(); return [a, BF, z + l - 0.05]; }
+    function pince(ctx, Y, p, col){ var q = Y.I(p[0], p[1], p[2]), s = Y.S; D.raw(ctx, function(){ D.rr(ctx, q[0] - s * 0.036, q[1] - s * 0.036, s * 0.072, s * 0.11, s * 0.025); ctx.fillStyle = D.lin(ctx, q[0] - s * 0.04, 0, q[0] + s * 0.04, 0, [[0, D.shade(col, 0.35)], [1, D.shade(col, -0.2)]]); ctx.fill(); }); }
+    function pole(ctx, p, plus){ D.disc(ctx, p[0], p[1], 10.5, "#ffffff"); D.disc(ctx, p[0], p[1], 9, plus ? ROU : "#1a5fa8"); D.line(ctx, [[p[0] - 4.2, p[1]], [p[0] + 4.2, p[1]]], "#ffffff", 2.4); if (plus) D.line(ctx, [[p[0], p[1] - 4.2], [p[0], p[1] + 4.2]], "#ffffff", 2.4); }
+    var DA = 0.02, DB = 0.44;
+    function led(ctx, Y, b){ var nu = Y.n, s = Y.S, r = 0.125, z0 = 0.24, zh = 0.52; Y.ombre(ctx, DA, DB, 0.24, 0.24); Y.boite(ctx, DA - 0.24, DB - 0.15, 0, 0.48, 0.30, 0.07, nu ? "#35507a" : "#7d93b0"); [-0.06, 0.06].forEach(function(d){ Y.tige(ctx, [DA + d, DB, 0.07], [DA + d, DB, z0], 0.022, nu ? "#b9c6d6" : "#c3ccd8"); });
+      var c0 = b > 0.02 ? D.mix(nu ? "#7a2a26" : "#d98b86", "#ff2a1c", D.clamp(b * 1.2, 0, 1)) : nu ? "#7a3a38" : "#dd9a95"; function rgb(f){ return D.shade(c0, f); } Y.cyl(ctx, DA, DB, z0, r * 1.18, 0.045, c0); var p = Y.I(DA, DB, z0 + 0.045), q = Y.I(DA, DB, zh), rx = r * Y.rx, ry = r * Y.ry; ctx.fillStyle = D.lin(ctx, p[0] - rx, 0, p[0] + rx, 0, [[0, rgb(0.1)], [0.3, rgb(0.5)], [0.62, rgb(0.02)], [1, rgb(-0.3)]]); ctx.beginPath(); ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI); ctx.lineTo(q[0] - rx, q[1]); ctx.bezierCurveTo(q[0] - rx, q[1] - rx * 1.3, q[0] + rx, q[1] - rx * 1.3, q[0] + rx, q[1]); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.globalAlpha *= 0.75; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(2, s * 0.024); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(p[0] - rx * 0.55, p[1] - s * 0.03); ctx.lineTo(q[0] - rx * 0.55, q[1] - rx * 0.1); ctx.stroke(); ctx.restore(); var g = [q[0], q[1] + s * 0.06];
+      if (b > 0.02){ D.disc(ctx, g[0], g[1], s * (0.28 + 0.42 * b), D.rad(ctx, g[0], g[1], s * 0.03, s * (0.28 + 0.42 * b), [[0, "rgba(255,235,225," + Math.min(1, 1.1 * b) + ")"], [0.22, "rgba(255,90,60," + 0.75 * b + ")"], [1, "rgba(255,40,20,0)"]])); if (b > 0.5) for (var i = 0; i < 9; i++){ var an = Math.PI * (1.02 + 0.96 * i / 8), r0 = s * 0.34, r1 = s * (0.44 + 0.03 * Math.sin(T0 * 5 + i * 2)); D.line(ctx, [[g[0] + r0 * Math.cos(an), g[1] + r0 * Math.sin(an)], [g[0] + r1 * Math.cos(an), g[1] + r1 * Math.sin(an)]], "rgba(235,55,35,.85)", 2.6); } } return g; }
+    /* ---- image ---- */
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), e = calc(), f1 = e.cit ? "citron" : "pomme de terre", fp = e.N > 1 ? (e.cit ? "citrons" : mob ? "patates" : "pommes de terre") : f1; if (e.N === 1 && !e.cit && mob) fp = "patate"; if (e.N === 1 && e.cit) fp = "citron"; var stab = Math.abs(nf - e.N) < 0.03 && Math.abs(sf - (e.ser ? 1 : 0)) < 0.05;
+      ctx.save(); ctx.translate(-V.ox, 0); Q.fond(ctx, c.W / V.sc, c.H / V.sc); ctx.restore(); var U = nb(e.U) + " V", ch = e.cit ? "chacun" : "chacune";
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (!e.d) Q.head(ctx, W, [["0 V : "], ["DEL éteinte", ROU]], ["deux électrodes identiques ne donnent aucune tension", "deux métaux identiques : rien"]); else if (e.d < 0) Q.head(ctx, W, [["DEL à l'envers : "], ["éteinte", ROU]], ["la borne + est du côté du " + nom(e2.value) + " : la DEL bloque le courant", "la borne + est du côté du " + nom(e2.value)]);
+      else Q.head(ctx, W, [[U + " : ", CU], e.lit === 2 ? ["la DEL s'allume"] : e.lit ? ["elle rougit à peine"] : ["DEL éteinte", ROU]], e.lit ? [e.N + " " + fp + " en " + (e.ser ? "série" : "dérivation") + ", environ " + nb(e.v) + " V " + ch, "environ " + nb(e.v) + " V par fruit"] : ["il lui faut environ 1,8 V" + (e.N > 1 && !e.ser ? " : en dérivation, rien ne s'ajoute" : " : ajoute des fruits en série"), "il lui faut environ 1,8 V"]);
+      var SS = Math.min(W / 3.52, 138), A0 = -1.28, A1 = 1.28, B0 = -0.66, B1 = 0.72, Y = Q.cadre(SS, W * 0.5 + SS * 0.02, mob ? 262 : 276, dk, orb, [[A0, B0, 0.9], [A1, B0, 0.9], [A1, B1, 0], [A0, B1, 0], [A0, B1, 0.3], [A1, B1, 0.3]], W, 84, 412), I3 = Y.I, RG = "#d2382c", NO = dk ? "#8ea3c0" : "#26344a", LI = dk ? "#7db2ff" : "#2f72c4", r = ray(nf);
+      Q.scene(ctx, function(){ Q.calque(mem, ctx, W, H, "d", function(x){ Y.socle(x, A0, A1, B0, B1, {sol:"parquet", ep:0.14}); });
+        var F = [], m, i, M0 = Math.ceil(nf - 1e-6); for (i = 0; i < M0; i++){ var al = D.clamp(nf - i, 0, 1); F.push({a:place(i, nf), al:al, h:(1 - al) * 0.5}); }
+        var as = D.clamp(sf * 2 - 1, 0, 1), ap = D.clamp(1 - sf * 2, 0, 1), z = r * 1.52 + (1 - pl) * 0.24 + 0.29, off = r * 0.42, der = F[F.length - 1], der2 = F[Math.max(0, Math.min(F.length - 1, Math.round(nf) - 1))]; function pg(j){ return [F[j].a - off, BF, z + F[j].h]; } function pd(j){ return [F[j].a + off, BF, z + F[j].h]; }
+        /* fils posés sur la table, vers la DEL */
+        var g0 = pg(0), d0 = [der2.a + off, BF, z + der2.h], FP = bez(g0, [g0[0] - 0.10, BF, z + 0.22], [-1.20, BF - 0.06, 0.14], [-1.14, BF + 0.16, 0.03]).concat(bez([-1.14, BF + 0.16, 0.03], [-1.08, DB - 0.02, 0.03], [-1.0, DB, 0.03], [DA - 0.22, DB, 0.05])), FM = bez(d0, [d0[0] + 0.10, BF, z + 0.22], [1.20, BF - 0.06, 0.14], [1.15, BF + 0.16, 0.03]).concat(bez([1.15, BF + 0.16, 0.03], [1.10, DB - 0.02, 0.03], [1.0, DB, 0.03], [DA + 0.22, DB, 0.05]));
+        var inv = function(L){ return L.slice().reverse(); }, cou = e.lit && stab && pl > 0.95, fa = e.lit === 1 ? 0.55 : 1;
+        [FP.slice(18), FM.slice(18)].forEach(function(L){ D.line(ctx, L.map(function(p){ var q = I3(p[0] + 0.02, p[1] + 0.03, 0); return q; }), "rgba(40,25,10,.20)", 0.04 * SS); });
+        fil(ctx, Y, FP.slice(18), RG); fil(ctx, Y, FM.slice(18), NO); if (cou){ flot(ctx, Y, FP.slice(18), fa); flot(ctx, Y, inv(FM.slice(18)), fa); }
+        var O = F.map(function(f, i){ return [f.a, BF, function(){ fruit(ctx, Y, f.a, r, e.cit, f.al, f.h, i); electrode(ctx, Y, f.a - off, r, e1.value, f.al, f.h); electrode(ctx, Y, f.a + off, r, e2.value, f.al, f.h); }]; });
+        for (i = 0; i < F.length - 1; i++) (function(i){ var al = F[i + 1].al; O.push([(F[i].a + F[i + 1].a) / 2, BF + 0.02, function(){ if (as > 0){ var P = bez(pd(i), [pd(i)[0] + 0.04, BF, z + 0.30], [pg(i + 1)[0] - 0.04, BF, z + 0.30 + F[i + 1].h], pg(i + 1)); fil(ctx, Y, P, LI, as * al); if (cou) flot(ctx, Y, inv(P), fa); pince(ctx, Y, pd(i), LI); pince(ctx, Y, pg(i + 1), LI); }
+            if (ap > 0){ var P1 = bez(pg(i), [pg(i)[0] + 0.08, BF - 0.05, z + 0.34], [pg(i + 1)[0] - 0.08, BF - 0.05, z + 0.34], pg(i + 1)), P2 = bez(pd(i), [pd(i)[0] + 0.08, BF + 0.05, z + 0.14], [pd(i + 1)[0] - 0.08, BF + 0.05, z + 0.14], pd(i + 1)); fil(ctx, Y, P1, RG, ap * al); fil(ctx, Y, P2, NO, ap * al); if (cou){ flot(ctx, Y, inv(P1), fa); flot(ctx, Y, P2, fa); } } }]); })(i);
+        O.push([F[0].a - off - 0.2, BF, function(){ fil(ctx, Y, FP.slice(0, 20), RG); if (cou) flot(ctx, Y, FP.slice(0, 20), fa); pince(ctx, Y, g0, RG); }]); O.push([d0[0] + 0.2, BF, function(){ fil(ctx, Y, FM.slice(0, 20), NO); if (cou) flot(ctx, Y, inv(FM.slice(0, 20)), fa); pince(ctx, Y, d0, NO); }]); O.push([DA, DB, function(){ G.led = led(ctx, Y, lum); }]); Y.trie(ctx, O);
+        G.p = [I3(g0[0], g0[1], g0[2] + 0.02), I3(d0[0], d0[1], d0[2] + 0.02)]; if (e.d && pl > 0.95 && stab){ pole(ctx, [G.p[0][0] - 15, G.p[0][1] - 13], e.d > 0); pole(ctx, [G.p[1][0] + 15, G.p[1][1] - 13], e.d < 0); } });
+      /* étiquettes */
+      var fs = mob ? 13.5 : 15; if (!on || t >= 3.2){ var et = e.lit === 2 ? "DEL allumée" : e.lit ? "à peine" : "DEL éteinte"; if (stab) Q.tag(ctx, G.led[0] - (mob ? 74 : 100), G.led[1] + (mob ? 16 : 22), [[et, e.lit ? ROU : null, fs]], G.led[0] - SS * 0.15, G.led[1] + 6, W); } else Q.tag(ctx, G.led[0] - (mob ? 62 : 84), G.led[1] + (mob ? 16 : 22), [["DEL", null, fs]], G.led[0] - SS * 0.15, G.led[1] + 6, W);
+      if (!SFA.studio) orb.conseil(ctx, 96, 410, T0);
+      /* carte : les tensions bout à bout, et le seuil de la DEL */
+      var x0 = 14, y0 = 430, w0 = W - 28, hc = H - y0 - 14; Q.carte(ctx, x0, y0, w0, hc); var s1 = mob ? 14.5 : 16.5, yt = y0 + 27, tx = e.N > 1 ? (e.ser ? ["en série : " + e.N + " × " + nb(e.v) + " V = ", "série : " + e.N + " × " + nb(e.v) + " V = "] : ["en dérivation : ", "dérivation : "]) : ["un seul fruit : "], ap2 = e.N > 1 && e.ser && Math.abs(e.v * 100 - Math.round(e.v * 100)) > 1e-6; tx = tx.map(function(z){ return ap2 ? z.replace(" = ", " ≈ ") : z; }); var avant = on && t < 3.2 || !stab && on;
+      if (avant) D.T(ctx, on && t < 3.2 ? "quelle tension ?" : "on change le montage…", x0 + 16, yt, {s:s1, w:800, c:D.MUT, a:"left"}); else D.seg(ctx, [[D.pick(ctx, tx, s1, 800, w0 - (mob ? 176 : 190))], [U, CU]], x0 + 16, yt, s1, "left");
+      G.bt = [[x0 + w0 - 62, yt, -1], [x0 + w0 - 26, yt, 1]]; D.raw(ctx, function(){ G.bt.forEach(function(b){ var off = b[2] < 0 ? e.N <= 1 : e.N >= 6, cb = off ? (dk ? "#3a4a63" : "#cfd8e3") : "#1a5fa8"; D.disc(ctx, b[0], b[1], 14, cb); D.line(ctx, [[b[0] - 6, b[1]], [b[0] + 6, b[1]]], "#ffffff", 2.6); if (b[2] > 0) D.line(ctx, [[b[0], b[1] - 6], [b[0], b[1] + 6]], "#ffffff", 2.6); }); }); if (!on && e.N < 6) D.appel(ctx, G.bt[1][0], yt, 14, "#1a5fa8", T0);
+      var ux = Math.max(e.U, nf * e.v * sf), mx = ux <= 3.3 ? 3.5 : ux <= 6 ? 6.5 : 10, L = x0 + 20, R = x0 + w0 - 22, X = function(u){ return L + u / mx * (R - L); }, yb = y0 + 76, hb = 44, N2 = Math.ceil(nf - 1e-6), i, st = mx <= 3.5 ? 0.5 : mx <= 6.5 ? 1 : 2, xs = X(SEUIL);
+      D.raw(ctx, function(){ D.rr(ctx, L, yb, R - L, hb, 6); ctx.fillStyle = dk ? "#0e1a2d" : "#eef3f8"; ctx.fill(); if (e.v > 0 && !(on && t < 3.2)) for (i = 0; i < N2; i++){ var u = D.clamp(nf - i, 0, 1), bx = X(i * e.v * sf), bw = (X(e.v) - L) * u, hh = D.lerp(hb / Math.max(1, nf), hb, sf), by = yb + D.lerp(i * hb / Math.max(1, nf), 0, sf); if (bw < 1) continue; D.rr(ctx, bx + 1, by + 1, Math.max(1, bw - 2), Math.max(2, hh - 2), 4); ctx.fillStyle = D.lin(ctx, 0, by, 0, by + hh, [[0, "#ffb454"], [1, "#e88a1c"]]); ctx.fill(); if (bw > 62 && hh > 30 && u > 0.98 && (sf > 0.98 || N2 === 1)) D.T(ctx, nb(e.v) + " V", bx + bw / 2, by + hh / 2 + 0.5, {s:15, w:800, c:"#4a2600"}); } });
+      for (i = 0; i <= mx / st + 1e-6; i++){ D.line(ctx, [[X(i * st), yb + hb + 2], [X(i * st), yb + hb + 7]], D.MUT, 1.3); if (i * st % 1 === 0 || mx < 3.6 && !mob) D.T(ctx, D.nz(i * st, 1), X(i * st), yb + hb + 17, {s:12.5, w:700, c:D.MUT}); } D.T(ctx, "tension (V)", R, yb + hb + 35, {s:13, w:700, c:D.MUT, a:"right"});
+      D.line(ctx, [[xs, yb - 9], [xs, yb + hb + 9]], VE, 3, [6, 4]); D.T(ctx, "seuil de la DEL : 1,8 V", D.clamp(xs, L + 84, R - 84), yb - 19, {s:14, w:800, c:VE}); V.end();
+      var q = on && (t < 3.2 || !stab); ro.set(0, q ? "?" : U); ro.set(1, q ? "?" : D.fx(e.I * 1000, 2) + " mA"); ro.set(2, q ? "?" : e.lit === 2 ? "allumée" : e.lit ? "à peine lumineuse" : "éteinte");
+      var c1 = nom(e1.value), c2 = nom(e2.value), w = e.cit ? "1 kΩ" : "2,5 kΩ"; nt(!pl || q ? "On plante une plaque de cuivre et un clou en zinc dans chaque fruit : c'est une pile." : !e.d ? "Électrodes identiques : <b>aucune tension</b>. Il faut deux métaux différents." : e.d < 0 ? "Branchement inversé : la borne + est l'électrode en <b>" + c2 + "</b> (le métal le moins réactif). La DEL est montée à l'envers et ne laisse pas passer le courant." : e.lit ? "Tension suffisante (" + U + "). L'intensité reste très faible, car chaque fruit a une grande résistance interne (environ " + w + ")." : "La tension (" + U + ") est trop petite : il faut environ 1,8 V. " + (e.ser ? "Ajoute des fruits en série ou change de métaux." : "En dérivation, elle reste celle d'un seul fruit : passe en série."), q ? "" : e.lit ? "ok" : "warn"); }
+    function vers(x, y, d){ return x < y ? Math.min(y, x + d) : Math.max(y, x - d); }
+    function bouge(dt){ nf = vers(nf, +n.value, dt * 2.2); sf = vers(sf, mt.value === "s" ? 1 : 0, dt * 2); var e = calc(), ok = Math.abs(nf - e.N) < 0.03 && Math.abs(sf - (e.ser ? 1 : 0)) < 0.05; lum += ((!ok ? 0 : e.lit === 2 ? D.clamp(0.72 + 0.28 * Math.sqrt(e.I / 2e-3), 0, 1) : e.lit ? 0.3 : 0) - lum) * Math.min(1, dt * 8); ph += dt * (e.lit === 2 ? 34 : 13); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } bouge(Math.min(dt, 0.1)); render(); }).play(); nf = 1; drive(0);
+  }
 });
+})();
+/* </v8 p3-c03-pile-citron> */
 
 })();

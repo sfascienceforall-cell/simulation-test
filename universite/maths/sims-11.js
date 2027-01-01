@@ -450,54 +450,81 @@ var LX = (function(){
 })();
 
 /* 1 ---------------------------------------------------------------- Buffon */
+/* <v8 um-c11-buffon> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « labo épuré clair » : un vrai parquet vu de haut, des aiguilles à coudre qui tombent ; les rouges coupent une rainure ; la fraction et la courbe du bas donnent π */
+var H = 620, ND = 100000, PY = 92, PH = 304, DP = 72, RG = "#d0392b";
+/* tirage de la démo (générateur mulberry32, toujours la même suite) : x, y (en rainures), angle, nombre de rouges cumulé */
+var DM = null;
+function alea(s){ s = s >>> 0; return function(){ s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function coupe(y, th, r){ var f = y - Math.floor(y); return Math.min(f, 1 - f) <= r / 2 * Math.abs(Math.sin(th)); }
+function tirage(){ if (DM) return DM; var R = alea(1777), x = new Float32Array(ND), y = new Float32Array(ND), a = new Float32Array(ND), h = new Int32Array(ND + 1), i; for (i = 0; i < ND; i++){ y[i] = R() * 4; a[i] = R() * Math.PI; x[i] = R(); h[i + 1] = h[i] + (coupe(y[i], a[i], 0.8) ? 1 : 0); } return (DM = {x: x, y: y, a: a, h: h}); }
 SFA.sim({
   id: "um-c11-buffon", ch: "c11", tag: "Probabilités géométriques",
   titre: "L'aiguille de Buffon : π tombe du ciel",
   resume: "Lance des milliers d'aiguilles sur un parquet : la fréquence de celles qui touchent une rainure donne π.",
-  but: "Choisis la longueur de l'aiguille puis lance : la proportion d'aiguilles qui coupent une ligne converge vers 2ℓ/(πd), et 2ℓn/(d·touchées) vers π.",
+  but: "Touche le parquet pour jeter dix aiguilles, ou laisse-les pleuvoir : la proportion d'aiguilles rouges (celles qui coupent une rainure) tend vers 2ℓ/(πd), et 2ℓn/(d·rouges) vers π. Change la longueur de l'aiguille : le résultat reste π.",
   aRetenir: "Une aiguille de longueur ℓ lancée sur un parquet de rainures espacées de d (ℓ ≤ d) coupe une rainure avec la probabilité 2ℓ/(πd). On en déduit π ≈ 2ℓ·n / (d·nombre d'aiguilles qui coupent). Le π vient de l'angle aléatoire : la projection verticale de l'aiguille vaut ℓ|sin θ| et la valeur moyenne de |sin θ| sur [0 ; π] est 2/π. Histoire : Georges-Louis Leclerc, comte de Buffon, pose le problème en 1733 et le publie en 1777 : c'est le premier problème de probabilité géométrique et l'ancêtre des méthodes de Monte-Carlo.",
   piege: "L'estimation converge lentement (erreur ≈ 1/√n) : il faut des centaines de milliers de lancers pour trois décimales. Les 3408 lancers de Lazzarini (1901) qui donnent 3,1415929 sont trop beaux pour être honnêtes.",
   build: function(k, S){
-    var c = k.canvas(290), g = k.canvas(170);
-    var st = {n: 0, hit: 0, nd: [], hist: [], rec: {next: 1}};
-    function reset(){ st.n = 0; st.hit = 0; st.nd = []; st.hist = []; st.rec = {next: 1}; }
-    var ratio = k.slider("Longueur de l'aiguille ℓ / écart d des rainures", 0.2, 1, 0.05, 0.8, "", reset);
-    var speed = k.seg("Cadence", [[1, "1 par image"], [10, "10"], [100, "100"], [1000, "1000"]], 10);
-    var D = 50;
-    function throwOne(){
-      var yu = Math.random() * 5, th = Math.random() * PI, xu = Math.random();
-      var fr = yu - Math.floor(yu), dist = Math.min(fr, 1 - fr);
-      var hit = dist <= ratio.value / 2 * Math.abs(Math.sin(th));
-      st.n++; if (hit) st.hit++;
-      st.nd.push({x: xu, y: yu, th: th, hit: hit}); if (st.nd.length > 400) st.nd.shift();
-      if (st.hit > 0) pushHist(st.hist, st.rec, st.n, 2 * ratio.value * st.n / st.hit);
-    }
-    var lp = k.loop(function(){ for (var i = 0; i < speed.value; i++) throwOne(); k.redraw(); });
-    k.button("▶ / ⏸ Lancer", function(){ lp.running ? lp.pause() : lp.play(); }, true);
-    k.button("Un lancer", function(){ lp.pause(); throwOne(); });
-    k.button("Recommencer", reset);
-    var ro = k.readouts(["Aiguilles lancées", "Aiguilles qui coupent", "Fréquence observée", "Probabilité 2ℓ/(πd)", "Estimation de π", "Écart à π"]);
-    k.note("Les aiguilles <b style='color:#b42318'>rouges</b> coupent une rainure, les grises non. Seules les 400 dernières sont dessinées ; les compteurs, eux, comptent tout.", "");
-    lp.play();
-    k.draw(function(){
-      var ctx = c.ctx; c.clear(); bgfill(c, "#f7f1e3");
-      for (var j = 0; j < 6; j++){ var y = 25 + D * j; ctx.fillStyle = "#c9b48a"; ctx.fillRect(0, y - 1.5, c.W, 3); }
-      ctx.lineCap = "round"; var Lp = ratio.value * D;
-      st.nd.forEach(function(a, i){
-        var x = 20 + a.x * (c.W - 40), y = 25 + D * a.y, dx = Math.cos(a.th) * Lp / 2, dy = Math.sin(a.th) * Lp / 2;
-        var recent = i > st.nd.length - 6;
-        ctx.strokeStyle = a.hit ? (recent ? "#e11d1d" : "rgba(180,35,24,.78)") : (recent ? "#1f2937" : "rgba(60,70,90,.45)"); ctx.lineWidth = recent ? 3.4 : 2.2;
-        ctx.beginPath(); ctx.moveTo(x - dx, y - dy); ctx.lineTo(x + dx, y + dy); ctx.stroke();
-      });
-      txt(c, "ℓ/d = " + F(ratio.value, 2), c.W - 12, 12, {align:"right", color:COL.ink, size:13, bg:"rgba(255,255,255,.8)"});
-      var pe = st.hit ? 2 * ratio.value * st.n / st.hit : NaN;
-      convPlot(g, st.hist, {target: PI, ylo: 2, yhi: 4.5, step: 0.5, tl: "π", band: function(n){ var p = 2 * ratio.value / PI; return 1.96 * (2 * ratio.value / (p * p)) * Math.sqrt(p * (1 - p) / n); }});
-      ro.set(0, F(st.n, 0)); ro.set(1, F(st.hit, 0));
-      ro.set(2, st.n ? pct(st.hit / st.n, 2) : "—"); ro.set(3, pct(2 * ratio.value / PI, 2));
-      ro.set(4, st.hit ? F(pe, 4) : "—"); ro.set(5, st.hit ? F(Math.abs(pe - PI), 4) : "—");
-    });
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 28, T0 = 0, mem = {}, run = false, tir = tirage(), st = {};
+    function zero(){ st = {n: 0, hit: 0, L: [], hist: [], next: 1}; } zero();
+    var ratio = k.slider("Longueur de l'aiguille ℓ / écart d des rainures", 0.2, 1, 0.05, 0.8, "", function(){ demo.stop(); zero(); run = true; }), speed = k.seg("Cadence", [[1, "1 par image"], [10, "10"], [100, "100"], [1000, "1000"]], 10, function(){ libre(); run = true; });
+    k.button("▶ / ⏸ Lancer", function(){ var d = demo.on; libre(); run = d ? true : !run; }, true); k.button("Un lancer", function(){ libre(); run = false; jette(1); }); k.button("Recommencer", function(){ demo.stop(); zero(); run = false; });
+    var demo = D.demo(k, function(){ ratio.set(0.8); run = false; }), ro = k.readouts(["Aiguilles lancées", "Aiguilles qui coupent", "Fréquence observée", "Probabilité 2ℓ/(πd)", "Estimation de π", "Écart à π"]), nt = D.note(k);
+    function libre(){ if (demo.on){ demo.stop(); zero(); } }
+    function jette(m){ var r = +ratio.value, i; for (i = 0; i < m; i++){ var y = Math.random() * 4, a = Math.random() * Math.PI, x = Math.random(), h = coupe(y, a, r); st.n++; if (h) st.hit++; if (m - i <= 220){ st.L.push({x: x, y: y, a: a, h: h, t: T0 + (m <= 10 ? i * 0.05 : 0)}); if (st.L.length > 220) st.L.shift(); } if (st.hit && (st.n >= st.next || st.n < 30)){ st.hist.push([st.n, 2 * r * st.n / st.hit]); st.next = Math.max(st.n + 1, Math.ceil(st.n * 1.03)); } } }
+    /* ---- démo ---- */
+    function nb(t){ return t < 3.3 ? 3.2 * t : t < 6.6 ? D.lerp(10.56, 30, D.u(t, 3.3, 6.6)) : t < 12.2 ? 30 : t < 22.4 ? 30 * Math.pow(10000 / 30, D.u(t, 12.2, 17.2)) : 10000 * Math.pow(10, D.ease(D.u(t, 22.6, 27))); }
+    function hdemo(n){ var L = [], i = 1; while (i <= n){ if (tir.h[i]) L.push([i, 1.6 * i / tir.h[i]]); i = i < 30 ? i + 1 : Math.ceil(i * 1.03); } if (tir.h[n]) L.push([n, 1.6 * n / tir.h[n]]); return L; }
+    var e4 = 16000 / tir.h[10000], TI = [[0, "Trouver π en jetant des aiguilles ?", ""], [3.5, [["Rouge", RG], [" : elle coupe une rainure"]], ["on compte toutes les aiguilles, et les rouges à part", "on compte les rouges à part"]],
+      [7, [["Pourquoi π ? "], ["À cause de l'angle", "#1a5fa8"]], ["l'inclinaison décide de la hauteur qu'occupe l'aiguille", "l'angle décide de la hauteur occupée"]],
+      [12.3, "On en jette 10 000", ["plus on en jette, moins l'estimation bouge"]],
+      [17.5, [["10 000 aiguilles : "], ["π ≈ " + D.fx(e4, 2), RG]], [D.fx(tir.h[10000], 0) + " rouges sur 10 000"]],
+      [22.6, [["Oui : "], ["le hasard donne π", RG]], ["mais lentement : 100 fois plus de lancers pour une décimale de plus", "100 fois plus de lancers par décimale"]]];
+    c.pointer(function(type, e){ var p = V.pt(e), z = p.y > PY && p.y < PY + PH; if (type === "move"){ c.cv.style.cursor = z ? "pointer" : "default"; return; } if (type === "down" && z){ libre(); jette(10); } });
+    /* ---- dessin ---- */
+    /* aiguille à coudre : pointe à gauche, chas à droite ; longueur exacte L, centre (x, y), z = hauteur de chute (0 : posée) */
+    function aig(ctx, x, y, a, L, col, z, dk, g){ var w = (g || 1) * 1.9, e = L / 2 * (1 + 0.7 * z), co = Math.cos(a), si = Math.sin(a); function tr(ox, oy){ ctx.save(); ctx.translate(x + ox, y + oy); ctx.rotate(-a); ctx.beginPath(); ctx.moveTo(-e, 0); ctx.quadraticCurveTo(-e * 0.55, -w, e * 0.5, -w); ctx.lineTo(e - w, -w * 1.25); ctx.quadraticCurveTo(e, -w * 1.1, e, 0); ctx.quadraticCurveTo(e, w * 1.1, e - w, w * 1.25); ctx.lineTo(e * 0.5, w); ctx.quadraticCurveTo(-e * 0.55, w, -e, 0); ctx.closePath(); }
+      tr(2 + 34 * z, 2.6 + 46 * z); ctx.fillStyle = dk ? "rgba(0,0,0," + (0.45 - 0.3 * z) + ")" : "rgba(70,45,15," + (0.30 - 0.20 * z) + ")"; ctx.fill(); ctx.restore(); tr(0, 0); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = w * 0.4; ctx.beginPath(); ctx.moveTo(-e * 0.7, -w * 0.25); ctx.lineTo(e * 0.6, -w * 0.4); ctx.stroke(); ctx.fillStyle = dk ? "#2a2117" : "#f0dfc0"; ctx.beginPath(); ctx.ellipse(e - w * 3, 0, Math.min(w * 1.5, e * 0.2), w * 0.5, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }
+    /* parquet : quatre lames entières et deux bords, fil du bois, rainures ; gardé en mémoire */
+    function parquet(ctx, W, dk){ var w = W - 20, r = ctx.getTransform().a, cle = [Math.round(w), r.toFixed(3), dk].join(); if (mem.k !== cle){ mem.k = cle; var cv = mem.cv = document.createElement("canvas"); cv.width = Math.round(w * r); cv.height = Math.round(PH * r); var x = cv.getContext("2d"), R = alea(7), i, j, B = ["#ecd6ae", "#e6cc9f", "#efdcb8", "#e9d1a6", "#edd8b2", "#e7cea2"]; x.scale(r, r); function n(z, f){ return dk ? D.mix(z, "#120d07", f || 0.66) : z; }
+        for (i = -1; i < 5; i++){ var y = 8 + i * DP; x.fillStyle = n(B[i + 1]); x.fillRect(0, y, w, DP); for (j = 0; j < 26; j++){ var yy = y + 3 + R() * (DP - 6), x0 = R() * w, l = 60 + R() * 260, am = 1 + R() * 3; x.strokeStyle = n(R() < 0.5 ? "#d9bb88" : "#f6e7c9", 0.60); x.globalAlpha = 0.35 + R() * 0.4; x.lineWidth = 0.7 + R() * 0.9; x.beginPath(); x.moveTo(x0, yy); x.bezierCurveTo(x0 + l * 0.3, yy - am, x0 + l * 0.6, yy + am, x0 + l, yy); x.stroke(); } x.globalAlpha = 1; }
+        for (i = 0; i < 5; i++){ y = 8 + i * DP; x.fillStyle = dk ? "#050302" : "#8a6636"; x.fillRect(0, y - 1.6, w, 3.2); x.fillStyle = dk ? "rgba(255,220,160,.16)" : "rgba(255,250,235,.9)"; x.fillRect(0, y + 1.6, w, 1.2); } }
+      ctx.save(); ctx.shadowColor = dk ? "rgba(0,0,0,.5)" : "rgba(15,27,45,.18)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; D.rr(ctx, 10, PY, w, PH, 12); ctx.fillStyle = dk ? "#2a2117" : "#e9d1a6"; ctx.fill(); ctx.restore(); ctx.save(); D.rr(ctx, 10, PY, w, PH, 12); ctx.clip(); ctx.drawImage(mem.cv, 10, PY, w, PH); ctx.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, dk = D.dk(ctx), h = D.titre(t, TI), r = on ? 0.8 : +ratio.value, n, hit, hist, A = [], i, mx = mob ? 75 : 130, lon = r * DP, pr = 2 * r / Math.PI;
+      if (on){ var nf = nb(t); n = Math.floor(nf); hit = tir.h[n]; hist = hdemo(n); for (i = Math.max(0, n - mx); i < n; i++) A.push({x: tir.x[i], y: tir.y[i], a: tir.a[i], h: tir.h[i + 1] > tir.h[i], z: 0}); if (t < 6.6) for (i = n; i < Math.min(n + 3, nf + 1.5); i++){ var u = (i - nf) / 1.5; A.push({x: tir.x[i], y: tir.y[i], a: tir.a[i], h: false, z: u, v: 1}); } }
+      else { n = st.n; hit = st.hit; hist = hit ? st.hist.concat([[n, 2 * r * n / hit]]) : []; A = st.L.slice(-mx).map(function(q){ var u = run && speed.value > 1 ? 0 : D.clamp(1 - (T0 - q.t) / 0.45, 0, 1); return {x: q.x, y: q.y, a: q.a, h: q.h && u < 0.05, z: u * u, v: u > 0.6 ? 1 - (u - 0.6) * 2 : 1}; }); }
+      var es = hit ? 2 * r * n / hit : NaN, exp = on ? Math.min(D.u(t, 6.9, 7.5), 1 - D.u(t, 11.8, 12.3)) : 0;
+      if (on) D.head(ctx, W, h[1], h[2], null, D.u(t, h[0], h[0] + 0.3)); else D.head(ctx, W, hit ? [[D.fx(n, 0) + (n > 1 ? " aiguilles : " : " aiguille : ")], ["π ≈ " + D.fx(es, n < 1000 ? 2 : 3), RG]] : [[n ? D.fx(n, 0) + (n > 1 ? " aiguilles, aucune rouge" : " aiguille, pas rouge") : "Touche le parquet"]], n ? [D.fx(hit, 0) + (hit > 1 ? " rouges" : " rouge") + " sur " + D.fx(n, 0) + " : " + D.pc(hit / n, 1)] : ["dix aiguilles tombent à chaque fois"]);
+      D.raw(ctx, function(){ parquet(ctx, W, dk); ctx.save(); D.rr(ctx, 10, PY, W - 20, PH, 12); ctx.clip();
+        /* aiguilles posées, puis celles qui tombent */
+        var X0 = 30, XW = W - 60, ac = dk ? "#b9c9de" : "#5c6f89", rc = dk ? "#ff6f61" : RG; A.sort(function(a, b){ return b.z === a.z ? 0 : a.z - b.z; }); A.forEach(function(q){ ctx.globalAlpha = q.v == null ? 1 : D.clamp(q.v, 0, 1) * (1 - 0.5 * q.z); aig(ctx, X0 + q.x * XW, PY + 8 + q.y * DP, q.a + q.z * 1.4, lon, q.h ? rc : ac, q.z, dk); }); ctx.globalAlpha = 1;
+        /* au début, un anneau montre où l'aiguille coupe la rainure */
+        if (on && t > 3.4 && t < 6.9){ A.forEach(function(q){ if (!q.h) return; var g = Math.round(q.y), s = (q.y - g) / Math.sin(q.a), x = X0 + q.x * XW + s * Math.cos(q.a) * DP; ctx.globalAlpha = Math.min(1, D.u(t, 3.4, 4)) * (1 - D.u(t, 6.6, 6.9)); ctx.strokeStyle = rc; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(x, PY + 8 + g * DP, 7.5, 0, 6.2832); ctx.stroke(); }); ctx.globalAlpha = 1; }
+        /* pourquoi π : une seule aiguille qui tourne, sa hauteur, et la moyenne */
+        if (exp > 0){ ctx.globalAlpha = exp; ctx.fillStyle = dk ? "rgba(13,22,38,.93)" : "rgba(255,255,255,.94)"; ctx.fillRect(10, PY, W - 20, PH); var an = Math.PI * D.u(t, 7.5, 10.6), R2 = mob ? 58 : 92, cx = mob ? 82 : 128, cy = PY + (mob ? 168 : 156), gl = mob ? 176 : 266, gr = W - 30, hs = R2 * Math.sin(an), bl = dk ? "#7db2ff" : D.BLUE, ve = dk ? "#5fd39a" : D.GREEN, ik = dk ? "#eef2f8" : D.INK, mu = dk ? "#a3aec0" : D.MUT;
+          D.line(ctx, [[cx - R2, cy], [cx + R2, cy]], mu, 1.2, [4, 4]); ctx.strokeStyle = mu; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, 24, 0, -an, true); ctx.stroke(); D.T(ctx, "θ", cx + 35 * Math.cos(an / 2), cy - 35 * Math.sin(an / 2), {s: 16, w: 800, c: ik}); aig(ctx, cx, cy, an, R2 * 2, rc, 0, dk, mob ? 1.7 : 2.3);
+          var yb2 = cy + R2, Yp = function(v){ return yb2 - v * 2 * R2; }; D.line(ctx, [[cx + R2 * Math.cos(an), cy - hs], [gl, cy - hs]], bl, 1, [3, 4]); D.line(ctx, [[cx - R2 * Math.cos(an), cy + hs], [gl - 14, cy + hs]], bl, 1, [3, 4]); if (hs > 6){ D.arrow(ctx, gl - 14, cy, gl - 14, cy - hs, bl, 3, 9); D.arrow(ctx, gl - 14, cy, gl - 14, cy + hs, bl, 3, 9); }
+          D.line(ctx, [[gl, yb2 - 2 * R2 - 8], [gl, yb2], [gr, yb2]], mu, 1.4); D.T(ctx, "θ = 0°", gl, yb2 + 13, {s: 12.5, w: 600, c: mu, a: "left"}); D.T(ctx, "180°", gr, yb2 + 13, {s: 12.5, w: 600, c: mu, a: "right"}); D.T(ctx, "hauteur ÷ longueur", gl, PY + (mob ? 84 : 42), {s: mob ? 13 : 14.5, w: 700, c: bl, a: "left"}); D.T(ctx, "1", gl - (hs > R2 * 0.9 ? 24 : 8), Yp(1), {s: 13, w: 700, c: mu, a: "right"});
+          var P = []; for (i = 0; i <= 90; i++){ var q = Math.PI * i / 90; if (q > an) break; P.push([gl + (gr - gl) * i / 90, Yp(Math.sin(q))]); } P.push([gl + (gr - gl) * an / Math.PI, Yp(Math.sin(an))]); D.line(ctx, P, bl, 3); D.disc(ctx, P[P.length - 1][0], P[P.length - 1][1], 5, bl);
+          ctx.globalAlpha = exp * D.u(t, 8.4, 8.8); D.T(ctx, mob ? "chance de couper = hauteur ÷ écart d" : "chance de couper une rainure = hauteur ÷ écart d", W / 2, PY + 285, {s: mob ? 14 : 16, w: 800, c: ik}); ctx.globalAlpha = exp;
+          var mo = D.u(t, 10.5, 10.9); if (mo > 0){ ctx.globalAlpha = exp * mo; D.line(ctx, [[gl, Yp(2 / Math.PI)], [gr, Yp(2 / Math.PI)]], ve, 2.4, [7, 5]); D.T(ctx, "moyenne", (gl + gr) / 2, Yp(2 / Math.PI) + 15, {s: mob ? 13.5 : 16, w: 800, c: ve}); D.T(ctx, mob ? "2/π" : "2/π ≈ 0,64", (gl + gr) / 2, Yp(2 / Math.PI) + (mob ? 32 : 37), {s: mob ? 15 : 18, w: 800, c: ve}); } ctx.globalAlpha = 1; }
+        ctx.restore(); });
+      /* carte du bas : la fraction, puis l'estimation au fil des lancers */
+      var y0 = PY + PH + 12, hc = H - y0 - 12; D.card(ctx, 10, y0, W - 20, hc); D.eq(ctx, ["π ≈ ", {f: [["2 × " + D.nz(r, 2) + " × " + D.fx(n, 0) + " aiguille" + (n > 1 ? "s" : "")], [[D.fx(hit, 0) + " rouge" + (hit > 1 ? "s" : ""), D.RED]]]}, " ≈ ", [hit ? D.fx(es, 3) : "?", D.RED]], W / 2, y0 + 33, {s: mob ? 17 : 20, a: "center", mx: W - 44});
+      var em = on ? 5 : Math.max(3, Math.ceil(Math.log10(Math.max(n, 1)) - 1e-9)), G = D.plot(ctx, {L: 54, R: W - 34, T: y0 + 78, B: y0 + hc - 24, x0: 0, x1: em, y0: 2.3, y1: 4, xt: [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(function(z){ return z <= em; }).map(function(z){ return [z, z > 5 ? "10^{" + z + "}" : D.fx(Math.pow(10, z), 0)]; }), yt: [[2.5, "2,5"], [3, "3"], [3.5, "3,5"], [4, "4"]]}), lx = function(m){ return G.X(Math.log10(Math.max(1, m))); };
+      D.raw(ctx, function(){ ctx.beginPath(); for (i = 0; i <= 80; i++){ var m = Math.pow(10, em * i / 80), b = 1.96 * (2 * r / (pr * pr)) * Math.sqrt(pr * (1 - pr) / m); ctx.lineTo(lx(m), G.Y(Math.min(4, Math.PI + b))); } for (i = 80; i >= 0; i--){ m = Math.pow(10, em * i / 80); b = 1.96 * (2 * r / (pr * pr)) * Math.sqrt(pr * (1 - pr) / m); ctx.lineTo(lx(m), G.Y(Math.max(2.3, Math.PI - b))); } ctx.closePath(); ctx.fillStyle = dk ? "rgba(125,178,255,.13)" : "rgba(26,95,168,.10)"; ctx.fill(); });
+      D.line(ctx, [[G.L, G.Y(Math.PI)], [G.R, G.Y(Math.PI)]], D.GREEN, 1.8, [6, 4]); D.T(ctx, "π", G.R + 11, G.Y(Math.PI), {s: 16, w: 800, c: D.GREEN}); ctx.save(); ctx.beginPath(); ctx.rect(G.L, G.T, G.R - G.L + 8, G.B - G.T); ctx.clip(); if (hist.length > 1) D.line(ctx, hist.map(function(q){ return [lx(q[0]), G.Y(D.clamp(q[1], 1, 6))]; }), D.RED, 2.4); ctx.restore(); if (hit && es > 2.3 && es < 4) D.dot(ctx, lx(n), G.Y(es), D.RED, 5); D.T(ctx, mob ? "estimation de π selon le nombre de lancers" : "estimation de π selon le nombre d'aiguilles jetées", G.R, y0 + 66, {s: 12.5, w: 700, c: D.MUT, a: "right"});
+      V.end();
+      ro.set(0, D.fx(n, 0)); ro.set(1, D.fx(hit, 0)); ro.set(2, n ? D.pc(hit / n, 2) : "?"); ro.set(3, D.pc(pr, 2)); ro.set(4, hit ? D.fx(es, 4) : "?"); ro.set(5, hit ? D.fx(Math.abs(es - Math.PI), 4) : "?");
+      nt("Les aiguilles rouges coupent une rainure, les grises non. Seules les dernières sont dessinées ; les compteurs, eux, comptent tout. Bande bleue : là où l'estimation tombe 95 fois sur 100.", ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; } else if (run) jette(+speed.value); render(); }).play();
   }
 });
+})();
+/* </v8 um-c11-buffon> */
 
 /* 2 ---------------------------------------------------------------- π Monte-Carlo */
 SFA.sim({

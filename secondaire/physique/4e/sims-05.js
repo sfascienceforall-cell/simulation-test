@@ -394,43 +394,100 @@ SFA.sim({
 })();
 /* </v8 p4-c05-valise> */
 
+/* <v8 p4-c05-plan-incline> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : la même caisse montée par la rampe (treuil) et tout droit (potence) ; dans la carte, deux rectangles force × distance de même aire */
+var Q = D.Q, H = 620, g0 = 9.8, OR = "#c65a00", BL = "#1a5fa8";
 SFA.sim({
   id:"p4-c05-plan-incline", ch:"c05", tag:"Machine simple",
   titre:"Plan incliné : moins de force, plus de distance",
   resume:"Monter une charge d'une même hauteur par une rampe douce ou raide : le travail ne change pas.",
-  but:"Glisse le sommet de la rampe pour changer l'angle. Change l'angle de la rampe, la hauteur à atteindre et la masse. Compare la force à fournir et la longueur de la rampe.",
+  but:"Deux caisses identiques montent à la même hauteur : l'une par la rampe, l'autre tout droit. Glisse le point orange le long de la courbe, ou le haut de la rampe, pour changer l'angle. Glisse la maquette pour la tourner.",
   aRetenir:"Sans frottement, il faut une force F = m·g·sin α le long de la pente, sur une distance L = h / sin α. Le travail F·L = m·g·h est le même que pour soulever la charge verticalement : une machine simple change la force, pas le travail.",
   piege:"« La rampe me fait gagner de l'énergie » : non, elle me fait gagner de la FORCE en me faisant perdre de la DISTANCE. Avec des frottements, le travail à fournir est même plus grand.",
-  build:function(k,S){
-    var sc = PX.canvas(k, 0.52, 0.75), g1 = PX.canvas(k, 0.45, 0.62), Gi = {};
-    var m = k.slider("Masse de la charge", 10, 100, 5, 50, "kg");
-    var h = k.slider("Hauteur à atteindre", 0.5, 3, 0.5, 1.5, "m");
-    var al = k.slider("Angle de la rampe α", 5, 60, 1, 20, "°");
-    var ro = k.readouts(["Force sur la rampe", "Longueur de la rampe", "Travail sur la rampe", "Soulever tout droit"]);
-    var nt = k.note("", "");
-    PX.drag(k, sc, function(){ return [{x:Gi.x1, y:Gi.y1, r:14, set:function(px, py){ al.set(Math.max(5, Math.min(60, Math.round(Math.atan2(Gi.y0 - py, Math.max(10, px - Gi.x0)) * 180 / Math.PI)))); }}]; });
-    k.draw(function(){
-      var P = SFA.draw.palette, M = m.value, H = h.value, A = al.value * D2R, s = Math.sin(A);
-      var Fp = M * G * s, L = H / s, Wm = M * G * H, Wp = Fp * L;
-      sc.clear(); var base = H / Math.tan(A), scale = Math.min((sc.W - 60) / base, (sc.H - 50) / H), x0 = 30, y0 = sc.H - 24, x1 = x0 + base * scale, y1 = y0 - H * scale;
-      Gi.x0 = x0; Gi.y0 = y0; Gi.x1 = x1; Gi.y1 = y1; var ctx = sc.ctx; PX.bg(sc, "#eef3fa", "#dfe7f2"); ctx.fillStyle = "#cdd6e2"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#5f6b7a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-      var ux = Math.cos(A), uy = Math.sin(A), bxp = x0 + (x1 - x0) * 0.55, byp = y0 - (y0 - y1) * 0.55;
-      ctx.save(); ctx.translate(bxp, byp); ctx.rotate(-A); ctx.fillStyle = PX.lin(sc, 0, -24, 0, 0, [[0, "#c98f4a"], [1, "#8a5a24"]]); PX.rr(ctx, -18, -24, 36, 24, 4); ctx.fill(); ctx.strokeStyle = "rgba(60,35,10,.6)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(18, -12); ctx.stroke(); ctx.restore();
-      var cx = bxp - uy * 11, cy = byp - ux * 11;
-      SFA.draw.arrow(sc, cx, cy, cx + ux * (14 + Fp * 0.12), cy - uy * (14 + Fp * 0.12), P.red, 3); P4.label(sc, "F", cx + ux * (24 + Fp * 0.12), cy - uy * (24 + Fp * 0.12) - 8, P.red);
-      SFA.draw.arrow(sc, cx, cy, cx, cy + 14 + M * G * 0.12, P.amber, 3); P4.label(sc, "P", cx + 12, cy + 18 + M * G * 0.12, P.amber);
-      S.draw.line(sc, x1 + 10, y0, x1 + 10, y1, P.green, 2); PX.grip(sc, x1, y1, P.red, null, 7); P4.label(sc, "h", x1 + 22, (y0 + y1) / 2, P.green);
-      g1.clear(); var ax = S.draw.axes(g1, {x0:0, x1:65, y0:0, y1:6, xl:"α (°)", yl:"rapports", stepX:10, stepY:1});
-      S.draw.fn(g1, ax, function(a){ return Math.sin(a * D2R); }, P.red, 3); S.draw.fn(g1, ax, function(a){ return 1 / Math.sin(a * D2R); }, P.acc, 3);
-      S.draw.line(g1, ax.X(0), ax.Y(1), ax.X(65), ax.Y(1), P.green, 2, [6, 4]);
-      P4.label(g1, "rouge : F / (m·g) = sin α", ax.X(17), ax.Y(5.55), P.red, "left"); P4.label(g1, "bleu : L / h = 1 / sin α", ax.X(17), ax.Y(4.85), P.acc, "left"); P4.label(g1, "vert : (F·L)/(m·g·h) = 1", ax.X(17), ax.Y(4.15), P.green, "left");
-      S.draw.dot(g1, ax.X(al.value), ax.Y(s), 5, P.red); if (1 / s <= 6) S.draw.dot(g1, ax.X(al.value), ax.Y(1 / s), 5, P.acc); else P4.label(g1, "L / h = " + S.fmt(1 / s, 1) + " (hors graphique)", ax.X(al.value) + 8, ax.Y(5.9), P.acc, "left");
-      ro.set(0, S.fmt(Fp, 0) + " N"); ro.set(1, S.fmt(L, 2) + " m"); ro.set(2, S.fmt(Wp, 0) + " J"); ro.set(3, S.fmt(M * G, 0) + " N sur " + S.fmt(H, 1) + " m = " + S.fmt(Wm, 0) + " J");
-      nt.set("Pente douce : force " + S.fmt(Fp / (M * G) * 100, 0) + " % du poids, rampe " + S.fmt(L / H, 1) + " fois plus longue que la hauteur. Travail identique (sans frottement).", "");
-    });
+  build:function(k, S){
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 28.5, T0 = 0, G = {}, mem = {}, drag = null, orb = Q.orbite(c), lib = 0, x = 0, A0 = 20;
+    var m = k.slider("Masse de la charge", 10, 100, 5, 50, "kg", stop), h = k.slider("Hauteur à atteindre", 0.5, 3, 0.5, 1.5, "m", stop), al = k.slider("Angle de la rampe α", 5, 60, 1, 20, "°", stop);
+    k.button("▶ Monter les deux caisses", function(){ stop(); lib = 0; }, true);
+    var demo = D.demo(k, function(){ m.set(50); h.set(1.5); orb.remet(); drive(0); }), ro = k.readouts(["Force sur la rampe", "Longueur de la rampe", "Travail sur la rampe", "Soulever tout droit"]), nt = D.note(k);
+    function stop(){ demo.stop(); A0 = +al.value; lib = Math.min(lib, 0.2); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    /* x = distance parcourue (m), la même pour les deux caisses : elles avancent à la même vitesse */
+    function drive(t){ A0 = va(t, [[14, 20], [15.2, 10], [27.4, 10], [28.5, 20]]); al.set(Math.round(A0)); x = t < 13.8 ? 4.6 * D.u(t, 0.2, 7) : t < 15.3 ? 4.6 * (1 - D.ease(D.u(t, 13.8, 14.9))) : t < 27.2 ? 9 * D.u(t, 15.3, 19.6) : 9 * (1 - D.ease(D.u(t, 27.2, 28.4))); }
+    var TI = [[0, "Une rampe, moins de travail ?"],
+      [3.2, [["Tout droit : ", 0], ["490 N sur 1,5 m", BL]], ["il faut tenir tout le poids de la caisse de 50 kg", "tout le poids de la caisse"]],
+      [7, [["Par la rampe : ", 0], ["168 N sur 4,39 m", OR]], ["presque trois fois moins de force", "presque 3 fois moins de force"]],
+      [10.4, "Même travail : 735 J", ["les deux rectangles ont la même aire"]],
+      [13.9, "Rampe plus douce"], [19.7, [["Rampe plus douce : ", 0], ["85 N sur 8,64 m", OR]], ["encore moins de force, encore plus de chemin", "moins de force, plus de chemin"]],
+      [23.3, "Non : c'est le même travail", ["moins de force, mais plus de distance (sans frottement)", "moins de force, mais plus de distance"]]];
+    function prise(p){ var A = G.A, r = null; if (A && Math.hypot(p.x - G.p[0], p.y - G.p[1]) < 24) r = "pt"; else if (G.s && Math.hypot(p.x - G.s[0], p.y - G.s[1]) < 20) r = "haut"; return r; }
+    c.pointer(function(type, q){ var p = V.pt(q), r = prise(p); if (!drag && orb.geste(type, p, r || p.y > 414)) return; if (type === "move"){ c.cv.style.cursor = r === "pt" ? "ew-resize" : r ? "ns-resize" : p.y < 414 ? "grab" : "default"; return; }
+      if (type === "down" && r){ drag = {k:r, y:p.y, a:+al.value}; stop(); x = 1e3; }
+      if (drag && type === "drag"){ if (drag.k === "pt") al.set(D.clamp(Math.round(Math.asin(D.clamp(+h.value / Math.max(0.01, G.A.ix(p.x)), 0.01, 1)) * 180 / Math.PI), 5, 60)); else al.set(D.clamp(Math.round(drag.a + (drag.y - p.y) * 0.3), 5, 60)); A0 = +al.value; x = 1e3; }
+      if (type === "up" && drag){ drag = null; lib = 0; } });
+    /* caisse en bois, éventuellement penchée : P(u, v, w) donne le point du monde, côté e */
+    function caisse(ctx, Y, P, e, dk){ var z = e / 2, F = [[[-z, z, 0], [e, 0, 0], [0, 0, e], "#c98b4a"], [[z, z, 0], [0, -e, 0], [0, 0, e], "#a96d33"], [[-z, z, e], [e, 0, 0], [0, -e, 0], "#e6b377"], [[-z, -z, 0], [0, e, 0], [0, 0, e], "#a96d33"]];
+      F.forEach(function(f){ function q(u, v){ var o = f[0], s = f[1], r = f[2], w = P(o[0] + u * s[0] + v * r[0], o[1] + u * s[1] + v * r[1], o[2] + u * s[2] + v * r[2]); return Y.I(w[0], w[1], w[2]); } var a = q(0, 0), b = q(1, 0), d = q(0, 1); if ((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0) return;
+        function po(L, col){ ctx.beginPath(); L.forEach(function(t, i){ var w = q(t[0], t[1]); ctx[i ? "lineTo" : "moveTo"](w[0], w[1]); }); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); } var col = dk ? D.shade(f[3], -0.18) : f[3];
+        po([[0, 0], [1, 0], [1, 1], [0, 1]], col); po([[0.13, 0.13], [0.87, 0.13], [0.87, 0.87], [0.13, 0.87]], D.shade(col, -0.16)); po([[0.13, 0.13], [0.27, 0.13], [0.87, 0.73], [0.87, 0.87], [0.73, 0.87], [0.13, 0.27]], col);
+        ctx.strokeStyle = D.shade(col, -0.34); ctx.lineWidth = 0.9; ctx.beginPath(); [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]].forEach(function(t, i){ var w = q(t[0], t[1]); ctx[i ? "lineTo" : "moveTo"](w[0], w[1]); }); ctx.stroke(); }); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, hd = D.titre(t, TI), dk = D.dk(ctx), M = +m.value, Hh = +h.value, a = A0 * Math.PI / 180, aq = +al.value, s = Math.sin(a), Pd = M * g0, F = Pd * s, L = Hh / s, Fq = Pd * Math.sin(aq * Math.PI / 180), Lq = Hh / Math.sin(aq * Math.PI / 180), Wk = Pd * Hh, xr = Math.min(x, L), xd = Math.min(x, Hh);
+      Q.fond(ctx, c.W, c.H); var tF = (Fq < 20 ? D.nz(Fq, 1) : D.fx(Fq, 0)) + " N", tL = D.nz(Lq, 2) + " m", tW = D.nz(Wk, 1) + " J", tP = D.nz(Pd, 1) + " N", tH = D.nz(Hh, 1) + " m";
+      if (on) Q.head(ctx, W, hd[1], hd[2], hd[0] === 19.7 ? 1 : D.u(t, hd[0], hd[0] + 0.3)); else Q.head(ctx, W, [["À " + aq + "° : ", 0], [tF, OR], [" au lieu de ", 0], [tP, BL]], [tL + " de rampe au lieu de " + tH + " : même travail, " + tW, tL + " de rampe : même travail, " + tW]);
+      /* échelle : la rampe entière tient toujours sur le socle */
+      var hmx = 0.755 - 0.14 * D.u(aq, 30, 60), sc = Math.min(1.95 / (Hh / Math.tan(a)), hmx / Hh), hu = Hh * sc, Bu = hu / Math.tan(a), Lu = L * sc, e = 0.25 * Math.pow(M / 50, 0.22), aT = -0.98 + (1.95 - Bu) * 0.30, b0 = -0.40, b1 = 0.02, bm = (b0 + b1) / 2, a2 = -1.26, b2 = 0.35, bp = 0.14;
+      var SS = Math.min(W / 3.70, 113), Y = Q.cadre(SS, W * 0.5, 292, dk, orb, [[-1.5, -0.55, 0], [1.5, -0.55, 0], [1.5, 0.55, -0.2], [-1.5, 0.55, -0.2], [-1.45, -0.4, hu + 0.3], [-1.45, 0.4, hu + 0.62]], W, 84, 408), I = Y.I;
+      /* caisse 1 : à plat au pied, puis sur la pente, puis à plat sur le quai */
+      var qz = D.u(xr, 0, L), qq = -e / 2 + (Lu + e) * qz, ti = a * D.ease(D.u(qq, -e / 2, e / 2)) * (1 - D.ease(D.u(qq, Lu - e / 2, Lu + e / 2))), ca = qq < 0 ? [aT + Bu - qq, 0] : qq < Lu ? [aT + Bu - qq * Math.cos(a), qq * s] : [aT - (qq - Lu), hu]; ca[1] += Math.max(0, Math.sin(Math.abs(ti - (qq > 0 && qq < Lu ? a : 0))) * e * 0.4);
+      function P1(u, v, w){ return [ca[0] + u * Math.cos(ti) + w * Math.sin(ti), bm + v, ca[1] - u * Math.sin(ti) + w * Math.cos(ti)]; } var z2 = xd * sc, zB = hu + e + 0.36; function P2(u, v, w){ return [a2 + u, b2 + v, z2 + w]; }
+      var gris = dk ? "#6d84a6" : "#8b9ab0", acier = dk ? "#8fa5c4" : "#5f7088", noir = dk ? "#c5d3e8" : "#2c3b50", i;
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, [Hh, A0.toFixed(2), M].join("/"), function(z){ Y.socle(z, -1.5, 1.5, -0.55, 0.55, {sol:"beton", ep:0.14});
+          Y.arbre(z, 0.62, -0.47, 0.36, 0); Y.arbre(z, 1.28, -0.38, 0.30, 0);
+          /* quai : bloc de béton, bande jaune et noire au bord */
+          Y.boite(z, -1.46, b0 - 0.08, 0, aT + 1.46, bp - b0 + 0.08, hu, dk ? ["#4a6184", "#2c4163", "#22365a"] : ["#eef2f7", "#c3cedb", "#a9b7c8"]); var nb = 7, lb = (bp - b0 + 0.08) / nb; for (i = 0; i < nb; i++) Y.poly(z, [[aT, b0 - 0.08 + i * lb, hu], [aT, b0 - 0.08 + (i + 1) * lb, hu], [aT - 0.05, b0 - 0.08 + (i + 1) * lb, hu], [aT - 0.05, b0 - 0.08 + i * lb, hu]], i % 2 ? "#26303d" : "#f2b632");
+          for (var gr = 0; gr <= Hh + 1e-6; gr += 0.25){ var gz = gr * sc, gl = Math.abs(gr * 2 - Math.round(gr * 2)) < 1e-6 ? 0.10 : 0.05; if (gz < hu + 1e-6) Y.tige(z, [aT - 0.02 - gl, bp + 0.004, gz], [aT - 0.02, bp + 0.004, gz], 0.012, dk ? "#c5d3e8" : "#1a5fa8"); }
+          /* rampe : flanc ajouré et tablier strié */
+          Y.poly(z, [[aT, b0, 0], [aT + Bu + 0.10, b0, 0], [aT + Bu + 0.14, b1 + 0.16, 0], [aT, b1 + 0.16, 0]], dk ? "#0d1830" : "#8797ab", 0.35); Y.poly(z, [[aT, b1, 0], [aT + Bu, b1, 0], [aT, b1, hu]], dk ? "#3d5479" : "#9fb0c6"); for (i = 1; i < 7; i++){ var ap = aT + Bu * i / 7, hp = hu * (1 - i / 7), an = aT + Bu * (i - 1) / 7; Y.tige(z, [ap, b1 + 0.004, 0], [ap, b1 + 0.004, hp], 0.018, acier); Y.tige(z, [ap, b1 + 0.004, 0], [an, b1 + 0.004, hu * (1 - (i - 1) / 7) * 0.98], 0.011, acier); }
+          Y.poly(z, [[aT, b0, hu], [aT + Bu, b0, 0], [aT + Bu, b1, 0], [aT, b1, hu]], dk ? "#5e769c" : "#dbe3ed"); for (i = 1; i < 26; i++){ var u = i / 26; Y.poly(z, [[aT + Bu * u, b0 + 0.05, hu * (1 - u)], [aT + Bu * (u + 0.008), b0 + 0.05, hu * (1 - u - 0.008)], [aT + Bu * (u + 0.008), b1 - 0.05, hu * (1 - u - 0.008)], [aT + Bu * u, b1 - 0.05, hu * (1 - u)]], dk ? "#4a6184" : "#c1ccda"); }
+          [b0, b1].forEach(function(b){ Y.tige(z, [aT, b, hu + 0.012], [aT + Bu, b, 0.012], 0.030, OR); }); }, orb);
+        /* partie parcourue de la pente */
+        if (xr > 0.02) Y.tige(ctx, [aT + Bu, b1 + 0.01, 0.015], [aT + Bu * (1 - qz), b1 + 0.01, hu * qz + 0.015], 0.055, "#ff8a1f");
+        /* treuil sur le quai, rouleau au bord, câble parallèle à la pente */
+        var tr = -1.34, cz = hu + 0.10; Y.boite(ctx, tr - 0.07, bm - 0.12, hu, 0.14, 0.24, 0.05, noir); Y.tige(ctx, [tr, bm - 0.09, cz], [tr, bm + 0.09, cz], 0.10, dk ? "#b06a2a" : "#e08a1e"); Y.tige(ctx, [tr, bm + 0.10, cz - 0.02], [tr, bm + 0.10, cz + 0.09 * Math.cos(T0 * (on || lib < 99 ? 1 : 0))], 0.02, noir);
+        var at = P1(-e / 2, 0, 0.055), ro1 = [aT, bm, hu + 0.05]; if (qq < Lu - 0.03){ Y.tige(ctx, [tr, bm, cz], ro1, 0.016, noir); Y.tige(ctx, ro1, at, 0.016, noir); } else Y.tige(ctx, [tr, bm, cz], at, 0.016, noir); Y.tige(ctx, [aT, b0 + 0.05, hu + 0.03], [aT, b1 - 0.05, hu + 0.03], 0.04, gris);
+        Y.trie(ctx, [[ca[0], bm, function(){ caisse(ctx, Y, P1, e, dk); }], [1.24, 0.30, function(){ Y.ombre(ctx, 1.24, 0.30, 0.17, 0.2); for (var j = 0; j < 3; j++) Y.boite(ctx, 1.08, 0.16, j * 0.062, 0.30, 0.27, 0.042, dk ? "#8a6a44" : "#d9ab72"); }], [a2, b2, function(){
+          /* potence : mât sur le quai, bras, palan, crochet */
+          Y.ombre(ctx, a2, b2, e * 0.72, 0.26 - 0.10 * z2 / hu); Y.tige(ctx, [a2, 0.05, hu], [a2, 0.05, zB], 0.055, "#f2b632"); caisse(ctx, Y, P2, e, dk); Y.tige(ctx, [a2, b2, zB - 0.06], [a2, b2, z2 + e + 0.07], 0.016, noir); Y.tige(ctx, [a2 - e * 0.42, b2, z2 + e], [a2, b2, z2 + e + 0.07], 0.012, noir); Y.tige(ctx, [a2 + e * 0.42, b2, z2 + e], [a2, b2, z2 + e + 0.07], 0.012, noir); Y.tige(ctx, [a2, 0.05, zB - 0.16], [a2, 0.21, zB], 0.032, "#f2b632"); Y.tige(ctx, [a2, 0.01, zB], [a2, b2 + 0.06, zB], 0.055, "#f2b632"); Y.boite(ctx, a2 - 0.05, b2 - 0.045, zB - 0.10, 0.10, 0.09, 0.07, noir); }]]);
+        /* forces : même échelle pour les deux flèches */
+        var fl = 0.50, o1 = P1(-e * 0.1, 0, e + 0.06), lf = Math.max(0.10, fl * s); Y.fleche(ctx, o1, [o1[0] - lf * Math.cos(ti), o1[1], o1[2] + lf * Math.sin(ti)], 4.5, "#f07a12"); Y.fleche(ctx, [a2, b2 + e / 2 + 0.01, z2 + e * 0.5], [a2, b2 + e / 2 + 0.01, z2 + e * 0.5 + fl], 4.5, dk ? "#6fb0ff" : "#1f6fd0");
+      });
+      var ft = I(Bu < 1.15 ? aT + Bu + 0.24 : aT + Bu * 0.66, 0.27, 0); D.raw(ctx, function(){ D.T(ctx, "α = " + aq + "°", ft[0], ft[1], {s:15.5, w:800, c:dk ? "#ffffff" : "#10305c"}); });
+      /* étiquettes : force et chemin de chaque caisse, quand la démo les annonce */
+      var c1 = P1(0, 0, e), q1 = I(c1[0], c1[1], c1[2]), q2 = I(a2, b2 + e / 2, z2 + e / 2), v1 = on ? (t < 13.9 ? D.u(t, 7, 7.3) : D.u(t, 19.7, 20) * (1 - D.u(t, 27, 27.2))) : 1, v2 = on ? D.u(t, 3.2, 3.5) * (1 - D.u(t, 13.7, 13.9)) + D.u(t, 19.7, 20) * (1 - D.u(t, 27, 27.2)) : 1;
+      function tag(v, X, Yy, LL, px, py){ if (v <= 0) return; ctx.save(); ctx.globalAlpha *= v; Q.tag(ctx, X, Yy, LL, px, py, W); ctx.restore(); } var pc = I(aT, b0 - 0.08, hu);
+      tag(v1, Math.max(q1[0] + (mob ? 84 : 104), W * 0.5), Math.max(104, q1[1] - 34), [[tF, OR, 16], ["sur " + tL, null, 14]], q1[0] + 14, q1[1] + 2); tag(v2, Math.max(52, q2[0] + 4), Math.min(352, I(a2, b2, 0)[1] + 46), [[tP, BL, 16], ["sur " + tH, null, 14]], q2[0], q2[1] + e * SS * 0.55);
+      if (!SFA.studio) orb.conseil(ctx, 96, 401, T0);
+      if (!on){ G.s = I(aT, b1, hu); D.appel(ctx, G.s[0], G.s[1], 7, OR, T0); D.dot(ctx, G.s[0], G.s[1], OR, 6.5); } else G.s = null;
+      /* carte : force en fonction de la distance ; l'aire de chaque rectangle est le travail */
+      var y0 = 420, x0 = 14, w0 = W - 28; Q.carte(ctx, x0, y0, w0, H - y0 - 14); var xm = on ? 10 : [2, 5, 10, 20, 40].filter(function(z){ return z >= Lq * 1.06; })[0], ym = Pd * 1.16, yt = [[0, "0"], [Pd, D.nz(Pd, 0)]], xt = []; for (i = 0; i <= 5; i++) xt.push([xm * i / 5, D.nz(xm * i / 5, 1)]);
+      var A = G.A = D.plot(ctx, {L:x0 + 46, R:x0 + w0 - 22, T:y0 + 38, B:H - 46, x0:0, x1:xm, y0:0, y1:ym, xt:xt, yt:yt}); D.T(ctx, "force (N)", x0 + 14, y0 + 17, {s:14, w:700, c:D.MUT, a:"left"}); D.T(ctx, "distance (m)", A.R + 6, A.B + 25, {s:14, w:700, c:D.MUT, a:"right"});
+      var K = [], z; for (z = Hh; z <= xm; z += (xm - Hh) / 90) K.push([A.X(z), A.Y(Wk / z)]); var vh = on ? D.u(t, 10.4, 11) : 1; if (vh > 0){ ctx.save(); ctx.globalAlpha *= vh; D.line(ctx, K, "#8a97aa", 2, [5, 4]); ctx.restore(); }
+      function rect(d, f, col, al){ if (d <= 0) return; ctx.fillStyle = D.rgba(col, al); ctx.fillRect(A.X(0), A.Y(f), A.X(d) - A.X(0), A.B - A.Y(f)); D.line(ctx, [[A.X(0), A.Y(f)], [A.X(d), A.Y(f)], [A.X(d), A.B]], col, 2.6); } rect(xd, Pd, BL, 0.20); rect(xr, F, "#e0700f", 0.24);
+      /* aires : à l'intérieur si la place suffit, sinon à côté */
+      var la = tW, l15 = D.tw(ctx, la, 16, 800), vd = on ? v2 * (t > 10.4 ? 1 : 0) : xd >= Hh ? 1 : 0, vr = on ? v1 * (t > 10.4 ? 1 : 0) : xr >= L ? 1 : 0, hr = A.B - A.Y(F), wd = A.X(Hh) - A.X(0);
+      if (on ? t < 13.9 : 1) vd = Math.min(1, vd); if (vd > 0){ ctx.save(); ctx.globalAlpha *= vd; var inD = wd > l15 + 8; D.T(ctx, la, inD ? A.X(Hh / 2) : A.X(Hh) + 9, inD && Math.abs(A.Y(F) - A.Y(Pd) - 15) < 13 ? A.Y(Pd) - 12 : A.Y(Pd) + 15, {s:16, w:800, c:BL, a:inD ? "center" : "left", halo:!inD}); ctx.restore(); }
+      if (vr > 0){ ctx.save(); ctx.globalAlpha *= vr; var xc = (Math.max(A.X(Hh), A.X(0)) + A.X(L)) / 2, ok = A.X(L) - A.X(Hh) > l15 + 6; if (hr > 22 && ok) D.T(ctx, la, xc, A.B - hr / 2, {s:16, w:800, c:OR}); else if (ok) D.T(ctx, la, A.X(Hh) + 10, A.Y(F) - 12, {s:16, w:800, c:OR, a:"left"}); else D.T(ctx, la, A.X(L) + 12, A.B - 14, {s:16, w:800, c:OR, a:"left", halo:true}); ctx.restore(); }
+      G.p = [A.X(Lq), A.Y(Fq)]; D.dot(ctx, A.X(Hh), A.Y(Pd), BL, on || xd >= Hh ? (xd >= Hh ? 5.5 : 0.01) : 0.01); if (!on){ D.appel(ctx, G.p[0], G.p[1], 8, OR, T0); D.dot(ctx, G.p[0], G.p[1], OR, 7.5); } else if (xr >= L) D.dot(ctx, A.X(L), A.Y(F), OR, 5.5);
+      V.end();
+      var su = on && (t < 7 || t >= 13.9 && t < 19.7 || t > 27), sd = on && t < 3.2; ro.set(0, su ? "?" : tF); ro.set(1, su ? "?" : tL); ro.set(2, su || on && t < 10.4 ? "?" : tW); ro.set(3, sd ? "?" : tP + " sur " + tH + " = " + tW);
+      nt(on ? "Deux caisses de 50 kg montent à 1,5 m, sans frottement : l'une par la rampe, l'autre tout droit." : "F = m·g·sin α = " + D.nz(Pd, 1) + " × sin " + aq + "° ≈ " + tF + " ; L = h / sin α ≈ " + tL + ". Le travail F·L = m·g·h = " + tW + " ne dépend pas de l'angle (sans frottement)."); }
+    k.draw(render); k.loop(function(){ var dt = tick(); T0 += dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } else if (!drag){ var Lz = +h.value / Math.sin(+al.value * Math.PI / 180), TM = 4.2; lib += dt; if (lib > TM + 4.5) lib = 0; x = Lz * D.u(lib, 0.2, TM); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p4-c05-plan-incline> */
 
 /* ---- Grimper un escalier (refaite le 12/12/2026 en « schéma 2D ») : profil d'escalier, bloc qui monte, courbe P(t) dont l'aire est l'énergie ---- */
 SFA.sim((function(){

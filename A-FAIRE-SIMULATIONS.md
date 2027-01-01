@@ -509,3 +509,4 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Vague 11 : um-c10-gradient-directionnelle, um-c11-galton, um-c11-konigsberg, ma-series-sommes-partielles, p3-c07-balance-orbite (maquettes), p3-c09-atmosphere, p4-c01-moyenne (manuel), um-c11-mobius, um-c11-phyllotaxie, p3-c01-electroscope, p3-c02-microscope, p4-c01-rattrapage.
 - Vague 11 : um-c10-lagrange, um-c11-logistique, ma-suite-bande-epsilon, p3-c01-polarisation (manuel), p3-c03-multimetre, p3-c09-liquide (style 1). Relecture scientifique statistique et maths : 57 corrections, 22 pages.
 - Vague 11 : um-c11-brachistochrone, p3-c02-atelier, p4-c01-referentiel (maquettes), um-c11-taylor, p3-c03-points, p4-c05-valise (manuel), um-c11-jeu-du-chaos, ma-injective-surjective (style 1).
+- Vague 11 : um-c11-buffon, ma-elasticite-demande, p3-c03-pile-citron, p3-c10-aile, p4-c03-astres, p4-c05-plan-incline ; retouche ph-astigmatisme.

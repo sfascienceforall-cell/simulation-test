@@ -150,252 +150,298 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH6">Réflexion et réfraction</a>›<b>Miroir plan et réflexion</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Réflexion et réfraction</span><span class="sfa-chip free">Gratuit</span></div><h1>Miroir plan et réflexion</h1><p>La loi de la réflexion et l&#x27;image virtuelle d&#x27;un miroir plan</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Réflexion et réfraction</span><span class="sfa-chip free">Gratuit</span></div><h1>Miroir plan et réflexion</h1><p>Une bougie, un miroir plan, un œil : suis le rayon qui rebondit (r = i) et découvre où se forme l’image, et pourquoi elle est « virtuelle ».</p></div>
 <section class="sfa-sim">
-
-
-
-<canvas id="cv" style="width:100%;height:62vh;min-height:400px;" aria-label="Miroir plan : fais glisser l'œil ou la bougie"></canvas>
-
-<div class="legend">
-  <span><i style="background:#BA7517"></i>Rayon lumineux</span>
-  <span style="color:#9aa0a6"><i class="dash"></i><b style="color:var(--muted);font-weight:600">Normale au miroir</b></span>
-  <span style="color:#7F77DD"><i class="dash"></i><b style="color:var(--muted);font-weight:600">Prolongement et image virtuelle</b></span>
-  <span><i style="background:#E24B4A;height:5px"></i>Zone utile du miroir</span>
-</div>
-
-<div class="fml" id="fml">
-  <b style="color:#378ADD">i</b> = <b style="color:#1D9E75">r</b> &nbsp;(les deux angles se mesurent depuis la <b style="color:#5b6b7b">normale</b>) &nbsp;·&nbsp;
-  <b style="color:#7F77DD">image virtuelle</b> : symétrique de l'objet par rapport au miroir, à la même distance <b style="color:#7F77DD">d</b>, même taille, droite.
-</div>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Une bougie posée sur un banc gradué devant un miroir plan. Un rayon part de la flamme, rebondit sur le miroir avec le même angle et entre dans l’œil ; prolongés derrière le miroir, les rayons réfléchis se croisent sur l’image virtuelle, à la même distance que la bougie."></canvas>
 
 <div class="row">
-  <span class="pill" style="min-width:150px;color:#7F77DD">d &nbsp;distance objet–miroir</span>
-  <input type="range" id="dd" min="6" max="55" value="30" step="0.5" style="accent-color:#7F77DD;">
-  <span class="val" id="ddv" style="color:#7F77DD">30,0 cm</span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#3d3d3a">L &nbsp;longueur du miroir</span>
-  <input type="range" id="ll" min="4" max="90" value="50" step="1" style="accent-color:#3d3d3a;">
-  <span class="val" id="llv" style="color:#3d3d3a">50 cm</span>
-</div>
-<div class="row">
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
   <button class="btn" id="bFan">Faisceau de rayons</button>
-  <button class="btn on" id="bZone">Zone utile</button>
-  <button class="btn" id="bPause">Pause</button>
+  <button class="btn on" id="bZone">Zone utile du miroir</button>
   <button class="btn" id="bReset">Replacer</button>
 </div>
-<div class="row"><span class="hint">Astuce : attrape l'œil ou la bougie et fais-les glisser. Le rayon qui entre dans l'œil semble venir de l'image, derrière le miroir.</span></div>
+<div class="row sl"><span class="pill" style="color:#5b3fc0">d, &nbsp;distance bougie–miroir</span><input type="range" id="dd" min="6" max="55" value="30" step="0.5" style="accent-color:#7F77DD"><span class="val" id="ddv" style="color:#5b3fc0">30 cm</span></div>
+<div class="row sl"><span class="pill">L, &nbsp;longueur du miroir</span><input type="range" id="ll" min="4" max="60" value="50" step="1" style="accent-color:#3d3d3a"><span class="val" id="llv">50 cm</span></div>
+<div class="row"><span class="hint">Fais glisser la bougie, l’œil ou le haut du miroir. Le rayon qui entre dans l’œil semble toujours venir de l’image.</span></div>
 
+<div class="fml" id="fml"><b style="color:#185fa5">i</b> = <b style="color:#0F6E56">r</b> : les deux angles se mesurent depuis la <b>normale</b>, perpendiculaire au miroir. L’<b style="color:#5b3fc0">image virtuelle</b> est le symétrique de l’objet par rapport au miroir : même distance <b style="color:#5b3fc0">d</b>, même taille, droite.</div>
 <div class="info" id="info"></div>
 
 <script>
-(()=>{
-const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');
-const OR='#BA7517',BL='#378ADD',BLD='#185fa5',GR='#1D9E75',GRD='#0F6E56',RD='#E24B4A',RDD='#a32d2d',VI='#7F77DD',INK='#3d3d3a',GY='#9aa0a6',AX='#c8ccd0',MUT='#5b6b7b';
-const FT='600 13px Mulish,system-ui,sans-serif',FN='600 12px Mulish,system-ui,sans-serif';
-const fr=(v,n)=>v.toFixed(n).replace('.',',');
-let W=0,H=0,dpr=1;
-function syncSize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
-  const nW=Math.round(r.width)||600,nH=Math.round(r.height)||400;
-  if(nW!==W||nH!==H||cv.width!==Math.round(nW*dpr)){W=nW;H=nH;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
-  ctx.setTransform(dpr,0,0,dpr,0,0);}
-
-/* ---------- étiquettes : placement sans chevauchement, halo blanc, dessinées en dernier ---------- */
-let LQ=[],OB=[],RC=[];
-const obSeg=(x1,y1,x2,y2,w)=>OB.push([x1,y1,x2,y2,w||1]);
-const obRect=(x,y,w,h)=>RC.push({x0:x,y0:y,x1:x+w,y1:y+h});
-const lab=(t,col,cands,font)=>LQ.push({t,col,cands,font:font||FT});
-function around(x,y,r,n){const c=[];for(const rr of [r,r+14,r+30,r+50])for(let k=0;k<(n||12);k++){const a=k/(n||12)*2*Math.PI,cx=Math.cos(a);
-  c.push([x+cx*rr,y+Math.sin(a)*rr,cx>0.3?'left':cx<-0.3?'right':'center']);}return c;}
-function segBox(s,b){let [x1,y1,x2,y2]=s,t0=0,t1=1;const dx=x2-x1,dy=y2-y1,p=[-dx,dx,-dy,dy],q=[x1-b.x0,b.x1-x1,y1-b.y0,b.y1-y1];
-  for(let i=0;i<4;i++){if(p[i]===0){if(q[i]<0)return false;}else{const r=q[i]/p[i];if(p[i]<0){if(r>t1)return false;if(r>t0)t0=r;}else{if(r<t0)return false;if(r<t1)t1=r;}}}return true;}
-const ovl=(a,b)=>{const ox=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0),oy=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);return ox>0&&oy>0?ox*oy:0;};
-function halo(t,x,y,col,font,al){ctx.font=font||FT;ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.lineJoin='round';
-  ctx.lineWidth=4.5;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(t,x,y);ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.textBaseline='alphabetic';}
-function flush(){const placed=[];
-  for(const L of LQ){ctx.font=L.font;const w=ctx.measureText(L.t).width,h=15;let best=null,bs=Infinity;
-    const c0=L.cands[0],cx0=c0[2]==='left'?c0[0]+w/2:c0[2]==='right'?c0[0]-w/2:c0[0];   // repli : anneau autour de la 1re position
-    for(const rr of [18,34,52,74,100,130])for(let q=0;q<16;q++){const a=q/16*2*Math.PI;L.cands.push([cx0+Math.cos(a)*(rr+w/2),c0[1]+Math.sin(a)*rr,'center']);}
-    L.cands.forEach((c,i)=>{const [x,y,al]=c;const x0=al==='left'?x:al==='right'?x-w:x-w/2;
-      const b={x0:x0-3,x1:x0+w+3,y0:y-h/2-1,y1:y+h/2+1};let s=i*0.5;
-      if(b.x0<2||b.x1>W-2||b.y0<2||b.y1>H-2)s+=1e7;
-      for(const p of placed){const o=ovl(b,p);if(o)s+=1e5+o;}
-      for(const r of RC){const o=ovl(b,r);if(o)s+=2e4+o;}
-      for(const sg of OB)if(segBox(sg,b))s+=80*sg[4];
-      if(s<bs){bs=s;best={b,x0,y,w};}});
-    let {x0,y}=best;x0=Math.max(4,Math.min(W-4-w,x0));y=Math.max(10,Math.min(H-10,y));
-    const b={x0:x0-3,x1:x0+w+3,y0:y-h/2-1,y1:y+h/2+1};placed.push(b);halo(L.t,x0,y,L.col,L.font,'left');}
-  LQ=[];OB=[];RC=[];}
-
-/* ---------- état ---------- */
-const HC=14, BODY=10;            // bougie : 14 cm (corps 10 cm + flamme 4 cm)
-let d=30, L=50, cy=30, eye={x:46,y:64};
-let showFan=false, showZone=true, paused=false, demo=true, tD=0, tP=0, last=0;
-let k=1,Mx=0,Y0=0,front=80,yLo=0,yHi=100;
-const S=(x,y)=>[Mx-x*k,Y0-y*k];
-const Wd=(px,py)=>({x:(Mx-px)/k,y:(Y0-py)/k});
-
-function layout(){Mx=Math.round(W*0.56);k=Math.max(0.6,Math.min((W-Mx-16)/62,(H-24)/100));Y0=H/2+50*k;
-  front=(Mx-14)/k;yLo=(Y0-(H-12))/k;yHi=(Y0-12)/k;clampAll();}
-function clampAll(){
-  cy=Math.max(yLo+8,Math.min(yHi-HC-3,cy));
-  eye.x=Math.max(5,Math.min(front-4,eye.x));eye.y=Math.max(yLo+4,Math.min(yHi-4,eye.y));}
-
-/* ---------- dessin ---------- */
-function line(a,b,col,w,dash,alpha){ctx.save();ctx.globalAlpha=alpha==null?1:alpha;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';
-  ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.restore();}
-function headMid(a,b,col,alpha){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,an=Math.atan2(b[1]-a[1],b[0]-a[0]);
-  ctx.save();ctx.globalAlpha=alpha==null?1:alpha;ctx.translate(mx,my);ctx.rotate(an);ctx.fillStyle=col;
-  ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-5,-4.5);ctx.lineTo(-5,4.5);ctx.closePath();ctx.fill();ctx.restore();}
-function candle(x,y,ghost){ // x,y : base (monde)
-  const [bx,by]=S(x,y),bw=Math.max(7,3.2*k),bh=BODY*k,fh=(HC-BODY)*k;
-  ctx.save();
-  if(ghost){ctx.setLineDash([4,3]);ctx.strokeStyle=VI;ctx.lineWidth=1.6;ctx.fillStyle='rgba(127,119,221,.08)';
-    ctx.beginPath();ctx.rect(bx-bw/2,by-bh,bw,bh);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.moveTo(bx,by-bh-fh);ctx.quadraticCurveTo(bx+bw*0.62,by-bh-fh*0.35,bx,by-bh);ctx.quadraticCurveTo(bx-bw*0.62,by-bh-fh*0.35,bx,by-bh-fh);
-    ctx.fillStyle='rgba(127,119,221,.22)';ctx.fill();ctx.stroke();ctx.restore();return;}
-  ctx.fillStyle='#fbf3e4';ctx.strokeStyle='#b89a6a';ctx.lineWidth=1.6;
-  ctx.beginPath();ctx.roundRect(bx-bw/2,by-bh,bw,bh,2);ctx.fill();ctx.stroke();
-  line([bx,by-bh],[bx,by-bh-3],INK,1.4);
-  const g=ctx.createRadialGradient(bx,by-bh-fh*0.35,1,bx,by-bh-fh*0.4,fh*0.9);
-  g.addColorStop(0,'#fff6c8');g.addColorStop(0.5,'#f4b73a');g.addColorStop(1,'rgba(226,120,40,.0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by-bh-fh*0.4,fh*0.95,0,7);ctx.fill();
-  ctx.fillStyle='#f0a02a';ctx.beginPath();ctx.moveTo(bx,by-bh-fh);ctx.quadraticCurveTo(bx+bw*0.62,by-bh-fh*0.35,bx,by-bh);
-  ctx.quadraticCurveTo(bx-bw*0.62,by-bh-fh*0.35,bx,by-bh-fh);ctx.fill();
-  ctx.restore();}
-function drawEye(E,target,hot){const [ex,ey]=E,an=Math.atan2(target[1]-ey,target[0]-ex);
-  ctx.save();ctx.translate(ex,ey);ctx.rotate(an);
-  ctx.shadowColor='rgba(12,31,46,.2)';ctx.shadowBlur=hot?10:4;
-  ctx.fillStyle='#fff';ctx.strokeStyle=INK;ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(-15,0);ctx.quadraticCurveTo(0,-13,15,0);ctx.quadraticCurveTo(0,13,-15,0);ctx.closePath();ctx.fill();ctx.shadowColor='transparent';ctx.stroke();
-  ctx.fillStyle='#7d8a96';ctx.beginPath();ctx.arc(5,0,5.6,0,7);ctx.fill();ctx.fillStyle='#1d252c';ctx.beginPath();ctx.arc(6.5,0,2.7,0,7);ctx.fill();
-  ctx.restore();}
-function arcAng(c,a0,a1,r,col){ // arc le plus court entre deux directions
-  let da=a1-a0;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
-  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(c[0],c[1],r,a0,a0+da,da<0);ctx.stroke();ctx.restore();return a0+da/2;}
-
-function frame(ts){
-  const dt=Math.min(0.05,(ts-(last||ts))/1000);last=ts;
-  if(!paused){tP+=dt;if(demo){tD+=dt;eye.y=56+24*Math.sin(tD*0.55);eye.x=46+6*Math.sin(tD*0.31);}}
-  syncSize();layout();
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  // espace virtuel derrière le miroir
-  ctx.fillStyle='#f6f6fb';ctx.fillRect(Mx,0,W-Mx,H);
-  const m0=50-L/2,m1=50+L/2;
-  const M0=S(0,m0),M1=S(0,m1);
-  // flamme (objet ponctuel) et image
-  const ty=cy+HC, T=S(d,ty), Ti=S(-d,ty), B=S(d,cy), Bi=S(-d,cy), E=S(eye.x,eye.y);
-  const yI=ty+(eye.y-ty)*d/(d+eye.x), yIB=cy+(eye.y-cy)*d/(d+eye.x);
-  const vis=yI>=m0&&yI<=m1, visB=yIB>=m0&&yIB<=m1;
-  const I=S(0,yI),IB=S(0,yIB);
-  // obstacles pour les étiquettes
-  obSeg(M0[0],M0[1],M1[0],M1[1],3);
-  const bw=Math.max(7,3.2*k);obRect(T[0]-bw/2-4,T[1]-4,bw+8,B[1]-T[1]+8);obRect(Ti[0]-bw/2-4,Ti[1]-4,bw+8,Bi[1]-Ti[1]+8);
-  obRect(E[0]-17,E[1]-15,34,30);
-
-  // faisceau : plusieurs rayons issus de la flamme, tous semblent venir de l'image
-  if(showFan){const N=9;for(let j=0;j<N;j++){const yj=m0+(j+0.5)/N*L,Ij=S(0,yj);
-      const ux=d,uy=yj-ty,n=Math.hypot(ux,uy),far=[Ij[0]-ux/n*3000,Ij[1]-uy/n*3000];
-      line(T,Ij,OR,1.3,null,0.4);line(Ij,far,OR,1.3,null,0.4);headMid(T,Ij,OR,0.45);
-      line(Ij,Ti,VI,1.1,[3,4],0.55);}}
-  // zone utile : rayon venant du pied de la bougie
-  if(showZone){
-    line(B,IB,OR,1.5,null,visB?0.55:0.25);line(IB,E,OR,1.5,null,visB?0.55:0.25);line(IB,Bi,VI,1.2,[4,4],visB?0.6:0.3);
-    obSeg(B[0],B[1],IB[0],IB[1],0.6);obSeg(IB[0],IB[1],E[0],E[1],0.6);
+(function(){
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
 }
-  // normale au point d'incidence (seulement si le rayon touche vraiment le miroir)
-  const nL=Math.min(Mx-8,Math.max(70,Math.min(d,eye.x)*k*0.85));
-  const Nf=[Mx-nL,I[1]],Nb=[Mx+Math.min(46,(W-Mx)*0.3),I[1]];
-  if(vis){line(Nb,Nf,GY,1.4,[6,5]);obSeg(Nb[0],Nb[1],Nf[0],Nf[1],1.2);}
-  else{const Me=yI>m1?M1:M0;line(Me,I,INK,1.2,[2,4],0.6);}
-  // rayon principal flamme → miroir → œil
-  const rc=vis?OR:RD,ra=vis?1:0.45,rd=vis?null:[7,6];
-  line(T,I,rc,2.6,rd,ra);line(I,E,rc,2.6,rd,ra);headMid(T,I,rc,ra);headMid(I,E,rc,ra);
-  line(I,Ti,VI,1.8,[6,5],vis?1:0.4);
-  obSeg(T[0],T[1],I[0],I[1],2);obSeg(I[0],I[1],E[0],E[1],2);obSeg(I[0],I[1],Ti[0],Ti[1],1.5);
-  // impulsions lumineuses le long du rayon
-  if(vis){const l1=Math.hypot(I[0]-T[0],I[1]-T[1]),l2=Math.hypot(E[0]-I[0],E[1]-I[1]),Lt=l1+l2;
-    for(let q=0;q<4;q++){const s=((tP*150+q*Lt/4)%Lt);const p=s<l1?[T[0]+(I[0]-T[0])*s/l1,T[1]+(I[1]-T[1])*s/l1]:[I[0]+(E[0]-I[0])*(s-l1)/l2,I[1]+(E[1]-I[1])*(s-l1)/l2];
-      const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],7);g.addColorStop(0,'rgba(255,214,120,1)');g.addColorStop(1,'rgba(255,214,120,0)');
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill();}}
-  // miroir (face réfléchissante à gauche, dos hachuré à droite)
-  ctx.save();ctx.strokeStyle=AX;ctx.lineWidth=1;
-  for(let y=M1[1]+2;y<M0[1];y+=7){ctx.beginPath();ctx.moveTo(Mx+2,y);ctx.lineTo(Mx+9,y+6);ctx.stroke();}
-  ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(Mx,M1[1]);ctx.lineTo(Mx,M0[1]);ctx.stroke();ctx.restore();
-  if(showZone){const za=Math.max(m0,Math.min(yI,yIB)),zb=Math.min(m1,Math.max(yI,yIB));
-    if(zb>za){const A=S(0,za),Bz=S(0,zb);ctx.save();ctx.strokeStyle=RD;ctx.lineWidth=5;ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(A[0]-4,A[1]);ctx.lineTo(Bz[0]-4,Bz[1]);ctx.stroke();ctx.restore();}}
-  // cotes d : objet–miroir et miroir–image
-  const yd=Math.max(yLo+2.5,cy-4),D0=S(d,yd),D1=S(0,yd),D2=S(-d,yd);
-  ctx.save();ctx.strokeStyle=VI;ctx.lineWidth=1.4;
-  for(const [a,b] of [[D0,D1],[D1,D2]]){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
-    for(const p of [a,b]){ctx.beginPath();ctx.moveTo(p[0],p[1]-5);ctx.lineTo(p[0],p[1]+5);ctx.stroke();}}
-  ctx.setLineDash([2,3]);ctx.globalAlpha=0.6;ctx.beginPath();ctx.moveTo(D0[0],D0[1]);ctx.lineTo(B[0],B[1]);ctx.moveTo(D2[0],D2[1]);ctx.lineTo(Bi[0],Bi[1]);ctx.stroke();ctx.restore();
-  obSeg(D0[0],D0[1],D2[0],D2[1],1);
-  // objets
-  candle(-d,cy,true);candle(d,cy,false);
-  drawEye(E,vis?I:S(0,50),dragging==='eye'||hover==='eye');
-  // angles i et r
-  const aN=Math.PI, aI=Math.atan2(T[1]-I[1],T[0]-I[0]), aR=Math.atan2(E[1]-I[1],E[0]-I[0]);
-  const iDeg=Math.atan2(Math.abs(ty-yI),d)*180/Math.PI;
-  if(vis){const rA=Math.min(38,Math.max(22,nL*0.3));
-    const bi=arcAng(I,aN,aI,rA,BL),br=arcAng(I,aN,aR,rA+6,GR);
-    const cand=(b,r0,sideSign)=>{const c=[];for(const rr of [r0+16,r0+30,r0+46,r0+66,r0+90])for(const off of [0,0.18,-0.18,0.35]){const a=b+off;const cx=Math.cos(a);
-      c.push([I[0]+cx*rr,I[1]+Math.sin(a)*rr,cx>0.3?'left':cx<-0.3?'right':'center']);}
-      for(const rr of [40,70,100])c.push([I[0]-rr,I[1]+sideSign*22,'right']);return c;};
-    lab('i = '+fr(iDeg,1)+'°',BLD,cand(bi,rA,Math.sign(T[1]-I[1])||-1));
-    lab('r = '+fr(iDeg,1)+'°',GRD,cand(br,rA+6,Math.sign(E[1]-I[1])||1));
-  }
-  // étiquettes
-  if(vis)lab('normale',MUT,[[Nf[0]-6,Nf[1],'right'],[Nf[0]+2,Nf[1]-12,'left'],[Nf[0]+2,Nf[1]+12,'left'],[Nf[0]-6,Nf[1]-14,'right'],[Nf[0]-6,Nf[1]+14,'right'],[Nb[0]+6,Nb[1],'left'],[Nb[0]+4,Nb[1]-12,'left'],[Nb[0]+4,Nb[1]+12,'left']]);
-  else lab('il faudrait un miroir jusqu\'ici',INK,around(I[0],I[1],12,12));
-  lab('objet',INK,around(T[0],(T[1]+B[1])/2,bw/2+10,8));
-  lab('image virtuelle',VI,around(Ti[0],(Ti[1]+Bi[1])/2,bw/2+10,8));
-  const dl=(W<520?'':'d = ')+fr(d,d%1?1:0)+' cm';
-  lab(dl,VI,[[(D0[0]+D1[0])/2,D0[1]+12,'center'],[(D0[0]+D1[0])/2,D0[1]-12,'center'],[D1[0]-6,D0[1]+12,'right'],[D0[0]+6,D0[1]+12,'left'],[D0[0]-6,D0[1],'right']]);
-  lab(dl,VI,[[(D1[0]+D2[0])/2,D2[1]+12,'center'],[(D1[0]+D2[0])/2,D2[1]-12,'center'],[D1[0]+6,D2[1]+12,'left'],[D2[0]-6,D2[1]+12,'right'],[D2[0]+6,D2[1],'left']]);
-  lab('miroir',INK,[[Mx+8,M1[1]-10,'left'],[Mx-8,M1[1]-10,'right'],[Mx+8,M0[1]+12,'left'],[Mx-8,M0[1]+12,'right'],[Mx+14,M1[1]+12,'left']]);
-  const zl=Math.abs(yI-yIB);
-  if(showZone&&(vis||visB))lab((W<520?'':'zone utile ')+fr(zl,1)+' cm',RDD,[[Mx+12,(I[1]+IB[1])/2,'left'],[Mx-12,(I[1]+IB[1])/2,'right'],[Mx+12,Math.min(I[1],IB[1])-12,'left'],[Mx+12,Math.max(I[1],IB[1])+12,'left'],[Mx-12,Math.min(I[1],IB[1])-14,'right'],[Mx-12,Math.max(I[1],IB[1])+14,'right']]);
-  if(!vis)lab('flamme invisible',RDD,around(E[0],E[1],24,12));
-  lab('derrière le miroir',MUT,[[W-8,14,'right'],[W-8,H-14,'right'],[Mx+8,14,'left']]);
-  flush();
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const HC=14,BODY=10,BAN=18.6,YT=83,RAIL=28,DUR=27;          // bougie de 14 cm (cire 10 + flamme 4) ; hauteurs en cm, dessus du banc
+const DEF={d:30,L:50,cy:26,ex:40,ey:74};
+let s=Object.assign({},DEF),fan=false,zone=true,clock=0,G={},V={k:0},drag=null;
+/* sh : ce que la démonstration a déjà dévoilé (0 → 1) */
+const FULL={r1:1,r2:1,i:1,r:1,fan:0,pro:1,img:1,dim:1,zone:1,eye:1,gl:1};let sh=Object.assign({},FULL);
+design=w=>w<440?540:620;
+const am=()=>C.dk?'#ffb93f':'#d07a05',vi=()=>C.violet;
+/* optique : point d'incidence = droite œil–image coupée par le miroir */
+function opt(v){const yf=v.cy+HC,f=v.d/(v.d+v.ex),yI=yf+(v.ey-yf)*f,yB=v.cy+(v.ey-v.cy)*f,m0=50-v.L/2,m1=50+v.L/2;
+  return{yf,yI,yB,m0,m1,vis:yI>=m0&&yI<=m1,part:Math.max(m0,Math.min(yI,yB))<Math.min(m1,Math.max(yI,yB)),visB:yB>=m0&&yB<=m1,i:Math.atan2(Math.abs(yf-yI),v.d)/DEG,z:HC*v.ex/(v.d+v.ex)};}
+const cm=v=>fz(v,1)+' cm';
 
-  // lectures
-  const info='objet : d = '+fr(d,1)+' cm devant le miroir &nbsp;|&nbsp; <b style="color:'+VI+'">image : '+fr(d,1)+' cm derrière</b> &nbsp;|&nbsp; '+
-    (vis?'<b style="color:'+BLD+'">i = '+fr(iDeg,1)+'°</b> = <b style="color:'+GRD+'">r = '+fr(iDeg,1)+'°</b>':'<b style="color:'+RDD+'">l\'œil ne voit pas la flamme : le point d\'incidence tomberait à '+fr(Math.abs(yI-50)-L/2,1)+' cm au-delà du bord du miroir</b>')+
-    ' &nbsp;|&nbsp; <b style="color:'+RDD+'">zone utile = '+HC+' cm × '+fr(eye.x,0)+'/('+fr(d,0)+' + '+fr(eye.x,0)+') = '+fr(zl,1)+' cm</b>'+
-    (vis&&visB?' (bougie vue en entier)':vis||visB?' (bougie vue en partie)':'');
-  if(info!==lastInfo){$('info').innerHTML=info;lastInfo=info;}
-  requestAnimationFrame(frame);
-}
-let lastInfo='';
+/* ---------- objets ---------- */
+function flame(x,y,h,ghost){const w=h*.3,f=Math.sin(clock*9)*.05+Math.sin(clock*15.7)*.03,tx=x+f*h*.9,ty=y-h*(1+f*.4);
+  const sh_=(k)=>{ctx.beginPath();ctx.moveTo(x+(tx-x)*k,y-(y-ty)*k);ctx.bezierCurveTo(x+w*.5*k,y-h*.62*k,x+w*1.25*k,y-h*.2*k,x,y+h*.03);ctx.bezierCurveTo(x-w*1.25*k,y-h*.2*k,x-w*.5*k,y-h*.62*k,x+(tx-x)*k,y-(y-ty)*k);ctx.closePath();};
+  if(!ghost){ctx.fillStyle=rad(x,y-h*.5,0,h*2.6,[[0,C.dk?'rgba(255,190,80,.42)':'rgba(255,196,84,.42)'],[.4,'rgba(255,196,84,.14)'],[1,'rgba(255,196,84,0)']]);ctx.beginPath();ctx.arc(x,y-h*.5,h*2.6,0,TAU);ctx.fill();}
+  sh_(1);ctx.fillStyle=lin(0,y,0,ty,[[0,'#f08a1d'],[.45,'#ffc23d'],[1,'#f28a1a']]);ctx.fill();sh_(.62);ctx.fillStyle=lin(0,y,0,y-h*.62,[[0,'#ffe9a8'],[1,'#fff7d8']]);ctx.fill();}
+function anneau(x,y,r,col){ctx.save();ctx.strokeStyle=rgba(col,.55);ctx.lineWidth=1.8;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.restore();if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+10*u,0,TAU);ctx.stroke();}}
+function candle(x,ghost,al){const k=V.k,p=S(x,s.cy),bx=p[0],by=p[1],w=Math.max(11,3.6*k),bh=BODY*k,yt=by-bh,yb=S(0,BAN)[1];
+  ctx.save();ctx.globalAlpha=al*(ghost?.5:1);
+  /* support : embase, tige, coupelle */
+  shadow(bx,yb+2,w*1.25,4,.3);ctx.fillStyle=lin(bx-w,0,bx+w,0,[[0,C.metal1],[.35,C.metal0],[1,C.metal1]]);ctx.strokeStyle=C.dk?'#8596b3':'#8f9bab';ctx.lineWidth=1;
+  if(yb-by>5){rr(bx-2.6,by+2,5.2,yb-by-4,1);ctx.fill();ctx.stroke();}rr(bx-w*.95,yb-5,w*1.9,5,2);ctx.fill();ctx.stroke();rr(bx-w*.82,by-1,w*1.64,5,2.5);ctx.fill();ctx.stroke();
+  /* cire */
+  rr(bx-w/2,yt,w,bh,3);ctx.fillStyle=lin(bx-w/2,0,bx+w/2,0,[[0,'#d8c7a4'],[.28,'#fffaf0'],[.6,'#f4e8cf'],[1,'#c9b48a']]);ctx.fill();ctx.strokeStyle='#b89a6a';ctx.stroke();
+  ctx.fillStyle='#fff3d2';ctx.beginPath();ctx.ellipse(bx,yt+1,w/2-1,2.6,0,0,TAU);ctx.fill();ctx.fillStyle='#f7ecd4';ctx.beginPath();ctx.moveTo(bx+w*.18,yt+1);ctx.quadraticCurveTo(bx+w*.2,yt+bh*.34,bx+w*.3,yt+bh*.34);ctx.quadraticCurveTo(bx+w*.42,yt+bh*.34,bx+w*.44,yt+1);ctx.fill();
+  line([[bx,yt+1],[bx,yt-3]],'#4a3b28',1.8);flame(bx,yt-1.5,(HC-BODY)*k-1,ghost);ctx.restore();
+  if(ghost){ctx.save();ctx.globalAlpha=al;ctx.strokeStyle=vi();ctx.lineWidth=1.6;ctx.setLineDash([5,4]);rr(bx-w/2-3,by-HC*k-3,w+6,HC*k+5,5);ctx.stroke();ctx.restore();}}
+function eye(x,y,tx,ty,hot){const a=Math.atan2(ty-y,tx-x),r=hot;ctx.save();ctx.translate(x,y);ctx.rotate(a);if(Math.cos(a)<0)ctx.scale(1,-1);
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.25)';ctx.shadowBlur=6*ZOOM;ctx.fillStyle=rad(r*.2,-r*.3,r*.1,r*1.2,[[0,'#ffffff'],[.7,'#f1f4f8'],[1,'#c6cfdb']]);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.restore();
+  /* iris et pupille vus de côté, cornée bombée, paupières */
+  ctx.save();ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.clip();ctx.fillStyle=lin(0,-r*.55,0,r*.55,[[0,'#2f6a86'],[.5,'#6fb0c6'],[1,'#2f6a86']]);ctx.beginPath();ctx.ellipse(r*.82,0,r*.2,r*.52,0,0,TAU);ctx.fill();ctx.fillStyle='#10202e';ctx.beginPath();ctx.ellipse(r*.9,0,r*.13,r*.25,0,0,TAU);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(150,195,220,.35)';ctx.strokeStyle='rgba(70,110,140,.8)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(r*.84,-r*.54);ctx.quadraticCurveTo(r*1.42,0,r*.84,r*.54);ctx.fill();ctx.stroke();
+  ctx.strokeStyle=C.dk?'#dbe5f4':'#3a4658';ctx.lineWidth=2.6;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,r+1.5,-Math.PI*.9,-.62);ctx.stroke();ctx.beginPath();ctx.arc(0,0,r+1.5,.66,Math.PI*.8);ctx.stroke();ctx.lineWidth=1.8;[[-.66,.3],[-.86,.34],[-1.1,.32]].forEach(q=>{const c=Math.cos(q[0]),z=Math.sin(q[0]);ctx.beginPath();ctx.moveTo(c*(r+1.5),z*(r+1.5));ctx.lineTo(c*(r+1.5+r*q[1])+2,z*(r+1.5+r*q[1]));ctx.stroke();});ctx.restore();}
+/* banc gradué : la même graduation part du miroir des deux côtés */
+function bench(B){const y=S(0,BAN)[1],yb=B.y+B.h;ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();
+  ctx.fillStyle=lin(0,y,0,yb,C.dk?[[0,'#4a5a74'],[.18,'#33435c'],[1,'#25334a']]:[[0,'#fbfcfe'],[.14,'#dde3eb'],[1,'#c6ced9']]);ctx.fillRect(B.x,y,B.w,yb-y);ctx.fillStyle=C.dk?'rgba(255,255,255,.25)':'rgba(255,255,255,.9)';ctx.fillRect(B.x,y,B.w,1.5);ctx.strokeStyle=C.dk?'#9fb2d0':'#5c6a7d';ctx.lineWidth=1;ctx.beginPath();
+  const n0=Math.floor((G.Mx-B.x)/V.k),n1=Math.floor((B.x+B.w-G.Mx)/V.k),st=V.k<2.6?10:5;for(let i=-n1;i<=n0;i++){if(V.k<4&&i%st)continue;const x=Math.round(G.Mx-i*V.k)+.5,L=i%10===0?9:i%5===0?7:4;ctx.moveTo(x,y+2);ctx.lineTo(x,y+2+L);}ctx.stroke();
+  for(let i=-Math.floor(n1/10)*10;i<=n0;i+=V.k<2.6?20:10){const x=G.Mx-i*V.k;if(i&&x>B.x+16&&x<B.x+B.w-16)T(fr(Math.abs(i)),x,y+19,{s:12,w:700,c:C.dk?'#c9d6ea':'#4a5768'});}ctx.restore();}
+function mirror(B,O){const x=G.Mx,y1=S(0,O.m1)[1],y0=S(0,O.m0)[1],yb=S(0,BAN)[1],kz=sh.zone*(zone&&demo.on?1:0);ctx.save();shadow(x+6,yb+2,20,4,.3);
+  ctx.fillStyle=lin(x-12,0,x+20,0,[[0,C.metal1],[.4,C.metal0],[1,C.metal1]]);ctx.strokeStyle=C.dk?'#8596b3':'#8f9bab';ctx.lineWidth=1;if(yb-y0>6){rr(x+2,y0,6,yb-y0-4,1);ctx.fill();ctx.stroke();}rr(x-11,yb-5,32,5,2);ctx.fill();ctx.stroke();
+  ctx.globalAlpha=1-.72*kz;
+  /* dos peint hachuré, puis lame de verre argentée */
+  ctx.save();rr(x+1,y1,10,y0-y1,2);ctx.fillStyle=C.dk?'#4a5b76':'#8d99a9';ctx.fill();ctx.clip();ctx.strokeStyle=C.dk?'#26344b':'#5c6a7d';ctx.lineWidth=1.4;ctx.beginPath();for(let y=y1-12;y<y0+12;y+=7){ctx.moveTo(x+1,y+10);ctx.lineTo(x+12,y);}ctx.stroke();ctx.restore();
+  ctx.fillStyle=lin(x-5,0,x+2,0,[[0,'#dff1fb'],[.45,'#ffffff'],[1,'#9db8c9']]);ctx.strokeStyle=C.dk?'#dcecff':'#47586c';ctx.lineWidth=1.2;rr(x-4,y1,6,y0-y1,2);ctx.fill();ctx.stroke();ctx.restore();}
 
-/* ---------- interactions ---------- */
-let dragging=null,hover=null,grab={x:0,y:0};
-function pt(e){const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
-function hit(p){const E=S(eye.x,eye.y);if(Math.hypot(p.x-E[0],p.y-E[1])<26)return 'eye';
-  const T=S(d,cy+HC),B=S(d,cy),hw=Math.max(16,2.2*k);if(Math.abs(p.x-T[0])<hw&&p.y>T[1]-14&&p.y<B[1]+12)return 'candle';return null;}
-cv.addEventListener('pointerdown',e=>{const p=pt(e),h=hit(p);if(!h)return;dragging=h;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';
-  const w=Wd(p.x,p.y);if(h==='eye'){demo=false;grab={x:w.x-eye.x,y:w.y-eye.y};}else grab={x:w.x-d,y:w.y-cy};e.preventDefault();});
-cv.addEventListener('pointermove',e=>{const p=pt(e);
-  if(dragging){const w=Wd(p.x,p.y);
-    if(dragging==='eye'){eye.x=w.x-grab.x;eye.y=w.y-grab.y;}
-    else{setD(Math.round((w.x-grab.x)*2)/2);cy=w.y-grab.y;}
-    clampAll();}
-  else{hover=hit(p);cv.style.cursor=hover?'grab':'default';}});
-const rel=()=>{if(dragging){dragging=null;cv.style.cursor='grab';}};
-cv.addEventListener('pointerup',rel);cv.addEventListener('pointercancel',rel);
-function setD(v){d=Math.max(6,Math.min(55,v));$('dd').value=d;$('ddv').textContent=fr(d,1)+' cm';}
-$('dd').addEventListener('input',e=>setD(+e.target.value));
-$('ll').addEventListener('input',e=>{L=+e.target.value;$('llv').textContent=L+' cm';});
-$('bFan').onclick=e=>{showFan=!showFan;e.target.classList.toggle('on',showFan);};
-$('bZone').onclick=e=>{showZone=!showZone;e.target.classList.toggle('on',showZone);};
-$('bPause').onclick=e=>{paused=!paused;e.target.classList.toggle('on',paused);e.target.textContent=paused?'Reprendre':'Pause';};
-$('bReset').onclick=()=>{setD(30);L=50;$('ll').value=50;$('llv').textContent='50 cm';cy=30;eye={x:46,y:64};demo=true;tD=0;};
-window.__m={get s(){return {d,L,cy,eye,demo}},set(o){Object.assign(eye,o.eye||{});if(o.d!=null)setD(o.d);if(o.L!=null){L=o.L;}if(o.cy!=null)cy=o.cy;if(o.demo!=null)demo=o.demo;}};
-requestAnimationFrame(frame);
+const S=(x,y)=>[G.Mx-x*V.k,G.Yb-(y-BAN)*V.k];
+function cadre(B){const mob=W<440,a=demo.on?DEF.ex+(mob?6:7):Math.max(s.d+5,s.ex+(mob?6:7)),b=(demo.on?DEF.d:s.d)+(mob?9:10),k=Math.min((B.w-6)/(a+b),(B.h-RAIL-4)/(YT-BAN)),mx=B.x+(B.w-(a+b)*k)/2+a*k;
+  if(!V.k||V.W!==W||V.h!==B.h){V={k,mx,W,h:B.h};}else if(!drag){V.k+=(k-V.k)*.12;V.mx+=(mx-V.mx)*.12;}G.Mx=V.mx;G.Yb=B.y+B.h-RAIL;}
+/* trait dévoilé sur une fraction u de sa longueur */
+const part=(a,b,u)=>[a,[lerp(a[0],b[0],u),lerp(a[1],b[1],u)]];
+function ray(a,b,u,col,w,dash,al){if(u<=0)return;ctx.save();ctx.globalAlpha=al==null?1:al;line(part(a,b,u),col,w,dash);ctx.restore();}
+function head1(a,b,f,col,al){const x=lerp(a[0],b[0],f),y=lerp(a[1],b[1],f),q=Math.atan2(b[1]-a[1],b[0]-a[0]);if(Math.hypot(b[0]-a[0],b[1]-a[1])<34)return;ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.rotate(q);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-6,-6);ctx.lineTo(-3,0);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.restore();}
+
+function scene(B,O){
+  const mob=W<440;cadre(B);const k=V.k,Mx=G.Mx,A=am(),F=S(s.d,O.yf),I=S(0,O.yI),E=S(s.ex,s.ey),Fi=S(-s.d,O.yf),bB=S(s.d,s.cy),bI=S(0,O.yB),bi=S(-s.d,s.cy),r=mob?15:20,an=Math.atan2(I[1]-E[1],I[0]-E[0]),E1=[E[0]+Math.cos(an)*r*1.2,E[1]+Math.sin(an)*r*1.2];
+  G.F=F;G.E=E;G.B=bB;G.top=S(0,O.m1);
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();
+  ctx.fillStyle=lin(Mx,0,B.x+B.w,0,[[0,rgba(C.violet,C.dk?.2:.13)],[1,rgba(C.violet,C.dk?.07:.04)]]);ctx.fillRect(Mx,B.y,B.x+B.w-Mx,B.h);ctx.restore();
+  bench(B);mirror(B,O);ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();
+  /* image, puis faisceau */
+  if(sh.img>0)candle(-s.d,true,sh.img);
+  ctx.beginPath();ctx.rect(B.x,B.y,B.w,G.Yb-B.y);ctx.clip();const fu=demo.on?sh.fan:fan?1:0;if(fu>0){const N=mob?5:7;for(let j=0;j<N;j++){const yj=lerp(O.m0+1.5,O.m1-1.5,(j+.5)/N),J=S(0,yj),ux=J[0]-Fi[0],uy=J[1]-Fi[1],q=B.w*1.6/Math.hypot(ux,uy),far=[J[0]+ux*q,J[1]+uy*q],al=demo.on?.55*(1-.99*ease(seg(demo.t,12.6,13.2))):.5;
+    ray(F,J,seg(fu,0,.3),A,1.7,null,al);ray(J,far,seg(fu,.3,.6),A,1.7,null,al);ray(J,Fi,seg(fu,.55,1),vi(),1.5,[5,5],al+.1);}}
+  ctx.restore();candle(s.d,false,1);ctx.save();ctx.beginPath();ctx.rect(B.x+1,B.y+1,B.w-2,G.Yb-B.y-1);ctx.clip();
+  /* rayon du pied de la bougie et zone utile */
+  const zo=demo.on?sh.zone:zone?1:0;if(zo>0&&O.part){ray(bB,bI,zo,A,1.8,null,O.visB?.6:.25);ray(bI,E1,zo,A,1.8,null,O.visB?.6:.25);ray(bI,bi,zo,vi(),1.3,[4,5],O.visB?.5:.25);
+    const a=Math.max(O.m0,Math.min(O.yI,O.yB)),b=Math.min(O.m1,Math.max(O.yI,O.yB));if(b>a){const y0=S(0,a)[1],y1=S(0,b)[1];ctx.save();ctx.globalAlpha=zo;ctx.fillStyle=C.red;rr(Mx-5,y1,7,y0-y1,2);ctx.fill();ctx.restore();LAB.seg(Mx,y0,Mx,y1,2);
+      const t=(mob?'':'zone utile ')+fr(O.vis&&O.visB?O.z:b-a,1)+' cm',ym=(y0+y1)/2;if(zo>.8)LAB.put('z',t,[[Mx+18,ym,'left'],[Mx+18,y1+4,'left'],[Mx+18,y0-4,'left'],[Mx+18,y0+14,'left'],[Mx+18,y1-14,'left'],[Mx-14,ym,'right']],{c:C.red,s:mob?13:15});}}
+  /* normale, rayon principal, prolongement */
+  const nl=Math.min(Mx-B.x-14,Math.max(64,s.d*k*.8));
+  if(O.vis){if(sh.gl>0){ctx.save();ctx.globalAlpha=sh.gl;line([[Mx-nl,I[1]],[Mx+(mob?22:34),I[1]]],C.mut,1.6,[7,5]);ctx.restore();LAB.seg(Mx-nl,I[1],Mx+34,I[1],.8);}
+    if(sh.pro>0){ray(I,Fi,sh.pro,vi(),2.2,[7,5]);LAB.seg(I[0],I[1],Fi[0],Fi[1],1.2);}
+    ray(F,I,sh.r1,A,3.4);ray(I,E1,sh.r2,A,3.4);if(sh.r1>=.6)head1(F,I,.55,A,1);if(sh.r2>=.6)head1(I,E1,.52,A,1);LAB.seg(F[0],F[1],I[0],I[1],2);LAB.seg(I[0],I[1],E[0],E[1],2);
+    /* lumière qui court le long du rayon */
+    const l1=Math.hypot(I[0]-F[0],I[1]-F[1]),l2=Math.hypot(E1[0]-I[0],E1[1]-I[1]),lt=l1+l2,got=l1*sh.r1+l2*sh.r2,dot=x=>{const p=x<l1?[lerp(F[0],I[0],x/l1),lerp(F[1],I[1],x/l1)]:[lerp(I[0],E1[0],(x-l1)/l2),lerp(I[1],E1[1],(x-l1)/l2)];ctx.fillStyle=rad(p[0],p[1],0,9,[[0,'rgba(255,244,200,1)'],[.35,'rgba(255,205,90,.9)'],[1,'rgba(255,190,60,0)']]);ctx.beginPath();ctx.arc(p[0],p[1],9,0,TAU);ctx.fill();};
+    if(sh.r2<1&&got>0)dot(got);else if(sh.r2>=1)for(let q=0;q<4;q++)dot((clock*110+q*lt/4)%lt);
+    const a0=Math.PI,ai=Math.atan2(-(F[1]-I[1]),F[0]-I[0]),ar=Math.atan2(-(E[1]-I[1]),E[0]-I[0]),wr=x=>x<0?x+TAU:x,R1=mob?34:50,R2=mob?42:60,t=fr(O.i,1)+'°',put=(key,txt,a,b,R,col,al,sd)=>{if(al<=0)return;ctx.save();ctx.globalAlpha=al;arc(I[0],I[1],R,a,b,col,rgba(col,.14),2.6);ctx.restore();if(al<.7)return;const m=(a+b)/2,c=[];[R+16,R+30,R+46,R+64].forEach(q=>[0,.12,-.12].forEach(o=>c.push([I[0]+Math.cos(m+o)*q,I[1]-Math.sin(m+o)*q,'right'])));[34,52,76,100].forEach(q=>c.push([I[0]-q,I[1]+sd*(18+q*.18),'right'],[I[0]-q,I[1]+sd*(34+q*.18),'right']));LAB.arc(I[0],I[1],R,a,b);LAB.put(key,txt,c,{c:col,s:mob?15:18});};
+    put('i','i = '+t,a0,wr(ai),R1,C.blue,sh.i,Math.sign(F[1]-I[1])||1);put('r','r = '+t,a0,wr(ar),R2,C.green,sh.r,Math.sign(E[1]-I[1])||-1);
+    if(sh.gl>.7)LAB.put('n','normale',[[Mx-nl+2,I[1]-11,'left'],[Mx-nl+2,I[1]+11,'left'],[Mx+40,I[1],'left'],[Mx+18,I[1]-13,'left'],[Mx+18,I[1]+14,'left']],{c:C.mut,s:13,w:700});}
+  else{const Me=O.yI>O.m1?S(0,O.m1):S(0,O.m0);line([Me,I],C.red,2,[3,5]);line([F,I],C.red,2.2,[8,7]);line([I,E1],C.red,2.2,[8,7]);ray(I,Fi,1,vi(),1.4,[4,6],.45);LAB.seg(F[0],F[1],I[0],I[1],1.5);LAB.seg(I[0],I[1],E[0],E[1],1.5);ctx.fillStyle=C.red;ctx.beginPath();ctx.arc(I[0],I[1],4.5,0,TAU);ctx.fill();
+    LAB.put('no',mob?'hors du miroir':'le miroir s’arrête avant',[[Mx+18,I[1],'left'],[Mx+18,I[1]-16,'left'],[Mx+18,I[1]+16,'left']],{c:C.red,s:14});}
+  ctx.restore();eye(E[0],E[1],O.vis?I[0]:Mx,O.vis?I[1]:S(0,50)[1],r);
+  /* cotes */
+  const yd=S(0,BAN)[1]-(mob?9:12),hw=Math.max(11,3.6*k)*.95+4;if(sh.dim>0){ctx.save();ctx.globalAlpha=sh.dim;const a=F[0]+hw,b=Fi[0]-hw;if(Mx-a>40){arrow(Mx-14,yd,a,yd,vi(),1.8,8);arrow(a,yd,Mx-14,yd,vi(),1.8,8);arrow(Mx+24,yd,b,yd,vi(),1.8,8);arrow(b,yd,Mx+24,yd,vi(),1.8,8);LAB.seg(a,yd,Mx,yd);LAB.seg(Mx,yd,b,yd);}ctx.restore();}
+  if(sh.dim>.7){const z=mob?14:16,gp=s.d*k-hw-10,tl=(mob?'':'d = ')+cm(s.d),t=tw(tl,z,800)<gp?tl:cm(s.d),ok=tw(t,z,800)<gp;LAB.put('d1',t,ok?[[(F[0]+hw+Mx)/2-4,yd-13,'center']]:[[F[0]-hw,yd,'right']],{c:vi(),s:z});LAB.put('d2',t,ok?[[(Fi[0]-hw+Mx)/2+8,yd-13,'center']]:[[Fi[0]+hw,yd,'left']],{c:vi(),s:z});}
+  LAB.block(F[0]-hw/2-4,F[1]-4,F[0]+hw/2+4,bB[1]+6);LAB.block(E[0]-r-10,E[1]-r-10,E[0]+r+10,E[1]+r+10);if(sh.img>.1)LAB.block(Fi[0]-hw/2-5,Fi[1]-5,Fi[0]+hw/2+5,bi[1]+6);LAB.block(Mx-5,S(0,O.m1)[1],Mx+13,S(0,O.m0)[1]);
+  LAB.put('o','objet',[[F[0],F[1]-16,'center'],[F[0]-hw,(F[1]+bB[1])/2,'right'],[F[0]+hw,(F[1]+bB[1])/2,'left']],{c:C.ink,s:mob?13:15});
+  if(sh.img>.7)LAB.put('im',mob?'image':'image virtuelle',[[Fi[0],Fi[1]-18,'center'],[Fi[0],Fi[1]-34,'center'],[Fi[0]+hw,(Fi[1]+bi[1])/2,'left']],{c:vi(),s:mob?13:15});
+  T('derrière le miroir',B.x+B.w-13,B.y+17,{s:mob?12:13,w:700,c:C.mut,a:'right'});
+  grip(F[0],bB[1]+2,C.orange,7);anneau(E[0],E[1],r+9,C.blue);if(!demo.on)grip(Mx-1,G.top[1]-2,C.ink,6.5);
+  G.r=r;G.box=B;}
+
+/* ce que voit l'œil : la fenêtre du miroir, 20 cm de haut, à la bonne taille apparente */
+function vue(x,y,w,h,O){ctx.save();rr(x,y,w,h,8);ctx.clip();ctx.fillStyle=C.dk?'#2a394f':'#d9dfe7';ctx.fillRect(x,y,w,h);const k=h/17,ym=(O.yI+O.yB)/2,Y=v=>y+h/2-(v-ym)*k,a=Y(O.m1),b=Y(O.m0);
+  const X=x+5,w1=w-10,top=Math.max(a,y-20),bot=Math.min(b,y+h+20);if(bot>top){rr(X,top,w1,bot-top,3);ctx.fillStyle=lin(x,y,x+w,y+h,C.dk?[[0,'#1c2b42'],[.5,'#324763'],[1,'#18253a']]:[[0,'#eef6fb'],[.5,'#ffffff'],[1,'#d8e8f2']]);ctx.fill();ctx.strokeStyle=C.dk?'#9fb6d4':'#7a8a9c';ctx.lineWidth=2;ctx.stroke();
+    if(sh.eye>0){ctx.save();ctx.globalAlpha=sh.eye;ctx.beginPath();ctx.rect(X+1,top,w1-2,bot-top);ctx.clip();const z=O.z*k,f=z/HC,cx=x+w/2,yb=Y(O.yB),cw=3.6*f;rr(cx-cw/2,yb-BODY*f,cw,BODY*f,2);ctx.fillStyle=lin(cx-cw/2,0,cx+cw/2,0,[[0,'#d8c7a4'],[.3,'#fffaf0'],[1,'#c9b48a']]);ctx.fill();ctx.strokeStyle='#b89a6a';ctx.lineWidth=1;ctx.stroke();flame(cx,yb-BODY*f-1,4*f,false);ctx.fillStyle=lin(cx-cw,0,cx+cw,0,[[0,C.metal1],[.4,C.metal0],[1,C.metal1]]);rr(cx-cw*.85,yb,cw*1.7,Math.max(3,f*.9),1.5);ctx.fill();ctx.fillRect(cx-1.5,yb+3,3,h);ctx.restore();}}
+  ctx.restore();rr(x,y,w,h,8);ctx.strokeStyle=C.line;ctx.lineWidth=1.5;ctx.stroke();if(sh.eye<=0)T('?',x+w/2,y+h/2,{s:30,w:800,c:C.mut});}
+const lig=(q,x,y,s,w)=>{s=fit(q[0]+(q[2]?'    '+q[2]:''),s,800,w,12);const L=T(q[0],x,y,{s,w:800,a:'left',c:q[1]});if(q[2])T(q[2],x+L+s*1.3,y,{s,w:800,a:'left',c:C.green});};
+function panneau(x,y,w,h,O,col){card(x,y,w,h);const mob=W<440,ok=sh.r>.7,im=sh.img>.7,z=(demo.on?sh.zone>.7:zone);
+  const L=[O.vis?['i = '+(sh.i>.7?fr(O.i,1)+'°':'?'),C.blue,'r = '+(ok?fr(O.i,1)+'°':'?')]:['flamme hors du miroir',C.red],['image à '+(im?cm(s.d)+(mob?' derrière':' derrière le miroir'):'?'),C.violet],[z?(O.vis&&O.visB?'zone utile : '+fr(O.z,1)+' cm':'bougie '+(O.part?'vue en partie':'invisible')):'bougie de 14 cm',z?C.red:C.ink]];
+  if(col){T('ce que voit l’œil',x+16,y+20,{s:15,w:800,a:'left'});const vh=h-150;vue(x+16,y+38,w-32,vh,O);L.forEach((q,i)=>lig(q,x+16,y+38+vh+24+i*27,17,w-32));}
+  else{const vw=mob?88:150;vue(x+12,y+26,vw,h-38,O);T('ce que voit l’œil',x+12,y+14,{s:mob?12:13,w:800,a:'left',c:C.mut});L.forEach((q,i)=>lig(q,x+vw+(mob?24:34),y+(h-54)/2+i*27,mob?14:18,w-vw-(mob?36:54)));}}
+
+/* ---------- démonstration ---------- */
+const P=[[0,'Où vois-tu la bougie ?','tu la regardes dans un miroir plan',''],[1.6,0],[3.8,0],[6.4,0],[9.4,0],[13,0],[17.2,0],[20.8,0]];
+function film(t){const e=(a,b)=>ease(seg(t,a,b)),out=1-e(26.2,26.8);Object.assign(s,DEF);
+  s.d=lerp(30,15,e(13.2,15.2))+15*e(17.2,18.2);const o=e(18,19.1)-e(19.7,20.7);s.ey=74-16*o;s.ex=40-19*o;
+  sh={r1:seg(t,1.5,2.5)*out,gl:e(2.3,2.8)*out,i:e(2.5,3)*out,r2:seg(t,3.4,4.3)*out,r:e(3.9,4.4)*out,eye:e(4.3,4.8)*out,fan:seg(t,6.4,9)*(t<13.2?1:0),pro:seg(t,6.6,8.6)*out,img:e(9,9.5)*out,dim:e(9.3,9.9)*out,zone:e(20.9,21.8)*out};
+  const O=opt(s),a=fr(O.i,1)+'°',mob=W<440;
+  return t<1.6?['Où vois-tu la bougie ?','tu la regardes dans un miroir plan','']:t<3.8?[[['i = '+a,C.blue]],mob?'angle mesuré depuis la normale':'le rayon arrive sur le miroir ; i se mesure depuis la normale','']:
+    t<6.4?[[['r = i = '+a,C.green]],mob?'il repart avec le même angle':'il repart avec le même angle, de l’autre côté de la normale','r = i']:
+    t<9.3?['Un seul point de départ',mob?'les rayons prolongés se croisent':'les rayons réfléchis, prolongés derrière le miroir, se croisent','']:
+    t<13?[[['Image à 30 cm derrière',C.violet]],mob?'même distance, même taille, droite':'symétrique de la bougie : même distance, même taille, droite','image virtuelle']:
+    t<17.2?[[['Image à '+cm(rd(s.d,1)),C.violet]],mob?'la bougie avance, l’image aussi':'la bougie s’approche du miroir, l’image aussi : toujours symétriques','image virtuelle']:
+    t<20.8?[[['L’image reste à '+(t<18.2?cm(rd(s.d,1)):'30 cm'),C.violet]],t<18.2?'la bougie revient à sa place':mob?'l’œil bouge, pas l’image':'l’œil se déplace : i et r changent, pas la place de l’image','image virtuelle']:
+    [[['8,0 cm de miroir suffisent',C.red]],mob?'pour voir toute la bougie (14 cm)':'pour voir toute la bougie de 14 cm : 14 × 40/(30 + 40) = 8,0 cm','zone utile'];}
+function libre(O){const mob=W<440;if(!O.vis){const e=O.yI>O.m1?O.yI-O.m1:O.m0-O.yI;return[[['Flamme invisible',C.red]],mob?'il manque '+fr(e,1)+' cm de miroir':'il manque '+fr(e,1)+' cm de miroir ; l’image, elle, est toujours à '+cm(s.d),mob?'':'image à '+cm(s.d)];}
+  return[[['Image à '+cm(s.d)+' derrière',C.violet]],mob?'r = i = '+fr(O.i,1)+'°':'même distance que la bougie ; le rayon rebondit avec r = i = '+fr(O.i,1)+'°','image virtuelle'];}
+function tick(dt){clock+=dt;if(demo.on&&demo.t>=DUR)demo.t-=DUR;}
+function draw(){const mob=W<440,gr=W>=700;let h;if(demo.on)h=film(demo.t);else{sh=Object.assign({},FULL);}const O=opt(s);if(!demo.on)h=libre(O);
+  const ph=mob?118:128,B=gr?{x:10,y:86,w:W-20-276,h:H-96}:{x:10,y:86,w:W-20,h:H-96-ph-10};card(B.x,B.y,B.w,B.h);LAB.reset([B.x+9,B.y+(mob?24:10),B.x+B.w-9,B.y+B.h-6]);
+  scene(B,O);if(gr)panneau(W-10-266,86,266,H-96,O,true);else panneau(10,H-10-ph,W-20,ph,O,false);
+  head(h[0],h[1],mob?'':h[2],C.violet);textes(O);}
+function textes(O){const ff=demo.on&&sh.img<.7;$('dd').value=s.d;$('ddv').textContent=cm(rd(s.d,1));$('ll').value=s.L;$('llv').textContent=s.L+' cm';if(ff){setHTML($('info'),'Suis le rayon orange : il part de la flamme, rebondit sur le miroir et entre dans l’œil. Où semble-t-il commencer ?');return;}
+  const D=rd(s.d,1),X=rd(s.ex,0),z=HC*X/(D+X),di=rd(Math.abs(O.yf-O.yI),1);setHTML($('info'),(O.vis?'<b style="color:#185fa5">i = '+fr(O.i,1)+'°</b> et <b style="color:#0F6E56">r = '+fr(O.i,1)+'°</b>.':'<b style="color:#a32d2d">L’œil ne voit pas la flamme</b> : le point d’incidence tomberait à '+fr(O.yI>O.m1?O.yI-O.m1:O.m0-O.yI,1)+' cm du bord du miroir.')+' Objet à '+cm(D)+' devant le miroir, <b style="color:#5b3fc0">image à '+cm(D)+' derrière</b>, même si l’œil se déplace ou si le miroir est trop court.<br><b style="color:#a32d2d">Zone utile</b> = taille de la bougie × distance œil–miroir/(d + distance œil–miroir) = 14 × '+fr(X)+'/('+fz(D,1)+' + '+fr(X)+') = <b>'+fr(z,1)+' cm</b>'+(O.vis&&O.visB?' : la bougie est vue en entier.':O.part?', mais le miroir en coupe une partie.':', mais elle tombe hors du miroir.')+' Aucune lumière ne passe derrière le miroir : l’image est virtuelle, on ne peut pas la recueillir sur un écran.');}
+
+/* ---------- commandes ---------- */
+const stop=()=>{if(demo.on){demo.stop();s.d=Math.round(s.d*2)/2;s.ex=Math.round(s.ex);s.ey=Math.round(s.ey);}};
+$('dd').addEventListener('input',e=>{const v=+e.target.value;stop();s.d=v;});$('ll').addEventListener('input',e=>{const v=+e.target.value;stop();s.L=v;});
+$('bFan').onclick=()=>{stop();fan=!fan;$('bFan').classList.toggle('on',fan);};$('bZone').onclick=()=>{stop();zone=!zone;$('bZone').classList.toggle('on',zone);};
+$('bReset').onclick=()=>{stop();Object.assign(s,DEF);};$('bDemo').onclick=()=>{zone=true;fan=false;$('bZone').classList.add('on');$('bFan').classList.remove('on');demo.start();};
+const inv=p=>({x:(G.Mx-p.x)/V.k,y:BAN+(G.Yb-p.y)/V.k});
+pointer((p,t)=>{if(!G.box)return null;const m=t?30:22,go=(f,cur)=>{let o;return{over:cur||'grab',cur:cur||'grabbing',down(q){stop();const w=inv(q);o={w,s:Object.assign({},s)};drag=true;},move(q){const w=inv(q);f(w.x-o.w.x,w.y-o.w.y,o.s);},up(){drag=null;}};},mx=()=>(G.Mx-G.box.x-20)/V.k;
+  if(near(p,G.E[0],G.E[1],m+4))return go((x,y,o)=>{s.ex=Math.round(clamp(o.ex+x,8,Math.min(60,mx())));s.ey=Math.round(clamp(o.ey+y,24,82));});
+  if(near(p,G.top[0],G.top[1],m-4))return go((x,y,o)=>{s.L=Math.round(clamp(o.L+2*y,4,60));},'ns-resize');
+  if(Math.abs(p.x-G.F[0])<m&&p.y>G.F[1]-12&&p.y<G.Yb+14)return go((x,y,o)=>{s.d=Math.round(clamp(o.d+x,6,Math.min(55,mx()))*2)/2;s.cy=Math.round(clamp(o.cy+y,22,60));});return null;});
+window.__m={get s(){return Object.assign({},s,opt(s),{demo:demo.on});},set(o){demo.stop();Object.assign(s,o);}};
+run(tick,draw);
 })();
 </script>
 </section></main>

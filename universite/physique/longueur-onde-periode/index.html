@@ -151,111 +151,279 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#PH5">Ondes</a>›<b>Longueur d’onde ou période ?</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Ondes</span><span class="sfa-chip free">Gratuit</span></div><h1>Longueur d’onde ou période ?</h1><p>Une même onde vue de deux façons : la photo de la corde donne la longueur d’onde λ, le film d’un seul point donne la période T.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Ondes</span><span class="sfa-chip free">Gratuit</span></div><h1>Longueur d’onde ou période ?</h1><p>Une même onde, deux mesures : sur une photo de la corde, tu lis la longueur d’onde λ (en mètres) ; en filmant un seul point, tu chronomètres la période T (en secondes). Le lien : λ = v·T.</p></div>
 <section class="sfa-sim">
-
-<canvas id="cv" style="width:100%;height:64vh;min-height:520px;cursor:default" aria-label="Une même onde vue de deux façons : photo de la corde (longueur d'onde) et film d'un point (période)"></canvas>
-
-<div class="fml" id="fml"><b style="color:#185fa5">λ</b> est une période <b>dans l’espace</b> : la distance entre deux crêtes, mesurée sur une photo (en m). <b style="color:#a32d2d">T</b> est une période <b>dans le temps</b> : la durée d’une oscillation d’un point, mesurée avec un chronomètre (en s). Le lien : <b>λ = v · T</b> (pendant une période, l’onde avance d’une longueur d’onde).</div>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:620px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Un vibreur secoue le bout d’une longue corde : une onde la parcourt. En haut, une règle mesure sur la corde la distance entre deux crêtes, la longueur d’onde. En bas, un stylo fixé au point P trace son mouvement au cours du temps : la durée entre deux crêtes est la période."></canvas>
 
 <div class="row">
-  <span class="pill" style="min-width:150px;color:#a32d2d">T &nbsp;période</span>
-  <input type="range" id="sT" min="0.5" max="3" step="0.1" value="1.5" style="accent-color:#E24B4A;">
-  <span class="val" id="vT" style="color:#a32d2d"></span>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="pa">Prendre une photo (arrêter le temps)</button>
+  <button class="btn" id="lab">Masquer λ et T</button>
+  <button class="btn" id="rz">Remettre les réglages de départ</button>
 </div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#0F6E56">v &nbsp;vitesse de l’onde</span>
-  <input type="range" id="sV" min="0.4" max="2" step="0.05" value="0.8" style="accent-color:#1D9E75;">
-  <span class="val" id="vV" style="color:#0F6E56"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:150px;color:#534AB7">x<sub>P</sub> &nbsp;point observé</span>
-  <input type="range" id="sP" min="0.1" max="3.9" step="0.05" value="1.2" style="accent-color:#534AB7;">
-  <span class="val" id="vP" style="color:#534AB7"></span>
-</div>
-<div class="row">
-  <button class="btn" id="pa">Pause</button>
-  <button class="btn" id="re">Recommencer</button>
-  <button class="btn" id="lab">Masquer les écritures</button>
-  <span class="hint">Astuce : glisse le point violet sur la photo.</span>
-</div>
+<div class="row sl"><span class="pill" style="color:#a32d2d">T, &nbsp;période du vibreur</span><input type="range" id="sT" min="0.5" max="3" step="0.1" value="1.5" style="accent-color:#c8372d"><span class="val" id="vT" style="color:#a32d2d"></span></div>
+<div class="row sl"><span class="pill" style="color:#0f6e56">v, &nbsp;vitesse de l’onde</span><input type="range" id="sV" min="0.4" max="2" step="0.05" value="0.8" style="accent-color:#0f7a5c"><span class="val" id="vV" style="color:#0f6e56"></span></div>
+<div class="row sl"><span class="pill" style="color:#5b3fc0">x<sub>P</sub>, &nbsp;position du point P</span><input type="range" id="sP" min="0.1" max="3.9" step="0.05" value="1.2" style="accent-color:#5b3fc0"><span class="val" id="vP" style="color:#5b3fc0"></span></div>
+<div class="row"><span class="hint">Glisse le point P le long de la corde : son mouvement est décalé dans le temps, mais λ et T ne changent pas. (Hauteur des vagues agrandie.)</span></div>
 
+<div class="fml"><b style="color:#1a5fa8">λ</b> est une période <b>dans l’espace</b> : la distance entre deux crêtes, lue sur une photo (en m). <b style="color:#c8372d">T</b> est une période <b>dans le temps</b> : la durée d’une oscillation d’un point, lue au chronomètre (en s). Le lien : <b>λ = v·T</b>, car pendant une période l’onde avance d’une longueur d’onde.</div>
 <div class="info" id="info"></div>
 
 <script>
 (function(){
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const INK='#3d3d3a',BLUE='#378ADD',BLUE_D='#185fa5',RED='#E24B4A',RED_D='#a32d2d',VIO='#534AB7',GREEN_D='#0F6E56',AX='#c8ccd0',GREY='#9aa0a6';
-const FT='600 13px Mulish,system-ui,sans-serif',FS='600 11.5px Mulish,system-ui,sans-serif',FB='800 13.5px Mulish,system-ui,sans-serif';
-const $=id=>document.getElementById(id), fr=(v,d)=>v.toFixed(d).replace('.',',');
-const XMAX=4, A=1, WIN=6;            // longueur montrée (m), amplitude (unité arbitraire), fenêtre du film (s)
-let T=1.5,v=0.8,xP=1.2,t=0,paused=false,noLab=false;
-const lam=()=>v*T, y=(x,tt)=>A*Math.sin(2*Math.PI*(tt/T-x/lam()));
-let W=0,H=0,dpr=1;
-function size(){const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||700,h=Math.round(b.height)||520;if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
-function tag(s,x,yy,col,font,al){if(noLab)return;ctx.font=font||FT;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(s,x,yy);ctx.fillStyle=col;ctx.fillText(s,x,yy);ctx.textBaseline='alphabetic';}
-function dim(x1,x2,yy,col,txt){ // cote à double flèche
-  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x1,yy);ctx.lineTo(x2,yy);ctx.stroke();
-  [[x1,1],[x2,-1]].forEach(([x,s])=>{ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+8*s,yy-5);ctx.lineTo(x+8*s,yy+5);ctx.closePath();ctx.fill();});
-  ctx.setLineDash([3,3]);ctx.lineWidth=1;[x1,x2].forEach(x=>{ctx.beginPath();ctx.moveTo(x,yy-12);ctx.lineTo(x,yy+12);ctx.stroke();});ctx.setLineDash([]);
-  tag(txt,(x1+x2)/2,yy-14,col,FB);}
-function panel(y0,h,title,sub){ctx.fillStyle='#fafbfc';ctx.fillRect(10,y0,W-20,h);ctx.strokeStyle='#e3e6ea';ctx.lineWidth=1;ctx.strokeRect(10,y0,W-20,h);
-  if(!noLab){ctx.font=FB;ctx.fillStyle=INK;ctx.textAlign='left';ctx.fillText(title,22,y0+20);ctx.font=FS;ctx.fillStyle=GREY;ctx.fillText(sub,22,y0+37);}}
-let drag=false;
-function geom(){const L=60,R=W-30,top=12,h1=Math.round((H-36)*0.5),y1=top+h1+14,h2=H-y1-12;return{L,R,top,h1,y1,h2,sx:(R-L)/XMAX};}
-function frame(now){
-  size();const dt=Math.min(.05,(now-(frame.l||now))/1000);frame.l=now;
-  if(!paused)t+=dt;
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  const g=geom(),la=lam();
-  // ---------- panneau 1 : photo de la corde ----------
-  panel(g.top,g.h1,'① Photo de la corde à l’instant t = '+fr(t,1)+' s','On regarde toute la corde au même instant : l’axe horizontal est une position x (en m).');
-  const cy=g.top+g.h1*0.6,ay=g.h1*0.22,X=x=>g.L+x*g.sx;
-  ctx.strokeStyle=AX;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(g.L,cy);ctx.lineTo(g.R,cy);ctx.stroke();
-  for(let m=0;m<=XMAX;m+=0.5){ctx.beginPath();ctx.moveTo(X(m),cy-3);ctx.lineTo(X(m),cy+3);ctx.stroke();if(!noLab&&m%1===0){ctx.font=FS;ctx.fillStyle=GREY;ctx.textAlign='center';ctx.fillText(m+' m',X(m),g.top+g.h1-8);}}
-  tag('x (m) →',g.R-4,cy+16,GREY,FS,'right');
-  ctx.strokeStyle=BLUE;ctx.lineWidth=3;ctx.beginPath();
-  for(let i=0;i<=400;i++){const x=XMAX*i/400,yy=cy-ay*y(x,t);i?ctx.lineTo(X(x),yy):ctx.moveTo(X(x),yy);}ctx.stroke();
-  // deux crêtes successives → λ
-  let xc=la*(t/T-0.25);xc=((xc%la)+la)%la;while(xc+la>XMAX&&xc>0)xc-=la;if(xc<0)xc+=la;
-  if(xc+la<=XMAX){ctx.fillStyle=BLUE_D;[xc,xc+la].forEach(x=>{ctx.beginPath();ctx.arc(X(x),cy-ay,4,0,7);ctx.fill();});
-    dim(X(xc),X(xc+la),cy-ay-26,BLUE_D,'λ = '+fr(la,2)+' m');}
-  else tag('λ = '+fr(la,2)+' m (plus long que la corde montrée)',(g.L+g.R)/2,cy-ay-30,BLUE_D,FB);
-  // flèche de propagation
-  if(!noLab){ctx.strokeStyle=GREEN_D;ctx.fillStyle=GREEN_D;ctx.lineWidth=2;const ax0=g.R-120,ay0=g.top+20;ctx.beginPath();ctx.moveTo(ax0,ay0);ctx.lineTo(ax0+60,ay0);ctx.stroke();ctx.beginPath();ctx.moveTo(ax0+66,ay0);ctx.lineTo(ax0+58,ay0-5);ctx.lineTo(ax0+58,ay0+5);ctx.fill();tag('v = '+fr(v,2)+' m/s',ax0+30,ay0+14,GREEN_D,FS);}
-  // point P
-  const pY=cy-ay*y(xP,t);ctx.strokeStyle=VIO;ctx.setLineDash([4,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X(xP),g.top+44);ctx.lineTo(X(xP),g.top+g.h1-18);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=VIO;ctx.beginPath();ctx.arc(X(xP),pY,7,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(xP),pY,2.5,0,7);ctx.fill();
-  tag('P',X(xP)+14,pY-10,VIO,FB,'left');
-  // ---------- panneau 2 : film du point P ----------
-  panel(g.y1,g.h2,'② Film du point P (x = '+fr(xP,2)+' m) pendant les '+WIN+' dernières secondes','On suit un seul point au cours du temps : l’axe horizontal est le temps t (en s). P monte et descend sur place.');
-  const cy2=g.y1+g.h2*0.58,ay2=g.h2*0.25,Tt=tt=>g.R-(t-tt)/WIN*(g.R-g.L);
-  ctx.strokeStyle=AX;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(g.L,cy2);ctx.lineTo(g.R,cy2);ctx.stroke();
-  for(let s=Math.ceil(t-WIN);s<=t;s++){ctx.beginPath();ctx.moveTo(Tt(s),cy2-3);ctx.lineTo(Tt(s),cy2+3);ctx.stroke();if(!noLab){ctx.font=FS;ctx.fillStyle=GREY;ctx.textAlign='center';ctx.fillText(s+' s',Tt(s),g.y1+g.h2-8);}}
-  tag('t (s) →',g.R-4,cy2+16,GREY,FS,'right');
-  ctx.strokeStyle=VIO;ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=400;i++){const tt=t-WIN+WIN*i/400,yy=cy2-ay2*y(xP,tt);i?ctx.lineTo(Tt(tt),yy):ctx.moveTo(Tt(tt),yy);}ctx.stroke();
-  ctx.fillStyle=VIO;ctx.beginPath();ctx.arc(g.R,cy2-ay2*y(xP,t),6,0,7);ctx.fill();tag('maintenant',g.R-6,g.y1+50,GREY,FS,'right');
-  // deux maxima successifs → T
-  const ph=xP/la+0.25;let n=Math.floor(t/T-ph);let tm=T*(ph+n);
-  if(tm-T>=t-WIN&&tm<=t){dim(Tt(tm-T),Tt(tm),cy2-ay2-24,RED_D,'T = '+fr(T,1)+' s');ctx.fillStyle=RED_D;[tm-T,tm].forEach(q=>{ctx.beginPath();ctx.arc(Tt(q),cy2-ay2,4,0,7);ctx.fill();});}
-  else tag('T = '+fr(T,1)+' s',(g.L+g.R)/2,cy2-ay2-28,RED_D,FB);
-  info();requestAnimationFrame(frame);
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
 }
-function info(){
-  $('info').innerHTML='<b style="color:#185fa5">λ = v · T = '+fr(v,2)+' × '+fr(T,1)+' = '+fr(lam(),2)+' m</b> &nbsp;·&nbsp; f = 1/T = '+fr(1/T,2)+' Hz &nbsp;·&nbsp; k = 2π/λ = '+fr(2*Math.PI/lam(),2)+' rad/m &nbsp;·&nbsp; ω = 2π/T = '+fr(2*Math.PI/T,2)+' rad/s'
-   +'<br>À essayer : augmente <b>T</b> à v fixe, les crêtes s’écartent (λ grandit) <i>et</i> P oscille plus lentement. Augmente <b>v</b> à T fixe, λ grandit, mais P oscille toujours au même rythme : <b>T ne dépend que de la source</b>, λ dépend aussi du milieu.';}
-function sync(){T=+$('sT').value;v=+$('sV').value;xP=+$('sP').value;$('vT').textContent=fr(T,1)+' s';$('vV').textContent=fr(v,2)+' m/s';$('vP').textContent=fr(xP,2)+' m';}
-['sT','sV','sP'].forEach(id=>$(id).addEventListener('input',sync));sync();
-$('pa').onclick=()=>{paused=!paused;$('pa').textContent=paused?'Reprendre':'Pause';};
-$('re').onclick=()=>{t=0;};
-$('lab').onclick=()=>{noLab=!noLab;$('lab').textContent=noLab?'Afficher les écritures':'Masquer les écritures';$('lab').classList.toggle('on',noLab);};
-const pos=e=>{const b=cv.getBoundingClientRect(),q=e.touches?e.touches[0]:e;return{x:q.clientX-b.left,y:q.clientY-b.top};};
-cv.addEventListener('pointerdown',e=>{const p=pos(e),g=geom();if(p.y<g.top+g.h1&&Math.abs(p.x-(g.L+xP*g.sx))<22){drag=true;cv.setPointerCapture(e.pointerId);}});
-cv.addEventListener('pointermove',e=>{const p=pos(e),g=geom();cv.style.cursor=(p.y<g.top+g.h1&&Math.abs(p.x-(g.L+xP*g.sx))<22)||drag?'ew-resize':'default';
-  if(drag){const x=Math.max(0.1,Math.min(3.9,(p.x-g.L)/g.sx));$('sP').value=Math.round(x*20)/20;sync();}});
-cv.addEventListener('pointerup',()=>drag=false);
-window.__lt={get:()=>({T,v,lam:lam(),t,xP})};
-requestAnimationFrame(frame);
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+const DEF={T:1.5,v:.8,xP:1.2},LOOP=21.9,WIN=6;       // fenêtre du film : 6 s
+let Tp=DEF.T,v=DEF.v,xP=DEF.xP,t=0,ph=0,paused=false,hid=false,XM=4,G={},S=null;
+const lam=()=>rd(v*Tp,3),fl=x=>{const r=rd(x,3);return fr(r,Math.abs(r*100-Math.round(r*100))<1e-6?2:3);},eq=(x,d)=>(Math.abs(rd(x,d)-x)<1e-9?'= ':'≈ ')+fr(x,d);
+/* hauteur (de −1 à 1) du point x à l'instant présent, et il y a « il » secondes */
+const yAt=(x,il)=>Math.sin(TAU*(ph-(il||0)/Tp-x/lam()));
+design=w=>w<440?600:620;
+
+/* ---------- démo : tout se déduit de u ---------- */
+function etat(u){const s={tw:0,flash:0,dl:0,dt:null,foc:0,link:null,fade:1,q:0,gel:false};
+  s.tw=u<1.6?u:u<7?1.6:u<14?1.6+(u-7):u<14.6?8.6:u<17.6?8.6+(u-14.6)/2:u<20?10.1:10.1+(u-20);
+  s.gel=(u>=1.6&&u<7)||(u>=17.6&&u<20);s.flash=u>=1.6&&u<2.1?1-(u-1.6)/.5:0;
+  s.dl=u<2.5?0:u<7?ease(seg(u,2.5,3.5)):u<17.6?0:1;s.foc=ease(seg(u,7,7.6))*(1-ease(seg(u,13.6,14.2)));
+  if(u>=8.775&&u<14)s.dt=[3.375,Math.min(s.tw,4.875)];
+  if(u>=14)s.link={t0:8.6,p:clamp((s.tw-8.6)/1.5,0,1),a:ease(seg(u,14,14.5))*(1-seg(u,20,20.6))};
+  if(u>=14.6)s.dt=[8.6,Math.min(s.tw,10.1)];
+  s.fade=1-seg(u,21.3,21.85);s.q=u<1.6?0:u<2.5?1:u<3.6?2:u<7?3:u<10.275?4:u<14?5:u<17.6?6:7;return s;}
+
+/* corde torsadée : les brins restent à x fixe, car la matière ne voyage pas */
+function corde(X,x0,x1,cy,A,f,al){const pts=[];for(let p=x0;p<=x1;p+=3)pts.push([p,cy-A*f(X(p))]);ctx.save();ctx.globalAlpha=al;
+  const tr=(w,c,dy)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]+(dy||0)):ctx.moveTo(q[0],q[1]+(dy||0)));ctx.stroke();};
+  if(!C.dk){ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=7*ZOOM;ctx.shadowOffsetY=6*ZOOM;tr(10,'#7a5a33');ctx.restore();}
+  tr(11,C.dk?'#4a3820':'#7a5a33');tr(8.4,C.dk?'#c99f62':'#d9b27a');tr(3,C.dk?'rgba(255,236,200,.45)':'rgba(255,248,230,.75)',-1.8);
+  ctx.strokeStyle=C.dk?'rgba(60,42,18,.75)':'rgba(110,76,36,.6)';ctx.lineWidth=1.3;ctx.beginPath();for(let p=x0+5;p<x1-3;p+=8){const a=cy-A*f(X(p-2.6)),b=cy-A*f(X(p+2.6));ctx.moveTo(p-2.6,a+3.6);ctx.lineTo(p+2.6,b-3.6);}ctx.stroke();ctx.restore();}
+
+/* vibreur : un moteur posé sur la table, une tige qui monte et descend */
+function vibreur(x,yr,y0,y1,w){shadow(x,y1+1,w*.72,5,.3);
+  ctx.fillStyle=lin(x-3,0,x+3,0,[[0,'#8e99a8'],[.4,'#f6f8fa'],[1,'#7f8a99']]);ctx.fillRect(x-2.6,yr,5.2,y0-yr+4);
+  rr(x-8,y0-5,16,9,3);ctx.fillStyle=lin(x-8,0,x+8,0,[[0,'#6d7889'],[.4,'#dfe5ec'],[1,'#5d6878']]);ctx.fill();
+  rr(x-w/2,y0,w,y1-y0,6);ctx.fillStyle=lin(x-w/2,0,x+w/2,0,[[0,'#1c2738'],[.3,'#53647c'],[.5,'#3a4a60'],[1,'#141d2b']]);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.16)';for(let i=1;i<4;i++)ctx.fillRect(x-w/2+4,y0+(y1-y0)*i/4-1,w-8,2);
+  ctx.fillStyle=C.dk?'#3ecf9a':'#37c38f';ctx.beginPath();ctx.arc(x+w/2-7,y1-7,2.4,0,TAU);ctx.fill();}
+
+function perle(x,y,r){ctx.save();ctx.strokeStyle=rgba(C.violet,.9);ctx.lineWidth=2;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.globalAlpha=.6*(1-u);ctx.beginPath();ctx.arc(x,y,r+4+12*u,0,TAU);ctx.stroke();ctx.globalAlpha=1;}
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r+3,0,TAU);ctx.fill();ctx.stroke();ctx.restore();ball(x,y,r,'#6a4bd8');}
+
+function scene(B){
+  const mob=W<440,L=B.x+(mob?36:48),R=B.x+B.w-2,ry=B.y+B.h-(mob?36:40),rh=mob?17:19,A=(B.h-(mob?134:138))/2,cy=B.y+(mob?64:66)+A,sx=(R-10-L)/XM,X=x=>L+x*sx,inv=p=>(p-L)/sx,la=lam(),s=S;
+  G={L,R,sx,cy,A,B,X,inv};
+  /* mètre ruban posé sur la table */
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();ctx.fillStyle=C.ground;ctx.fillRect(B.x,ry+rh,B.w,60);ctx.fillStyle=C.line;ctx.fillRect(B.x,ry+rh,B.w,1.4);
+  ctx.fillStyle=lin(0,ry,0,ry+rh,C.dk?[[0,'#d9a93a'],[1,'#a87d1e']]:[[0,'#ffdf86'],[1,'#efbd45']]);ctx.fillRect(L-4,ry,R-L+10,rh);ctx.strokeStyle='rgba(90,60,0,.55)';ctx.lineWidth=1;ctx.beginPath();const st=sx/10>=4?.1:sx/5>=4?.2:.5;
+  for(let i=0;i*st<=XM+.3;i++){const x=i*st,h=Math.abs(x-Math.round(x))<1e-6?rh*.62:Math.abs(x*2-Math.round(x*2))<1e-6?rh*.45:rh*.28;ctx.moveTo(X(x)+.5,ry);ctx.lineTo(X(x)+.5,ry+h);}ctx.stroke();ctx.restore();
+  const pas=sx<26?2:1;for(let m=0;m<=XM+.01;m+=pas)if(X(m)<R-16)T(m+(m?'':' m'),X(m)+(m?0:4),ry+rh+12,{s:12,w:700,c:C.mut});
+  T('x (m)',R-12,ry-10,{s:12.5,w:700,c:C.mut,a:'right',halo:true});
+  /* cote λ et ses deux crêtes */
+  let n=Math.floor(ph-.25),xc=la*(ph-.25-n);
+  /* position de repos */
+  line([[L,cy],[R-6,cy]],C.dk?'rgba(160,190,230,.25)':'rgba(90,110,140,.28)',1.2,[2,5]);
+  const f=x=>yAt(x,0),dim0=.28+.72*(1-s.foc);
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();
+  if(s.link&&s.link.a>0){/* fantôme : la corde à l'instant de départ */const p0=s.link.t0/Tp;ctx.globalAlpha=s.link.a*.8;const pts=[];for(let p=L;p<=R+4;p+=3)pts.push([p,cy-A*Math.sin(TAU*(p0-inv(p)/la))]);line(pts,C.blue,2.4,[6,6]);ctx.globalAlpha=1;}
+  corde(inv,L,R+6,cy,A,f,dim0);
+  vibreur(L,cy-A*f(0),cy+A+(mob?16:18),ry+rh,mob?40:52);ctx.restore();
+  /* point P et son rail vertical */
+  const pX=X(xP),pY=cy-A*f(xP);line([[pX,cy-A-12],[pX,cy+A+12]],rgba(C.violet,.75),1.6,[4,4]);perle(pX,pY,8);G.P=[pX,pY];
+  LAB.block(pX-12,pY-12,pX+12,pY+12);
+  LAB.put('P','P',[[pX+18,pY-15,'center'],[pX-18,pY-15,'center'],[pX+18,pY+16,'center'],[pX-18,pY+16,'center']],{c:C.violet,s:18});
+  /* λ : d'une crête à la suivante, avec rappel sur la règle */
+  const yd=cy-A-(mob?19:21),cote=(x0,x1,tx,col)=>{[x0,x1].forEach(q=>{line([[X(q),yd-7],[X(q),ry]],rgba(col,.45),1.3,[3,4]);});dim(X(x0),yd,X(x1),yd,col);const L_=tw(tx,mob?16:18,800),m=clamp((X(x0)+X(x1))/2,B.x+14+L_/2,B.x+B.w-14-L_/2);T(tx,m,yd-15,{s:mob?16:18,w:800,c:col,halo:true});},crete=(x,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(X(x),cy-A,5.5,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.8;ctx.stroke();};
+  if(s.link&&s.link.a>.02){/* une crête suivie pendant T */const p0=s.link.t0/Tp-.25,x0=la*(p0-Math.floor(p0)),x1=x0+la*s.link.p;ctx.globalAlpha=s.link.a;crete(x0,C.blue);if(s.link.p>.02){if(s.link.p<1){dim(X(x0),yd,X(x1),yd,C.green);line([[X(x0),yd-7],[X(x0),cy-A]],rgba(C.green,.45),1.3,[3,4]);line([[X(x1),yd-7],[X(x1),cy-A]],rgba(C.green,.45),1.3,[3,4]);T('la crête avance',clamp((X(x0)+X(x1))/2,B.x+70,R),yd-15,{s:mob?14:15,w:800,c:C.green,halo:true});}else cote(x0,x1,hid?'λ = ?':'λ = '+fl(la)+' m',C.blue);crete(x1,C.green);}ctx.globalAlpha=1;}
+  else if(s.dl>0){if(xc<0)xc+=la;const x1=xc+la*s.dl;crete(xc,C.blue);if(s.dl>=1)crete(xc+la,C.blue);cote(xc,x1,s.dl<1?fr(la*s.dl,2)+' m':hid?'λ = ?':'λ = '+fl(la)+' m',C.blue);}
+  /* sens de l'onde */
+  if(!s.gel&&!s.link&&s.dl===0&&!paused){const w=tw('v = '+fr(v,2)+' m/s',14,800);T('v = '+fr(v,2)+' m/s',B.x+B.w-62,B.y+24,{s:14,w:800,c:C.green,a:'right'});arrow(B.x+B.w-54,B.y+24,B.x+B.w-16,B.y+24,C.green,3);}
+  if(s.flash>0){ctx.save();rr(B.x,B.y,B.w,B.h,12);ctx.fillStyle='rgba(255,255,255,'+(.92*s.flash).toFixed(3)+')';ctx.fill();ctx.restore();}
+}
+
+/* le film : un stylo fixé à P écrit sur un papier qui défile */
+function film(B){const mob=W<440,s=S,R=B.x+B.w-(mob?38:52),L=B.x+(mob?16:20),yb=B.y+B.h-(mob?30:32),yt=B.y+30,top=B.y+(mob?67:71),A=(yb-top-16)/2,cy=top+A+2,X=il=>R-il/WIN*(R-L),al=.28+.72*(demo.on?Math.max(s.foc,s.q>=6||s.q<1?1:0,s.q>=4&&s.q<6?1:.0):1),now=t;
+  G.film={L,R,cy,A};
+  T('le point P, filmé',B.x+14,B.y+18,{s:mob?13:14.5,w:800,a:'left',c:C.violet});
+  ctx.save();ctx.globalAlpha=Math.max(al,.45);
+  /* papier */
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.16)';ctx.shadowBlur=6*ZOOM;ctx.shadowOffsetY=2*ZOOM;}ctx.fillStyle=C.dk?'#1b2b45':'#fffdf6';ctx.fillRect(B.x+2,yt,R-B.x-2,yb-yt);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(B.x+2,yt,R-B.x-2,yb-yt+24);ctx.clip();ctx.strokeStyle=C.dk?'rgba(150,180,230,.16)':'rgba(150,130,80,.2)';ctx.lineWidth=1;ctx.beginPath();for(let k=Math.ceil((now-WIN-.4)*2)/2;k<=now;k+=.5){ctx.moveTo(X(now-k),yt);ctx.lineTo(X(now-k),yb);}ctx.stroke();line([[B.x+2,cy],[R,cy]],C.dk?'rgba(160,190,230,.3)':'rgba(90,110,140,.35)',1.2,[2,5]);
+  ctx.restore();for(let k=Math.ceil(now-WIN);k<=now;k++){const x=X(now-k);if(k<0||x<B.x+18||x>R-8)continue;T(fr(k),x,yb+13,{s:12,w:700,c:C.mut});}
+  T('t (s)',B.x+B.w-13,yb+13,{s:12.5,w:700,c:C.mut,a:'right'});
+  /* tracé */
+  const tmin=demo.on?Math.max(0,now-WIN-.3):now-WIN-.3;ctx.save();ctx.beginPath();ctx.rect(B.x+2,yt,R-B.x+4,yb-yt);ctx.clip();ctx.globalAlpha*=s.fade;ctx.strokeStyle=C.violet;ctx.lineWidth=3.4;ctx.lineJoin='round';ctx.beginPath();let st=0;for(let il=now-tmin;il>=0;il-=.02){const x=X(il),y=cy-A*yAt(xP,il);st++?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.lineTo(R,cy-A*yAt(xP,0));ctx.stroke();ctx.restore();
+  /* rail et stylo */
+  const y=cy-A*yAt(xP,0);rr(R-3,yt-4,6,yb-yt+8,3);ctx.fillStyle=lin(R-3,0,R+3,0,[[0,'#8e99a8'],[.4,'#f6f8fa'],[1,'#7f8a99']]);ctx.fill();ctx.restore();
+  line([[R+4,y],[R+17,y]],C.dk?'#7f8fa8':'#5f6b7a',3);perleF(R,y);T('P',R+(mob?19:24),y-15,{s:17,w:800,c:C.violet});
+  /* T : d'une crête à la suivante, ou la durée suivie */
+  const yd=cy-A-(mob?16:17),cote=(ia,ib,tx)=>{const xa=X(ia),xb=X(ib);[xa,xb].forEach(q=>line([[q,yd-6],[q,yb]],rgba(C.red,.45),1.3,[3,4]));if(xb-xa>3)dim(xa,yd,xb,yd,C.red);const w=tw(tx,mob?16:18,800);T(tx,clamp((xa+xb)/2,B.x+12+w/2,R-9-w/2),yd-15,{s:mob?16:18,w:800,c:C.red,halo:true});};
+  const tT=hid?'T = ?':'T = '+fr(Tp,1)+' s';
+  if(demo.on){if(s.dt){ctx.save();ctx.globalAlpha=s.fade;const d=s.dt[1]-s.dt[0];cote(now-s.dt[0],now-s.dt[1],d>=Tp-.001?tT:fr(d,1)+' s');ctx.restore();}}
+  else{/* deux dernières crêtes de P */const p=ph-xP/lam()-.25,il=(p-Math.floor(p))*Tp;cote(il+Tp,il,tT);[il+Tp,il].forEach(q=>{ctx.fillStyle=C.red;ctx.beginPath();ctx.arc(X(q),cy-A,5.5,0,TAU);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.8;ctx.stroke();});}}
+function perleF(x,y){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,9.5,0,TAU);ctx.fill();ctx.strokeStyle=C.violet;ctx.lineWidth=2;ctx.stroke();ball(x,y,7,'#6a4bd8');}
+
+function draw(){
+  const mob=W<440,hh=mob?76:66,y0=hh+20,h=H-y0-10,hA=Math.round((h-10)*.545),A={x:10,y:y0,w:W-20,h:hA},F={x:10,y:y0+hA+10,w:W-20,h:h-hA-10},la=lam();
+  card(A.x,A.y,A.w,A.h);card(F.x,F.y,F.w,F.h);LAB.reset([A.x+8,A.y+8,A.x+A.w-8,A.y+A.h-4]);
+  scene(A);LAB.flush();LAB.todo=[];film(F);
+  const LT_='λ = '+fl(la)+' m',TT='T = '+fr(Tp,1)+' s';let b,s2,pl='',pc;
+  if(demo.on){const q=S.q;
+    if(q===0){b=[['Longueur d’onde ou période ?',C.ink]];s2='une seule onde, deux mesures différentes';}
+    else if(q<3){b=[['Photo : le temps s’arrête',C.blue]];s2='je mesure la distance d’une crête à la suivante';}
+    else if(q===3){b=[[LT_,C.blue]];s2=mob?['sur la photo : la distance','entre deux crêtes, en mètres']:'sur la photo : la distance entre deux crêtes, en mètres';pl='longueur d’onde';pc=C.blue;}
+    else if(q===4){b=[['Film : un seul point, P',C.violet]];s2=mob?['P monte et descend sur place :','je chronomètre d’une crête à l’autre']:'P monte et descend sur place : je chronomètre d’une crête à l’autre';}
+    else if(q===5){b=[[TT,C.red]];s2=mob?['sur le film : la durée','d’une oscillation de P, en secondes']:'sur le film : la durée d’une oscillation de P, en secondes';pl='période';pc=C.red;}
+    else if(q===6){b=[['Et pendant une période T ?',C.ink]];s2='je suis une crête : elle avance à v = '+fr(v,2)+' m/s';}
+    else{b=[['λ = v·T',C.ink],['= '+fr(v,2)+' × '+fr(Tp,1)+' = '+fl(la)+' m',C.blue,.8]];s2=mob?['pendant une période, l’onde avance','d’une longueur d’onde']:'pendant une période, l’onde avance d’une longueur d’onde';}}
+  else{b=[[hid?'λ = ?':LT_,C.blue],[hid?'T = ?':TT,C.red]];s2=hid?'lis λ sur la règle et T sur le papier':mob?['λ = v·T = '+fr(v,2)+' × '+fr(Tp,1)+' = '+fl(la)+' m','en une période, l’onde avance de λ']:'λ = v·T = '+fr(v,2)+' × '+fr(Tp,1)+' = '+fl(la)+' m : en une période, l’onde avance de λ';if(paused){pl=mob?'photo':'photo : temps arrêté';pc=C.blue;}}
+  head(b,s2,pl,pc,hh);
+  const cache=hid||(demo.on&&S.q<7);
+  setHTML($('info'),(cache?'λ se lit en mètres sur la corde, T en secondes sur le film : compare les deux axes.':'<b style="color:#1a5fa8">λ = v·T = '+fr(v,2)+' × '+fr(Tp,1)+' = '+fl(la)+' m</b> &nbsp;·&nbsp; f = 1/T '+eq(1/Tp,2)+' Hz &nbsp;·&nbsp; k = 2π/λ ≈ '+fr(TAU/la,2)+' rad/m &nbsp;·&nbsp; ω = 2π/T ≈ '+fr(TAU/Tp,2)+' rad/s')+'<br>À essayer : augmente <b>T</b> à v fixe, les crêtes s’écartent <i>et</i> P oscille plus lentement. Augmente <b>v</b> à T fixe, λ grandit, mais P garde le même rythme : <b>T est fixée par la source</b>, λ dépend aussi du milieu.');
+}
+/* ---------- mouvement ---------- */
+function tick(dt){if(demo.on){const u=demo.t%LOOP;Tp=DEF.T;v=DEF.v;xP=DEF.xP;S=etat(u);t=S.tw;ph=t/Tp;XM=4;return;}
+  S={tw:t,flash:0,dl:1,dt:null,foc:0,link:null,fade:1,q:9,gel:false};if(!paused){t+=dt;ph+=dt/Tp;}
+  const la=lam(),w=la<=2?4:la<=4?8:12;XM+=(w-XM)*Math.min(1,dt*6);if(Math.abs(XM-w)<.01)XM=w;}
+function stop(){if(demo.on&&t<WIN+1){const k=Math.ceil((WIN+1-t)/Tp);t+=k*Tp;}demo.stop();}
+function sync(){$('sT').value=Tp;$('sV').value=v;$('sP').value=xP;$('vT').textContent=fr(Tp,1)+' s';$('vV').textContent=fr(v,2)+' m/s';$('vP').textContent=fr(xP,2)+' m';$('pa').textContent=paused?'Laisser le temps repartir':'Prendre une photo (arrêter le temps)';$('pa').classList.toggle('on',paused);$('lab').textContent=hid?'Afficher λ et T':'Masquer λ et T';$('lab').classList.toggle('on',hid);}
+[['sT',x=>Tp=x],['sV',x=>v=x],['sP',x=>xP=x]].forEach(q=>$(q[0]).addEventListener('input',e=>{const x=+e.target.value;stop();q[1](x);sync();}));
+$('pa').onclick=()=>{stop();paused=!paused;sync();};$('lab').onclick=()=>{stop();hid=!hid;sync();};
+$('rz').onclick=()=>{stop();Tp=DEF.T;v=DEF.v;xP=DEF.xP;paused=false;hid=false;sync();};
+$('bDemo').onclick=()=>{paused=false;hid=false;Tp=DEF.T;v=DEF.v;xP=DEF.xP;demo.start();sync();};
+pointer((p,touch)=>{if(!G.P)return null;const B=G.B,ok=near(p,G.P[0],G.P[1],touch?30:22)||(Math.abs(p.x-G.P[0])<12&&p.y>B.y+30&&p.y<B.y+B.h-40);if(!ok)return null;const d=p.x-G.P[0];return{over:'ew-resize',cur:'ew-resize',down(){stop();},move(q){xP=clamp(Math.round(G.inv(q.x-d)*20)/20,.1,3.9);sync();}};});
+sync();S=etat(0);window.__lt={get:()=>({G,T:Tp,v,lam:lam(),t,ph,xP,XM,S}),set:o=>{stop();if(o.T)Tp=o.T;if(o.v)v=o.v;if(o.xP)xP=o.xP;sync();}};
+run(tick,draw);
 })();
 </script>
 </section></main>

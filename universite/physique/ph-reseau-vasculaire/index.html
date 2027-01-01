@@ -151,241 +151,313 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#FL">Fluides</a>›<b>Résistances hydrauliques : un réseau d’artères</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Fluides</span><span class="sfa-chip free">Gratuit</span></div><h1>Résistances hydrauliques : un réseau d’artères</h1><p>Le sang part du cœur par l’aorte, se partage entre le cerveau, les reins et les muscles et le reste du corps, puis revient par les veines. Chaque organe est une résistance hydraulique : ΔP = R · Q, comme U = R · I. Pince l’anneau d’un organe : son rayon compte à la puissance 4 (Poiseuille), son débit chute et les autres organes se partagent le reste. Compare un cœur qui garde la pression et un cœur qui garde le débit.</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Physique · Fluides</span><span class="sfa-chip free">Gratuit</span></div><h1>Résistances hydrauliques : un réseau d’artères</h1><p>Le sang part du cœur par l’aorte, se partage entre le cerveau, les reins et les muscles et le reste du corps, puis revient par les veines. À côté du corps, le même réseau dessiné comme un circuit électrique : chaque organe est une résistance, ΔP = R · Q, comme U = R · I. Pince l’artériole d’un organe : son rayon compte à la puissance 4 (Poiseuille), son débit chute et les autres organes se partagent le reste. Compare un cœur qui garde la pression et un cœur qui garde le débit.</p></div>
 <section class="sfa-sim">
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:640px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Le corps humain avec le cœur, l’aorte, trois organes en parallèle (cerveau, reins, muscles et reste du corps) et le retour par les veines ; à côté, à la même hauteur, le circuit équivalent : chaque organe est une résistance. Quand on pince une artériole, le débit de l’organe chute dans le corps et dans le circuit en même temps."></canvas>
 
-<canvas id="cv" style="width:100%;height:clamp(580px,76vh,800px);cursor:default;touch-action:none" aria-label="Le corps humain avec le cœur, l’aorte, trois réseaux d’organes en parallèle (cerveau, reins, muscles et reste du corps) et le retour veineux ; les globules rouges circulent ; on pince l’artériole d’un organe et les débits se redistribuent ; à côté, le circuit électrique équivalent"></canvas>
-
-<div class="fml" id="fml"></div>
-
+<div class="row">
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="pR">Repos</button>
+  <button class="btn" id="pE">Effort : les muscles se dilatent</button>
+  <button class="btn" id="pK">Artérioles des reins rétrécies</button>
+</div>
 <div class="row">
   <span class="pill">Le cœur impose</span>
   <button class="btn on" id="mP">la différence de pression ΔP</button>
   <button class="btn" id="mQ">le débit Q</button>
 </div>
-<div class="row">
-  <span class="pill" style="min-width:190px;color:#7a3fa0">r cerveau &nbsp;(rayon des artérioles)</span>
-  <input type="range" id="s0" min="50" max="150" step="1" value="100" style="accent-color:#8a4fc0;">
-  <span class="val" id="v0" style="color:#7a3fa0"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:190px;color:#9a5f0f">r reins</span>
-  <input type="range" id="s1" min="50" max="150" step="1" value="100" style="accent-color:#BA7517;">
-  <span class="val" id="v1" style="color:#9a5f0f"></span>
-</div>
-<div class="row">
-  <span class="pill" style="min-width:190px;color:#0F6E56">r muscles et reste du corps</span>
-  <input type="range" id="s2" min="50" max="150" step="1" value="100" style="accent-color:#1D9E75;">
-  <span class="val" id="v2" style="color:#0F6E56"></span>
-</div>
-<div class="row">
-  <span class="pill">Situations</span>
-  <button class="btn on" id="pR">Repos</button>
-  <button class="btn" id="pE">Effort : les muscles se dilatent</button>
-  <button class="btn" id="pK">Artérioles des reins rétrécies</button>
-  <button class="btn" id="pa">Pause</button>
-</div>
-<div class="row"><span class="hint">Attrape l’anneau jaune d’un organe et tire-le vers le bas pour pincer son artériole (vers le haut pour la dilater). Le rayon compte à la puissance 4 : à 84 %, la résistance double ; à 50 %, elle est multipliée par 16. Les globules sont dessinés gros et lents, et chaque organe représente des milliers d’artérioles en parallèle.</span></div>
+<div class="row sl"><span class="pill" style="color:#7a3fa0">r cerveau, &nbsp;rayon des artérioles</span><input type="range" id="s0" min="50" max="150" step="1" value="100" style="accent-color:#8a4fc0"><span class="val" id="v0" style="color:#7a3fa0"></span></div>
+<div class="row sl"><span class="pill" style="color:#9a5f0f">r reins</span><input type="range" id="s1" min="50" max="150" step="1" value="100" style="accent-color:#BA7517"><span class="val" id="v1" style="color:#9a5f0f"></span></div>
+<div class="row sl"><span class="pill" style="color:#0F6E56">r muscles et reste du corps</span><input type="range" id="s2" min="50" max="150" step="1" value="100" style="accent-color:#1D9E75"><span class="val" id="v2" style="color:#0F6E56"></span></div>
+<div class="row"><span class="hint">Attrape une poignée blanche, dans le corps ou dans le circuit : vers le bas tu pinces l’artériole, vers le haut tu l’élargis. Les globules sont dessinés gros et lents, et chaque organe représente des milliers d’artérioles en parallèle.</span></div>
 
+<div class="fml" id="fml">Comme <b>U = R · I</b> en électricité : <b>ΔP = R · Q</b> &nbsp;·&nbsp; en série <b>R = R₁ + R₂</b> &nbsp;·&nbsp; en parallèle <b>1/R = 1/R₁ + 1/R₂ + 1/R₃</b> &nbsp;·&nbsp; Poiseuille : <b>R = 8ηL / (π r⁴)</b></div>
 <div class="info" id="info"></div>
 
 <script>
 (function(){
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const $=id=>document.getElementById(id);
-const INK='#2c3440',RED='#E24B4A',RED_D='#a32d2d',BLU_D='#185fa5',GREY='#7c8794',GRN_D='#0F6E56';
-const fr=(v,d)=>(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d).replace('.',',').replace(/^-/,'−');
-const sci=(v,d)=>{const e=Math.floor(Math.log10(Math.abs(v)));return fr(v/Math.pow(10,e),d)+'·10'+String(e).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);};
-let W=0,H=0,dpr=1;
-const narrow=()=>W<620;
-function size(){const bw=Math.round(cv.getBoundingClientRect().width)||800;
-  const want=bw<620?Math.round(Math.min(940,Math.max(700,bw*2.15)))+'px':'clamp(580px,76vh,800px)';if(cv.style.height!==want)cv.style.height=want;
-  const b=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;const w=Math.round(b.width)||800,h=Math.round(b.height)||620;
-  if(w!==W||h!==H||cv.width!==Math.round(w*dpr)){W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);}
-function font(w,s){return w+' '+(narrow()?Math.round(s*0.86):s)+'px Mulish,system-ui,sans-serif';}
-function tag(t,x,y,col,f,al,box){ctx.font=f||font(700,12.5);ctx.textAlign=al||'center';ctx.textBaseline='middle';const w=ctx.measureText(t).width,A=al||'center';
-  const x0=box?box[0]:0,x1=box?box[1]:W;const lo=A==='left'?x0+4:A==='right'?x0+w+4:x0+w/2+4,hi=A==='left'?x1-w-4:A==='right'?x1-4:x1-w/2-4;x=Math.max(lo,Math.min(hi,x));y=Math.max(9,Math.min(H-9,y));
-  ctx.lineWidth=3.6;ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.94)';ctx.strokeText(t,x,y);ctx.fillStyle=col||INK;ctx.fillText(t,x,y);return w;}
-function arrow(x1,y1,x2,y2,col,w){const L=Math.hypot(x2-x1,y2-y1);if(L<1)return;ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w||2;ctx.lineCap='round';const a=Math.atan2(y2-y1,x2-x1),h=Math.min(L*0.7,6+(w||2)*1.5);
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*h*0.6,y2-Math.sin(a)*h*0.6);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-h*Math.cos(a-0.45),y2-h*Math.sin(a-0.45));ctx.lineTo(x2-h*Math.cos(a+0.45),y2-h*Math.sin(a+0.45));ctx.closePath();ctx.fill();}
-function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-
-// ---------- modèle (unités : mmHg, L/min, mmHg·min/L) ----------
-const MMHG=133.322,LMIN=1/60000,RSI=MMHG/LMIN;   // 1 mmHg·min/L en Pa·s/m³
-const RA=1,RV=1.6,DP0=100,Q0=5;
-const B=[{n:'cerveau',N:'Cerveau',R0:116,f:1,col:'#7a3fa0',lc:'#8a4fc0'},{n:'reins',N:'Reins',R0:69.6,f:1,col:'#9a5f0f',lc:'#BA7517'},{n:'muscles et reste du corps',N:'Muscles et reste du corps',R0:29,f:1,col:'#0F6E56',lc:'#1D9E75'}];
-let mode='P',paused=false,S={};
-function solve(){B.forEach(b=>b.R=b.R0/Math.pow(b.f,4));const Rp=1/B.reduce((a,b)=>a+1/b.R,0),Rt=RA+Rp+RV;
-  let Q,dP;if(mode==='P'){dP=DP0;Q=dP/Rt;}else{Q=Q0;dP=Q*Rt;}
-  const PA=dP-Q*RA,PV=Q*RV;B.forEach(b=>{b.Q=(PA-PV)/b.R;});S={Rp,Rt,Q,dP,PA,PV};}
-// valeurs de repos (pour les vitesses et les repères)
-B.forEach(b=>b.Qr=(DP0-Q0*RA-Q0*RV)/b.R0);
-// une artériole type (Poiseuille)
-const ETA=3.5e-3,RART=20e-6,LART=2e-3,RONE=8*ETA*LART/(Math.PI*Math.pow(RART,4));
-
-// ---------- géométrie du corps (unités du corps) ----------
-let Z={};
-function geo(){if(narrow()){const bh=H*0.52;const U=Math.min((bh-34)*1.02,W*1.75);Z={U,cx:W*0.5,top:34,body:[0,0,W,bh+8],circ:[8,bh+24,W-8,bh+H*0.3],bars:[8,bh+H*0.3+22,W-8,H-10]};}
-  else{const lw=W*0.6;const U=Math.min(H*1.02,lw*1.5);Z={U,cx:lw*0.5,top:12,body:[0,0,lw,H],circ:[lw+18,26,W-14,H*0.6],bars:[lw+18,H*0.6+34,W-14,H-14]};}}
-const P=(x,y)=>[Z.cx+(x-0.5)*Z.U,Z.top+y*Z.U];
-// trajets (unités du corps)
-const PATH={
- aorta:[[0.525,0.305],[0.52,0.255],[0.535,0.228],[0.56,0.24],[0.562,0.3],[0.562,0.45],[0.562,0.555]],
- cava:[[0.47,0.6],[0.47,0.45],[0.47,0.33],[0.49,0.305]],
- a0:[[0.527,0.236],[0.512,0.2],[0.505,0.16],[0.505,0.135],[0.5,0.1]],
- v0:[[0.475,0.1],[0.468,0.15],[0.462,0.2],[0.468,0.26],[0.485,0.295]],
- a1:[[0.562,0.43],[0.6,0.432],[0.628,0.44]],a1b:[[0.562,0.43],[0.51,0.432],[0.408,0.44]],
- v1:[[0.618,0.465],[0.56,0.468],[0.47,0.47]],v1b:[[0.398,0.465],[0.44,0.468],[0.47,0.47]],
- a2:[[0.562,0.555],[0.595,0.6],[0.61,0.67],[0.6,0.78]],a2b:[[0.562,0.555],[0.43,0.6],[0.405,0.67],[0.41,0.78]],
- v2:[[0.585,0.8],[0.585,0.67],[0.56,0.6],[0.47,0.6]],v2b:[[0.425,0.8],[0.425,0.67],[0.45,0.61],[0.47,0.6]]};
-const RING=[{b:0,p:[0.505,0.148]},{b:1,p:[0.6,0.432]},{b:1,p:[0.47,0.432]},{b:2,p:[0.604,0.64]},{b:2,p:[0.414,0.64]}];
-function lenOf(pts){let L=0;for(let i=1;i<pts.length;i++){const a=P(...pts[i-1]),b=P(...pts[i]);L+=Math.hypot(b[0]-a[0],b[1]-a[1]);}return L;}
-function at(pts,u){const segs=[];let L=0;for(let i=1;i<pts.length;i++){const a=P(...pts[i-1]),b=P(...pts[i]);const l=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push([a,b,l]);L+=l;}let d=u*L;for(const s of segs){if(d<=s[2]||s===segs[segs.length-1]){const k=Math.min(1,d/s[2]);return [s[0][0]+(s[1][0]-s[0][0])*k,s[0][1]+(s[1][1]-s[0][1])*k];}d-=s[2];}return P(...pts[0]);}
-
-// ---------- dessin : le corps ----------
-function bodyShape(){const U=Z.U;ctx.beginPath();
-  const q=(x,y)=>P(x,y);const m=(x,y)=>{const p=q(x,y);ctx.moveTo(p[0],p[1]);},l=(x,y)=>{const p=q(x,y);ctx.lineTo(p[0],p[1]);},c=(a,b,c1,d,e,f)=>{const p1=q(a,b),p2=q(c1,d),p3=q(e,f);ctx.bezierCurveTo(p1[0],p1[1],p2[0],p2[1],p3[0],p3[1]);};
-  m(0.47,0.16);l(0.47,0.19);c(0.42,0.2,0.36,0.205,0.34,0.23);c(0.315,0.3,0.31,0.4,0.3,0.5);l(0.29,0.6);l(0.315,0.61);l(0.33,0.5);c(0.34,0.42,0.345,0.35,0.355,0.31);
-  c(0.36,0.4,0.37,0.5,0.375,0.56);c(0.37,0.65,0.375,0.8,0.385,1.06);l(0.49,1.06);l(0.495,0.66);l(0.505,0.66);l(0.51,1.06);l(0.615,1.06);
-  c(0.625,0.8,0.63,0.65,0.625,0.56);c(0.63,0.5,0.64,0.4,0.645,0.31);c(0.655,0.35,0.66,0.42,0.67,0.5);l(0.685,0.61);l(0.71,0.6);l(0.7,0.5);c(0.69,0.4,0.685,0.3,0.66,0.23);
-  c(0.64,0.205,0.58,0.2,0.53,0.19);l(0.53,0.16);ctx.closePath();
-  const [x0,y0]=P(0.3,0.2),[x1]=P(0.7,0.2);const g=ctx.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'rgba(226,182,150,.55)');g.addColorStop(0.5,'rgba(252,226,204,.5)');g.addColorStop(1,'rgba(214,168,136,.55)');
-  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(150,100,70,.55)';ctx.lineWidth=1.6;ctx.stroke();
-  // tête
-  const [hx,hy]=P(0.5,0.085);const hr=0.07*U;let gr=ctx.createRadialGradient(hx-hr*0.3,hy-hr*0.3,hr*0.2,hx,hy,hr);gr.addColorStop(0,'rgba(255,232,212,.6)');gr.addColorStop(1,'rgba(220,170,135,.6)');
-  ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(hx,hy,hr*0.86,hr,0,0,7);ctx.fill();ctx.stroke();
-  // côtes (discrètes)
-  ctx.strokeStyle='rgba(150,110,80,.16)';ctx.lineWidth=2;for(let i=0;i<5;i++){const y=0.255+i*0.035;const a=P(0.37,y+0.01),b=P(0.5,y-0.012),c2=P(0.63,y+0.01);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(b[0],b[1]-6,c2[0],c2[1]);ctx.stroke();}}
-function organs(t){const U=Z.U;
-  // cerveau
-  const [bx,by]=P(0.5,0.075);let gr=ctx.createRadialGradient(bx-8,by-8,3,bx,by,0.055*U);gr.addColorStop(0,'#f7c6cf');gr.addColorStop(1,'#d98a9c');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(bx,by,0.052*U,0.042*U,0,0,7);ctx.fill();
-  ctx.strokeStyle='rgba(150,60,80,.45)';ctx.lineWidth=1.2;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(bx+i*0.018*U,by-0.035*U);ctx.bezierCurveTo(bx+i*0.018*U+6,by-0.01*U,bx+i*0.018*U-6,by+0.01*U,bx+i*0.016*U,by+0.035*U);ctx.stroke();}
-  // reins
-  [[0.64,0.452,1],[0.385,0.452,-1]].forEach(k=>{const [x,y]=P(k[0],k[1]);gr=ctx.createRadialGradient(x-4,y-6,2,x,y,0.035*U);gr.addColorStop(0,'#c9705a');gr.addColorStop(1,'#7e2f22');ctx.fillStyle=gr;
-    ctx.beginPath();ctx.ellipse(x,y,0.024*U,0.036*U,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,230,220,.35)';ctx.beginPath();ctx.ellipse(x-k[2]*0.012*U,y,0.007*U,0.014*U,0,0,7);ctx.fill();});
-  // muscles des cuisses
-  [[0.6,0.8],[0.41,0.8]].forEach(k=>{const [x,y]=P(k[0],k[1]);gr=ctx.createLinearGradient(x-0.05*U,0,x+0.05*U,0);gr.addColorStop(0,'rgba(160,50,50,.55)');gr.addColorStop(0.5,'rgba(220,100,95,.55)');gr.addColorStop(1,'rgba(150,45,45,.55)');
-    ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x,y,0.045*U,0.13*U,0,0,7);ctx.fill();ctx.strokeStyle='rgba(120,30,30,.25)';ctx.lineWidth=1;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x+i*0.014*U,y-0.11*U);ctx.quadraticCurveTo(x+i*0.02*U,y,x+i*0.014*U,y+0.11*U);ctx.stroke();}});
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
 }
-function heart(t){const U=Z.U;let gr;
-  // le cœur qui bat
-  const beat=1+0.08*Math.pow(Math.max(0,Math.sin(t*2*Math.PI*1.15)),6);const [cx,cy]=P(0.515,0.3);const s=0.034*U*beat;
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.35);gr=ctx.createRadialGradient(-s*0.3,-s*0.4,s*0.1,0,0,s*1.4);gr.addColorStop(0,'#ff7d73');gr.addColorStop(0.6,'#c92a2a');gr.addColorStop(1,'#7a1010');ctx.fillStyle=gr;
-  ctx.beginPath();ctx.moveTo(0,s*1.05);ctx.bezierCurveTo(-s*1.5,s*0.1,-s*0.9,-s*1.1,0,-s*0.45);ctx.bezierCurveTo(s*0.9,-s*1.1,s*1.5,s*0.1,0,s*1.05);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(-s*0.45,-s*0.35,s*0.18,s*0.3,0.5,0,7);ctx.fill();ctx.restore();}
-// tubes en volume
-function tube(pts,w,c1,c2){const q=pts.map(p=>P(...p));ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=w+3;ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0]+1.5,p[1]+2):ctx.moveTo(p[0]+1.5,p[1]+2));ctx.stroke();
-  ctx.strokeStyle=c1;ctx.lineWidth=w;ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-  ctx.strokeStyle=c2;ctx.lineWidth=Math.max(1,w*0.3);ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0]-w*0.18,p[1]-w*0.18):ctx.moveTo(p[0]-w*0.18,p[1]-w*0.18));ctx.stroke();}
-const AR=['#c62828','#ff8a80'],VE=['#4b3f9e','#9d93e8'];
-function capBed(x,y,rx,ry,seed){ctx.lineWidth=1.1;let q=seed;const rnd=()=>{q=(q*16807)%2147483647;return q/2147483647;};for(let i=0;i<14;i++){const a=rnd()*6.28,b=rnd()*6.28;const p1=[x+Math.cos(a)*rx*rnd(),y+Math.sin(a)*ry*rnd()],p2=[x+Math.cos(b)*rx*rnd(),y+Math.sin(b)*ry*rnd()];
-  const g=ctx.createLinearGradient(p1[0],p1[1],p2[0],p2[1]);g.addColorStop(0,'rgba(200,40,40,.7)');g.addColorStop(1,'rgba(90,70,170,.7)');ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.quadraticCurveTo(x,y,p2[0],p2[1]);ctx.stroke();}}
-function vessels(){const U=Z.U,k=U/600;
-  const wb=b=>Math.max(3,(4+4*Math.sqrt(B[b].Qr/3))*k*1.4);
-  // veines d'abord (derrière)
-  tube(PATH.cava,13*k*1.3,...VE);tube(PATH.v0,wb(0)*0.95,...VE);tube(PATH.v1,wb(1)*0.8,...VE);tube(PATH.v1b,wb(1)*0.8,...VE);tube(PATH.v2,wb(2)*0.85,...VE);tube(PATH.v2b,wb(2)*0.85,...VE);
-  // lits capillaires
-  let [x,y]=P(0.5,0.08);capBed(x,y,0.045*U,0.035*U,11);[[0.64,0.452],[0.385,0.452]].forEach((c,i)=>{const p=P(...c);capBed(p[0],p[1],0.02*U,0.03*U,23+i);});[[0.6,0.8],[0.41,0.8]].forEach((c,i)=>{const p=P(...c);capBed(p[0],p[1],0.04*U,0.11*U,37+i);});
-  tube(PATH.a0,wb(0),...AR);tube(PATH.a1,wb(1)*0.85,...AR);tube(PATH.a1b,wb(1)*0.85,...AR);tube(PATH.a2,wb(2)*0.9,...AR);tube(PATH.a2b,wb(2)*0.9,...AR);tube(PATH.aorta,12*k*1.3,...AR);
-  // anneaux (artérioles pincées ou dilatées)
-  RING.forEach((r,i)=>{const b=B[r.b];const [X,Y]=P(...r.p);const w=wb(r.b)*(r.b===1?0.85:r.b===2?0.9:1);const wf=w*b.f;
-    const dir=i===0?[0,1]:r.b===1?[1,0]:[0,1];const nx=-dir[1],ny=dir[0];
-    // rétrécissement : on repeint un tronçon plus fin
-    ctx.strokeStyle='#f6efe6';ctx.lineWidth=w+4;ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(X-dir[0]*9,Y-dir[1]*9);ctx.lineTo(X+dir[0]*9,Y+dir[1]*9);ctx.stroke();
-    ctx.strokeStyle=AR[0];ctx.lineWidth=Math.max(1.5,wf);ctx.beginPath();ctx.moveTo(X-dir[0]*10,Y-dir[1]*10);ctx.lineTo(X+dir[0]*10,Y+dir[1]*10);ctx.stroke();
-    const hov=hot===r.b||drag&&drag.b===r.b;const rw=Math.max(5,wf/2+4);
-    const g=ctx.createLinearGradient(X+nx*rw,Y+ny*rw,X-nx*rw,Y-ny*rw);g.addColorStop(0,'#f8d24a');g.addColorStop(0.5,'#fff3b8');g.addColorStop(1,'#c99a12');
-    ctx.fillStyle=g;ctx.strokeStyle=hov?'#2c3440':'rgba(120,90,10,.8)';ctx.lineWidth=hov?2:1.2;ctx.beginPath();ctx.ellipse(X,Y,dir[0]?6:rw,dir[0]?rw:6,0,0,7);ctx.fill();ctx.stroke();
-    ctx.lineCap='round';});}
-// globules
-const SEG={aorta:{q:()=>S.Q,ph:0,n:7,pul:1},cava:{q:()=>S.Q,ph:0,n:8},a0:{q:()=>B[0].Q,ph:0,n:4,pul:1},v0:{q:()=>B[0].Q,ph:0,n:4},a1:{q:()=>B[1].Q/2,ph:0,n:2,pul:1},a1b:{q:()=>B[1].Q/2,ph:0.5,n:2,pul:1},
-  v1:{q:()=>B[1].Q/2,ph:0,n:2},v1b:{q:()=>B[1].Q/2,ph:0.3,n:2},a2:{q:()=>B[2].Q/2,ph:0,n:4,pul:1},a2b:{q:()=>B[2].Q/2,ph:0.4,n:4,pul:1},v2:{q:()=>B[2].Q/2,ph:0,n:4},v2b:{q:()=>B[2].Q/2,ph:0.6,n:4}};
-const QREF={aorta:5,cava:5,a0:0.75,v0:0.75,a1:0.625,a1b:0.625,v1:0.625,v1b:0.625,a2:1.5,a2b:1.5,v2:1.5,v2b:1.5};
-function stepCells(dt,t){for(const k in SEG){const s=SEG[k];const L=lenOf(PATH[k])||1;const pul=s.pul?1+0.6*Math.pow(Math.max(0,Math.sin(t*2*Math.PI*1.15)),3):1;
-    s.ph=(s.ph+dt*55*Z.U/600*(s.q()/QREF[k])*pul/L)%1;}}
-function cells(){const k=Z.U/600;for(const key in SEG){const s=SEG[key],art=key[0]==='a';for(let i=0;i<s.n;i++){const u=(i/s.n+s.ph)%1;const [x,y]=at(PATH[key],u);
-    const r=Math.max(2.4,3.6*k);const g=ctx.createRadialGradient(x-r*0.3,y-r*0.3,0.5,x,y,r);g.addColorStop(0,art?'#ffb3ad':'#c6b8ff');g.addColorStop(1,art?'#9e1111':'#3b2c86');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,r,r*0.75,0.6,0,7);ctx.fill();}}}
-function bodyLabels(){const bx=[Z.body[0],Z.body[2]];const n=narrow();
-  const lab=(i,x,y,al)=>{const b=B[i];const [X,Y]=P(x,y);tag(b.N,X,Y-9,b.col,font(800,13),al,bx);tag(fr(b.Q,2)+' L/min',X,Y+8,b.col,font(800,13),al,bx);};
-  lab(0,n?0.38:0.4,0.07,'right');lab(1,n?0.68:0.71,0.45,'left');lab(2,n?0.33:0.34,0.86,'right');
-  const [hx,hy]=P(0.53,0.3);tag('cœur',hx+0.07*Z.U,hy-0.01*Z.U,RED_D,font(800,13),'left',bx);
-  tag('aorte',P(0.58,0.34)[0],P(0.58,0.34)[1],RED_D,font(700,11.5),'left',bx);tag('veine cave',P(0.455,0.53)[0],P(0.455,0.53)[1],'#4b3f9e',font(700,11.5),'right',bx);
-  if(n)tag('Q = '+fr(S.Q,2)+' L/min  ·  ΔP = '+fr(S.dP,0)+' mmHg',Z.body[0]+10,16,INK,font(800,14),'left',bx);
-  else{tag('Q = '+fr(S.Q,2)+' L/min',Z.body[0]+10,16,INK,font(800,14),'left',bx);tag('ΔP = '+fr(S.dP,0)+' mmHg',Z.body[0]+10,36,INK,font(800,14),'left',bx);}}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+/* ---------- modèle : mmHg, L/min, mmHg·min/L ---------- */
+const MMHG=133.322,LMIN=1/60000,RSI=MMHG/LMIN,RA=1,RV=1.6,DP0=100,Q0=5,ETA=3.5e-3,RART=20e-6,LART=2e-3,RONE=8*ETA*LART/(Math.PI*RART**4);
+const O=[{n:'cerveau',N:'Cerveau',R0:116,lt:'#7a3fa0',nt:'#c79bf0'},{n:'reins',N:'Reins',R0:69.6,lt:'#9a5f0f',nt:'#f0b45a'},{n:'muscles',N:'Muscles',R0:29,lt:'#0F6E56',nt:'#3ecf9a'}];
+const col=i=>C.dk?O[i].nt:O[i].lt,art=()=>C.dk?'#f26d6d':'#c62f2f',vei=()=>C.dk?'#7f9bf0':'#4560b8';
+let f=[1,1,1],mode='P',sel=1,S={},clock=0,mx=8,hot=null,G={};
+function solve(v,m){const R=O.map((o,i)=>o.R0/v[i]**4),Rp=1/R.reduce((a,x)=>a+1/x,0),Rt=RA+Rp+RV,Q=m==='P'?DP0/Rt:Q0,dP=Q*Rt,PA=dP-Q*RA,PV=Q*RV;return{R,Rp,Rt,Q,dP,PA,PV,q:R.map(x=>(PA-PV)/x)};}
+const REST=solve([1,1,1],'P').q;
+const sci=(v,d)=>{const e=Math.floor(Math.log10(Math.abs(v)));return fr(v/10**e,d)+'·10'+String(e).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);};
+const fois=i=>{const k=1/f[i]**4;return fr(k,k<10&&Math.abs(k-Math.round(k))>.004?(k<1?2:1):0);};
+design=w=>w<345?592+(w-298)*1.5:640;
 
-// ---------- circuit électrique équivalent ----------
-function resistor(x,y,w,h,R,vert){const k=Math.min(1,Math.log10(R/0.5)/Math.log10(1000));const c=Math.round(250-150*k);
-  ctx.fillStyle='rgb('+c+','+c+','+Math.min(255,c+12)+')';ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.fillRect(x-w/2,y-h/2,w,h);ctx.strokeRect(x-w/2,y-h/2,w,h);}
-function circuit(){const [x0,y0,x1,y1]=Z.circ;const bx=[x0,x1];ctx.fillStyle='#fbfcfd';rr(x0,y0,x1-x0,y1-y0,10);ctx.fill();ctx.strokeStyle='#e3e7ec';ctx.lineWidth=1;ctx.stroke();
-  const n=narrow();const w=x1-x0,h=y1-y0;tag('Le circuit électrique équivalent',x0+10,y0+14,INK,font(800,13),'left',bx);
-  const yt=y0+h*0.24,yb=y1-h*0.2,xg=x0+w*0.1,xa=x0+w*0.27,xs=[x0+w*0.47,x0+w*0.67,x0+w*0.87],ym=(yt+yb)/2;
-  ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xg,yt);ctx.lineTo(xs[2],yt);ctx.moveTo(xg,yb);ctx.lineTo(xs[2],yb);ctx.moveTo(xg,yt);ctx.lineTo(xg,yb);xs.forEach(x=>{ctx.moveTo(x,yt);ctx.lineTo(x,yb);});ctx.stroke();
-  // générateur = le cœur
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(xg,ym,15,0,7);ctx.fill();ctx.strokeStyle=RED_D;ctx.lineWidth=2.4;ctx.stroke();
-  ctx.fillStyle=RED_D;ctx.font=font(800,14);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(mode==='P'?'ΔP':'Q',xg,ym+1);
-  arrow(xg+22,ym+14,xg+22,ym-18,RED_D,2);
-  tag('cœur',xg,ym+30,RED_D,font(800,12),'center',bx);
-  // résistances en série
-  resistor(xa,yt,30,13,RA);resistor(xa,yb,30,13,RV);
-  tag('aorte '+fr(RA,1),xa,yt-15,INK,font(700,11.5),'center',bx);tag('veines '+fr(RV,1),xa,yb+16,INK,font(700,11.5),'center',bx);
-  // nœuds
-  [[xs[0],yt],[xs[0],yb]].forEach(p=>{ctx.fillStyle=INK;ctx.beginPath();ctx.arc(p[0],p[1],3.5,0,7);ctx.fill();});
-  tag('P = '+fr(S.PA,0),xs[0]+(n?18:26),yt-15,RED_D,font(800,11.5),'center',bx);tag('P = '+fr(S.PV,0),xs[0]+(n?18:26),yb+16,'#4b3f9e',font(800,11.5),'center',bx);
-  // résistances en parallèle + courants
-  const qmax=Math.max(4,...B.map(b=>b.Q));
-  B.forEach((b,i)=>{const x=xs[i];resistor(x,ym,13,Math.min(44,h*0.22),b.R);const lw=1.2+7*b.Q/qmax;arrow(x,yt+8,x,yt+8+Math.max(16,(ym-yt)*0.42),b.lc,lw);
-    const two=i===2&&!n,yl=ym+Math.min(22,h*0.11)+12;
-    if(two){tag('muscles',x,yl,b.col,font(800,12),'center',bx);tag('et reste',x,yl+14,b.col,font(800,12),'center',bx);}
-    else tag(i===2?'muscles et reste':b.n,x,yl,b.col,font(800,12),'center',bx);
-    tag('R = '+fr(b.R,b.R<100?1:0),x,yl+(two?29:15),b.col,font(700,11),'center',bx);
-    tag(fr(b.Q,2),x+(n?7:10),yt+8+Math.max(16,(ym-yt)*0.42)/2,b.col,font(800,12),'left',bx);});
-  tag('R en mmHg·min/L · Q en L/min · P en mmHg',x0+10,y1-10,GREY,font(600,11),'left',bx);}
-function bars(){const [x0,y0,x1,y1]=Z.bars;const bx=[x0,x1];tag('Partage du débit',x0+10,y0+8,INK,font(800,13),'left',bx);
-  const LB=[['Cerveau'],['Reins'],['Muscles et','reste du corps']];ctx.font=font(800,12);const top=y0+24,rowh=Math.min(34,(y1-top)/3.3),lab=Math.max(narrow()?70:132,14+Math.max(...LB.flat().map(t=>ctx.measureText(t).width))),xa=x0+lab,xb=x1-(narrow()?78:96);const qm=Math.max(6,...B.map(b=>b.Q*1.15));
-  B.forEach((b,i)=>{const y=top+i*rowh+rowh/2;if(LB[i].length>1){tag(LB[i][0],xa-8,y-7,b.col,font(800,12),'right',bx);tag(LB[i][1],xa-8,y+7,b.col,font(800,12),'right',bx);}else tag(b.N,xa-8,y,b.col,font(800,12),'right',bx);
-    ctx.fillStyle='#eef1f4';rr(xa,y-rowh*0.3,xb-xa,rowh*0.6,4);ctx.fill();const ww=(xb-xa)*b.Q/qm;const g=ctx.createLinearGradient(0,y-rowh*0.3,0,y+rowh*0.3);g.addColorStop(0,b.lc);g.addColorStop(1,b.col);ctx.fillStyle=g;rr(xa,y-rowh*0.3,Math.max(2,ww),rowh*0.6,4);ctx.fill();
-    const xr=xa+(xb-xa)*b.Qr/qm;ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.setLineDash([3,2]);ctx.beginPath();ctx.moveTo(xr,y-rowh*0.42);ctx.lineTo(xr,y+rowh*0.42);ctx.stroke();ctx.setLineDash([]);
-    tag(fr(b.Q,2)+' ('+fr(b.Q/S.Q*100,0)+' %)',xb+6,y,b.col,font(800,12),'left',bx);});
-  tag('trait pointillé : au repos',xa,top+3*rowh+8,GREY,font(600,11),'left',bx);}
+/* ---------- corps : coordonnées en unités de taille, x compté depuis l'axe ---------- */
+function smooth(p,n){const o=[];n=n||9;for(let i=0;i<p.length-1;i++){const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)];for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,h=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(3*b[j]-a[j]-3*c[j]+d[j])*t3);o.push([h(0),h(1)]);}}o.push(p[p.length-1]);return o;}
+/* demi-silhouette droite, par morceaux lisses : cou et bras, flanc et cuisse, intérieur de la cuisse */
+const SIL=[smooth([[.03,.118],[.031,.15],[.05,.178],[.105,.196],[.15,.214],[.174,.255],[.18,.32],[.192,.40],[.199,.47],[.206,.545],[.214,.60],[.211,.655],[.195,.668],[.185,.625],[.178,.555],[.166,.48],[.155,.41],[.141,.345],[.13,.298]]),
+  smooth([[.13,.298],[.125,.36],[.117,.43],[.116,.485],[.129,.55],[.14,.62],[.142,.70],[.134,.80],[.117,.90],[.106,1.0]]),smooth([[.034,1.0],[.03,.90],[.02,.78],[.007,.665]])];
+const PATH={};{const P0={
+  aorta:[[.006,.285],[.0,.252],[.012,.229],[.027,.245],[.03,.31],[.03,.43],[.029,.548]],cava:[[-.026,.565],[-.026,.45],[-.026,.35],[-.012,.305]],
+  a0:[[.012,.229],[.02,.2],[.021,.16],[.017,.125],[.012,.088]],v0:[[-.014,.088],[-.021,.13],[-.023,.19],[-.024,.25],[-.014,.298]],
+  a1:[[.03,.425],[.05,.427],[.078,.436]],a1b:[[.03,.425],[-.02,.421],[-.078,.436]],v1:[[.078,.456],[.04,.463],[-.026,.468]],v1b:[[-.078,.456],[-.05,.463],[-.026,.468]],
+  a2:[[.029,.548],[.056,.592],[.08,.655],[.086,.74],[.083,.83]],a2b:[[.029,.548],[-.03,.585],[-.074,.648],[-.088,.74],[-.085,.83]],v2:[[.068,.83],[.069,.74],[.06,.66],[.03,.605],[-.026,.565]],v2b:[[-.07,.83],[-.071,.74],[-.064,.66],[-.046,.605],[-.026,.565]]};
+  for(const k in P0){const p=smooth(P0[k]);let L=0;const l=[0];for(let i=1;i<p.length;i++){L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);l.push(L);}PATH[k]={p,l,L};}}
+/* artériole (poignée) de chaque organe : position le long de l'artère */
+const RING=[{i:0,k:'a0',u:.52},{i:1,k:'a1',u:.55},{i:1,k:'a1b',u:.66},{i:2,k:'a2',u:.47},{i:2,k:'a2b',u:.55}];
+function along(k,u){const a=PATH[k],d=clamp(u,0,1)*a.L;let j=1;while(j<a.l.length-1&&a.l[j]<d)j++;const s=(d-a.l[j-1])/(a.l[j]-a.l[j-1]||1),p=a.p[j-1],q=a.p[j];return[lerp(p[0],q[0],s),lerp(p[1],q[1],s),Math.atan2(q[1]-p[1],q[0]-p[0])];}
+let Z={cx:0,y0:0,U:400};const P=(x,y)=>[Z.cx+x*Z.U,Z.y0+y*Z.U];
+const trace=(pts,mir)=>pts.forEach(q=>{const a=P(mir?-q[0]:q[0],q[1]);ctx.lineTo(a[0],a[1]);});
+function bodyPath(){ctx.beginPath();const a=P(...SIL[0][0]);ctx.moveTo(a[0],a[1]);SIL.forEach(s=>trace(s));const b=SIL.slice().reverse();b.forEach(s=>trace(s.slice().reverse(),true));ctx.closePath();}
+function tube(k,w,c){const p=PATH[k].p.map(q=>P(...q));ctx.lineCap=ctx.lineJoin='round';const st=(cc,ww,o)=>{ctx.strokeStyle=cc;ctx.lineWidth=ww;ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0]+o,q[1]+o):ctx.moveTo(q[0]+o,q[1]+o));ctx.stroke();};
+  st(shade(c,-.4),w+1.6,0);st(c,w,0);st(shade(c,.42),Math.max(1,w*.28),-w*.18);}
+/* corps fixe : peint une seule fois */
+function corps(){const U=Z.U;ctx.save();
+  const a=P(-.21,0),b=P(.21,0);bodyPath();ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.16)';ctx.shadowBlur=14*ZOOM;ctx.shadowOffsetY=4*ZOOM;}ctx.fillStyle=C.dk?'#2b3b57':'#e6ebf2';ctx.fill();ctx.restore();
+  const g=lin(a[0],0,b[0],0,C.dk?[[0,'#22314b'],[.5,'#3a4d6e'],[1,'#22314b']]:[[0,'#d3dbe6'],[.3,'#eef2f7'],[.55,'#f7f9fc'],[1,'#ccd5e1']]);ctx.fillStyle=g;ctx.fill();
+  const z0=P(0,.93)[1],z1=P(0,1)[1];ctx.strokeStyle=C.dk?'#5c7299':'#a9b6c8';ctx.lineWidth=1.5;ctx.stroke();
+  const h=P(0,.072);ctx.beginPath();ctx.ellipse(h[0],h[1],.053*U,.069*U,0,0,TAU);ctx.fillStyle=rad(h[0]-.018*U,h[1]-.025*U,2,.08*U,C.dk?[[0,'#445a80'],[1,'#26354f']]:[[0,'#ffffff'],[1,'#cfd8e4']]);ctx.fill();ctx.stroke();
+  /* côtes et nombril, à peine visibles */
+  ctx.strokeStyle=C.dk?'rgba(160,185,225,.16)':'rgba(90,110,140,.15)';ctx.lineWidth=1.8;for(let i=0;i<5;i++)[-1,1].forEach(s=>{const y=.262+i*.03,p=P(s*.03,y),q=P(s*.085,y-.012),r=P(s*.112,y+.022);ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.quadraticCurveTo(q[0],q[1],r[0],r[1]);ctx.stroke();});
+  /* cerveau */
+  const c=P(0,.056);ctx.fillStyle=rad(c[0]-.016*U,c[1]-.016*U,1,.05*U,[[0,'#f9cfd6'],[1,'#d88a9c']]);ctx.beginPath();ctx.ellipse(c[0],c[1],.043*U,.037*U,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(150,60,85,.5)';ctx.lineWidth=1.2;
+  for(let i=-2;i<=2;i++){const x=c[0]+i*.016*U,k=.012*U;ctx.beginPath();ctx.moveTo(x,c[1]-(.033-.005*Math.abs(i))*U);ctx.bezierCurveTo(x+k,c[1]-.012*U,x-k,c[1]+.01*U,x+k*.3,c[1]+(.031-.006*Math.abs(i))*U);ctx.stroke();}
+  /* reins : haricots */
+  [1,-1].forEach(s=>{const k=P(s*.088,.446),r=.03*U;ctx.save();ctx.translate(k[0],k[1]);ctx.scale(s,1);ctx.rotate(.12);ctx.beginPath();ctx.moveTo(-.25*r,-.35*r);ctx.bezierCurveTo(-.9*r,-1.1*r,.0,-1.5*r,.45*r,-1.05*r);ctx.bezierCurveTo(1.0*r,-.5*r,1.0*r,.5*r,.45*r,1.05*r);ctx.bezierCurveTo(.0,1.5*r,-.9*r,1.1*r,-.25*r,.35*r);ctx.quadraticCurveTo(-.02*r,0,-.25*r,-.35*r);ctx.closePath();ctx.fillStyle=rad(.1*r,-.5*r,1,1.9*r,[[0,'#d98668'],[1,'#7d2f22']]);ctx.fill();ctx.strokeStyle='rgba(90,25,15,.6)';ctx.lineWidth=1;ctx.stroke();ctx.restore();});
+  /* muscles des cuisses : fuseaux et fibres */
+  [1,-1].forEach(s=>{const m=P(s*.08,.80),rx=.043*U,ry=.128*U;ctx.fillStyle=lin(m[0]-rx,0,m[0]+rx,0,[[0,'rgba(165,58,55,.75)'],[.45,'rgba(226,120,112,.75)'],[1,'rgba(155,50,48,.75)']]);ctx.beginPath();ctx.moveTo(m[0],m[1]-ry);ctx.bezierCurveTo(m[0]+rx*1.3,m[1]-ry*.5,m[0]+rx*1.15,m[1]+ry*.45,m[0]-s*.004*U,m[1]+ry);ctx.bezierCurveTo(m[0]-rx*1.15,m[1]+ry*.45,m[0]-rx*1.3,m[1]-ry*.5,m[0],m[1]-ry);ctx.fill();
+    ctx.strokeStyle='rgba(120,30,30,.28)';ctx.lineWidth=1;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(m[0]+i*.003*U,m[1]-ry*.9);ctx.quadraticCurveTo(m[0]+i*.022*U,m[1]-ry*.05,m[0]+i*.003*U,m[1]+ry*.9);ctx.stroke();}});
+  /* veines, puis lits capillaires, puis artères */
+  const w=i=>(4.2+4.6*Math.sqrt(REST[i]/3))*U/400,v=vei(),r=art();tube('cava',10.5*U/400,v);tube('v0',w(0),v);['v1','v1b'].forEach(k=>tube(k,w(1)*.75,v));['v2','v2b'].forEach(k=>tube(k,w(2)*.85,v));
+  const bed=(x,y,rx,ry,n,q)=>{const m=P(x,y),rn=()=>{q=q*16807%2147483647;return q/2147483647;};ctx.lineWidth=1.1;for(let i=0;i<n;i++){const A=rn()*TAU,B=rn()*TAU,a1=[m[0]+Math.cos(A)*rx*U*rn(),m[1]+Math.sin(A)*ry*U*rn()],b1=[m[0]+Math.cos(B)*rx*U*rn(),m[1]+Math.sin(B)*ry*U*rn()],g=ctx.createLinearGradient(a1[0],a1[1],b1[0]+.1,b1[1]);g.addColorStop(0,rgba(r,.75));g.addColorStop(1,rgba(v,.75));ctx.strokeStyle=g;ctx.beginPath();ctx.moveTo(a1[0],a1[1]);ctx.quadraticCurveTo(m[0],m[1],b1[0],b1[1]);ctx.stroke();}};
+  bed(0,.062,.036,.028,12,11);bed(.094,.446,.016,.026,9,23);bed(-.094,.446,.016,.026,9,29);bed(.078,.84,.03,.07,14,37);bed(-.08,.84,.03,.07,14,41);
+  tube('a0',w(0),r);['a1','a1b'].forEach(k=>tube(k,w(1)*.8,r));['a2','a2b'].forEach(k=>tube(k,w(2)*.9,r));tube('aorta',10.5*U/400,r);Z.w=[w(0),w(1)*.8,w(2)*.9];ctx.restore();}
+/* le tronçon de l'artère resserré (ou élargi) et sa bague */
+function bague(r,act){const q=along(r.k,r.u),p=P(q[0],q[1]),w=[4.2+4.6*Math.sqrt(REST[0]/3),(4.2+4.6*Math.sqrt(REST[1]/3))*.8,(4.2+4.6*Math.sqrt(REST[2]/3))*.9][r.i]*Z.U/400,L=r.i===1?6:9,h=w*f[r.i]/2;
+  ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(q[2]);ctx.fillStyle=C.dk?'#33455f':'#eef2f7';ctx.fillRect(-L,-w/2-2,2*L,w+4);ctx.fillStyle=lin(0,-h,0,h,[[0,shade(art(),-.3)],[.35,shade(art(),.35)],[1,shade(art(),-.35)]]);ctx.beginPath();ctx.moveTo(-L-.5,-w/2);ctx.bezierCurveTo(-L*.4,-w/2,-L*.5,-h,0,-h);ctx.bezierCurveTo(L*.5,-h,L*.4,-w/2,L+.5,-w/2);ctx.lineTo(L+.5,w/2);ctx.bezierCurveTo(L*.4,w/2,L*.5,h,0,h);ctx.bezierCurveTo(-L*.5,h,-L*.4,w/2,-L-.5,w/2);ctx.closePath();ctx.fill();
+  const R=Math.max(5,h+3.4);[-1,1].forEach(s=>{ctx.fillStyle=lin(0,s*h,0,s*(R+3),[[0,'#c9950f'],[1,'#f8dc74']]);rr(-3.2,s>0?h:-R-3,6.4,R+3-h,2);ctx.fill();ctx.strokeStyle=act?col(r.i):'rgba(110,80,5,.8)';ctx.lineWidth=act?1.6:1;ctx.stroke();});ctx.restore();return p;}
+function coeur(){const U=Z.U,b=1+.09*Math.max(0,Math.sin(clock*TAU*1.15))**6,p=P(.008,.305),s=.036*U*b;ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(-.38);ctx.fillStyle=rad(-s*.3,-s*.4,s*.1,s*1.5,[[0,'#ff8d84'],[.55,'#cf3030'],[1,'#7a1010']]);ctx.beginPath();ctx.moveTo(0,s*1.05);ctx.bezierCurveTo(-s*1.45,s*.1,-s*.9,-s*1.05,0,-s*.45);ctx.bezierCurveTo(s*.9,-s*1.05,s*1.45,s*.1,0,s*1.05);ctx.fill();ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.ellipse(-s*.42,-s*.35,s*.16,s*.28,.5,0,TAU);ctx.fill();ctx.restore();}
+const cell=(x,y,r,a)=>{ctx.fillStyle=rad(x-r*.3,y-r*.35,.3,r*1.1,a?[[0,'#ffd0cb'],[.5,'#e2403a'],[1,'#8d1212']]:[[0,'#d3ddff'],[.5,'#5f7be0'],[1,'#26398f']]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();};
 
-// ---------- boucle ----------
-let t=0,hot=-1,drag=null,last=null;
-function draw(){size();geo();ctx.clearRect(0,0,W,H);
-  const [bx0,by0,bx1,by1]=Z.body;let g=ctx.createLinearGradient(0,by0,0,by1);g.addColorStop(0,'#f6efe6');g.addColorStop(1,'#eadfd0');ctx.fillStyle=g;ctx.save();rr(bx0+0.5,by0+0.5,bx1-bx0-1,by1-by0-1,10);ctx.fill();ctx.clip();
-  ctx.strokeStyle='rgba(160,130,100,.12)';ctx.lineWidth=1;for(let x=bx0;x<bx1;x+=24){ctx.beginPath();ctx.moveTo(x,by0);ctx.lineTo(x,by1);ctx.stroke();}for(let y=by0;y<by1;y+=24){ctx.beginPath();ctx.moveTo(bx0,y);ctx.lineTo(bx1,y);ctx.stroke();}
-  bodyShape();organs(t);vessels();heart(t);cells();bodyLabels();ctx.restore();
-  circuit();bars();}
-function texts(){B.forEach((b,i)=>{$('v'+i).textContent=Math.round(b.f*100)+' % → R × '+fr(1/Math.pow(b.f,4),2);});
-  $('fml').innerHTML='Comme <b>U = R · I</b> en électricité : <b>ΔP = R · Q</b> &nbsp;·&nbsp; en série <b>R = R₁ + R₂</b> &nbsp;·&nbsp; en parallèle <b>1/R = 1/R₁ + 1/R₂ + 1/R₃</b> &nbsp;·&nbsp; Poiseuille : <b>R = 8ηL / (π r⁴)</b>';
-  const i=sel;const b=B[i];
-  $('info').innerHTML='Résistance totale <b>R = '+fr(RA,1)+' + '+fr(S.Rp,2)+' + '+fr(RV,1)+' = '+fr(S.Rt,2)+' mmHg·min/L</b> (= '+sci(S.Rt*RSI,2)+' Pa·s/m³) &nbsp;·&nbsp; '
-   +(mode==='P'?'le cœur garde ΔP = <b>100 mmHg</b>, donc Q = ΔP / R = <b>'+fr(S.Q,2)+' L/min</b>':'le cœur garde Q = <b>5 L/min</b>, donc ΔP = R · Q = <b>'+fr(S.dP,1)+' mmHg</b>')+'<br>'
-   +'Les trois organes sont en parallèle : ils subissent tous la même différence de pression <b>'+fr(S.PA,1)+' − '+fr(S.PV,1)+' = '+fr(S.PA-S.PV,1)+' mmHg</b>, et chacun reçoit Q<sub>i</sub> = ΔP / R<sub>i</sub>.<br>'
-   +b.N+' : rayon '+Math.round(b.f*100)+' % → R × 1/'+fr(b.f,2)+'⁴ = × '+fr(1/Math.pow(b.f,4),2)+' &nbsp;·&nbsp; débit '+fr(b.Q,2)+' L/min au lieu de '+fr(b.Qr,2)+' au repos. '
-   +'Une seule artériole (r = 20 µm, L = 2 mm, η = 3,5 mPa·s) a R = 8ηL/(πr⁴) = '+sci(RONE,1)+' Pa·s/m³ : il en faut environ '+sci(RONE/(b.R0*RSI),1)+' en parallèle pour faire la résistance de repos de cet organe.';}
-let sel=0;
-function update(){solve();texts();}
-function frame(ts){if(last===null)last=ts;const dt=Math.min(0.05,(ts-last)/1000);last=ts;size();geo();if(!paused&&Z.U>0){t+=dt;stepCells(dt,t);}draw();requestAnimationFrame(frame);}
+/* ---------- globules : phases intégrées, vitesse proportionnelle au débit ---------- */
+const SEG={aorta:[-1,7,1],cava:[-1,6,0],a0:[0,4,1],v0:[0,5,0],a1:[1,2,1],a1b:[1,3,1],v1:[1,3,0],v1b:[1,2,0],a2:[2,5,1],a2b:[2,5,1],v2:[2,5,0],v2b:[2,5,0]},PH={};Object.keys(SEG).forEach((k,i)=>PH[k]=i*.37%1);const CP=[0,0,0,0,0];
+function flow(dt){const pul=1+.7*Math.max(0,Math.sin(clock*TAU*1.15))**3,sp=i=>i<0?S.Q/5:S.q[i]/REST[i];
+  for(const k in SEG){const s=SEG[k];PH[k]=(PH[k]+dt*.105*sp(s[0])*(s[2]?pul*.87:1)/PATH[k].L)%1;}
+  [S.q[0],S.q[1],S.q[2],S.Q,S.q[1]+S.q[2]].forEach((q,i)=>{CP[i]=(CP[i]+dt*13*q)%6800;});}
 
-// ---------- interaction ----------
-const pos=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
-function hit(x,y){let best=-1,bd=24;RING.forEach(r=>{const [X,Y]=P(...r.p);const d=Math.hypot(x-X,y-Y);if(d<bd){bd=d;best=r.b;}});return best;}
-cv.addEventListener('pointerdown',e=>{const [x,y]=pos(e);const b=hit(x,y);if(b>=0){drag={b,y,f:B[b].f};sel=b;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';preset('');}});
-cv.addEventListener('pointermove',e=>{const [x,y]=pos(e);if(drag){const b=B[drag.b];b.f=Math.max(0.5,Math.min(1.5,Math.round((drag.f-(y-drag.y)/160)*100)/100));$('s'+drag.b).value=Math.round(b.f*100);update();}
-  else{hot=hit(x,y);cv.style.cursor=hot>=0?'ns-resize':'default';}});
-const up=()=>{drag=null;cv.style.cursor='default';};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-B.forEach((b,i)=>{$('s'+i).oninput=e=>{b.f=+e.target.value/100;sel=i;preset('');update();};});
-function seg(ids,on){ids.forEach(i=>$(i).classList.toggle('on',i===on));}
-function preset(id){seg(['pR','pE','pK'],id);}
-function setF(a){a.forEach((f,i)=>{B[i].f=f;$('s'+i).value=Math.round(f*100);});update();}
-$('pR').onclick=()=>{setF([1,1,1]);sel=0;preset('pR');update();};
-$('pE').onclick=()=>{setF([1,0.9,1.3]);sel=2;preset('pE');update();};
-$('pK').onclick=()=>{setF([1,0.6,1]);sel=1;preset('pK');update();};
-$('mP').onclick=()=>{mode='P';seg(['mP','mQ'],'mP');update();};
-$('mQ').onclick=()=>{mode='Q';seg(['mP','mQ'],'mQ');update();};
-$('pa').onclick=()=>{paused=!paused;$('pa').classList.toggle('on',paused);$('pa').textContent=paused?'Reprendre':'Pause';};
-size();geo();update();requestAnimationFrame(frame);
+/* ---------- circuit : une échelle, chaque barreau à la hauteur de son organe ---------- */
+function circuit(B,x0,x1){const mob=W<440,ys=[P(0,.075)[1],P(0,.446)[1],P(0,.79)[1]],yh=P(0,.277)[1],r=art(),v=vei(),yb=ys[2],xm=(x0+x1)/2,L=x1-x0;
+  const rw=mob?50:clamp(L*.36,62,96),rh=mob?30:34;
+  /* fils : rouge au niveau de pression des artères, bleu au niveau des veines */
+  [[x0,v],[x1,r]].forEach(q=>{line([[q[0],ys[0]],[q[0],yb]],q[1],3.2);});
+  const wire=(y,a,b)=>{line([[x0,y],[a,y]],v,3.2);line([[b,y],[x1,y]],r,3.2);};ys.forEach(y=>wire(y,xm-rw/2,xm+rw/2));
+  const gr=mob?14:17,sw=mob?17:26,xa=(xm+gr+x1)/2,xv=(xm-gr+x0)/2;line([[x0,yh],[xm-gr,yh]],v,3.2);line([[xm+gr,yh],[x1,yh]],r,3.2);
+  /* charges = globules : le courant sort du cœur à droite, traverse les organes de droite à gauche */
+  const gap=mob?17:20,run=(pts,d,a)=>{let L0=0;const l=[0];for(let i=1;i<pts.length;i++){L0+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);l.push(L0);}for(let q=d%gap;q<L0;q+=gap){let j=1;while(j<l.length-1&&l[j]<q)j++;const s=(q-l[j-1])/(l[j]-l[j-1]||1);cell(lerp(pts[j-1][0],pts[j][0],s),lerp(pts[j-1][1],pts[j][1],s),mob?3.3:3.8,a);}};
+  /* chaque tronçon a son débit : à l'aller (rouge) puis, en sens inverse du partage, au retour (bleu) */
+  const rb=xm+rw/2,lb=xm-rw/2;run([[x1,yh],[x1,ys[0]],[rb,ys[0]]],CP[0],true);run([[lb,ys[0]],[x0,ys[0]],[x0,yh]],CP[0],false);
+  run([[x1,yh],[x1,ys[1]]],CP[4],true);run([[x1,ys[1]],[rb,ys[1]]],CP[1],true);run([[x1,ys[1]],[x1,ys[2]],[rb,ys[2]]],CP[2],true);
+  run([[lb,ys[1]],[x0,ys[1]]],CP[1],false);run([[lb,ys[2]],[x0,ys[2]],[x0,ys[1]]],CP[2],false);run([[x0,ys[1]],[x0,yh]],CP[4],false);run([[xm+gr,yh],[x1,yh]],CP[3],true);run([[x0,yh],[xm-gr,yh]],CP[3],false);
+  /* résistances en série : aorte et veines */
+  [[xa,'1,0',r],[xv,'1,6',v]].forEach(q=>{rr(q[0]-sw/2,yh-7,sw,14,2);ctx.fillStyle=C.card;ctx.fill();ctx.strokeStyle=C.ink;ctx.lineWidth=1.8;ctx.stroke();T(q[1],q[0],yh+17,{s:mob?12:13,w:700,c:q[2],halo:true});});
+  /* le cœur : générateur */
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.2)';ctx.shadowBlur=C.dk?0:6*ZOOM;ctx.fillStyle=C.card;ctx.beginPath();ctx.arc(xm,yh,gr,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=r;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(xm,yh,gr,0,TAU);ctx.stroke();if(mob)T('ΔP',xm,yh,{s:13,w:800,c:r});else arrow(xm-gr*.55,yh,xm+gr*.62,yh,r,2.4,8);
+  T((mob?'':'ΔP = ')+fr(S.dP,0)+' mmHg',xm,yh-gr-12,{s:mob?13:15,w:800,c:r,halo:true});
+  /* organes : rectangle de résistance, et dedans l'artériole en coupe */
+  G.h=[];ys.forEach((y,i)=>{const c=col(i),act=sel===i&&f[i]!==1||hot===i,h=rh*.56*f[i]/2*1.05;ctx.save();ctx.shadowColor='rgba(15,27,45,.18)';ctx.shadowBlur=C.dk?0:6*ZOOM;ctx.shadowOffsetY=1.5;rr(xm-rw/2,y-rh/2,rw,rh,4);ctx.fillStyle=C.dk?'#31435f':'#dfe5ee';ctx.fill();ctx.restore();
+    ctx.save();rr(xm-rw/2,y-rh/2,rw,rh,4);ctx.clip();const H0=rh*.56*.525,q=rw*.2;ctx.beginPath();ctx.moveTo(xm+rw/2+1,y-H0);ctx.bezierCurveTo(xm+q,y-H0,xm+q*1.4,y-h,xm+q*.3,y-h);ctx.lineTo(xm-q*.3,y-h);ctx.bezierCurveTo(xm-q*1.4,y-h,xm-q,y-H0,xm-rw/2-1,y-H0);ctx.lineTo(xm-rw/2-1,y+H0);ctx.bezierCurveTo(xm-q,y+H0,xm-q*1.4,y+h,xm-q*.3,y+h);ctx.lineTo(xm+q*.3,y+h);ctx.bezierCurveTo(xm+q*1.4,y+h,xm+q,y+H0,xm+rw/2+1,y+H0);ctx.closePath();
+    ctx.fillStyle=lin(xm-rw/2,0,xm+rw/2,0,[[0,shade(v,.35)],[.35,shade(v,.25)],[.65,shade(r,.25)],[1,shade(r,.35)]]);ctx.fill();for(let q=CP[i]%gap;q<rw;q+=gap)cell(xm+rw/2-q,y,Math.min(mob?3.3:3.8,Math.max(1.6,h-.6)),q<rw/2);ctx.fillStyle=lin(0,y-rh/2,0,y+rh/2,[[0,'#f8dc74'],[.5,'#c9950f'],[1,'#f8dc74']]);ctx.fillRect(xm-4.5,y-rh/2,9,rh/2-h);ctx.fillRect(xm-4.5,y+h,9,rh/2-h);ctx.restore();
+    rr(xm-rw/2,y-rh/2,rw,rh,4);ctx.strokeStyle=c;ctx.lineWidth=act?3:2;ctx.stroke();
+const nm=i===2?(mob?'muscles et reste':'muscles et reste du corps'):O[i].n,vr='R = '+fr(S.R[i],S.R[i]<99.95?1:0),sw_=mob&&i===2,oo={s:mob?13:15,w:800,c,halo:true},dy=rh/2+(mob?15.5:15);if(!mob)oo.s=fit(nm,15,800,L-20);T(sw_?vr:nm,xm,y-dy,oo);if(!mob)oo.s=15;T(sw_?nm:vr,xm,y+dy-1,oo);G.h.push([xm,y-rh/2-.5,i]);});
+  T('en parallèle',xm,(ys[1]+ys[2])/2+(mob?4:2),{s:mob?12.5:14,w:700,c:C.mut});
+  [[x0,ys[0]],[x1,ys[0]],[x0,yb],[x1,yb]].forEach((q,i)=>{ctx.fillStyle=i%2?r:v;ctx.beginPath();ctx.arc(q[0],q[1],1.7,0,TAU);ctx.fill();});
+  /* pressions aux deux nœuds */
+  const yp=yb+rh/2+(mob?33:36),un=mob?'':' mmHg';if(!mob)[[x0,v],[x1,r]].forEach(q=>line([[q[0],yb],[q[0],yp-11]],q[1],1.4,[3,4]));const pv='P = '+fr(S.PV,0)+un,pa='P = '+fr(S.PA,0)+un;let ps=mob?13:15;while(ps>12&&tw(pv,ps,800)+tw(pa,ps,800)>L+(mob?28:6))ps-=.5;if(!mob&&tw(pv,ps,800)+tw(pa,ps,800)>L+6){T('P = '+fr(S.PV,0),x0-8,yp,{s:15,w:800,c:v,a:'left',halo:true});T('P = '+fr(S.PA,0),x1+8,yp,{s:15,w:800,c:r,a:'right',halo:true});}else{T(pv,mob?x0:x0-8,yp,{s:ps,w:800,c:v,a:mob?'center':'left',halo:true});T(pa,mob?x1+20:x1+8,yp,{s:ps,w:800,c:r,a:'right',halo:true});}
+  return{ys,x0};}
+
+function scene(B){const mob=W<440,pad=mob?12:14;Z={U:Math.min((B.h-pad)/.985,B.w*(mob?.545:.52)/.43),cx:0,y0:0};Z.y0=B.y+pad;Z.cx=W<700?B.x+(mob?4:16)+.215*Z.U:B.x+B.w*.27;const bw=.215*Z.U;
+  ctx.save();rr(B.x+1,B.y+1,B.w-2,B.h-2,11);ctx.clip();decor('corps',Z.cx-bw-16,B.y,2*bw+32,B.h+12,corps);
+  const r=Math.max(2,3*Z.U/400);for(const k in SEG){const s=SEG[k];for(let i=0;i<s[1];i++){const q=along(k,(i+PH[k])/s[1]%1),p=P(q[0],q[1]);cell(p[0],p[1],r,!!s[2]);}}
+  coeur();const pr=RING.map(q=>[bague(q,hot===q.i||sel===q.i&&f[q.i]!==1),q.i]);ctx.restore();
+  const x0=W<700?Z.cx+bw+(mob?17:44):B.x+B.w*.56,x1=B.x+B.w-(mob?27:W<700?34:B.w*.1);
+  /* rappels : même hauteur, même organe */
+  [[.055,.075,0],[.118,.446,1],[.128,.79,2],[.05,.277,3]].forEach(q=>{const p=P(q[0],q[1]),c=q[2]===3?art():col(q[2]);line([[p[0],p[1]],[x0-7,p[1]]],rgba(c,.75),1.5,[2,5]);});
+  const k=circuit(B,x0,x1);G.r=pr;
+  if(!demo.on){[pr[0][0],pr[1][0],pr[3][0]].forEach((p,i)=>{const d=i===0?16:i===1?0:16,dy=i===1?-15:0;grip(p[0]+d,p[1]+dy,col(i),5.5);G.r.push([[p[0]+d,p[1]+dy],i]);});}
+  G.h.forEach(q=>{if(!demo.on||q[2]===cue())grip(q[0],q[1],col(q[2]),5.5);});}
+const cue=()=>{const u=demo.t%T0;return u<13.4?1:2;};
+
+/* ---------- bas : débit de chaque organe ---------- */
+function bars(y,h){const mob=W<440;card(10,y,W-20,h);const x0=10+(mob?78:96),x1=W-24-(mob?52:88),X=q=>x0+(x1-x0)*Math.min(1,q/mx),rh=(h-38)/3;
+  T(mob?'débits':'débit de chaque organe',24,y+17,{s:mob?13:14,w:800,a:'left'});T('total : '+fr(S.Q,2)+' L/min',W-24,y+17,{s:mob?13:14,w:800,a:'right'});
+  O.forEach((o,i)=>{const cy=y+31+rh*(i+.5),c=col(i),bh=rh*.62;T(o.N,24,cy,{s:mob?13:14,w:800,a:'left',c});rr(x0,cy-bh/2,x1-x0,bh,4);ctx.fillStyle=C.soft;ctx.fill();const w=Math.max(2,X(S.q[i])-x0);rr(x0,cy-bh/2,w,bh,4);ctx.fillStyle=lin(0,cy-bh/2,0,cy+bh/2,[[0,shade(c,.25)],[1,c]]);ctx.fill();
+    line([[X(REST[i]),cy-bh/2-3],[X(REST[i]),cy+bh/2+3]],C.ink,2,[3,3]);T(fr(S.q[i],2)+(mob?'':' L/min'),W-24,cy,{s:mob?14:15,w:800,a:'right',c});});
+  T('pointillé : repos',mob?W*.37:W/2+12,y+17,{s:12.5,w:600,c:C.mut});}
+
+/* ---------- titres ---------- */
+const T0=25;
+function titre(){const mob=W<440,i=sel,pc=Math.round(f[i]*100),q=fr(S.q[i],2),rep=fr(REST[i],2),u=demo.t%T0;
+  if(demo.on){if(u<1.55)return[['Rayon ÷ 2 : quel débit ?',C.ink],['les artérioles des reins se resserrent','de moitié']];
+    if(u>=7.8&&u<11.8)return[['Rayon ÷ 2 : résistance × 16',col(1)],['Poiseuille : R varie comme 1/r⁴, et 2⁴ = 16 ;','Q = ΔP/R, comme I = U/R']];
+    if(u>=11.8&&u<14.2)return[['Et pendant un effort ?',C.ink],['les artérioles des muscles vont s’élargir ;','le cœur garde la même ΔP']];
+    if(u>=22.4)return[['Même ΔP pour les trois organes',C.ink],['en parallèle, la plus petite résistance','reçoit le plus grand débit']];}
+  const ch=f.map((x,j)=>x!==1?j:-1).filter(j=>j>=0);
+  if(!ch.length&&!demo.on)return[['Débit total : Q = '+fr(S.Q,2)+' L/min',C.ink],['au repos : cerveau 15 %, reins 25 %,','muscles et reste du corps 60 %']];
+  const a=f[i]===1?'rayon inchangé : ':'rayon '+pc+' % : résistance × '+fois(i),b=f[i]===1?'ce sont les autres organes qui ont changé ;':'';
+  return[[O[i].N+' : '+q+' L/min',col(i)],f[i]===1?['rayon inchangé, mais les autres ont changé ;','au repos : '+rep+' L/min']:[a+' ;','au repos : '+rep+' L/min']];}
+function draw(){const mob=W<440,hh=mob?76:66,bh=mob?112:114,B={x:10,y:hh+20,w:W-20,h:H-hh-20-10-bh-10};S=solve(f,mode);
+  card(B.x,B.y,B.w,B.h);scene(B);bars(H-10-bh,bh);const t=titre();head([t[0]],mob?t[1]:t[1].join(' '),null,null,hh);}
+
+/* ---------- textes ---------- */
+function textes(){S=solve(f,mode);O.forEach((o,i)=>{const e=$('s'+i),p=Math.round(f[i]*100);if(+e.value!==p)e.value=p;const s=p+' % : R × '+fois(i);if($('v'+i).textContent!==s)$('v'+i).textContent=s;});
+  const i=sel,N=i===2?'Muscles et reste du corps':O[i].N;
+  setHTML($('info'),'Résistance totale <b>R = '+fr(RA,1)+' + '+fr(S.Rp,2)+' + '+fr(RV,1)+' = '+fr(RA+rd(S.Rp,2)+RV,2)+' mmHg·min/L</b> (≈ '+sci(S.Rt*RSI,2)+' Pa·s/m³) &nbsp;·&nbsp; '
+   +(mode==='P'?'le cœur garde ΔP = <b>100 mmHg</b>, donc Q = ΔP/R ≈ <b>'+fr(S.Q,2)+' L/min</b>':'le cœur garde Q = <b>5 L/min</b>, donc ΔP = R · Q ≈ <b>'+fr(S.dP,1)+' mmHg</b>')+'.<br>'
+   +'Les trois organes sont en parallèle : ils ont tous la même différence de pression, <b>'+fr(S.PA,1)+' − '+fr(S.PV,1)+' = '+fr(rd(S.PA,1)-rd(S.PV,1),1)+' mmHg</b>, et chacun reçoit Q<sub>i</sub> = ΔP<sub>organe</sub>/R<sub>i</sub>.<br>'
+   +N+' : rayon '+Math.round(f[i]*100)+' %, donc R = '+fr(O[i].R0,i===1?1:0)+'/'+fr(f[i],2)+'⁴ = '+fr(S.R[i],1)+' mmHg·min/L ; débit '+fr(S.q[i],2)+' L/min, contre '+fr(REST[i],2)+' au repos.<br>'
+   +'Une seule artériole (r = 20 µm, L = 2 mm, η = 3,5 mPa·s) a R = 8ηL/(πr⁴) ≈ '+sci(RONE,1)+' Pa·s/m³ : il en faut environ '+sci(RONE/(O[i].R0*RSI),1)+' en parallèle pour obtenir la résistance de repos de cet organe.');}
+
+/* ---------- mouvement ---------- */
+function tick(dt){clock+=dt;if(demo.on){const u=demo.t%T0,a=ease(seg(u,1.6,4.2))*(1-ease(seg(u,12,14))),b=ease(seg(u,14.4,16.6))*(1-ease(seg(u,22.6,24.6)));f=[1,rd(1-.5*a-.1*b,2),rd(1+.3*b,2)];sel=u<14.2?1:2;mode='P';marks('');textes();}
+  S=solve(f,mode);const m=Math.max(...S.q),w=demo.on||m<=8?8:m<=12?12:16;mx+=(w-mx)*Math.min(1,dt*6);flow(dt);}
+function marks(p){['pR','pE','pK'].forEach(i=>$(i).classList.toggle('on',i===p));$('mP').classList.toggle('on',mode==='P');$('mQ').classList.toggle('on',mode==='Q');}
+const set=(v,s,p)=>{demo.stop();f=v;sel=s;marks(p);textes();};
+O.forEach((o,i)=>$('s'+i).addEventListener('input',e=>{const v=f.slice();v[i]=+e.target.value/100;set(v,i,'');}));
+$('pR').onclick=()=>set([1,1,1],1,'pR');$('pE').onclick=()=>set([1,.9,1.3],2,'pE');$('pK').onclick=()=>set([1,.6,1],1,'pK');
+$('mP').onclick=()=>{mode='P';set(f,sel,'');};$('mQ').onclick=()=>{mode='Q';set(f,sel,'');};$('bDemo').onclick=()=>demo.start();
+pointer((p,touch)=>{const r=touch?26:16;let b=null,bd=r;(G.h||[]).forEach(q=>{const d=Math.hypot(p.x-q[0],(p.y-q[1])*.9);if(d<bd){bd=d;b=q[2];}});(G.r||[]).forEach(q=>{const d=Math.hypot(p.x-q[0][0],p.y-q[0][1]);if(d<bd){bd=d;b=q[1];}});hot=b;if(b===null)return null;
+  const y0=p.y,f0=f[b];return{over:'ns-resize',cur:'ns-resize',move(q){const v=f.slice();v[b]=clamp(Math.round((f0-(q.y-y0)/110)*100)/100,.5,1.5);set(v,b,'');hot=b;},up(){hot=null;}};});
+S=solve(f,mode);textes();window.__rv={set:(v,m,s)=>{if(m)mode=m;set(v,s==null?sel:s,'');},get:()=>({f:f.slice(),mode,S:solve(f,mode)})};
+run(tick,draw);
 })();
 </script>
 </section></main>

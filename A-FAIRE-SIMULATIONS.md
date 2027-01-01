@@ -463,3 +463,5 @@ une relecture par `directeur-artistique-sfa`, `spectateur-reel-sfa` et `relecteu
 - Titres modifiés sur une trentaine de pages (les `id` et les URL ne changent pas).
 - Palette de nuit automatique en mode cinéma (`secondaire/_lib/sfa-sec.js`, règle dans `GUIDE.md`) : 840 pages des cours à moteur sur 1 074 ; 39 gardent leurs couleurs, 191 ont déjà la leur. `{studio:false}` la refuse. Restent claires : `b6-c05-profil`, `b6-c02-explosion`, `b6-c08-domaine`, `b3-c02-regime-surface`, les pages de physique BA1 sans thème sombre.
 - `b3-c09-cycle-carbone` : nouveau modèle (stock déjà absorbé), 608, 499 et 390 ppm en 2125 ; « modèle simplifié ».
+- **Style : on garde le style actuel** (Enzo, 01/01/2027). Trois autres styles essayés à part (trait de lumière, croquis au crayon, plongée) sont écartés ; rien n'a été mis sur le site.
+- Vague 9 (01/01/2027, demande d'Enzo de 1 h 09 : ne pas s'arrêter), améliorées et en ligne : d-riv-e, ph-reseau-vasculaire, labo-fonctions, longueur-onde-periode, energie_ressort, reflexion-miroir, us-c01-histogramme, us-c03-tableau, us-c06-interpretation-ic, uc-L01-reactif-limitant, ch-bombe-calorimetrique, org-rotation-liaison-pi.

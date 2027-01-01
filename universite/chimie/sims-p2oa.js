@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Chimie BA1 · chimie organique (c02, c10, L16) — lot P2-OA : simulations SFA originales, 3D dessinée à la main */
 (function(){
 var PI = Math.PI, DEG = PI / 180;
@@ -501,196 +632,159 @@ function torsMol(kind, phi){
   });
   return {at:at, bd:bd, dC:dC};
 }
+/* <v8 org-rotation-liaison-pi> */
+(function(){
+var D = SFA.LX8;
+/* petit moteur 3D dessiné à la main (vague 9) : boules, bâtons en volume, lobes d'orbitales, flèches courbes, charges ; nuit comprise */
+var G3 = (function(){
+  var G = {}, VIO = "#6a48d0";
+  function add(a, b){ return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; } function sub(a, b){ return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; } function mul(a, s){ return [a[0] * s, a[1] * s, a[2] * s]; }
+  function dot(a, b){ return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; } function cross(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a){ return Math.sqrt(dot(a, a)); } function nrm(a){ return mul(a, 1 / (len(a) || 1)); } function mix(a, b, u){ return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; }
+  G.add = add; G.sub = sub; G.mul = mul; G.dot = dot; G.cross = cross; G.len = len; G.nrm = nrm; G.mix = mix;
+  /* rotation de v autour de l'axe unitaire k */
+  G.tour = function(v, k, w){ var c = Math.cos(w), s = Math.sin(w); return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c))); };
+  /* couleurs le jour, la nuit ; rayon dessiné (Å) */
+  var EL = G.EL = {C:["#5a6577", "#8794a9", 0.38], H:["#eef1f5", "#eef1f5", 0.25], O:["#d63a2f", "#e2574c", 0.38], N:["#3566c4", "#5b8df0", 0.38], Me:["#6f7b8e", "#8794a9", 0.56], R:["#8a95a6", "#8794a9", 0.5]};
+  function rot(p, a, b){ var x = p[0] * Math.cos(a) + p[2] * Math.sin(a), z = -p[0] * Math.sin(a) + p[2] * Math.cos(a), y = p[1]; return [x, y * Math.cos(b) - z * Math.sin(b), y * Math.sin(b) + z * Math.cos(b)]; }
+  G.rot = rot; G.pr = function(V, p){ var r = rot(V.o ? sub(p, V.o) : p, V.a, V.b), s = 1 / (1 - r[2] * 0.022); return {x:V.cx + r[0] * V.sc * s, y:V.cy - r[1] * V.sc * s, z:r[2], s:s}; };
+  G.ball = function(ctx, x, y, r, col){ if (r < 0.4) return; ctx.fillStyle = D.rad(ctx, x - r * 0.35, y - r * 0.4, r * 0.05, r * 1.35, [[0, D.shade(col, 0.66)], [0.4, col], [1, D.shade(col, -0.46)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.strokeStyle = "rgba(19,35,58,.28)"; ctx.lineWidth = 0.8; ctx.stroke(); };
+  G.stick = function(ctx, a, b, w, col, dash){ var dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy); if (L < 0.5) return; var nx = -dy / L * w / 2, ny = dx / L * w / 2, k = nx + ny < 0 ? 1 : -1; ctx.strokeStyle = D.lin(ctx, a.x + nx * k, a.y + ny * k, a.x - nx * k, a.y - ny * k, [[0, D.shade(col, -0.12)], [0.3, D.shade(col, 0.5)], [0.65, col], [1, D.shade(col, -0.45)]]); ctx.lineWidth = w; ctx.lineCap = "butt"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); if (dash) ctx.setLineDash([]); };
+  /* contour projeté d'un ellipsoïde : centre c, demi-axes A (trois vecteurs) */
+  G.ell = function(V, c, A){ var P = G.pr(V, c), a = 0, b = 0, d = 0; A.forEach(function(v){ var r = rot(v, V.a, V.b); a += r[0] * r[0]; b += r[0] * r[1]; d += r[1] * r[1]; }); var t = (a + d) / 2, q = Math.sqrt((a - d) * (a - d) / 4 + b * b), k = V.sc * P.s; return {x:P.x, y:P.y, z:P.z, rx:Math.sqrt(t + q) * k, ry:Math.sqrt(Math.max(0.0004, t - q)) * k, an:-0.5 * Math.atan2(2 * b, a - d)}; };
+  G.lobe = function(ctx, e, col, al){ if (al < 0.02) return; ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.an); ctx.scale(1, e.ry / e.rx); ctx.fillStyle = D.rad(ctx, -e.rx * 0.25, -e.rx * 0.3, 0, e.rx * 1.25, [[0, D.rgba(D.shade(col, 0.55), 0.78 * al)], [0.65, D.rgba(col, 0.56 * al)], [1, D.rgba(D.shade(col, -0.15), 0.62 * al)]]); ctx.beginPath(); ctx.arc(0, 0, e.rx, 0, 6.2832); ctx.fill(); ctx.restore(); ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.an); ctx.strokeStyle = D.rgba(D.shade(col, -0.2), 0.5 * al); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, e.rx, e.ry, 0, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  /* lobe de centre c, d'axe n (demi-longueur l), de demi-largeur w ; renvoie un objet triable */
+  G.lob = function(ctx, V, c, n, l, w, col, al, m, wm){ var t1 = nrm(m || cross(n, Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1])), t2 = nrm(cross(n, t1)), E = G.ell(V, c, [mul(n, l), mul(t1, wm || w), mul(t2, w)]); return {z:E.z, f:function(){ G.lobe(ctx, E, col, al); }}; };
+  /* dessine A = [{e, p, t (lettre), al, hi (couleur de l'anneau), col, r, ts}], B = [{a, b, o (1 ou 2), al, dash, n (normale au plan pour la double), col}], X = objets {z, f} ; renvoie les atomes projetés */
+  G.mol = function(ctx, V, A, B, X, o){ o = o || {}; var dk = D.dk(ctx), fd = dk ? "#16243a" : "#ffffff", L = [], g0 = ctx.globalAlpha, pr = A.map(function(a){ var q = G.pr(V, a.p); q.r = (a.r || EL[a.e][2]) * V.sc * q.s; q.al = a.al == null ? 1 : a.al; return q; });
+    var zs = pr.map(function(q){ return q.z; }), z1 = Math.max.apply(null, zs), zr = Math.max(3, z1 - Math.min.apply(null, zs)); function fog(c, z){ return D.mix(c, fd, 0.3 * D.clamp((z1 - z) / zr, 0, 1)); }
+    B.forEach(function(b){ var al = Math.min(pr[b.a].al, pr[b.b].al) * (b.al == null ? 1 : b.al); if (al < 0.02) return; var p = A[b.a].p, q = A[b.b].p, dir = nrm(sub(q, p)), l = len(sub(q, p)), r0 = (A[b.a].r || EL[A[b.a].e][2]) * 0.8, r1 = (A[b.b].r || EL[A[b.b].e][2]) * 0.8; if (l < r0 + r1) return; var s = add(p, mul(dir, r0)), e = sub(q, mul(dir, r1)), db = b.o == null ? 0 : D.clamp(b.o - 1, 0, 1), of = db ? mul(nrm(cross(dir, b.n || [0, 1, 0])), 0.125) : [0, 0, 0], col = b.col || (dk ? "#9aa7bb" : "#9aa4b2");
+      (db ? [[1, 1], [-1, db]] : [[0, 1]]).forEach(function(k){ var a0 = G.pr(V, add(s, mul(of, k[0] * db))), b0 = G.pr(V, add(e, mul(of, k[0] * db))); L.push({z:(a0.z + b0.z) / 2 - 0.02, f:function(){ ctx.globalAlpha = g0 * al * k[1]; G.stick(ctx, a0, b0, V.sc * D.lerp(0.165, 0.12, db) * (a0.s + b0.s) / 2, fog(col, (a0.z + b0.z) / 2), b.dash ? [Math.max(3, V.sc * 0.1), Math.max(2.4, V.sc * 0.075)] : null); }}); }); });
+    pr.forEach(function(q, i){ var a = A[i]; if (q.al < 0.02) return; L.push({z:q.z, f:function(){ ctx.globalAlpha = g0 * q.al; if (a.hi){ var h = Math.max(4, V.sc * 0.075) * (a.hw || 1); ctx.fillStyle = D.rgba(a.hi, 0.34); ctx.beginPath(); ctx.arc(q.x, q.y, q.r + h, 0, 6.2832); ctx.fill(); ctx.strokeStyle = a.hi; ctx.lineWidth = 2; ctx.stroke(); } G.ball(ctx, q.x, q.y, q.r, fog(a.col || EL[a.e][dk ? 1 : 0], q.z));
+        if (a.t){ var s = Math.min(a.ts || 18, q.r * (a.t.length > 2 ? 0.74 : a.t.length > 1 ? 0.92 : 1.1)); if (s >= 8.8) D.T(ctx, a.t, q.x, q.y + 0.5, {s:s, w:800, c:a.e === "H" ? "#13233a" : "#ffffff"}); } }}); });
+    (X || []).forEach(function(x){ L.push({z:x.z, f:function(){ ctx.globalAlpha = g0 * (x.al == null ? 1 : x.al); x.f(); }}); });
+    L.sort(function(a, b){ return a.z - b.z; }); D.raw(ctx, function(){ L.forEach(function(q){ q.f(); }); }); ctx.globalAlpha = g0; return pr; };
+  /* charge : pastille + ou −, posée dans la direction w (radians) contre l'atome q */
+  G.charge = function(ctx, q, sg, w, al, r){ if (al < 0.03) return; r = r || 9.5; var x = q.x + Math.cos(w) * (q.r + r * 0.45), y = q.y + Math.sin(w) * (q.r + r * 0.45); D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; D.disc(ctx, x, y, r, sg > 0 ? D.BLUE : D.RED); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 2.3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - r * 0.48, y); ctx.lineTo(x + r * 0.48, y); if (sg > 0){ ctx.moveTo(x, y - r * 0.48); ctx.lineTo(x, y + r * 0.48); } ctx.stroke(); ctx.restore(); }); return {x:x, y:y}; };
+  /* flèche courbe des électrons, de p à q, bombée de h pixels, tracée jusqu'à u */
+  G.arc = function(ctx, p, q, h, u, al, col){ if (u <= 0.04 || al < 0.03) return; u = Math.min(1, u); var dk = D.dk(ctx), dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy) || 1, cx = (p.x + q.x) / 2 - dy / L * h * 2, cy = (p.y + q.y) / 2 + dx / L * h * 2, P = [], i, n = 30; col = col || (dk ? "#ff8b80" : D.RED);
+    for (i = 0; i <= n; i++){ var t = u * i / n; P.push([(1 - t) * (1 - t) * p.x + 2 * t * (1 - t) * cx + t * t * q.x, (1 - t) * (1 - t) * p.y + 2 * t * (1 - t) * cy + t * t * q.y]); }
+    var E = P[n], F = P[n - 3], an = Math.atan2(E[1] - F[1], E[0] - F[0]), hs = 12, m = Math.max(2, n - 3 - Math.round(hs * 0.5 / (L / n)));
+    D.raw(ctx, function(){ ctx.save(); ctx.globalAlpha *= al; [[dk ? "#16243a" : "#ffffff", 6.4], [col, 3]].forEach(function(z, j){ ctx.strokeStyle = ctx.fillStyle = z[0]; ctx.lineWidth = z[1]; ctx.lineCap = ctx.lineJoin = "round"; ctx.beginPath(); P.forEach(function(r, k){ if (k > m) return; if (k) ctx.lineTo(r[0], r[1]); else ctx.moveTo(r[0], r[1]); }); ctx.lineTo(E[0] - Math.cos(an) * hs * 0.75, E[1] - Math.sin(an) * hs * 0.75); ctx.stroke(); ctx.beginPath(); ctx.moveTo(E[0], E[1]); ctx.lineTo(E[0] - Math.cos(an - 0.46) * hs, E[1] - Math.sin(an - 0.46) * hs); ctx.lineTo(E[0] - Math.cos(an + 0.46) * hs, E[1] - Math.sin(an + 0.46) * hs); ctx.closePath(); if (j) ctx.fill(); else { ctx.lineWidth = 3.4; ctx.stroke(); } }); ctx.restore(); }); };
+  /* point du bord de l'atome q, du côté du point p (marge m) */
+  G.bord = function(q, p, m){ var a = Math.atan2(p.y - q.y, p.x - q.x); return {x:q.x + Math.cos(a) * (q.r + (m || 0)), y:q.y + Math.sin(a) * (q.r + (m || 0))}; };
+  G.ombre = function(ctx, x, y, rx, ry, a){ D.raw(ctx, function(){ ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.fillStyle = D.rad(ctx, 0, 0, 0, rx, [[0, "rgba(15,20,30," + (D.dk(ctx) ? a * 2.4 : a) + ")"], [1, "rgba(15,20,30,0)"]]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); }); };
+  /* puissance de dix pour les cases (HTML) : 4,9·10<sup>10</sup> */
+  G.sci = function(x, d){ var p = Number(x).toExponential(d == null ? 1 : d).split("e"); return p[0].replace(".", ",") + "·10<sup>" + String(+p[1]).replace("-", "−") + "</sup>"; };
+  G.VIO = VIO; return G;
+})();
+/* refonte vague 9 (01/01/2027) : une molécule en grand, qu'on tord à la main ; l'énergie se trace en même temps */
+var DG = Math.PI / 180, LOB = "#6a48d0", LOB2 = "#c08be8", SIG = "#3f7fd0";
 SFA.sim({
   id:"org-rotation-liaison-pi", ch:"c02", tag:"Liaisons σ et π",
   titre:"Tourner une liaison σ, tourner une liaison π",
-  resume:"L'éthane et l'éthène côte à côte en 3D. Attrape le carbone de droite et fais-le tourner : l'éthane tourne librement, alors que dans l'éthène les orbitales p se décalent et la liaison π s'éteint. La jauge montre la barrière : 12 kJ/mol contre environ 267 kJ/mol.",
-  but:"Attrape le carbone C₂ (à droite) de l'éthane ou de l'éthène et tourne-le en glissant vers le haut ou le bas. Les H orange servent de repère. Lâche-le : l'éthane continue de tourner, l'éthène revient à plat (ou passe de l'autre côté si tu as dépassé 90°). Glisse ailleurs pour tourner la vue ; le curseur de température change la vitesse des rotations.",
-  aRetenir:"Une liaison σ est symétrique autour de l'axe C–C : la tourner ne change pas le recouvrement. La barrière de l'éthane (≈ 12 kJ/mol, conformation éclipsée) vient seulement de la gêne entre liaisons C–H : à 25 °C la molécule tourne environ 10¹⁰ fois par seconde. Dans l'éthène, la liaison π exige deux orbitales p parallèles : le recouvrement vaut cos φ et disparaît à 90°. Tourner coûte donc l'énergie de la liaison π (≈ 614 − 347 = 267 kJ/mol) : pas de rotation à température ordinaire. C'est l'origine des isomères cis/trans (Z/E), qu'on peut séparer.",
-  piege:"« Double liaison » ne veut pas dire « deux liaisons identiques » : c'est une σ (axiale, qui tolère la rotation) plus une π (latérale, qui l'interdit). Et l'éthane n'est pas « bloqué » en décalé : sa barrière de 12 kJ/mol est franchie des milliards de fois par seconde.",
+  resume:"Attrape un carbone de l'éthène et tords la double liaison : les orbitales p se croisent, la liaison π se rompt à 90° et l'énergie grimpe à 267 kJ/mol. Pour l'éthane, 12 kJ/mol suffisent : il tourne sans arrêt.",
+  but:"Attrape le carbone C2 (anneau orange) et fais-le tourner en glissant vers le haut ou vers le bas. Suis le recouvrement et l'énergie, puis lâche : l'éthane continue de tourner, l'éthène revient à plat (ou passe de l'autre côté si tu as dépassé 90°). Glisse ailleurs pour tourner la vue. La température change le nombre de passages de la barrière.",
+  aRetenir:"Une liaison σ est symétrique autour de l'axe C–C : la tourner ne change pas le recouvrement. La barrière de l'éthane (≈ 12 kJ/mol, conformation éclipsée) vient seulement de la gêne entre liaisons C–H : à 25 °C, elle est franchie environ 5·10¹⁰ fois par seconde. Dans l'éthène, la liaison π exige deux orbitales p parallèles : le recouvrement vaut cos φ et disparaît à 90°. Tourner coûte donc l'énergie de la liaison π (≈ 614 − 347 = 267 kJ/mol) : pas de rotation à température ordinaire. C'est l'origine des isomères cis/trans (Z/E), qu'on peut séparer.",
+  piege:"« Double liaison » ne veut pas dire « deux liaisons identiques » : c'est une σ (axiale, qui tolère la rotation) plus une π (latérale, qui l'interdit). Et l'éthane n'est pas « bloqué » en conformation décalée : sa barrière de 12 kJ/mol est franchie des milliards de fois par seconde.",
   build:function(k, S){
-    var c = respCanvas(k, 1.05, 1.30), g = k.canvas(190), gr0 = g.resize;
-    g.resize = function(){ var w = Math.max(260, (g.cv.parentNode ? g.cv.parentNode.clientWidth : 600) || 600); g.ratio = w < 480 ? 230 / w : 0; if (!g.ratio) g.H = 190; gr0(); }; g.resize();
-    var st = {a:-0.62, b:0.38, t:0, manualView:false};
-    var M = {ane:{phi:PI / 3, w:0, hold:false}, ene:{phi:0, w:0, hold:false, base:0, cyc:-1, demo:true}};
-    var tS = k.slider("Température", 25, 600, 5, 25, "°C");
-    var dT = k.toggle("Démonstration : torsion automatique de l'éthène", true, function(v){ M.ene.demo = v; M.ene.cyc = -1; st.t = 0; });
-    var pT = k.toggle("Orbitales p de l'éthène", true);
-    var ro = k.readouts(["Torsion de l'éthane", "Énergie de l'éthane", "Torsion de l'éthène", "Recouvrement π (|cos φ|)", "Énergie de l'éthène", "Barrière franchie (éthane)", "Barrière franchie (éthène)"]);
-    var nt = k.note("", "ok");
-    var cams = {}, grab = null, lastY = 0;
-    dragView(c, st, function(p, type){
-      if (type === "down"){
-        grab = null;
-        ["ane", "ene"].forEach(function(kk){
-          var C = cams[kk]; if (!C) return;
-          var q = C.P([M[kk].kindDC || 0.7, 0, 0]);
-          if (Math.hypot(p.x - q.x, p.y - q.y) < C.sc * 1.55) grab = kk;
-        });
-        if (!grab) return false;
-        M[grab].hold = true; M[grab].w = 0; if (grab === "ene"){ M.ene.demo = false; dT.set(false); }
-        lastY = p.y; return true;
-      }
-      if (type === "drag" && grab){ M[grab].phi += (p.y - lastY) * 0.014; lastY = p.y; return true; }
-      if (type === "up" && grab){ M[grab].hold = false; if (grab === "ene") M.ene.w = 0; grab = null; }
-      return true;
-    });
-    st.onview = function(){ st.manualView = true; };
-    var lp = k.loop(function(dt){
-      st.t += dt;
-      if (!st.drag && !st.manualView) st.a = -0.62 + 0.22 * Math.sin(st.t * 0.25);
-      var A = M.ane, E = M.ene;
-      /* éthane : rotation libre, plus rapide en décalé (énergie basse) qu'en éclipsé */
-      if (!A.hold) A.phi += dt * 1.5 * (0.45 + 0.55 * (1 - Math.cos(3 * A.phi)) / 2);
-      /* éthène */
-      if (!E.hold){
-        if (E.demo){
-          var T = st.t % 9, n = Math.floor(st.t / 9);
-          if (n !== E.cyc){ E.cyc = n; E.base = Math.round(E.phi / PI) * PI; E.over = n % 2 === 1; }
-          var tgt = E.base + (E.over ? 100 : 80) * DEG;
-          if (T < 1.2){ E.phi = E.base; E.w = 0; }
-          else if (T < 3.6) { E.phi = E.base + (tgt - E.base) * ease((T - 1.2) / 2.4); E.w = 0; }
-          else if (T < 4.8) { E.phi = tgt; E.w = 0; }
-          else stepEne(E, dt);
-          E.handOn = T >= 1.0 && T < 4.8;
-        } else { stepEne(E, dt); E.handOn = false; }
-      } else E.handOn = true;
-      k.redraw();
-    });
-    function stepEne(E, dt){
-      /* φ'' = −K sin 2φ − γ φ' : la π ramène les p parallèles (vers 0° ou 180°) */
-      var n = 4, h = dt / n;
-      for (var i = 0; i < n; i++){ E.w += (-14 * Math.sin(2 * E.phi) - 2.2 * E.w) * h; E.phi += E.w * h; }
+    var VH = 620, c = k.canvas(VH, {studio:true}), V = D.view(c, VH), tick = D.clock(), TF = 26, Y1 = 90, Y2 = 412, YG = 420;
+    var st = {m:"ene", phi:0, w:0, hold:false, a:-0.28, b:0.34, T:0, duo:0, cis:0, fade:1, vu:{ane:0, ene:0}, main:0, spin:0}, GM = {};
+    var mS = k.seg("Molécule", [["ane", "Éthane (σ)"], ["ene", "Éthène (σ + π)"]], "ene", function(v){ stop(); change(v); });
+    var tS = k.slider("Température", 25, 600, 5, 25, "°C", function(){ stop(); });
+    var oT = k.toggle("Montrer les orbitales", true, function(){ stop(); });
+    var demo = D.demo(k, start), ro = k.readouts(["Torsion φ", "Énergie de torsion", "Recouvrement", "Barrière passée"]), nt = D.note(k);
+    function change(m){ st.m = m; st.w = 0; st.phi = m === "ane" ? 60 * DG : 0; mS.set(m); }
+    function stop(){ if (!demo.on) return; demo.stop(); st.duo = 0; st.cis = 0; st.fade = 1; st.main = 0; st.w = 0; st.vu = {ane:180, ene:180}; }
+    function start(){ st.a = -0.28; st.b = 0.34; drive(0); }
+    /* ---- démo : tout l'état se déduit du temps t ---- */
+    function drive(t){ var m = t < 5.6 ? "ane" : "ene", u; if (st.m !== m || mS.value !== m){ st.m = m; mS.set(m); }
+      st.fade = t < 5.6 ? 1 - D.u(t, 5.35, 5.6) : D.u(t, 5.6, 5.9); st.w = 0;
+      if (m === "ane"){ u = D.u(t, 0.4, 5.3); st.phi = 2 * Math.PI * (0.35 * D.ease(u) + 0.65 * u); st.vu = {ane:Math.min(180, st.phi / DG), ene:0}; }
+      else { u = D.ease(D.u(t, 7.3, 10.6)); st.phi = t < 13.7 ? 90 * DG * u : 90 * DG * Math.exp(-(t - 13.7) * 1.9) * Math.cos((t - 13.7) * 5.2); st.vu = {ane:180, ene:t < 13.7 ? Math.abs(st.phi) / DG : t < 15.9 ? 90 : D.lerp(90, 180, D.ease(D.u(t, 15.9, 16.9)))}; }
+      st.main = D.u(t, 7, 7.4) * (1 - D.u(t, 13.5, 13.8)); st.duo = Math.min(D.u(t, 15.9, 16.3), 1 - D.u(t, 25.7, 26)); st.cis = D.u(t, 20.7, 21.1); }
+    function titre(t){ var rc = Math.round(100 * Math.abs(Math.cos(st.phi))); return D.titre(t, [[0, "Tordre une double liaison ?", ["d'abord l'éthane : une liaison simple, σ", "d'abord l'éthane : une seule liaison σ"]],
+        [1.6, [["Éthane : 12 kJ/mol, ça tourne", D.BLUE]], ["la liaison σ est dans l'axe : tourner ne la change pas", "σ est dans l'axe : tourner ne la change pas"]],
+        [5.6, "Et l'éthène, liaison double ?", ["une σ, plus une π : deux orbitales p côte à côte", "une σ, plus une π (deux orbitales p)"]],
+        [7.3, [["On tord : la liaison π faiblit", LOB]], ["recouvrement des orbitales p : " + rc + " %", "recouvrement des p : " + rc + " %"]],
+        [10.6, [["À 90°, π rompue : 267 kJ/mol", D.RED]], ["orbitales p perpendiculaires : plus de recouvrement", "p perpendiculaires : plus de recouvrement"]],
+        [13.7, "On lâche : retour à plat", ["la liaison π remet les deux p parallèles", "la liaison π remet les p parallèles"]],
+        [15.9, [["267 contre 12 : ≈ 22 fois plus", D.RED]], ["à 25 °C, l'éthane tourne, l'éthène reste bloqué", "à 25 °C : l'éthane tourne, l'éthène non"]],
+        [20.7, [["D'où deux molécules : cis et trans", D.GREEN]], ["but-2-ène : à 25 °C, l'une ne devient pas l'autre", "à 25 °C, l'une ne devient pas l'autre"]]]); }
+    /* ---- gestes : C2 se tord, le reste tourne la vue ---- */
+    var last = null;
+    c.pointer(function(type, q){ var p = V.pt(q), on = !(st.duo > 0.5) && (GM.h || []).some(function(z){ return Math.hypot(p.x - z.x, p.y - z.y) < z.r + 13; }), sc = p.y > Y1 && p.y < Y2;
+      if (type === "move"){ c.cv.style.cursor = on ? "ns-resize" : sc ? "grab" : "default"; return; }
+      if (type === "down"){ last = p; if (on){ stop(); st.hold = true; st.w = 0; st.main = 1; } else if (sc){ stop(); st.vue = true; } else last = null; }
+      if (type === "drag" && last){ if (st.hold) st.phi += (p.y - last.y) / (0.95 * GM.sc); else if (st.vue){ st.a += (p.x - last.x) * 0.011; st.b = D.clamp(st.b + (p.y - last.y) * 0.011, -1.45, 1.45); } last = p; }
+      if (type === "up"){ st.hold = st.vue = false; last = null; if (!demo.on) st.main = 0; } });
+    /* ---- géométrie : C–C sur l'axe x ; un H de chaque carbone est repéré en orange ---- */
+    function geo(kind, phi, me){ var ene = kind === "ene", dC = ene ? 0.67 : 0.77, ax = ene ? 0.53 : 0.363, pe = ene ? 0.94 : 1.03, A = [{e:"C", p:[-dC, 0, 0], t:"C1"}, {e:"C", p:[dC, 0, 0], t:"C2"}], B = [{a:0, b:1, o:ene ? 2 : 1, n:[0, 1, 0]}], n = ene ? 2 : 3, kM = 1.4;
+      [0, 1].forEach(function(s){ for (var i = 0; i < n; i++){ var t = 2 * Math.PI * i / n + (s ? phi : 0), g = me && !i, f = g ? kM : 1, d = [(s ? 1 : -1) * ax * f, -pe * f * Math.sin(t), pe * f * Math.cos(t)]; A.push({e:g ? "Me" : "H", t:g ? "CH_{3}" : null, ts:17, p:G3.add(A[s].p, d), hi:!me && !i ? D.ORANGE : null}); B.push({a:s, b:A.length - 1}); } });
+      return {A:A, B:B, dC:dC}; }
+    function lobes(ctx, W, kind, phi, L, k0){ if (kind === "ane"){ L.push(G3.lob(ctx, W, [0, 0, 0], [1, 0, 0], 0.66, 0.3, SIG, 0.62 * k0)); return; }
+      var cs = Math.cos(phi), r = 0.5 + 0.5 * D.clamp(cs / 0.16, -1, 1), c1 = LOB, c2 = LOB2, n1 = [0, 1, 0], n2 = [0, Math.cos(phi), Math.sin(phi)], dC = 0.67, ov = cs * cs, sg = cs < 0 ? -1 : 1, nm = G3.nrm(G3.add(n1, G3.mul(n2, sg)));
+      [1, -1].forEach(function(s){ L.push(G3.lob(ctx, W, [-dC, 0.8 * s, 0], n1, 0.6, 0.34, s > 0 ? c1 : c2, 0.8 * k0)); L.push(G3.lob(ctx, W, G3.add([dC, 0, 0], G3.mul(n2, 0.8 * s)), n2, 0.6, 0.34, D.mix(s > 0 ? c2 : c1, s > 0 ? c1 : c2, r), 0.8 * k0));
+        if (ov > 0.02) L.push(G3.lob(ctx, W, G3.mul(nm, 0.84 * s), [1, 0, 0], 1.12, 0.3, s > 0 ? c1 : c2, 0.75 * ov * k0, nm, 0.42)); }); }
+    /* flèche qui s'enroule autour de l'axe, à côté de C2 */
+    function spire(ctx, W, x, t0, t1, col, both){ var P = [], i, n = 24, r = 0.95; for (i = 0; i <= n; i++){ var t = t0 + (t1 - t0) * i / n; var q = G3.pr(W, [x, -r * Math.sin(t), r * Math.cos(t)]); P.push([q.x, q.y]); }
+      function tete(a, b){ var an = Math.atan2(a[1] - b[1], a[0] - b[0]), h = 13; ctx.beginPath(); ctx.moveTo(a[0] + Math.cos(an) * 4, a[1] + Math.sin(an) * 4); ctx.lineTo(a[0] - h * Math.cos(an - 0.5), a[1] - h * Math.sin(an - 0.5)); ctx.lineTo(a[0] - h * Math.cos(an + 0.5), a[1] - h * Math.sin(an + 0.5)); ctx.closePath(); ctx.fill(); }
+      D.line(ctx, P.slice(both ? 2 : 0, n - 1), D.halo(ctx), 7); D.line(ctx, P.slice(both ? 2 : 0, n - 1), col, 3.6); ctx.fillStyle = col; tete(P[n], P[n - 3]); if (both) tete(P[0], P[3]); }
+    function scene(ctx, W, kind, phi, o){ var g = geo(kind, phi, o.me), L = []; if (o.orb && !o.me) lobes(ctx, W, kind, phi, L, 1); G3.ombre(ctx, W.cx, W.cy + W.sc * 1.5, W.sc * 1.5, W.sc * 0.16, 0.12); return {pr:G3.mol(ctx, W, g.A, g.B, L), dC:g.dC}; }
+    function Ec(m, d){ return m === "ane" ? eEthane(d * DG) : eEthene(d * DG); }
+    function pct(v){ return Math.round(100 * v) + " %"; }
+    function render(){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, m = st.m, ene = m === "ene", T = tS.value + 273.15;
+      /* l'éthène au repos vibre un peu autour du plan, d'autant plus qu'il fait chaud */
+      var phv = st.phi + (ene && !st.hold && (!on || t < 7.2 || t > 15.9) ? (0.045 + 0.00006 * (T - 298)) * Math.sin(st.T * 8) : 0), dg = ((st.phi / DG) % 360 + 360) % 360, x = dg > 180 ? 360 - dg : dg, E = Ec(m, x), ov = Math.abs(Math.cos(st.phi)), plat = ene && !st.hold && Math.min(x, 180 - x) < 1.5;
+      /* ---- bandeau ---- */
+      if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2], null, 1); }
+      else if (plat) D.head(ctx, W, [["Éthène : "], ["267 kJ/mol à franchir", D.RED]], ["attrape C2 et tourne-le, puis lâche"]);
+      else if (ene) D.head(ctx, W, ov < 0.12 ? [["π rompue : ", D.RED], [fx0(E) + " kJ/mol", D.RED]] : [["Éthène à " + Math.round(x) + "° : "], [fx0(E) + " kJ/mol", E > 60 ? D.RED : D.INK]], st.hold ? ["recouvrement des orbitales p : cos φ ≈ " + D.fx(ov, 2), "recouvrement des p : cos φ ≈ " + D.fx(ov, 2)] : ["la liaison π remet les deux p parallèles", "la liaison π remet les p parallèles"]);
+      else D.head(ctx, W, [["Éthane à " + Math.round(x) + "° : "], [D.fx(E, 1) + " kJ/mol", D.BLUE]], ["jamais plus de 12 kJ/mol : il tourne tout seul", "jamais plus de 12 : il tourne tout seul"]);
+      /* ---- scène ---- */
+      D.card(ctx, 10, Y1, W - 20, Y2 - Y1); var al1 = (1 - st.duo) * st.fade, W0 = {a:st.a - (ene ? 0.3 * Math.pow(Math.sin(phv), 2) : 0.2) + (on ? 0.06 * Math.sin(st.T * 0.6) : 0), b:st.b, sc:Math.min((W - 40) / 3.75, 92), cx:W / 2 - 4, cy:Y1 + 157}; GM.sc = W0.sc; GM.h = [];
+      if (al1 > 0.02){ ctx.save(); ctx.globalAlpha = al1; var q = scene(ctx, W0, m, phv, {orb:oT.value}); GM.h = [q.pr[1]].concat(q.pr.slice(ene ? 4 : 5));
+        if (st.main > 0.02){ ctx.save(); ctx.globalAlpha = al1 * st.main; spire(ctx, W0, q.dC + 0.98, phv - 0.5, phv + 0.9, ene ? D.RED : D.BLUE); ctx.restore(); }
+        else if (!on && !st.hold){ D.appel(ctx, q.pr[1].x, q.pr[1].y, q.pr[1].r + 3, D.ORANGE, st.T); if (plat) spire(ctx, W0, q.dC + 0.98, phv - 0.8, phv + 0.8, D.OTX, true); }
+        D.fit(ctx, ene ? ["éthène C_{2}H_{4} : liaison σ + liaison π", "éthène C_{2}H_{4} : σ + π"] : ["éthane C_{2}H_{6} : liaison σ seule"], 22, Y1 + 19, W - 120, {s:14.5, w:800, a:"left"});
+        D.T(ctx, "φ = " + Math.round(x) + "°", W - 22, Y1 + 19, {s:15, w:800, a:"right", c:ene ? LOB : D.BLUE});
+        /* jauge de recouvrement */
+        var yj = Y2 - 18, lb = ene ? "recouvrement π" : "recouvrement σ", v = ene ? ov : 1, cj = ene ? D.mix(D.RED, LOB, v * 1.3) : SIG, xa = 22 + D.tw(ctx, lb, 14, 800) + 12, xb = W - 22 - 52; D.T(ctx, lb, 22, yj, {s:14, w:800, a:"left", c:ene ? LOB : D.BLUE});
+        D.raw(ctx, function(){ D.rr(ctx, xa, yj - 6, xb - xa, 12, 6); ctx.fillStyle = D.dk(ctx) ? "rgba(255,255,255,.10)" : "#e6ebf2"; ctx.fill(); if (v > 0.03){ D.rr(ctx, xa, yj - 6, Math.max(12, (xb - xa) * v), 12, 6); ctx.fillStyle = D.nt(ctx, cj); ctx.fill(); } }); D.T(ctx, pct(v), W - 22, yj, {s:15, w:800, a:"right", c:v < 0.12 ? D.RED : ene ? LOB : D.BLUE}); ctx.restore(); }
+      if (st.duo > 0.02){ var cis = st.cis; [0, 1].forEach(function(i){ var w2 = (W - 20) / 2, cx = 10 + w2 * (i + 0.5), Wk = {cx:cx, cy:Y1 + 158}, al;
+          if (cis < 0.98){ ctx.save(); ctx.globalAlpha = st.duo * (1 - cis); Wk.a = i ? -0.26 : -0.5; Wk.b = 0.34; Wk.sc = Math.min((w2 - 14) / 3.65, 70); scene(ctx, Wk, i ? "ene" : "ane", i ? 0.07 * Math.sin(st.T * 9) : st.T * 3.4, {orb:true}); D.T(ctx, i ? "éthène" : "éthane", cx, Y2 - 42, {s:16, w:800, c:i ? D.RED : D.BLUE}); D.T(ctx, i ? "bloqué" : "tourne sans arrêt", cx, Y2 - 20, {s:14, w:700}); ctx.restore(); }
+          if (cis > 0.02){ ctx.save(); ctx.globalAlpha = st.duo * cis; Wk.a = -0.12 + 0.06 * Math.sin(st.T * 0.7); Wk.b = 1.12; Wk.sc = Math.min((w2 - 12) / 4.55, 62); Wk.cy = Y1 + (i ? 150 : 138); scene(ctx, Wk, "ene", i * Math.PI + 0.05 * Math.sin(st.T * 9), {me:true}); D.T(ctx, i ? "trans-but-2-ène" : "cis-but-2-ène", cx, Y2 - 42, {s:mob ? 15 : 16, w:800, c:D.GREEN}); D.T(ctx, i ? "CH_{3} opposés" : "CH_{3} du même côté", cx, Y2 - 20, {s:mob ? 13.5 : 14, w:700}); ctx.restore(); } });
+        ctx.save(); ctx.globalAlpha = st.duo; D.raw(ctx, function(){ D.line(ctx, [[W / 2, Y1 + 14], [W / 2, Y2 - 12]], D.dk(ctx) ? D.N.edge : "rgba(19,35,58,.12)", 1.4); }); ctx.restore(); }
+      /* ---- graphe : l'énergie selon φ ---- */
+      D.card(ctx, 10, YG, W - 20, VH - 10 - YG); D.fit(ctx, ["énergie (kJ/mol) selon la torsion φ"], 22, YG + 18, W - 44, {s:14, w:800, a:"left"});
+      var a = D.plot(ctx, {L:54, R:W - 26, T:YG + 44, B:VH - 38, x0:0, x1:180, y0:-20, y1:290, xt:[[0, "0°"], [45, "45°"], [90, "90°"], [135, "135°"], [180, "180°"]], yt:[[0, "0"], [100, "100"], [200, "200"]]});
+      function courbe(mm, fin, col, w, al){ if (fin < 0.5) return; var P = [], i; for (i = 0; i <= 90; i++){ var d = Math.min(fin, i * 2); P.push([a.X(d), a.Y(Ec(mm, d))]); if (d >= fin) break; } ctx.save(); ctx.globalAlpha = al; if (mm === "ene"){ ctx.beginPath(); P.forEach(function(z, j){ if (j) ctx.lineTo(z[0], z[1]); else ctx.moveTo(z[0], z[1]); }); ctx.lineTo(P[P.length - 1][0], a.Y(0)); ctx.lineTo(a.L, a.Y(0)); ctx.closePath(); ctx.fillStyle = D.rgba(D.RED, 0.07); ctx.fill(); } D.line(ctx, P, col, w); ctx.restore(); }
+      var full = !on; courbe("ene", full ? 180 : st.vu.ene, D.RED, 3.2, 1); courbe("ane", full ? 180 : st.vu.ane, D.BLUE, 3.2, 1);
+      var som = full || t >= 10.6; if (som) D.T(ctx, "éthène : 267", a.X(90), a.Y(267) - 13, {s:14.5, w:800, c:D.RED, halo:true});
+      if (full || t >= 1.6) D.T(ctx, "éthane : 12", a.X(full || t >= 15.9 ? 90 : 120), a.Y(12) - 15, {s:14.5, w:800, c:D.BLUE, halo:true});
+      if (on && st.cis > 0){ ctx.save(); ctx.globalAlpha = st.cis; D.T(ctx, "cis", a.X(0) + 13, a.Y(0) - 45, {s:15, w:800, c:D.GREEN, a:"left", halo:true}); D.T(ctx, "trans", a.X(180) - 6, a.Y(0) - 45, {s:15, w:800, c:D.GREEN, a:"right", halo:true}); ctx.restore(); }
+      if (st.duo < 0.5){ D.dot(ctx, a.X(x), a.Y(E), ene ? D.RED : D.BLUE, 7); }
+      V.end();
+      /* ---- cases et note ---- */
+      var bar = ene ? 267 : 12, kv = eyring(bar, T), q1 = on && (ene ? t < 15.9 : t < 1.6), duo = on && st.duo > 0.5;
+      ro.set(0, Math.round(x) + "°"); ro.set(1, (ene ? fx0(E) : D.fx(E, 1)) + " kJ/mol"); ro.set(2, ene ? "π : " + pct(ov) : "σ : 100 %"); ro.set(3, q1 ? "?" : ene ? "1 fois en ≈ " + htm(durTxt(1 / kv)) : "≈ " + G3.sci(kv) + " fois/s");
+      var Tc = D.fx(tS.value, 0), RT = 8.314 * T / 1000;
+      if (q1) nt(ene ? "Tords la double liaison : les deux orbitales p doivent rester parallèles pour se recouvrir. Regarde la jauge et le graphe." : "Le H cerclé d'orange sert de repère. Quand C2 tourne, la liaison σ garde le même recouvrement : elle est symétrique autour de l'axe C–C.");
+      else if (!ene) nt("À " + Tc + " °C, RT ≈ " + D.fx(RT, 1) + " kJ/mol : la barrière de l'éthane (12 kJ/mol) est franchie environ " + G3.sci(kv) + " fois par seconde. Le maximum correspond aux liaisons C–H éclipsées (φ = 0°, 120°), le minimum à la conformation décalée (60°, 180°). <i>Modèle : E = 6 (1 + cos 3φ) ; fréquence d'Eyring k = (k<sub>B</sub>T/h)·e<sup>−E/RT</sup>, ordre de grandeur.</i>", "ok");
+      else nt("À " + Tc + " °C, RT ≈ " + D.fx(RT, 1) + " kJ/mol : franchir 267 kJ/mol arrive en moyenne 1 fois en " + htm(durTxt(1 / kv)) + (1 / kv > 4.4e17 ? ", bien plus que l'âge de l'Univers (≈ 1,4·10<sup>10</sup> ans)" : "") + ". " + (1 / kv > 4.4e17 ? "La double liaison ne tourne pas" : "Très chaud, la double liaison finit par tourner") + " : 267 kJ/mol, c'est l'énergie de la liaison π (614 − 347). <i>Modèle : E = 267 sin² φ, recouvrement |cos φ| ; fréquence d'Eyring, ordre de grandeur.</i>", "ok");
     }
-    lp.play();
-    function wrap360(x){ var d = x / DEG % 360; if (d < 0) d += 360; return d; }
-    function signedDeg(x){ var d = wrap360(x); return d > 180 ? d - 360 : d; }
-    /* jauge verticale d'énergie */
-    function gauge(ctx, x, y0, h, E, col, ph, lab){
-      var w = ph ? 12 : 16, f = clamp(E / 280, 0, 1);
-      ctx.save();
-      rr(ctx, x - w / 2, y0, w, h, w / 2); ctx.fillStyle = "#eef2f7"; ctx.fill(); ctx.strokeStyle = "#c9d3e0"; ctx.lineWidth = 1; ctx.stroke();
-      var gg = ctx.createLinearGradient(0, y0 + h, 0, y0); gg.addColorStop(0, shade(col, 0.3)); gg.addColorStop(1, col);
-      if (f > 0.002){ rr(ctx, x - w / 2 + 2, y0 + h - 2 - (h - 4) * f, w - 4, (h - 4) * f, (w - 4) / 2); ctx.fillStyle = gg; ctx.fill(); }
-      ctx.restore();
-      txt(ctx, fmt(E, E < 20 ? 1 : 0), x, y0 - 18, ph ? 11 : 12.5, col, "center", 800);
-      txt(ctx, "kJ/mol", x, y0 - 6, 9.5, "#5f6b7a", "center", 700);
-      txt(ctx, lab, x, y0 + h + 10, 9.5, "#5f6b7a", "center", 700);
-    }
-    /* flèche de rotation autour de l'axe x, centrée sur C2 */
-    function spinArrow(ctx, C, cx, r, a0, a1, col){
-      var pts = [], i, N = 26;
-      for (i = 0; i <= N; i++){ var t = a0 + (a1 - a0) * i / N; pts.push(C.P([cx, -r * Math.sin(t), r * Math.cos(t)])); }
-      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
-      pts.forEach(function(q, j){ if (j) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke();
-      var e = pts[N], e0 = pts[N - 3], an = Math.atan2(e.y - e0.y, e.x - e0.x);
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(e.x + 4 * Math.cos(an), e.y + 4 * Math.sin(an));
-      ctx.lineTo(e.x - 11 * Math.cos(an - 0.45), e.y - 11 * Math.sin(an - 0.45)); ctx.lineTo(e.x - 11 * Math.cos(an + 0.45), e.y - 11 * Math.sin(an + 0.45)); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-    function panel(ctx, kind, C, x0, y0, w, h, ph){
-      var m = M[kind], phi = m.phi + (kind === "ene" && !m.hold ? 3 * DEG * Math.sin(st.t * 9) : 0), mol = torsMol(kind, phi), items = [];
-      m.shown = phi;
-      m.kindDC = mol.dC;
-      /* carte de fond */
-      ctx.save(); ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.strokeStyle = "#dde4ee"; rr(ctx, x0, y0, w, h, 14); ctx.fill(); ctx.stroke(); ctx.restore();
-      floorShadow(ctx, C.cx, y0 + h * 0.9, w * 0.3, h * 0.035, 0.13);
-      if (kind === "ene" && pT.value){
-        var ov = Math.cos(phi), ov2 = ov * ov, p1 = [0, 1, 0], p2 = [0, Math.cos(phi), Math.sin(phi)];
-        [[mol.at[0].p, p1], [mol.at[1].p, p2]].forEach(function(P){
-          var a = 0.5 * (1 - 0.7 * ov2) + 0.12;
-          items.push(lobeItem(ctx, C, add(P[0], mul(P[1], 0.8)), P[1], 0.8, 0.38, "#37a86b", a));
-          items.push(lobeItem(ctx, C, add(P[0], mul(P[1], -0.8)), P[1], 0.8, 0.38, "#b6dc78", a));
-        });
-        if (ov2 > 0.02){
-          var sg = ov >= 0 ? 1 : -1;
-          [[1, "#37a86b"], [-1, "#b6dc78"]].forEach(function(q){
-            var dir = nrm(add(p1, mul(p2, sg))), ctr = mul(dir, 0.8 * q[0]);
-            items.push({z:C.P(ctr).z + 0.02, f:function(){ var oth = cross([1, 0, 0], dir); lobe(ctx, C, ctr, [1, 0, 0], mol.dC + 0.45, dir, 0.42, oth, 0.34, q[1], 0.6 * ov2); }});
-          });
-        }
-      }
-      renderMol(ctx, C, mol.at, mol.bd, items);
-      /* main ou flèche qui tord C2 */
-      if (m.handOn || m.hold) spinArrow(ctx, C, mol.dC + 0.2, 1.45, phi - 0.2, phi + 0.9, kind === "ene" ? "#c0392b" : "#2a6fdb");
-      var Ev = kind === "ene" ? eEthene(phi) : eEthane(phi);
-      var gx = x0 + w - (ph ? 22 : 28), gh = h * 0.5;
-      gauge(ctx, gx, y0 + h * 0.28, gh, Ev, kind === "ene" ? "#c0392b" : "#2a6fdb", ph, "E");
-      txt(ctx, kind === "ene" ? "Éthène · σ + π" : "Éthane · σ seule", x0 + 12, y0 + 16, ph ? 12.5 : 14, "#13233a", "left", 800);
-      txt(ctx, "torsion φ = " + fmt(signedDeg(phi), 0) + "°", x0 + 12, y0 + 34, ph ? 11 : 12, "#5f6b7a", "left", 700);
-      if (kind === "ene" && pT.value){
-        var ovp = Math.abs(Math.cos(phi)), lab = ovp > 0.97 ? "π intacte" : ovp < 0.12 ? "π rompue : p ⟂ p" : "π affaiblie";
-        pill(ctx, lab + " · " + fmt(ovp * 100, 0) + " %", x0 + w / 2 - (ph ? 10 : 14), y0 + h - 16, ovp < 0.12 ? "#c0392b" : "#1f7a4c", ph ? 10.5 : 11.5, x0 + w);
-      }
-      return Ev;
-    }
-    k.draw(function(){
-      var ctx = c.ctx, W = c.W, H = c.H, ph = W < 480;
-      softBg(ctx, W, H, "#ffffff", "#e4ebf5");
-      var banH = ph ? 64 : 60, pad = 10, Ea, Ee;
-      if (W > 760){
-        var pw = (W - 3 * pad) / 2, phh = H - banH - 3 * pad, sc = Math.min(pw * 0.2, phh * 0.26);
-        cams.ane = cam(st, sc, pad + pw * 0.45, pad + phh * 0.55, 0.03);
-        cams.ene = cam(st, sc, 2 * pad + pw + pw * 0.45, pad + phh * 0.55, 0.03);
-        Ea = panel(ctx, "ane", cams.ane, pad, pad, pw, phh, ph);
-        Ee = panel(ctx, "ene", cams.ene, 2 * pad + pw, pad, pw, phh, ph);
-      } else {
-        var pw2 = W - 2 * pad, phh2 = (H - banH - 4 * pad) / 2, sc2 = Math.min(pw2 * 0.2, phh2 * 0.27);
-        cams.ane = cam(st, sc2, pad + pw2 * 0.46, pad + phh2 * 0.56, 0.03);
-        cams.ene = cam(st, sc2, pad + pw2 * 0.46, 2 * pad + phh2 + phh2 * 0.56, 0.03);
-        Ea = panel(ctx, "ane", cams.ane, pad, pad, pw2, phh2, ph);
-        Ee = panel(ctx, "ene", cams.ene, pad, 2 * pad + phh2, pw2, phh2, ph);
-      }
-      var phiE = M.ene.shown, ovp = Math.abs(Math.cos(phiE)), dE = signedDeg(phiE);
-      var main = "Barrière : 12 kJ/mol (σ) contre ≈ 267 kJ/mol (π)";
-      var sub2 = ovp < 0.12 ? "À 90°, les deux p sont perpendiculaires : plus aucun recouvrement, la liaison π est rompue." :
-        ovp < 0.97 ? "Les p de l'éthène se décalent : le recouvrement π (cos φ) baisse et l'énergie monte vite." :
-        "Attrape C₂ (à droite) et tourne-le : l'éthane suit sans effort, l'éthène résiste.";
-      banner(ctx, W, H - banH - 8, banH, main, sub2, ovp < 0.12 ? "#c0392b" : "#2a6fdb");
-      /* ---- profil d'énergie ---- */
-      var T = tS.value + 273.15;
-      drawProfile(g, T);
-      var kA = eyring(BAR_ETHANE, T), kE = eyring(BAR_ETHENE, T);
-      ro.set(0, fmt(signedDeg(M.ane.shown), 0) + "°");
-      ro.set(1, fmt(Ea, 1) + " kJ/mol");
-      ro.set(2, fmt(dE, 0) + "°");
-      ro.set(3, fmt(ovp * 100, 0) + " %");
-      ro.set(4, fmt(Ee, 0) + " kJ/mol");
-      ro.set(5, sciTxt(kA) + " fois/s");
-      ro.set(6, "1 fois en " + durTxt(1 / kE));
-      nt.set("À " + fmt(tS.value, 0) + " °C, RT = " + fmt(RGAS * T / 1000, 2) + " kJ/mol. La barrière de l'éthane vaut " + fmt(BAR_ETHANE / (RGAS * T / 1000), 1) + " RT : elle est franchie " + sciTxt(kA) + " fois par seconde. Celle de l'éthène vaut " + fmt(BAR_ETHENE / (RGAS * T / 1000), 0) + " RT : il faut attendre en moyenne " + durTxt(1 / kE) + (T < 400 ? " (bien plus que l'âge de l'Univers, ≈ 1,4·10¹⁰ ans)" : "") + ". <i>Modèle : E = 6 (1 + cos 3φ) pour l'éthane, E = 267 sin²φ pour l'éthène ; fréquence d'Eyring k = (k<sub>B</sub>T/h)·e<sup>−E/RT</sup>, ordre de grandeur.</i>", "ok");
-    });
-    function drawProfile(g, T){
-      var ctx = g.ctx, W = g.W, H = g.H, ph = W < 480;
-      ctx.clearRect(0, 0, W, H); ctx.fillStyle = "#fbfcfe"; ctx.fillRect(0, 0, W, H);
-      var L = ph ? 40 : 52, R = W - 14, Tp = ph ? 70 : 22, B = H - 28;
-      var X = function(d){ return L + d / 360 * (R - L); }, Y = function(E){ return B - E / 290 * (B - Tp); };
-      ctx.save(); ctx.font = "600 10px " + FONT; ctx.fillStyle = "#5f6b7a"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      [0, 100, 200, 267].forEach(function(E){ ctx.strokeStyle = E === 267 ? "rgba(192,57,43,.25)" : "#edf0f4"; ctx.beginPath(); ctx.moveTo(L, Y(E)); ctx.lineTo(R, Y(E)); ctx.stroke(); ctx.fillText(String(E), L - 5, Y(E)); });
-      ctx.textAlign = "center"; ctx.textBaseline = "top";
-      [0, 90, 180, 270, 360].forEach(function(d){ ctx.strokeStyle = "#edf0f4"; ctx.beginPath(); ctx.moveTo(X(d), Tp); ctx.lineTo(X(d), B); ctx.stroke(); ctx.fillText(d + "°", X(d), B + 4); });
-      ctx.restore();
-      txt(ctx, "Énergie (kJ/mol) selon la torsion φ", L, 10, 11, "#2c3a4e", "left", 800);
-      function curve(f, col, w){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); for (var d = 0; d <= 360; d += 2){ var x = X(d), y = Y(f(d * DEG)); if (d) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore(); }
-      /* RT */
-      var RT = RGAS * T / 1000;
-      ctx.save(); ctx.strokeStyle = "#e08a1e"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(L, Y(RT)); ctx.lineTo(R, Y(RT)); ctx.stroke(); ctx.restore();
-      curve(eEthene, "#c0392b", 2.6); curve(eEthane, "#2a6fdb", 2.6);
-      /* légende au centre, entre les deux bosses de l'éthène */
-      var lx = ph ? L : X(180) - 74, lyy = ph ? 28 : Y(262), lz = ph ? 10.5 : 11;
-      ctx.save(); ctx.fillStyle = "rgba(255,255,255,.9)"; rr(ctx, lx - 6, lyy - 9, ph ? 136 : 160, 3 * (lz + 5) + 6, 8); ctx.fill(); ctx.restore();
-      [["#c0392b", "éthène : barrière ≈ 267"], ["#2a6fdb", "éthane : 12 (presque plat)"], ["#e08a1e", "RT = " + fmt(RT, 1) + " (agitation)"]].forEach(function(q, i){
-        var yy = lyy + i * (lz + 5) + 2;
-        ctx.save(); ctx.strokeStyle = q[0]; ctx.lineWidth = 2.6; if (i === 2) ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(lx, yy); ctx.lineTo(lx + 14, yy); ctx.stroke(); ctx.restore();
-        txt(ctx, q[1], lx + 19, yy, lz, q[0] === "#e08a1e" ? "#b86a10" : q[0], "left", 800);
-      });
-      [["ane", eEthane, "#2a6fdb"], ["ene", eEthene, "#c0392b"]].forEach(function(q){
-        var d = ((M[q[0]].shown == null ? M[q[0]].phi : M[q[0]].shown) / DEG % 360 + 360) % 360;
-        ball(ctx, X(d), Y(q[1](d * DEG)), 6.5, q[2]);
-      });
-    }
+    function fx0(v){ return D.fx(v, 0); }
+    function htm(s){ return String(s).replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, function(z, q){ return "10<sup>" + q.replace(/⁻/g, "−").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, function(d){ return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(d); }) + "</sup>"; }); }
+    start(); k.draw(render);
+    k.loop(function(){ var dt = tick(), i; st.T += dt;
+      if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); }
+      else if (!st.hold){ if (st.m === "ane") st.phi += dt * 1.5 * (0.45 + 0.55 * (1 - Math.cos(3 * st.phi)) / 2); else for (i = 0; i < 4; i++){ st.w += (-14 * Math.sin(2 * st.phi) - 2.2 * st.w) * dt / 4; st.phi += st.w * dt / 4; } }
+      render(); }).play();
   }
 });
+})();
+/* </v8 org-rotation-liaison-pi> */
 
 /* ====================================================================== */
 /* 3. L'effet inductif qui s'éteint le long de la chaîne (c10)             */

@@ -154,148 +154,290 @@ new MutationObserver(ms=>ms.forEach(m=>{if(m.target.classList&&m.target.classLis
 <div class="sfa-page">
 <nav class="sfa-crumbs" aria-label="Fil d'Ariane"><a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/">Simulations</a>›<a href="https://sfascienceforall-cell.github.io/simulation-test/universite/physique/#MA">Outils mathématiques</a>›<b>Dérivée</b></nav>
 <div class="sfa-grid"><main style="min-width:0">
-<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Maths · Outils mathématiques</span><span class="sfa-chip free">Gratuit</span></div><h1>Dérivée</h1><p>Pente de la tangente et taux de variation</p></div>
+<div class="sfa-titlecard"><div class="sfa-chips"><span class="sfa-chip">Maths · Outils mathématiques</span><span class="sfa-chip free">Gratuit</span></div><h1>Dérivée</h1><p>Un chariot se déplace sur un rail et sa position x(t) se trace. Entre deux instants, la pente de la sécante donne sa vitesse moyenne ; quand l’écart Δt tend vers 0, elle devient celle de la tangente : c’est la dérivée, la vitesse à cet instant.</p></div>
 <section class="sfa-sim">
-
-
-
-<canvas id="cv" style="width:100%;height:60vh;min-height:340px;"></canvas>
-<div class="fml" id="fml"><b style="color:#7F77DD">f'(t₀) = lim<sub>Δt→0</sub> [f(t₀+Δt) − f(t₀)] / Δt</b> — la sécante (2 points) devient la tangente</div>
+<style>
+/* une commande par ligne : libellé, curseur étiré, valeur alignée à droite ; sur écran étroit, le curseur passe dessous */
+.sfa-sim .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px!important}
+.sfa-sim .sh-ctrl{container-type:inline-size}
+.sfa-sim .row.sl{display:grid;grid-template-columns:minmax(0,236px) minmax(0,1fr) 92px;column-gap:14px!important}
+.sfa-sim .row.sl .pill{min-width:0!important;line-height:1.35}
+.sfa-sim .row.sl input[type=range]{width:100%;min-width:0!important;max-width:none!important}
+.sfa-sim .row.sl .val{text-align:right;white-space:nowrap;min-width:0}
+@container (max-width:560px){.sfa-sim .row.sl{grid-template-columns:minmax(0,1fr) auto;row-gap:2px!important}.sfa-sim .row.sl input[type=range]{grid-column:1/-1;grid-row:2}}
+.sfa-sim .hint{font:500 .84rem/1.5 var(--f-ui,system-ui);color:var(--muted,#5f6b7a)}
+</style>
+<script src="../studio-sombre.js"></script>
+<canvas id="cv" style="width:100%;height:640px;display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none" aria-label="Un chariot se déplace sur un rail vertical ; à côté, le graphe de sa position x selon le temps. Une sécante passe par deux points de la courbe. Quand l’écart de temps tend vers zéro, elle devient la tangente : sa pente est la dérivée, c’est-à-dire la vitesse du chariot à cet instant. En dessous, la dérivée se trace instant par instant."></canvas>
 
 <div class="row">
-  <button class="btn on" id="bP" onclick="anim=!anim;this.textContent=anim?'Pause':'Animer';this.className=anim?'btn on':'btn';">Pause</button>
-  <span class="pill" style="color:#185fa5;border-color:#b5d4f4;">position t₀</span>
-  <input type="range" id="t0" min="-1.7" max="1.7" value="-0.6" step="0.05" style="accent-color:#378ADD;max-width:170px;">
-  <span class="val" id="t0v" style="color:#185fa5;border-color:#b5d4f4;">-0.60</span>
+  <button class="btn on" id="bDemo">▶ Relancer la démo</button>
+  <button class="btn" id="bLim">Faire tendre Δt vers 0</button>
+  <button class="btn" id="bGl">Faire avancer t₀</button>
+  <button class="btn" id="bRe">Réglages de départ</button>
 </div>
-<div class="row">
-  <span class="pill" style="color:#E24B4A;border-color:#f09595;">Δt</span>
-  <input type="range" id="dt" min="0.02" max="2.4" value="1.8" step="0.02" style="accent-color:#E24B4A;">
-  <span class="val" id="dtv" style="color:#E24B4A;border-color:#f09595;">1.80</span>
-</div>
+<div class="row sl"><span class="pill" style="color:#185fa5">t₀, &nbsp;instant étudié</span><input type="range" id="t0" min="-1.7" max="1.7" value="0.8" step="0.01" style="accent-color:#378ADD;"><span class="val" id="t0v" style="color:#185fa5"></span></div>
+<div class="row sl"><span class="pill" style="color:#a32d2d">Δt, &nbsp;écart entre les deux points</span><input type="range" id="dt" min="0" max="2.4" value="1" step="0.01" style="accent-color:#E24B4A;"><span class="val" id="dtv" style="color:#a32d2d"></span></div>
+<div class="row"><span class="hint">Glisse le point bleu ou le point rouge sur la courbe, ou glisse dans le graphe du bas pour changer t₀.</span></div>
 
+<div class="fml"><b style="color:#5b3fc0">x′(t₀) = lim<sub>Δt→0</sub> [x(t₀ + Δt) − x(t₀)]/Δt</b> : pente de la tangente en t₀, limite de la pente des sécantes. Si x est une position, x′ est la vitesse instantanée : v = dx/dt.<br>Ici x(t) = 0,45·t³ − 0,30·t + 0,40, avec x en mètres et t en secondes (fonction d’exemple).</div>
 <div class="info" id="info"></div>
 
 <script>
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const RED='#E24B4A',RED2='#a32d2d',BLUE='#378ADD',BLUE2='#185fa5',GREEN='#1D9E75',VIOLET='#7F77DD',GREY='#8a95a3',AX='#d3d9e2',GRID='#e9edf2',INK='#13233a';
-const FONT=(w,s)=>w+' '+s+'px Mulish,system-ui,sans-serif';
-let W=0,H=0,dpr=1,anim=true,t0=-0.6,dt=1.8,dir=-1;
-document.getElementById('t0').addEventListener('input',e=>{t0=+e.target.value;document.getElementById('t0v').textContent=t0.toFixed(2);});
-document.getElementById('dt').addEventListener('input',e=>{dt=+e.target.value;document.getElementById('dtv').textContent=dt.toFixed(2);anim=false;document.getElementById('bP').textContent='Animer';document.getElementById('bP').className='btn';});
+(function(){
+'use strict';
+/* ---------- outils de dessin SFA (style « labo épuré clair »), écrits à la main, sans ressource externe ---------- */
+const $=id=>document.getElementById(id),TAU=Math.PI*2,DEG=Math.PI/180;
+let ctx=$('cv').getContext('2d');const cv=$('cv'),SD=window.SFADARK;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u,ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+/* nombre à la française : virgule, vrai signe moins, espace fine dans les milliers */
+const fr=(v,d)=>{d=d||0;const r=+v.toFixed(d);let s=Math.abs(r).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,s[0].length>4?'\u202f':'');return(r<0?'−':'')+s.join(',');};
+/* arrondi à d décimales : tout ce qui sert dans une opération écrite est arrondi avant le calcul */
+const rd=(v,d)=>{const k=10**(d||0);return Math.round((v+Math.sign(v)*1e-9)*k)/k;};
+/* sans décimales inutiles : 100 N et non 100,0 N */
+const fz=(v,d)=>Math.abs(v-Math.round(v))<1e-6?fr(v,0):fr(v,d);
+/* palettes : claire, et de nuit pour le mode studio */
+const LT={ink:'#13233a',mut:'#5f6b7a',line:'#c3ccd8',blue:'#1a5fa8',green:'#0f7a5c',red:'#c8372d',orange:'#b0610c',violet:'#5b3fc0',card:'#ffffff',edge:'rgba(15,27,45,.08)',halo:'rgba(255,255,255,.96)',soft:'#eef2f7',grid:'rgba(120,135,160,.12)',metal0:'#f3f5f8',metal1:'#c3cad4',glass:'rgba(70,100,130,.75)',ground:'#e2e6ec',dk:false};
+const NT={ink:'#e8eef8',mut:'#a3b3ca',line:'#3a4b66',blue:'#6aa8ff',green:'#3ecf9a',red:'#ff7a7a',orange:'#ffb454',violet:'#b69cff',card:'#16243a',edge:'rgba(150,180,230,.22)',halo:'rgba(22,36,58,.96)',soft:'#1d2d47',grid:'rgba(130,160,210,.09)',metal0:'#55657d',metal1:'#2c3849',glass:'rgba(190,215,245,.7)',ground:'#22324c',dk:true};
+let C=LT;if(SD){SD.canvas(cv);SD.watch(on=>{C=on?NT:LT;});}
+const font=(s,w)=>(w||700)+' '+s+'px Mulish,system-ui,sans-serif';
+/* taille : la mise en page est faite pour W × design(W) ; en plein écran ou en studio elle est agrandie d'un bloc */
+let W=0,H=0,ZOOM=1,OX=0,OY=0,design=w=>620;
+function size(){
+  const free=!(document.fullscreenElement||document.body.classList.contains('sfa-studio'));
+  let r=cv.getBoundingClientRect();
+  if(free){const want=Math.round(design(r.width))+'px';if(cv.style.height!==want){cv.style.height=want;r=cv.getBoundingClientRect();}}
+  const w=Math.max(200,r.width),h=Math.max(200,r.height),d=window.devicePixelRatio||1;let z=1;
+  if(Math.abs(h-design(w))>3){let best=1e9;for(let s=0.5;s<=4;s+=0.01){const e=Math.max(0,design(w/s)*s-h)*3+Math.max(0,h-design(w/s)*s);if(e<best-0.5){best=e;z=s;}}}
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  ZOOM=z;W=w/z;H=design(W);OX=0;OY=Math.max(0,(h/z-H)/2);ctx.setTransform(d*z,0,0,d*z,0,OY*d*z);
+}
+const at=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/ZOOM,y:(e.clientY-r.top)/ZOOM-OY};};
+function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+const lin=(x0,y0,x1,y1,st)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const rad=(x,y,r0,r1,st)=>{const g=ctx.createRadialGradient(x,y,Math.max(0,r0),x,y,Math.max(.01,r1));st.forEach(s=>g.addColorStop(s[0],s[1]));return g;};
+const hex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
+const rgba=(h,a)=>{const c=hex(h);return'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';};
+const shade=(h,f)=>'rgb('+hex(h).map(v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255))).join(',')+')';
+/* décor fixe (fond, cartes ombrées) : dessiné une fois dans une image, puis recopié à chaque image de l'animation */
+const DECOR=new Map();
+function decor(key,x,y,w,h,fn){const m=ctx.getTransform(),k=m.a;key+='|'+[x,y,w,h,k,C.dk].join();let o=DECOR.get(key);
+  if(!o){if(DECOR.size>24)DECOR.clear();o=document.createElement('canvas');o.width=Math.ceil(w*k);o.height=Math.ceil(h*k);const g=o.getContext('2d');g.setTransform(k,0,0,k,-x*k,-y*k);const p=ctx;ctx=g;try{fn();}finally{ctx=p;}DECOR.set(key,o);}
+  ctx.drawImage(o,x,y,o.width/k,o.height/k);}
+/* fond : dégradé très doux et quadrillage léger ; transparent en studio */
+function bg(){
+  ctx.clearRect(0,-OY,W,H+2*OY);decor('fond',0,-OY,W,H+2*OY,fond);}
+function fond(){
+  if(!C.dk){ctx.fillStyle=lin(0,-OY,0,H+OY,[[0,'#f5f7fa'],[1,'#e6eaf0']]);ctx.fillRect(0,-OY,W,H+2*OY);}
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();
+  for(let i=24;i<W;i+=24){ctx.moveTo(Math.round(i)+.5,-OY);ctx.lineTo(Math.round(i)+.5,H+OY);}
+  for(let i=24-Math.floor(OY/24)*24;i<H+OY;i+=24){ctx.moveTo(0,Math.round(i)+.5);ctx.lineTo(W,Math.round(i)+.5);}ctx.stroke();}
+function card(x,y,w,h,fill){decor('carte'+(fill||''),x-14,y-10,w+28,h+28,()=>carte(x,y,w,h,fill));}
+function carte(x,y,w,h,fill){
+  ctx.save();if(!C.dk){ctx.shadowColor='rgba(15,27,45,.12)';ctx.shadowBlur=12*ZOOM;ctx.shadowOffsetY=3*ZOOM;}rr(x,y,w,h,12);ctx.fillStyle=fill||C.card;ctx.fill();ctx.restore();
+  rr(x+.5,y+.5,w-1,h-1,12);ctx.strokeStyle=C.edge;ctx.lineWidth=1;ctx.stroke();}
+/* texte avec indices _{…} et exposants ^{…}. La barre des vecteurs (ā, P̄…), les signes ‖ ∥ ⊥ et la racine √⟨…⟩ sont tracés à la main,
+   pour qu'ils aient la même allure sur tous les appareils. o = {s taille, w graisse, c couleur, a alignement, halo} */
+const parts=t=>{const o=[],re=/_\{([^}]*)\}|\^\{([^}]*)\}/g;let m,l=0;t=String(t).replace(/ā/g,'a\u0304');while((m=re.exec(t))){if(m.index>l)o.push([t.slice(l,m.index),0]);o.push(m[1]!=null?[m[1],1]:[m[2],2]);l=re.lastIndex;}if(l<t.length)o.push([t.slice(l),0]);return o;};
+const RUNS={},sub=s=>Math.max(s*.72,Math.min(s,9.6));   // corps des indices et exposants
+function runs(t){let R=RUNS[t];if(R)return R;R=[];parts(t).forEach(p=>p[0].split(/([‖∥⊥⟩]|√⟨|.\u0304)/).forEach(q=>{if(q)R.push({q:q.replace('\u0304',''),k:p[1],bar:q.length===2&&q[1]==='\u0304',sg:q==='‖'||q==='∥'?2:q==='⊥'?3:q==='√⟨'?4:q==='⟩'?5:0});}));return RUNS[t]=R;}
+const rw=(u,s)=>u.sg===2?s*.42:u.sg===3?s*.8:u.sg===4?s*.62:u.sg===5?s*.12:ctx.measureText(u.q).width;
+function tw(t,s,w){let v=0;runs(t).forEach(u=>{const z=u.k?sub(s):s;ctx.font=font(z,w);v+=rw(u,z);});return v;}
+function T(t,x,y,o){o=o||{};const s=o.s||13,w=o.w||700,R=runs(t),L=tw(t,s,w),yb=y+s*.355;let x0=o.a==='left'?x:o.a==='right'?x-L:x-L/2;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineCap='butt';
+  const pass=halo=>{let q=x0,rx=0;R.forEach(u=>{const z=u.k?sub(s):s,yy=yb+(u.k===1?s*.2:u.k===2?-s*.38:0),e=z*(w>=750?.115:.085),W0=(ctx.font=font(z,w),rw(u,z)),hw=halo?(o.hw||4):0;
+      if(u.sg){ctx.lineWidth=e+hw;ctx.beginPath();if(u.sg===4){rx=q;ctx.moveTo(q+z*.03,yy-z*.30);ctx.lineTo(q+z*.15,yy-z*.38);ctx.lineTo(q+z*.32,yy+z*.08);ctx.lineTo(q+z*.55,yy-z*.98);}else if(u.sg===5){ctx.moveTo(rx+z*.52,yy-z*.98);ctx.lineTo(q+z*.08,yy-z*.98);}else if(u.sg===2)[.13,.29].forEach(d=>{ctx.moveTo(q+z*d,yy-z*.78);ctx.lineTo(q+z*d,yy+z*.12);});else{ctx.moveTo(q+z*.4,yy-z*.72);ctx.lineTo(q+z*.4,yy);ctx.moveTo(q+z*.08,yy);ctx.lineTo(q+z*.72,yy);}ctx.stroke();}
+      else if(halo){ctx.lineWidth=hw;ctx.strokeText(u.q,q,yy);}else ctx.fillText(u.q,q,yy);
+      if(u.bar){const h=/[a-zθ]/.test(u.q)&&!/[bdfhklt]/.test(u.q)?.66:.86;ctx.lineWidth=e*.95+hw;ctx.beginPath();ctx.moveTo(q+W0*.1,yy-z*h);ctx.lineTo(q+W0*.92,yy-z*h);ctx.stroke();}
+      q+=W0;});};
+  if(o.halo){ctx.strokeStyle=o.halo===true?C.halo:o.halo;pass(true);}
+  ctx.fillStyle=ctx.strokeStyle=o.c||C.ink;pass(false);ctx.restore();return L;}
+/* le plus grand corps (≤ s) qui tient dans la largeur donnée */
+const fit=(t,s,w,max,min)=>{while(s>(min||11)&&tw(t,s,w)>max)s-=.5;return s;};
+/* pastille */
+function pill(t,x,y,o){o=o||{};const s=o.s||14,w=tw(t,s,800)+18,h=s+12,x0=o.a==='left'?x:o.a==='right'?x-w:x-w/2,col=o.c||C.ink;
+  rr(x0,y-h/2,w,h,h/2);ctx.fillStyle=o.bg||(C.dk?rgba(col,.16):rgba(col,.09));ctx.fill();ctx.strokeStyle=rgba(col,.35);ctx.lineWidth=1;ctx.stroke();T(t,x0+9,y,{s,w:800,c:col,a:'left'});return w;}
+/* carte du haut : grandes valeurs (liste [texte, couleur, échelle]) + phrase courte + pastille */
+function head(big,small,pl,pc,hh){const x=10,y=10,w=W-20,h=hh||66;card(x,y,w,h);
+  const mob=W<440,pw=pl?tw(pl,mob?12:14,800)+18+12:0,yb=Array.isArray(small)?22:25,list=Array.isArray(big)?big:[[big,C.ink]];let s=mob?22:26;const gap=mob?14:22;
+  const tot=()=>list.reduce((a,q)=>a+tw(q[0],s*(q[2]||1),800),0)+gap*(list.length-1);while(s>14&&tot()>w-30-pw)s-=.5;
+  let q=x+15;list.forEach(b=>{const z=s*(b[2]||1);q+=T(b[0],q,y+yb+(s-z)*.355,{s:z,w:800,a:'left',c:b[1]||C.ink})+gap;});
+  if(pl)pill(pl,x+w-12,y+24,{a:'right',c:pc||C.blue,s:mob?12:14});
+  /* phrase : une ligne, ou deux si on en donne deux (téléphone) */
+  if(Array.isArray(small))small.forEach((l,i)=>T(l,x+15,y+43+i*16,{s:fit(l,12.5,700,w-30,11),w:700,a:'left',c:C.mut}));
+  else if(small)T(small,x+15,y+50,{s:fit(small,mob?13:14,600,w-30,11),w:600,a:'left',c:C.mut});}
+/* traits et flèches */
+function line(pts,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.lineJoin='round';ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore();}
+function arrow(x0,y0,x1,y1,col,w,hs){const a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0);if(L<1.5)return;hs=Math.min(hs||6+(w||2)*2.3,L*.7);
+  ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=Math.min(w||2,Math.max(1.4,L*.4));ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-Math.cos(a)*hs*.8,y1-Math.sin(a)*hs*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-Math.cos(a-.4)*hs,y1-Math.sin(a-.4)*hs);ctx.lineTo(x1-Math.cos(a+.4)*hs,y1-Math.sin(a+.4)*hs);ctx.closePath();ctx.fill();ctx.restore();}
+/* cote : trait à deux taquets */
+function dim(x0,y0,x1,y1,col){const a=Math.atan2(y1-y0,x1-x0)+Math.PI/2,c=Math.cos(a)*5,s=Math.sin(a)*5;line([[x0,y0],[x1,y1]],col,1.6);line([[x0-c,y0-s],[x0+c,y0+s]],col,1.6);line([[x1-c,y1-s],[x1+c,y1+s]],col,1.6);}
+/* arc d'angle, angles mathématiques (y vers le haut) */
+function arc(x,y,r,a0,a1,col,fill,w){ctx.save();ctx.beginPath();if(fill){ctx.moveTo(x,y);ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}ctx.beginPath();ctx.arc(x,y,r,-a0,-a1,a1>a0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.stroke();ctx.restore();}
+function shadow(x,y,rx,ry,a){if(rx<=0||ry<=0)return;ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);ctx.fillStyle=rad(0,0,0,rx,[[0,'rgba(15,20,30,'+(a||.25)+')'],[1,'rgba(15,20,30,0)']]);ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fill();ctx.restore();}
+function ball(x,y,r,col){ctx.fillStyle=rad(x-r*.35,y-r*.4,r*.05,r*1.5,[[0,shade(col,.55)],[.45,col],[1,shade(col,-.5)]]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+/* poignée à attraper ; un halo bat doucement tant que rien n'a été touché */
+let touched=false;
+function grip(x,y,col,r){r=r||8;if(!touched){const u=(performance.now()/1000%1.8)/1.8;ctx.strokeStyle=rgba(col,.5*(1-u));ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+12*u,0,TAU);ctx.stroke();}
+  ctx.save();ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=5*ZOOM;ctx.shadowOffsetY=1;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();}
+/* étiquettes posées en dernier (LAB.flush, après tout le dessin) : chacune choisit, parmi plusieurs places, celle qui ne recouvre ni un trait ni une autre étiquette */
+const LAB={box:null,taken:[],segs:[],last:{},todo:[],
+  reset(b){this.box=b;this.taken=[];this.segs=[];this.todo=[];},block(x0,y0,x1,y1){this.taken.push([x0,y0,x1,y1]);},seg(x0,y0,x1,y1,k){this.segs.push([x0,y0,x1,y1,k||1]);},
+  arc(x,y,r,a0,a1){const n=8;for(let i=0;i<n;i++){const p=a0+(a1-a0)*i/n,q=a0+(a1-a0)*(i+1)/n;this.seg(x+r*Math.cos(p),y-r*Math.sin(p),x+r*Math.cos(q),y-r*Math.sin(q),.7);}},
+  cost(b){let c=0;const B=this.box;if(B)c+=40*(Math.max(0,B[0]-b[0])+Math.max(0,b[2]-B[2])+Math.max(0,B[1]-b[1])+Math.max(0,b[3]-B[3]));
+    this.taken.forEach(q=>{const ox=Math.min(b[2],q[2])-Math.max(b[0],q[0]),oy=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(ox>0&&oy>0)c+=60+ox*oy;});
+    this.segs.forEach(q=>{let n=0;const L=Math.hypot(q[2]-q[0],q[3]-q[1]),m=Math.max(4,Math.ceil(L/5));for(let i=0;i<=m;i++){const x=q[0]+(q[2]-q[0])*i/m,y=q[1]+(q[3]-q[1])*i/m;if(x>b[0]-3&&x<b[2]+3&&y>b[1]-2&&y<b[3]+2)n++;}c+=n*6*q[4];});return c;},
+  /* key : nom stable ; cand : [[x,y,alignement],…] par ordre de préférence */
+  put(key,t,cand,o){this.todo.push([key,t,cand,o||{}]);},flush(){this.todo.forEach(q=>this.place(...q));this.todo=[];},
+  place(key,t,cand,o){const s=o.s||15,L=tw(t,s,o.w||800),h=s*1.15;let best=0,bc=1e9;
+    const box=c=>{const x0=c[2]==='left'?c[0]:c[2]==='right'?c[0]-L:c[0]-L/2;return[x0-2,c[1]-h/2,x0+L+2,c[1]+h/2];};
+    cand.forEach((c,i)=>{let k=this.cost(box(c))+i*.8;if(this.last[key]===i)k-=7;if(k<bc){bc=k;best=i;}});this.last[key]=best;let c=cand[best].slice(),b=box(c);const B=this.box;
+    if(B){const dx=Math.max(0,B[0]-b[0])-Math.max(0,b[2]-B[2]),dy=Math.max(0,B[1]-b[1])-Math.max(0,b[3]-B[3]);c[0]+=dx;c[1]+=dy;b=box(c);}
+    this.taken.push(b);T(t,c[0],c[1],{s,w:o.w||800,c:o.c,a:c[2],halo:true,hw:o.hw});}};
+/* démonstration : tourne dès l'ouverture, s'arrête à la première action, repart avec le bouton */
+const demo={on:true,t:0,stop(){touched=true;if(!this.on)return;this.on=false;$('bDemo').classList.remove('on');},start(){this.on=true;this.t=0;$('bDemo').classList.add('on');}};
+/* glisser dans le canevas ; hit(p) renvoie une poignée {move(p), cur} ou null ; ailleurs, la page défile normalement au doigt */
+function pointer(hit){let g=null;
+  cv.addEventListener('touchstart',e=>{const p=at(e.touches[0]);if(hit(p,true))e.preventDefault();},{passive:false});
+  cv.addEventListener('pointerdown',e=>{const p=at(e);g=hit(p,e.pointerType!=='mouse');if(!g)return;demo.stop();try{cv.setPointerCapture(e.pointerId);}catch(_){}cv.style.cursor=g.cur||'grabbing';if(g.down)g.down(p);});
+  cv.addEventListener('pointermove',e=>{const p=at(e);if(g){if(g.move)g.move(p);return;}const h=hit(p,false);cv.style.cursor=h?(h.over||'grab'):'default';});
+  const end=()=>{if(g&&g.up)g.up();g=null;cv.style.cursor='default';};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
+const near=(p,x,y,r)=>Math.hypot(p.x-x,p.y-y)<r;
+/* boucle : tick(dt) puis draw() */
+function run(tick,draw){let last=performance.now();const f=now=>{const dt=clamp((now-last)/1000,0,.1);last=now;if(demo.on)demo.t+=dt;tick(dt);size();bg();draw();LAB.flush();requestAnimationFrame(f);};size();requestAnimationFrame(f);}
+const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}};
+/* position et dérivée exacte ; TZ : instants où la dérivée s'annule, t = ±√2/3 */
+const f=t=>.45*t*t*t-.3*t+.4,fp=t=>1.35*t*t-.3,TZ=Math.SQRT2/3,A0=-1.8,A1=1.95,X0=-1.6,X1=3.1,P0=-.9,P1=4.5,TMAX=1.9,DUR=27,DEF={t0:.8,dt:1};
+let t0=DEF.t0,dt=DEF.dt,G={},auto='',clock=0,dir=1;
+design=w=>w<440?640:w<640?640:630;
+const key=(t,K)=>{for(let i=1;i<K.length;i++)if(t<K[i][0])return lerp(K[i-1][1],K[i][1],ease((t-K[i-1][0])/(K[i][0]-K[i-1][0])));return K[K.length-1][1];};
+/* un instant est lu au centième ; 0,47 désigne l'extremum exact √2/3 ≈ 0,4714, où la dérivée vaut 0 */
+const snap=t=>{t=Math.round(t*100)/100;return Math.abs(Math.abs(t)-.47)<1e-6?Math.sign(t)*TZ:t;};
+const val=(v,d)=>{const r=rd(v,d)+0;return(Math.abs(v-r)<1e-9?'= ':'≈ ')+(Math.abs(v)<1e-9?'0':fr(r,d));};
+const maxDt=t=>Math.min(2.4,Math.floor((TMAX-t)*100+1e-6)/100);
+/* pente de la sécante : Δx arrondi au cent-millième, puis divisé par Δt, comme dans le calcul écrit sous le dessin */
+const sec=(t,d)=>rd(rd(f(t+d),5)-rd(f(t),5),5)/d;
 
-// courbe : x(t) (position vs temps)
-function f(t){return 0.45*t*t*t - 0.3*t + 0.4;}   // cubique douce
-function fp(t){return 1.35*t*t - 0.3;}             // dérivée exacte
+/* démonstration : tout se déduit de u */
+function etat(){
+  if(!demo.on)return{ph:'libre',t0,dt,tm:A1,ans:true,tr:[A0,A1]};
+  const u=demo.t%DUR;
+  if(u<1.7)return{ph:'q',t0:DEF.t0,dt:0,tm:lerp(A0,DEF.t0,u/1.7),ans:false};
+  if(u<3.4){const d=Math.max(.01,snap(ease(seg(u,1.7,2.9))));return{ph:'b',t0:DEF.t0,dt:d,tm:lerp(DEF.t0+d,A1,seg(u,2.9,3.3)),ans:false};}
+  if(u<10.4)return{ph:'s',t0:DEF.t0,dt:Math.max(.01,Math.round(key(u,[[3.4,1],[5,1],[6.5,.5],[7.2,.5],[8.6,.1],[9.2,.1],[9.9,.01]])*100)/100),tm:A1,ans:false};
+  if(u<13.6)return{ph:'t',t0:DEF.t0,dt:0,tm:A1,ans:true};
+  if(u<15.2)return{ph:'r',t0:snap(key(u,[[13.6,.8],[14.8,-1.7]])),dt:0,tm:A1,ans:true};
+  const t=key(u,[[15.2,-1.7],[17.8,-TZ],[19.4,-TZ],[21.6,TZ],[23.1,TZ],[25.8,1.7]]),z=Math.abs(Math.abs(t)-TZ)<1e-6;
+  return{ph:'g',t0:z?t:snap(t),dt:0,tm:A1,ans:true,tr:[-1.7,t],end:seg(u,26.6,27)};}
 
-let ox=0,oy=0,U=1;
-function syncSize(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
-  const nW=Math.round(r.width)||700,nH=Math.round(r.height)||360;
-  if(nW!==W||nH!==H){W=nW;H=nH;cv.width=W*dpr;cv.height=H*dpr;}ctx.setTransform(dpr,0,0,dpr,0,0);}
-const X=t=>ox+t*U, Y=y=>oy-y*U;
+function rail(x,y0,y1,Y,mob){
+  shadow(x,y1+5,26,4,.22);rr(x-5,y0,10,y1-y0,5);ctx.fillStyle=lin(x-5,0,x+5,0,[[0,C.metal1],[.35,C.metal0],[1,C.metal1]]);ctx.fill();ctx.strokeStyle=C.dk?'rgba(200,215,240,.25)':'rgba(60,80,110,.35)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();for(let v=-1.5;v<=3.01;v+=.5){const k=Math.abs(v-Math.round(v))<.01;ctx.moveTo(x-5,Y(v));ctx.lineTo(x-5-(k?8:5),Y(v));}ctx.strokeStyle=C.mut;ctx.lineWidth=1.3;ctx.stroke();}
+function chariot(x,y,mob,ghost){const w=mob?34:42,h=mob?24:28,c=ghost?C.red:C.blue;ctx.save();if(ghost)ctx.globalAlpha=.55;
+  [-1,1].forEach(s=>[-1,1].forEach(k=>{ctx.fillStyle=C.dk?'#8fa1bb':'#44536a';ctx.beginPath();ctx.arc(x+s*8,y+k*(h/2+1),3.4,0,TAU);ctx.fill();}));
+  ctx.save();if(!C.dk&&!ghost){ctx.shadowColor='rgba(15,27,45,.28)';ctx.shadowBlur=7*ZOOM;ctx.shadowOffsetY=2*ZOOM;}rr(x-w/2,y-h/2,w,h,6);ctx.fillStyle=lin(0,y-h/2,0,y+h/2,[[0,shade(c,.38)],[.5,c],[1,shade(c,-.25)]]);ctx.fill();ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.35)';rr(x-w/2+4,y-h/2+3,w-8,4,2);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,2.6,0,TAU);ctx.fill();ctx.restore();}
 
-// --- utilitaires de dessin (charte SFA) ---
-function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function halo(txt,x,y,col,font,align){ctx.font=font;ctx.textAlign=align||'left';ctx.textBaseline='middle';
-  ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,0.95)';ctx.lineWidth=4;ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.textBaseline='alphabetic';}
-function arrowHead(x,y,ang,s,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-s*Math.cos(ang-0.42),y-s*Math.sin(ang-0.42));ctx.lineTo(x-s*Math.cos(ang+0.42),y-s*Math.sin(ang+0.42));ctx.closePath();ctx.fill();}
-function line(t,slope,x1,x2,col,w,dash){const y1=f(t)+slope*(x1-t),y2=f(t)+slope*(x2-t);
-  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';if(dash)ctx.setLineDash(dash);
-  ctx.beginPath();ctx.moveTo(X(x1),Y(y1));ctx.lineTo(X(x2),Y(y2));ctx.stroke();ctx.setLineDash([]);}
-// étiquette posée le long d'une droite (au bout x2), côté choisi pour rester dans le cadre
-let busy=[];   // rectangles déjà occupés (points, encadré, étiquettes) : les étiquettes des droites les évitent
-const hit=(r)=>busy.some(b=>r.x<b.x+b.w&&r.x+r.w>b.x&&r.y<b.y+b.h&&r.y+r.h>b.y);
-function lineLabel(t,slope,x1,x2,txt,col,side){ctx.font=FONT(800,13);const w=ctx.measureText(txt).width,h=16;
-  // normale (en pixels) à la droite : on décale l'étiquette de ce côté pour qu'elle ne soit pas sur le trait
-  const n=Math.hypot(1,slope),nx=slope/n,ny=1/n,off=w/2*Math.abs(nx)+h/2*ny+7;
-  for(const sd of [side,-side])for(let k=0;k<=48;k++){const tt=x1+(x2-x1)*k/48;
-    const px=X(tt)+sd*nx*off,py=Y(f(t)+slope*(tt-t))+sd*ny*off;
-    const r={x:px-w/2-3,y:py-h/2,w:w+6,h:h};
-    if(r.x<6||r.x+r.w>W-6||r.y<6||r.y+r.h>H-6||Math.abs(py-oy)<20||hit(r))continue;
-    busy.push(r);halo(txt,px,py,col,FONT(800,13),'center');return;}}
-function draw(){syncSize();ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  ox=W*0.5;oy=H*0.60;U=Math.min(W,H)*0.20;
-  ctx.lineCap='round';ctx.lineJoin='round';
-  // grille discrète + demi-graduations
-  const i0=Math.ceil((0-ox)/U),i1=Math.floor((W-ox)/U),j0=Math.ceil((oy-H)/U),j1=Math.floor(oy/U);
-  ctx.strokeStyle='#f3f5f8';ctx.lineWidth=1;
-  for(let i=i0*2-1;i<=i1*2+1;i++){const x=Math.round(ox+i*U/2)+0.5;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-  for(let j=j0*2-1;j<=j1*2+1;j++){const y=Math.round(oy-j*U/2)+0.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-  ctx.strokeStyle=GRID;
-  for(let i=i0;i<=i1;i++){const x=Math.round(ox+i*U)+0.5;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-  for(let j=j0;j<=j1;j++){const y=Math.round(oy-j*U)+0.5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-  // axes avec flèches
-  ctx.strokeStyle=AX;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(4,oy);ctx.lineTo(W-6,oy);ctx.moveTo(ox,H-4);ctx.lineTo(ox,6);ctx.stroke();
-  arrowHead(W-4,oy,0,9,AX);arrowHead(ox,4,-Math.PI/2,9,AX);
-  // graduations chiffrées
-  ctx.font=FONT(700,12);ctx.fillStyle=GREY;ctx.textAlign='center';
-  for(let i=i0;i<=i1;i++){if(i===0)continue;const x=ox+i*U;if(x<14||x>W-26)continue;
-    ctx.strokeStyle=AX;ctx.beginPath();ctx.moveTo(x,oy-4);ctx.lineTo(x,oy+4);ctx.stroke();ctx.fillText(String(i),x,oy+18);}
-  ctx.textAlign='right';
-  for(let j=j0;j<=j1;j++){if(j===0)continue;const y=oy-j*U;if(y<24||y>H-10)continue;
-    ctx.strokeStyle=AX;ctx.beginPath();ctx.moveTo(ox-4,y);ctx.lineTo(ox+4,y);ctx.stroke();ctx.fillText(String(j),ox-8,y+4);}
-  ctx.fillText('0',ox-7,oy+17);
-  halo('t',W-12,oy-14,GREY,FONT(800,13),'center');halo('x(t)',ox+10,14,GREY,FONT(800,13),'left');
+function draw(){
+  const mob=W<440,hh=mob?78:68,bh=mob?168:172,E=etat(),B={x:10,y:hh+20,w:W-20,h:H-hh-20-10-bh-10},Q={x:10,y:H-10-bh,w:W-20,h:bh},T0=E.t0,D=E.dt,t1=T0+D,sl=D>0?sec(T0,D):0,pt=fp(T0),tg=D===0&&E.ph!=='q';
+  /* bandeau */
+  const two=(a,b)=>mob?[a,b]:a+' '+b,sgn=Math.abs(pt)<1e-9?(T0<0?'sommet : tangente horizontale,':'creux : tangente horizontale,'):pt>0?'la courbe monte : pente positive,':'la courbe descend : pente négative,',sg2=Math.abs(pt)<1e-9?'le chariot s’arrête un instant':pt>0?'le chariot monte':'le chariot descend',pT=['t'+(E.ph==='g'?'':'_{0}')+' = '+fr(rd(T0,2),2)+' s',C.blue];
+  if(E.ph==='q')head('Quelle vitesse à t_{0} = 0,80 s ?',two('un chariot bouge sur un rail :','sa position x(t) se trace'),null,null,hh);
+  else if(E.ph==='b')head('Un 2^{e} point, un peu plus tard',two('entre t_{0} et t_{0} + Δt,','la position change de Δx'),null,null,hh);
+  else if(E.ph==='s')head([['Δx/Δt '+val(sl,2)+' m/s',C.red]],two('pente de la sécante :','vitesse moyenne pendant Δt'),'Δt = '+fr(D,2)+' s',C.red,hh);
+  else if(E.ph==='t')head([['x′(t_{0}) '+val(pt,2)+' m/s',C.violet]],two('la sécante est devenue la tangente :','vitesse à l’instant t_{0}'),'Δt → 0',C.violet,hh);
+  else if(E.ph==='r')head('Et aux autres instants ?',two('la tangente glisse sur la courbe ;','sa pente se trace en bas'),null,null,hh);
+  else if(E.ph==='g')head([['x′(t) '+val(pt,2)+' m/s',C.violet]],two(sgn,sg2),pT[0],pT[1],hh);
+  else if(tg)head([['x′(t_{0}) '+val(pt,2)+' m/s',C.violet]],two(sgn,sg2),pT[0],pT[1],hh);
+  else head([['Δx/Δt '+val(sl,2)+' m/s',C.red],['x′(t_{0}) '+val(pt,2),C.violet,.72]],two('pente de la sécante : elle tend vers','celle de la tangente quand Δt → 0'),mob?null:'Δt = '+fr(D,2)+' s',C.red,hh);
 
-  // courbe (avec léger liseré blanc pour se détacher de la grille)
-  ctx.beginPath();for(let px=-2;px<=W+2;px+=2){const t=(px-ox)/U;const y=Y(f(t));px===-2?ctx.moveTo(px,y):ctx.lineTo(px,y);}
-  ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=BLUE;ctx.lineWidth=3;ctx.stroke();
+  /* graphe de la position, rail à gauche à la même échelle de hauteur */
+  card(B.x,B.y,B.w,B.h);card(Q.x,Q.y,Q.w,Q.h);
+  const xr=B.x+(mob?30:40),L=B.x+(mob?76:104),R=B.x+B.w-14,tp=B.y+14,bt=B.y+B.h-28,X=t=>L+(R-L)*(t-A0)/(A1-A0),Y=v=>bt-(bt-tp)*(v-X0)/(X1-X0),ax=C.dk?'#6d82a3':'#97a4b5';
+  LAB.reset([L+4,tp+2,R-2,bt-2]);
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();for(let v=-1;v<=3;v++){ctx.moveTo(L,Y(v));ctx.lineTo(R,Y(v));}for(let t=-1.5;t<=1.6;t+=.5){ctx.moveTo(X(t),tp);ctx.lineTo(X(t),bt);}ctx.stroke();
+  line([[L,tp],[L,bt],[R,bt]],ax,1.5);line([[L,Y(0)],[R,Y(0)]],rgba(C.dk?'#6d82a3':'#97a4b5',.55),1.2);
+  for(let v=-1;v<=3;v++)T(fr(v),L-7,Y(v),{s:12,w:600,c:C.mut,a:'right'});for(let t=-1;t<=1;t++)T(fr(t),X(t),bt+13,{s:12,w:600,c:C.mut});T('t (s)',R,bt+14,{s:13,w:700,c:C.mut,a:'right'});
+  T('x (m)',L+9,tp+7,{s:13,w:800,c:C.blue,a:'left',halo:true});LAB.block(L,tp-4,L+50,tp+17);
+  rail(xr,tp-2,bt+2,Y,mob);
+  const pA=[X(T0),Y(f(T0))],pB=[X(t1),Y(f(t1))],tc=E.ph==='q'?E.tm:T0;
+  ctx.save();ctx.beginPath();ctx.rect(L+1,tp-4,R-L,bt-tp+4);ctx.clip();
+  if(D>0){ctx.fillStyle=rgba(C.red,C.dk?.16:.09);ctx.beginPath();ctx.moveTo(...pA);ctx.lineTo(pB[0],pA[1]);ctx.lineTo(...pB);ctx.closePath();ctx.fill();}
+  /* tangente, puis sécante */
+  const dr=(p,c,w,dash)=>{const q=v=>[X(v),Y(f(T0)+p*(v-T0))];line([q(-2.4),q(2.6)],c,w,dash);};
+  if(E.ans)dr(pt,tg?C.violet:rgba(C.violet,.85),tg?4:2.4,tg?null:[8,7]);
+  if(D>0&&E.ph!=='b')dr(sl,C.red,3.4);
+  /* courbe */
+  const tr=(w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();for(let i=0;i<=110;i++){const t=lerp(A0,E.tm,i/110);i?ctx.lineTo(X(t),Y(f(t))):ctx.moveTo(X(t),Y(f(t)));}ctx.stroke();};tr(11,rgba(C.blue,.11));tr(4,C.blue);
+  ctx.restore();
+  for(let i=0;i<14;i++){const a=lerp(A0,E.tm,i/14),b=lerp(A0,E.tm,(i+1)/14);LAB.seg(X(a),Y(f(a)),X(b),Y(f(b)),.9);}
+  /* du chariot au point : même hauteur */
+  const yc=Y(f(tc)),rel=(y,x,c)=>{line([[xr+22,y],[L-20,y]],c,1.4,[3,5]);line([[L,y],[x,y]],c,1.4,[3,5]);};if(E.ph==='q'){rel(yc,X(tc),rgba(C.blue,.6));ctx.fillStyle=rgba(C.blue,.2);ctx.beginPath();ctx.arc(X(tc),yc,13,0,TAU);ctx.fill();ball(X(tc),yc,7,C.dk?'#6aa8ff':'#1a5fa8');}
+  else rel(yc,pA[0],rgba(C.blue,.6));
+  const cB=D>0&&(pA[1]-pB[1])**2>9;if(cB){rel(pB[1],pB[0],rgba(C.red,.5));chariot(xr,pB[1],mob,true);}
+  chariot(xr,yc,mob);
+  /* vitesse du chariot : seulement une fois la réponse donnée */
+  if(E.ans){const k=mob?17:20,v=tg?pt:sl;if(tg&&Math.abs(v*k)>2)arrow(xr,yc,xr,yc-v*k-Math.sign(v)*14,C.violet,4.5);if(tg)T(Math.abs(v)<1e-9?'v = 0':'v',xr+(Math.abs(v)<1e-9?0:14),Math.abs(v)<1e-9?yc-26:yc-v*k*.6-Math.sign(v)*22,{s:mob?14:16,w:800,c:C.violet,halo:true});}
+  /* accroissements */
+  if(D>0){line([pA,[pB[0],pA[1]]],C.red,1.8,[5,4]);line([[pB[0],pA[1]],pB],C.red,1.8,[5,4]);LAB.seg(pA[0],pA[1],pB[0],pA[1]);LAB.seg(pB[0],pA[1],pB[0],pB[1]);
+    const q=(v,x)=>Y(f(T0)+sl*(v-T0))-0*x;if(E.ph!=='b')LAB.seg(X(T0-.9),q(T0-.9),X(t1+.5),q(t1+.5));if(E.ans)LAB.seg(X(T0-.9),Y(f(T0)-.9*pt),X(T0+1),Y(f(T0)+pt),.8);
+    const up=pB[1]<=pA[1],dy=up?15:-15,dx=rd(f(t1)-f(T0),2)+0,ex=Math.abs(f(t1)-f(T0)-dx)<1e-9?' = ':' ≈ ';
+    if(pB[0]-pA[0]>26)LAB.put('dt','Δt = '+fr(D,2)+' s',[[(pA[0]+pB[0])/2,pA[1]+dy,'center'],[(pA[0]+pB[0])/2,pA[1]+dy*2.1,'center'],[pB[0]+6,pA[1]+dy,'right'],[(pA[0]+pB[0])/2,pA[1]-dy,'center']],{s:14,c:C.red});
+    if(Math.abs(pB[1]-pA[1])>20){const m=(pA[1]+pB[1])/2;LAB.put('dx','Δx'+ex+fr(dx,2)+' m',[[pB[0]+9,m,'left'],[(pA[0]+pB[0])/2-16,m-4,'right'],[(pA[0]+pB[0])/2-16,m+(up?16:-16),'right'],[(pA[0]+pB[0])/2,Math.min(pA[1],pB[1])-22,'center'],[pB[0]+9,m+14,'left'],[pB[0]-10,pA[1]-dy*1.1,'right'],[pB[0]-10,m-20,'right']],{s:14,c:C.red});}}
+  if(E.ph!=='q'){if(D>0){grip(...pB,C.red,7.5);LAB.block(pB[0]-10,pB[1]-10,pB[0]+10,pB[1]+10);}grip(...pA,tg?C.violet:C.blue,7.5);LAB.block(pA[0]-10,pA[1]-10,pA[0]+10,pA[1]+10);
+    LAB.put('t0',E.ph==='g'?'t':'t_{0}',[[pA[0]-13,pA[1]-15,'right'],[pA[0]+2,pA[1]+22,'center'],[pA[0]+14,pA[1]+16,'left'],[pA[0],pA[1]-23,'center']],{s:16,c:C.blue});if(pB[0]-pA[0]>34)LAB.put('t1','t_{0} + Δt',[[pB[0]-13,pB[1]-15,'right'],[pB[0]+12,pB[1]+16,'left'],[pB[0]-15,pB[1]+2,'right'],[pB[0],pB[1]-20,'center']],{s:15,c:C.red});}
+  const nom=(k,t,p,c)=>{LAB.seg(X(T0-1.2),Y(f(T0)-1.2*p),X(T0+1.2),Y(f(T0)+1.2*p));const l=Math.hypot(R-L,1),o=[];[1.15,-1.15,.9,-.9,1.5,-1.5,.7,-.7].forEach(d=>{const tt=T0+d;if(tt<A0+.1||tt>A1-.05)return;const y=Y(f(T0)+p*d);if(y<tp+12||y>bt-12)return;const a=p*d>0;o.push([X(tt)+(a?-10:10)*(d>0?1:-1),y+(p*d>0?-14:p*d<0?-14:-14),p>.3?(d>0?'right':'right'):'center'],[X(tt)+10,y+15,p>.3?'left':'center']);});if(o.length)LAB.put(k,t,o,{s:14,c});};
+  if(tg)nom('tan','tangente',pt,C.violet);else if(D>0&&E.ph!=='b'&&E.ph!=='q'){nom('sec','sécante',sl,C.red);if(E.ans&&Math.abs(sl-pt)>.25)nom('tan','tangente',pt,C.violet);}
+  const todo=LAB.todo.splice(0);todo.forEach(q=>LAB.place(...q));
 
-  if(anim){dt+=dir*0.012;if(dt<0.05){dt=0.05;dir=1;}if(dt>2.2){dt=2.2;dir=-1;}
-    document.getElementById('dt').value=dt.toFixed(2);document.getElementById('dtv').textContent=dt.toFixed(2);}
+  /* graphe de la pente : même axe du temps */
+  const u0=Q.y+14,u1=Q.y+Q.h-26,Z=v=>u1-(u1-u0)*(v-P0)/(P1-P0);LAB.reset([L+4,Q.y+6,R-2,u1-1]);
+  ctx.strokeStyle=C.grid;ctx.lineWidth=1;ctx.beginPath();[1,2,3,4].forEach(v=>{ctx.moveTo(L,Z(v));ctx.lineTo(R,Z(v));});for(let t=-1.5;t<=1.6;t+=.5){ctx.moveTo(X(t),u0);ctx.lineTo(X(t),u1);}ctx.stroke();
+  line([[L,u0],[L,u1]],ax,1.5);line([[L,Z(0)],[R,Z(0)]],ax,1.5);[0,2,4].forEach(v=>T(fr(v),L-7,Z(v),{s:12,w:600,c:C.mut,a:'right'}));for(let t=-1;t<=1;t++)T(fr(t),X(t),u1+12,{s:12,w:600,c:C.mut});T('t (s)',R,u1+13,{s:13,w:700,c:C.mut,a:'right'});
+  T('pente',Q.x+12,Q.y+20,{s:mob?13:14,w:800,a:'left'});T('(m/s)',Q.x+12,Q.y+37,{s:mob?12:13,w:700,c:C.mut,a:'left'});
+  LAB.seg(L,Z(0),R,Z(0),.6);
+  const cP=(a,b,w,c,fill)=>{if(b-a<.005)return;const go=()=>{for(let i=0;i<=80;i++){const t=lerp(a,b,i/80);i?ctx.lineTo(X(t),Z(fp(t))):ctx.moveTo(X(t),Z(fp(t)));}};ctx.save();if(fill){ctx.beginPath();go();ctx.lineTo(X(b),Z(0));ctx.lineTo(X(a),Z(0));ctx.closePath();ctx.fillStyle=rgba(C.violet,C.dk?.2:.11);ctx.fill();}ctx.beginPath();go();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin=ctx.lineCap='round';ctx.stroke();ctx.restore();};
+  if(E.ph==='g'){ctx.save();ctx.globalAlpha=1-E.end;cP(-1.7,T0,4,C.violet,true);ctx.restore();}else if(E.ph==='libre')cP(-1.7,1.7,3.4,rgba(C.violet,.85),true);
+  if(E.tr)for(let i=0;i<14;i++){const a=lerp(-1.7,E.ph==='g'?T0:1.7,i/14),b=lerp(-1.7,E.ph==='g'?T0:1.7,(i+1)/14);LAB.seg(X(a),Z(fp(a)),X(b),Z(fp(b)));}
+  if(E.ph!=='q'){line([[X(T0),pA[1]+11],[X(T0),bt]],rgba(C.blue,.55),1.3,[3,5]);line([[X(T0),u0],[X(T0),u1]],rgba(C.blue,.45),1.3,[3,5]);}
+  /* valeurs déjà lues, laissées en trace pendant que Δt diminue */
+  const pl=(v,c,t)=>{line([[X(T0),Z(0)],[X(T0),Z(v)]],rgba(c,.8),3);ball(X(T0),Z(v),7.5,c);ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(X(T0),Z(v),7.5,0,TAU);ctx.stroke();LAB.block(X(T0)-10,Z(v)-10,X(T0)+10,Z(v)+10);LAB.seg(X(T0),Z(0),X(T0),Z(v),.6);const s=T0>.9?'right':'left',k=s==='left'?15:-15;LAB.put('pv',t,[[X(T0)+k,Z(v)-3,s],[X(T0)-k,Z(v)-3,s==='left'?'right':'left'],[X(T0)+k,Z(v)-18,s],[X(T0)-k,Z(v)-18,s==='left'?'right':'left'],[X(T0),Z(v)-22,'center']],{s:15,c});};
+  if(E.ph==='s'||E.ph==='t'){const u=demo.t%DUR;if(u>5.1)LAB.block(X(T0)-130,Z(2.5),X(T0)-12,Z(.2));[[1,5.1],[.5,7.3],[.1,9.3]].forEach(q=>{if(u>q[1]){ctx.fillStyle=rgba(C.red,.3);ctx.beginPath();ctx.arc(X(T0),Z(sec(T0,q[0])),5,0,TAU);ctx.fill();T('Δt = '+fz(q[0],1)+' s : '+fr(rd(sec(T0,q[0]),2),2),X(T0)-14,Z(sec(T0,q[0]))+(q[0]===.1?7:q[0]===.5?-3:-2),{s:12.5,w:700,c:C.red,a:'right',halo:true});}});}
+  if(D>0&&E.ph!=='b'){if(E.ans){ball(X(T0),Z(pt),6,C.violet);}pl(sl,C.red,fr(rd(sl,2)+0,2));}
+  else if(tg)pl(pt,C.violet,Math.abs(pt)<1e-9?'0':fr(rd(pt,2)+0,2));
+  if(E.ph==='libre'||E.ph==='g'&&T0>-1.3)T('x′(t)',X(-1.42)+8,Z(3.1),{s:16,w:800,c:C.violet,a:'left',halo:true});
+  G={X,inv:x=>A0+(x-L)/(R-L)*(A1-A0),A:pA,B:D>0?pB:null,L,R,u0:Q.y,u1:Q.y+Q.h};
+  textes(E,T0,D,t1,sl,pt,tg);sync(E);}
 
-  const tA=t0,tB=t0+dt,yA=f(tA),yB=f(tB);
-  const secSlope=(yB-yA)/dt, tanSlope=fp(tA);
+function textes(E,T0,D,t1,sl,pt,tg){let h='';const a=fr(rd(T0,2),2),b=fr(rd(t1,2),2),xa=rd(f(T0),5),xb=rd(f(t1),5),z=Math.abs(pt)<1e-9;
+  if(E.ph==='q')h='Le chariot est à la hauteur x(t) : chaque point de la courbe donne sa position à un instant.';
+  else if(D>0){h='Δx = x('+b+') − x('+a+') = '+fr(xb,5)+' − '+neg(xa)+' = '+fr(rd(xb-xa,5),5)+' m, pendant Δt = '+fr(D,2)+' s.<br><b style="color:#a32d2d">Pente de la sécante : Δx/Δt = '+fr(rd(xb-xa,5),5)+'/'+fr(D,2)+' '+val(sl,2)+' m/s</b>, la vitesse moyenne entre les deux instants.';}
+  if(E.ans)h+=(h?'<br>':'')+'<b style="color:#5b3fc0">Dérivée : x′(t) = 1,35·t² − 0,30</b>, donc x′('+a+') '+val(pt,2)+' m/s'+(z?' : tangente horizontale (ici t = '+(T0<0?'−':'')+'√2/3 ≈ '+a+' s).':pt>0?' : x augmente, le chariot monte.':' : x diminue, le chariot descend.');
+  setHTML($('info'),h);}
+const neg=v=>v<0?'('+fr(v,5)+')':fr(v,5);
+function sync(E){$('t0').value=rd(E.t0,2);$('t0v').textContent=fr(rd(E.t0,2),2)+' s';const d=$('dt'),m=String(maxDt(rd(E.t0,2)));if(d.max!==m)d.max=m;d.value=E.dt;$('dtv').textContent=E.dt?fr(E.dt,2)+' s':'→ 0';}
 
-  // triangle Δt / Δx (léger fond rouge pâle)
-  ctx.fillStyle='rgba(226,75,74,0.07)';ctx.beginPath();ctx.moveTo(X(tA),Y(yA));ctx.lineTo(X(tB),Y(yA));ctx.lineTo(X(tB),Y(yB));ctx.closePath();ctx.fill();
-  ctx.strokeStyle=GREY;ctx.setLineDash([4,4]);ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(X(tA),Y(yA));ctx.lineTo(X(tB),Y(yA));ctx.lineTo(X(tB),Y(yB));ctx.stroke();ctx.setLineDash([]);
-
-  // tangente (référence, violet pointillé) toujours affichée
-  line(tA,tanSlope,tA-2.6,tA+2.6,'rgba(127,119,221,0.75)',2.5,[8,6]);
-  // sécante
-  line(tA,secSlope,tA-2.6,tB+1.2,RED,3);
-  // noms des droites, aux extrémités gauches (sécante et tangente de part et d'autre)
-  const close=dt<0.15;
-  busy=[{x:X(tA)-34,y:Y(yA)-28,w:68,h:46},{x:X(tB)-34,y:Y(yB)-28,w:80,h:46},{x:6,y:6,w:(W<520?165:200),h:56}];
-  const secAbove=secSlope<tanSlope;   // à gauche, la droite la plus haute est celle de plus faible pente
-  lineLabel(tA,secSlope,tA-2.5,tB+1.1,'sécante',RED2,secAbove?-1:1);
-  lineLabel(tA,tanSlope,tA-2.5,tA+2.5,'tangente',VIOLET,secAbove?1:-1);
-
-  // Δt / Δx masqués quand le côté du triangle est trop court (sinon ils se superposent aux points)
-  if(X(tB)-X(tA)>40)halo('Δt',(X(tA)+X(tB))/2,Y(yA)+(yB>yA?15:-13),INK,FONT(800,13),'center');
-  if(Math.abs(Y(yB)-Y(yA))>34)halo('Δx',X(tB)+8,(Y(yA)+Y(yB))/2,INK,FONT(800,13),'left');
-
-  // points (ombre douce + anneau coloré)
-  [[tA,yA,BLUE,BLUE2,'t₀'],[tB,yB,RED,RED2,'t₀+Δt']].forEach(P=>{const px=X(P[0]),py=Y(P[1]);
-    ctx.save();ctx.shadowColor='rgba(19,35,58,0.25)';ctx.shadowBlur=6;ctx.shadowOffsetY=1.5;
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,7.5,0,7);ctx.fill();ctx.restore();
-    ctx.strokeStyle=P[2];ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,7.5,0,7);ctx.stroke();
-    ctx.fillStyle=P[2];ctx.beginPath();ctx.arc(px,py,2.6,0,7);ctx.fill();
-    const isA=P[4]==='t₀';   // t₀ à gauche, t₀+Δt à droite : jamais l'un sur l'autre
-    halo(P[4],px+(isA?-11:11),py-15,P[3],FONT(800,13),isA?'right':'left');});
-
-  // encadré de lecture (coin haut-gauche, zone libre de la courbe)
-  {const pad=10,lh=19,l1=(W<520?'sécante = ':'pente sécante = ')+secSlope.toFixed(2),l2="f'(t₀) = "+tanSlope.toFixed(2)+(close?'  ✓':'');
-   ctx.font=FONT(800,13);const bw=Math.max(ctx.measureText(l1).width,ctx.measureText(l2).width)+pad*2+16,bh=lh*2+pad*2-4;
-   const bx=10,by=10;
-   ctx.save();ctx.shadowColor='rgba(19,35,58,0.08)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;ctx.fillStyle='#fff';rr(bx,by,bw,bh,8);ctx.fill();ctx.restore();
-   ctx.strokeStyle='#e3e7ed';ctx.lineWidth=1;rr(bx+0.5,by+0.5,bw-1,bh-1,8);ctx.stroke();
-   ctx.lineWidth=3;ctx.strokeStyle=RED;ctx.beginPath();ctx.moveTo(bx+pad,by+pad+lh/2-2);ctx.lineTo(bx+pad+10,by+pad+lh/2-2);ctx.stroke();
-   ctx.strokeStyle=VIOLET;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(bx+pad,by+pad+lh*1.5-2);ctx.lineTo(bx+pad+10,by+pad+lh*1.5-2);ctx.stroke();ctx.setLineDash([]);
-   ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=RED2;ctx.fillText(l1,bx+pad+16,by+pad+lh/2-2);
-   ctx.fillStyle=VIOLET;ctx.fillText(l2,bx+pad+16,by+pad+lh*1.5-2);ctx.textBaseline='alphabetic';}
-
-  document.getElementById('info').innerHTML=
-    'Δt='+dt.toFixed(2)+' | Δx='+(yB-yA).toFixed(2)+' | <b style="color:'+RED+'">pente sécante = Δx/Δt = '+secSlope.toFixed(2)+'</b> '+
-    (close?'≈':'→')+' <b style="color:'+VIOLET+'">tangente f\'(t₀) = '+tanSlope.toFixed(2)+'</b>'+(close?'  ✓ Δt→0':'');
-  document.getElementById('fml').innerHTML= close
-    ? "<b style='color:#7F77DD'>Δt → 0 : la sécante EST la tangente</b> — f'(t₀) = pente instantanée = "+tanSlope.toFixed(2)
-    : "<b style='color:#7F77DD'>f'(t₀) = lim<sub>Δt→0</sub> [f(t₀+Δt) − f(t₀)] / Δt</b> — rapproche le 2ᵉ point (Δt petit)";
-
-  requestAnimationFrame(draw);}
-draw();
+/* ---------- commandes ---------- */
+function stop(){if(demo.on){const E=etat(),u=demo.t%DUR;t0=E.t0;dt=u<1.7?DEF.dt:E.dt;t0=snap(t0);}demo.stop();}
+const setA=m=>{auto=m;$('bGl').classList.toggle('on',m==='gl');$('bLim').classList.toggle('on',m==='lim');};
+function setT(v){t0=snap(clamp(v,-1.7,1.7));dt=Math.min(dt,maxDt(rd(t0,2)));}
+function setD(v){dt=Math.round(clamp(v,0,maxDt(rd(t0,2)))*100)/100;}
+function tick(d){clock+=d;if(demo.on)return;
+  if(auto==='lim'){G.d=(G.d==null?dt:G.d)*Math.exp(-d*1.1);if(G.d<.008){dt=0;setA('');G.d=null;}else dt=Math.max(.01,Math.round(G.d*100)/100);}
+  if(auto==='gl'){run.p=(run.p==null?t0:run.p)+dir*d*.45;if(run.p>1.7){run.p=1.7;dir=-1;}if(run.p<-1.7){run.p=-1.7;dir=1;}setT(run.p);}}
+$('t0').addEventListener('input',e=>{const v=+e.target.value;stop();setA('');setT(v);});
+$('dt').addEventListener('input',e=>{const v=+e.target.value;stop();setA('');setD(v);});
+$('bDemo').onclick=()=>{setA('');demo.start();};
+$('bLim').onclick=()=>{stop();G.d=null;if(dt<.05)setD(1);setA(dt>0?'lim':'');};
+$('bGl').onclick=()=>{stop();run.p=null;setA(auto==='gl'?'':'gl');};
+$('bRe').onclick=()=>{stop();setA('');t0=DEF.t0;dt=DEF.dt;};
+pointer((p,touch)=>{if(!G.A)return null;const r=touch?30:20,A={over:'ew-resize',cur:'ew-resize',down(){stop();setA('');},move(q){setT(G.inv(q.x));}},Bq={over:'ew-resize',cur:'ew-resize',down(){stop();setA('');},move(q){setD(G.inv(q.x)-rd(t0,2));}};
+  const da=Math.hypot(p.x-G.A[0],p.y-G.A[1]),db=G.B?Math.hypot(p.x-G.B[0],p.y-G.B[1]):1e9;if(Math.min(da,db)<r)return db<da?Bq:A;
+  if(p.y>G.u0&&p.y<G.u1&&p.x>G.L-4&&p.x<G.R+4)return Object.assign({},A,{down(q){stop();setA('');setT(G.inv(q.x));}});return null;});
+window.__dv={set:(a,b)=>{stop();setA('');setT(a);setD(b);},get:()=>({t0,dt,max:maxDt(rd(t0,2))})};
+run(tick,draw);
+})();
 </script>
 </section></main>
 <aside class="sfa-side">

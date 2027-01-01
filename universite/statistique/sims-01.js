@@ -1,3 +1,134 @@
+/* <v8 aides> */
+/* aides de dessin des simulations refaites en vague 8 (31/12/2026) : style « schéma 2D » et « labo épuré », nuit comprise (mode cinéma) ; servies par SFA.LX8, une seule fois par page */
+(function(){
+if (SFA.LX8) return;
+var LX = (function(){
+  var X = {}, FNT = "Mulish, system-ui, sans-serif";
+  X.INK = "#13233a"; X.MUT = "#5f6b7a"; X.BLUE = "#1a5fa8"; X.GREEN = "#0f7a5c"; X.RED = "#c8372d"; X.ORANGE = "#e08a1e"; X.OTX = "#a85a00";
+  X.font = function(s, w){ return (w || 700) + " " + s + "px " + FNT; };
+  X.clamp = function(v, a, b){ return v < a ? a : v > b ? b : v; };
+  X.ease = function(u){ u = X.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  X.lerp = function(a, b, u){ return a + (b - a) * u; };
+  X.u = function(t, a, b){ return X.clamp((t - a) / (b - a), 0, 1); };
+  X.inBox = function(R, p, m){ m = m || 0; return !!R && p.x >= R[0] - m && p.x <= R[2] + m && p.y >= R[1] - m && p.y <= R[3] + m; };
+  /* cadre logique de hauteur VH : largeur bornée à [335 ; 600]. Sous 335 px on réduit l'ensemble, au-delà de 600 px on centre.
+     begin() renvoie la largeur logique, end() referme, pt(p) convertit la position du pointeur */
+  X.view = function(c, VH){
+    var v = {sc:1, ox:0, W:335, H:VH};
+    function dims(w){ v.sc = Math.min(1, w / 335); v.W = Math.min(600, w / v.sc); v.ox = (w / v.sc - v.W) / 2; return Math.round(VH * v.sc); }
+    Object.defineProperty(c, "ratio", {configurable:true, get:function(){ var w = Math.max(260, c.cv.parentNode ? c.cv.parentNode.clientWidth : 600); return dims(w) / w; }}); c.resize();
+    v.begin = function(){ var ctx = c.ctx; dims(c.W); c.clear(); X.bg(ctx, c.W, c.H, 24); ctx.save(); ctx.scale(v.sc, v.sc); ctx.translate(v.ox, 0); return v.W; };
+    v.end = function(){ c.ctx.restore(); };
+    v.pt = function(p){ return {x:p.x / v.sc - v.ox, y:p.y / v.sc}; };
+    return v; };
+  X.rr = function(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  X.lin = function(ctx, x0, y0, x1, y1, st){ var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  X.rad = function(ctx, x, y, r0, r1, st){ var g = ctx.createRadialGradient(x, y, Math.max(0, r0), x, y, Math.max(0.01, r1)); st.forEach(function(s){ g.addColorStop(s[0], s[1]); }); return g; };
+  function hex(h){ var m = /^rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(String(h)); if (m) return [+m[1], +m[2], +m[3]]; var n = parseInt(String(h).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  X.rgba = function(h, a){ var q = hex(h); return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; };
+  X.shade = function(h, f){ return "rgb(" + hex(h).map(function(v){ return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); }).join(",") + ")"; };
+  /* mode studio : dk dit si la palette de nuit est active ; raw dessine sans traduction des couleurs ; nt = couleur traduite, à employer dans raw */
+  X.dk = function(ctx){ return !!(window.SFA && SFA.studio && ctx && ctx.canvas && ctx.canvas._night); };
+  X.raw = function(ctx, fn){ var o = ctx._raw; ctx._raw = true; try { fn(); } finally { ctx._raw = o; } };
+  X.nt = function(ctx, col){ return X.dk(ctx) ? SFA.night(col, "f") : col; };
+  X.N = {card:"#16243a", edge:"rgba(150,180,230,.22)", grid:"rgba(130,160,210,.07)", tag:"rgba(22,36,58,.94)"};
+  X.bg = function(ctx, W, H, s){ var i, dk = X.dk(ctx); if (dk) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = X.lin(ctx, 0, 0, 0, H, [[0, "#f5f7fa"], [1, "#e6eaf0"]]); ctx.fillRect(0, 0, W, H); }
+    X.raw(ctx, function(){ ctx.strokeStyle = dk ? X.N.grid : "rgba(120,135,160,.10)"; ctx.lineWidth = 1; ctx.beginPath(); for (i = s; i < W; i += s){ ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, H); } for (i = s; i < H; i += s){ ctx.moveTo(0, i + 0.5); ctx.lineTo(W, i + 0.5); } ctx.stroke(); }); };
+  X.card = function(ctx, x, y, w, h, r){ var dk = X.dk(ctx); r = r || 12;
+    X.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.12)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3; } X.rr(ctx, x, y, w, h, r); ctx.fillStyle = dk ? X.N.card : "#ffffff"; ctx.fill(); ctx.restore(); X.rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = dk ? X.N.edge : "rgba(15,27,45,.07)"; ctx.lineWidth = 1; ctx.stroke(); }); };
+  X.halo = function(ctx){ return X.dk(ctx) ? X.N.card : "rgba(255,255,255,.95)"; };
+  X.line = function(ctx, P, col, w, dash){ ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.lineJoin = "round"; ctx.lineCap = dash ? "butt" : "round"; if (dash) ctx.setLineDash(dash); ctx.beginPath(); P.forEach(function(q, i){ if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); ctx.restore(); };
+  X.disc = function(ctx, x, y, r, col){ if (r <= 0) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+  /* point d'une courbe, poignée à glisser : cercle blanc cerclé */
+  X.dot = function(ctx, x, y, col, r){ X.raw(ctx, function(){ X.disc(ctx, x, y, r || 6.5, "#ffffff"); }); ctx.strokeStyle = col; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(x, y, r || 6.5, 0, 6.2832); ctx.stroke(); };
+  /* textes : indices « p_{12} », exposants « 10^{4} », écrits avec les vrais chiffres de la police, abaissés ou surélevés */
+  var KS = [1, 0.72, 0.74, 1], KY = [0, 0.27, -0.36, 0], RW = 0.62, PC = {}, PN = 0;
+  function parts(t){ t = String(t); if (PC[t]) return PC[t]; var out = [], re = /_\{([^}]*)\}|\^\{([^}]*)\}|√\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(t))){ if (m.index > last) out.push([t.slice(last, m.index), 0]); out.push(m[1] != null ? [m[1], 1] : m[2] != null ? [m[2], 2] : [m[3], 3]); last = re.lastIndex; }
+    if (last < t.length) out.push([t.slice(last), 0]); if (++PN > 3000){ PC = {}; PN = 0; } return (PC[t] = out); }
+  X.tw = function(ctx, t, s, w){ var v = 0, f0 = ctx.font; parts(t).forEach(function(p){ ctx.font = X.font(s * KS[p[1]], w); v += ctx.measureText(p[0]).width + (p[1] === 3 ? s * (RW + 0.12) : 0); }); ctx.font = f0; return v; };
+  /* racine « √{25} » : signe et barre dessinés */
+  function radical(ctx, x, y, s, w){ ctx.beginPath(); ctx.moveTo(x + s * 0.06, y + s * 0.06); ctx.lineTo(x + s * 0.17, y - s * 0.02); ctx.lineTo(x + s * 0.32, y + s * 0.4); ctx.lineTo(x + s * 0.5, y - s * 0.52); ctx.lineTo(x + s * (RW + 0.06) + w, y - s * 0.52); ctx.stroke(); }
+  /* o = {s (corps), w (graisse), c (couleur), a (left, right, center), halo, hw} ; renvoie la largeur */
+  X.T = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 13, w = o.w || 700, P = parts(t), tw = X.tw(ctx, t, s, w), x0 = o.a === "left" ? x : o.a === "right" ? x - tw : x - tw / 2;
+    ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    function pass(st){ var xx = x0; P.forEach(function(p){ var yy = y + s * KY[p[1]]; ctx.font = X.font(s * KS[p[1]], w); if (p[1] === 3){ var wr = ctx.measureText(p[0]).width; ctx.save(); if (!st) ctx.strokeStyle = o.c || X.INK; ctx.lineWidth = Math.max(1.3, s * 0.1) + (st ? (o.hw || 4) : 0); radical(ctx, xx, yy, s, wr); ctx.restore(); xx += s * RW; } if (st) ctx.strokeText(p[0], xx, yy); else ctx.fillText(p[0], xx, yy); xx += ctx.measureText(p[0]).width + (p[1] === 3 ? s * 0.12 : 0); }); }
+    if (o.halo) X.raw(ctx, function(){ ctx.lineWidth = o.hw || 4; ctx.strokeStyle = o.halo === true ? X.halo(ctx) : o.halo; pass(1); }); ctx.fillStyle = o.c || X.INK; pass(0); ctx.restore(); return tw; };
+  /* la plus longue version qui tient dans la largeur mx (de la plus longue à la plus courte) */
+  X.pick = function(ctx, L, s, w, mx){ L = Array.isArray(L) ? L : [L]; for (var i = 0; i < L.length; i++) if (X.tw(ctx, L[i], s, w) <= mx) return L[i]; return L[L.length - 1]; };
+  /* texte ajusté : version la plus longue possible, puis corps réduit jusqu'à 12,2 */
+  X.fit = function(ctx, L, x, y, mx, o){ o = o || {}; var s = o.s || 13, t = X.pick(ctx, L, s, o.w || 700, mx), q = {}, k; for (k in o) q[k] = o[k]; while (s > 12.2 && X.tw(ctx, t, s, o.w || 700) > mx) s -= 0.2; q.s = s; return X.T(ctx, t, x, y, q); };
+  X.segW = function(ctx, P, s, w){ var v = 0; P.forEach(function(p){ v += X.tw(ctx, p[0], s, w || 800); }); return v; };
+  X.seg = function(ctx, P, x, y, s, a, w){ var tw = X.segW(ctx, P, s, w), x0 = a === "right" ? x - tw : a === "center" ? x - tw / 2 : x; P.forEach(function(p){ x0 += X.T(ctx, p[0], x0, y, {s:s, w:w || 800, a:"left", c:p[1]}); }); return tw; };
+  /* pastille : fond clair cerclé (ou bg plein) */
+  X.tagW = function(ctx, t, s){ return X.tw(ctx, t, s || 12.5, 800) + 16; };
+  X.tag = function(ctx, t, x, y, o){ o = o || {}; var s = o.s || 12.5, w = X.tagW(ctx, t, s), h = s + 9, x0 = o.a === "left" ? x : o.a === "right" ? x - w : x - w / 2, col = o.c || X.INK;
+    X.raw(ctx, function(){ X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.fillStyle = o.bg || (X.dk(ctx) ? X.N.tag : "rgba(255,255,255,.95)"); ctx.fill(); }); if (!o.bg){ ctx.strokeStyle = col; ctx.lineWidth = 1.2; X.rr(ctx, x0, y - h / 2, w, h, h / 2); ctx.stroke(); }
+    if (o.bg) X.raw(ctx, function(){ X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:"#ffffff", a:"left"}); }); else X.T(ctx, t, x0 + 8, y + 0.5, {s:s, w:800, c:col, a:"left"}); return w; };
+  /* bandeau du haut : grande valeur (segments [texte, couleur]), phrase, pastille à droite (chip.t : un texte, ou plusieurs du plus long au plus court) ; al estompe la valeur et la phrase, pas la pastille : si la place manque, c'est alors l'ancienne valeur qui s'efface */
+  X.head = function(ctx, W, big, small, chip, al, sc){ var mob = W < 420, s = mob ? 23 : 27, cs = mob ? 12.5 : 13.5, ct = chip ? [].concat(chip.t) : [], cw = 0, ss = mob ? 13.5 : 15; if (typeof big === "string") big = [[big]];
+    X.card(ctx, 10, 10, W - 20, 72); var tb = X.segW(ctx, big, 19), t = ct.filter(function(z){ return tb + X.tagW(ctx, z, cs) + 10 <= W - 50; })[0]; if (chip && !t && al < 1){ t = ct[0]; big = []; } if (t) cw = X.tagW(ctx, t, cs) + 10;
+    while (s > 15 && X.segW(ctx, big, s) + cw > W - 50) s -= 0.5; if (t) X.tag(ctx, t, W - 22, 37.5, {s:cs, a:"right", c:chip.c || X.MUT});
+    ctx.save(); if (al != null) ctx.globalAlpha *= al; X.seg(ctx, big, 24, 37.5, s, "left"); X.fit(ctx, small, 24, 65, W - 46, {s:ss, w:700, a:"left", c:sc}); ctx.restore(); };
+  /* formule en ligne. Morceaux : "texte" ou ["texte", couleur] ; {f:[haut, bas]} fraction avec barre ; {p:[morceaux], e:"12"} parenthèses et exposant ; {q:[morceaux]} racine carrée ; {l:"n → ∞"} limite. y = axe des barres de fraction */
+  function eqGo(ctx, L, x, y, s, col, on){ var x0 = x; (Array.isArray(L) ? L : [L]).forEach(function(q){
+      if (typeof q === "string" || Array.isArray(q)){ var t = typeof q === "string" ? q : q[0], c = typeof q === "string" ? col : q[1]; if (on) X.T(ctx, t, x, y, {s:s, w:800, c:c, a:"left"}); x += X.tw(ctx, t, s, 800); return; }
+      var cc = q.c || col, w, a, b, g, i0;
+      if (q.f){ a = eqGo(ctx, q.f[0], 0, 0, s, cc, 0); b = eqGo(ctx, q.f[1], 0, 0, s, cc, 0); w = Math.max(a, b) + 5; g = s * 0.64;
+        if (on){ eqGo(ctx, q.f[0], x + 1 + (w - a) / 2, y - g - 0.5, s, cc, 1); eqGo(ctx, q.f[1], x + 1 + (w - b) / 2, y + g + 1.5, s, cc, 1); X.line(ctx, [[x + 2, y], [x + w, y]], cc, Math.max(1.3, s * 0.1)); } x += w + 2; return; }
+      if (q.l){ a = X.tw(ctx, "lim", s, 800); g = Math.max(12.2, s * 0.72); b = X.tw(ctx, q.l, g, 700); w = Math.max(a, b); if (on){ X.T(ctx, "lim", x + w / 2, y, {s:s, w:800, c:cc}); X.T(ctx, q.l, x + w / 2, y + s * 0.98, {s:g, w:700, c:cc}); } x += w + 5; return; }   /* limite : « lim », et dessous « n → ∞ » */
+      var tall = q.tall || (q.p || q.q).some(function(z){ return z && z.f; }), h = s * (tall ? 1.28 : 0.66);
+      if (q.p){ a = eqGo(ctx, q.p, 0, 0, s, cc, 0); i0 = s * 0.42;
+        if (on){ ctx.save(); ctx.strokeStyle = cc; ctx.lineWidth = Math.max(1.4, s * 0.12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x + i0, y - h); ctx.quadraticCurveTo(x - i0 * 0.1, y, x + i0, y + h); ctx.moveTo(x + i0 + a + 3, y - h); ctx.quadraticCurveTo(x + i0 * 2.1 + a + 3, y, x + i0 + a + 3, y + h); ctx.stroke(); ctx.restore(); eqGo(ctx, q.p, x + i0 + 1.5, y, s, cc, 1); }
+        x += a + i0 * 2 + 4; if (q.e){ if (on) X.T(ctx, q.e, x, y - h + s * 0.32, {s:s * 0.82, w:800, c:q.ec || cc, a:"left"}); x += X.tw(ctx, q.e, s * 0.82, 800) + 2; } return; }
+      a = eqGo(ctx, q.q, 0, 0, s, cc, 0); i0 = s * 0.62; h *= 1.14; x += 2; if (on){ X.line(ctx, [[x + 1, y + h * 0.1], [x + i0 * 0.35, y], [x + i0 * 0.66, y + h * 0.92], [x + i0, y - h], [x + i0 + a + 3, y - h]], cc, Math.max(1.3, s * 0.1)); eqGo(ctx, q.q, x + i0 + 2, y, s, cc, 1); } x += i0 + a + 7; }); return x - x0; }
+  X.eqW = function(ctx, L, s){ return eqGo(ctx, L, 0, 0, s, X.INK, 0); };
+  /* o = {s, c, a, mx} : corps réduit pour tenir dans mx */
+  X.eq = function(ctx, L, x, y, o){ var s = o.s; while (s > 12.2 && o.mx && X.eqW(ctx, L, s) > o.mx) s -= 0.2; var w = X.eqW(ctx, L, s); eqGo(ctx, L, o.a === "right" ? x - w : o.a === "center" ? x - w / 2 : x, y, s, o.c || X.INK, 1); return w; };
+  /* graphe : quadrillage léger, axes, graduations [[valeur, texte], …] ; renvoie {X, Y, ix, iy, L, R, T, B} */
+  X.plot = function(ctx, o){ var L = o.L, R = o.R, T = o.T, B = o.B, dk = X.dk(ctx), a = {L:L, R:R, T:T, B:B}, g = dk ? "rgba(130,160,210,.16)" : "rgba(19,35,58,.08)";
+    a.X = function(v){ return L + (v - o.x0) / (o.x1 - o.x0) * (R - L); }; a.Y = function(v){ return B - (v - o.y0) / (o.y1 - o.y0) * (B - T); }; a.ix = function(p){ return o.x0 + (p - L) / (R - L) * (o.x1 - o.x0); }; a.iy = function(p){ return o.y0 + (B - p) / (B - T) * (o.y1 - o.y0); };
+    X.raw(ctx, function(){ o.xt.forEach(function(t){ X.line(ctx, [[a.X(t[0]), T], [a.X(t[0]), B]], g, 1); }); o.yt.forEach(function(t){ X.line(ctx, [[L, a.Y(t[0])], [R, a.Y(t[0])]], g, 1); }); });
+    o.xt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], a.X(t[0]), B + 11, {s:12.2, w:600, c:X.MUT}); }); o.yt.forEach(function(t){ if (t[1] != null) X.T(ctx, t[1], L - 9, a.Y(t[0]), {s:12.2, w:600, c:X.MUT, a:"right"}); });
+    X.raw(ctx, function(){ X.line(ctx, [[L, T - 4], [L, B], [R, B]], dk ? "#8a97aa" : "#5f6b7a", 1.4); }); return a; };
+  /* nombres : d décimales, milliers séparés par une espace fine */
+  X.fx = function(v, d){ var s = Math.abs(v).toFixed(d).split("."), n = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); return (v < 0 && +s.join(".") !== 0 ? "−" : "") + n + (s[1] ? "," + s[1] : ""); };
+  X.pc = function(v, d){ return X.fx(v * 100, d == null ? 1 : d) + "\u00a0%"; };
+  /* pas « rond » (1, 2 ou 5 fois une puissance de dix) */
+  X.nice = function(z){ var d = Math.pow(10, Math.floor(Math.log10(z) + 1e-9)), m = z / d; return (m <= 1.0001 ? 1 : m <= 2.0001 ? 2 : m <= 5.0001 ? 5 : 10) * d; };
+  /* horloge réelle : la démo garde son rythme même si la page dessine lentement */
+  X.clock = function(){ var last = null; return function(){ var n = performance.now(), d = last === null ? 0.016 : Math.min(0.4, (n - last) / 1000); last = n; return d; }; };
+  /* démonstration automatique : tourne dès l'ouverture, s'arrête dès qu'on touche une commande */
+  X.demo = function(k, start){ var d = {on:true, t:0, stop:function(){ d.on = false; }}; k.button("▶ Relancer la démo", function(){ d.on = true; d.t = 0; start(); }); return d; };
+  return X;
+})();
+/* aides propres à la statistique : personnes, flèches, titres de démo, accolades, poignées */
+(function(X){
+  X.VI = "#6236c4";
+  /* silhouette sobre : tête et épaules ; (x, y) = centre de la tête, r = rayon de la tête ; hauteur totale 3,5 r, largeur 3,5 r */
+  X.perso = function(ctx, x, y, r, col, o){ o = o || {}; var cn = X.nt(ctx, col), cd = X.dk(ctx) ? X.N.card : "#ffffff"; X.raw(ctx, function(){ ctx.save(); if (o.al != null) ctx.globalAlpha *= o.al;
+      ctx.beginPath(); ctx.moveTo(x - r * 1.75, y + r * 2.5); ctx.bezierCurveTo(x - r * 1.75, y + r * 0.95, x - r * 0.9, y + r * 0.9, x, y + r * 0.9); ctx.bezierCurveTo(x + r * 0.9, y + r * 0.9, x + r * 1.75, y + r * 0.95, x + r * 1.75, y + r * 2.5); ctx.closePath();
+      if (!o.nu){ ctx.lineJoin = "round"; ctx.strokeStyle = o.bord || cd; ctx.lineWidth = Math.min(2.4, r * 0.34); ctx.stroke(); } ctx.fillStyle = X.lin(ctx, 0, y + r * 0.9, 0, y + r * 2.5, [[0, X.shade(cn, 0.12)], [1, X.shade(cn, -0.14)]]); ctx.fill();
+      if (!o.nu) X.disc(ctx, x, y, r + Math.min(1.2, r * 0.17), o.bord || cd); X.disc(ctx, x, y, r, X.shade(cn, 0.2)); if (r > 5) X.disc(ctx, x - r * 0.3, y - r * 0.32, r * 0.34, "rgba(255,255,255,.22)"); ctx.restore(); }); };
+  X.TONS = ["#5b6f8c", "#7186a3", "#4c6180", "#8497b0"];
+  X.arrow = function(ctx, x0, y0, x1, y1, col, w, h){ var a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); h = Math.min(h || 9, L); if (L < 0.5) return; X.line(ctx, [[x0, y0], [x1 - Math.cos(a) * h * 0.8, y1 - Math.sin(a) * h * 0.8]], col, w || 2.4); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - 0.45), y1 - h * Math.sin(a - 0.45)); ctx.lineTo(x1 - h * Math.cos(a + 0.45), y1 - h * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); };
+  /* barre d'erreur horizontale, avec embouts ; hors du cadre [L ; R], une flèche remplace l'embout */
+  X.barre = function(ctx, x0, x1, y, L, R, col, w, e){ var a = Math.max(L, x0), b = Math.min(R, x1); e = e || 7; X.line(ctx, [[a, y], [b, y]], col, w || 5); if (x0 >= L) X.line(ctx, [[a, y - e], [a, y + e]], col, 3); else X.arrow(ctx, a + 14, y, a - 6, y, col, w || 5, 13); if (x1 <= R) X.line(ctx, [[b, y - e], [b, y + e]], col, 3); else X.arrow(ctx, b - 14, y, b + 6, y, col, w || 5, 13); };
+  /* accolade horizontale sous une pile : de x0 à x1, pointe vers le bas */
+  X.accolade = function(ctx, x0, x1, y, h, col, w){ var m = (x0 + x1) / 2, r = Math.min(h / 2, (x1 - x0) / 4); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w || 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.quadraticCurveTo(x0, y + h / 2, x0 + r, y + h / 2); ctx.lineTo(m - r, y + h / 2); ctx.quadraticCurveTo(m, y + h / 2, m, y + h); ctx.quadraticCurveTo(m, y + h / 2, m + r, y + h / 2); ctx.lineTo(x1 - r, y + h / 2); ctx.quadraticCurveTo(x1, y + h / 2, x1, y); ctx.stroke(); ctx.restore(); };
+  /* titres d'une démo : [[début, grand, petit, options], …] ; le dernier commencé au temps t */
+  X.titre = function(t, L){ var h = L[0]; L.forEach(function(z){ if (t >= z[0]) h = z; }); return h; };
+  X.note = function(k){ var n = k.note("", ""), v = ""; return function(h, kd){ kd = kd || ""; if (v !== h + kd){ v = h + kd; n.set(h, kd); } }; };
+  X.sg = function(v, d){ return Math.abs(v - +v.toFixed(d)) < 1e-9 ? " = " : " ≈ "; };
+  /* nombre sans zéro inutile */
+  X.nz = function(v, d){ var s = X.fx(v, d); return s.indexOf(",") < 0 ? s : s.replace(/0+$/, "").replace(/,$/, ""); };
+  /* anneau qui signale un objet à attraper */
+  X.appel = function(ctx, x, y, r, col, T){ var u = (T * 0.8) % 1; ctx.save(); ctx.strokeStyle = X.rgba(col, 0.6 * (1 - u)); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, r + 6 * u, 0, 6.2832); ctx.stroke(); ctx.restore(); };
+  X.mix = function(a, b, u){ function h(z){ var n = parseInt(z.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; } var p = h(a), q = h(b); u = X.clamp(u, 0, 1); return "#" + p.map(function(v, i){ return ("0" + Math.round(v + (q[i] - v) * u).toString(16)).slice(-2); }).join(""); };
+})(LX);
+SFA.LX8 = LX;
+})();
+/* </v8 aides> */
 /* Biostatistique BA1 · chapitre 1 : statistique descriptive
    Ce fichier est chargé d'office avant les autres chapitres : il porte aussi les aides communes SFA.st
    (lois de probabilité, générateur aléatoire, canevas adaptatif, glisser-déposer). */
@@ -324,48 +455,109 @@ SFA.sim({
 })();
 
 /* 2 ---------------------------------------------------------------- */
+/* <v8 us-c01-histogramme> */
+(function(){
+var D = SFA.LX8;
+/* refonte vague 9 (01/01/2027) : un casier de verre dont on déplace les cloisons ; une bille par patient, toutes les billes occupent la même surface */
+var NB = 150, DATA = (function(){ var r = ST.rng(11), d = [], i; for (i = 0; i < NB; i++) d.push(Math.round((1.5 + Math.exp(1.1 + 0.55 * ST.gauss(r))) * 10) / 10); return ST.asc(d); })();
+var ORD = (function(){ var r = ST.rng(5), o = [], i, j, z; for (i = 0; i < NB; i++) o.push(i); for (i = NB - 1; i > 0; i--){ j = Math.floor(r() * (i + 1)); z = o[i]; o[i] = o[j]; o[j] = z; } return o; })();   /* ordre d'arrivée des billes */
+var fz = function(v){ return D.nz(v, 2); };
 SFA.sim({
   id: "us-c01-histogramme", ch: "c01", tag: "Représenter",
   titre: "Histogramme : la forme dépend du découpage",
-  resume: "Largeur de classe et origine : la même série de 150 durées de séjour prend des allures différentes.",
-  but: "Change la largeur des classes puis le point de départ de la première classe (ou lance l'animation) : la forme change, les 150 données non.",
+  resume: "150 séjours à l'hôpital, une bille par patient : déplace les cloisons du casier et l'histogramme change de forme, sans qu'une seule donnée ne change.",
+  but: "Chaque bille est un patient, posée dans sa classe de durée. Glisse la poignée bleue pour élargir les classes, la poignée orange (ou la règle) pour décaler les bornes. Clique une barre pour lire son effectif.",
   aRetenir: "Une classe trop étroite montre du bruit, une classe trop large écrase la forme. Vérifie qu'une forme (asymétrie, deux bosses) résiste à un changement d'origine avant de l'interpréter.",
-  piege: "L'aire des barres (pas leur hauteur) représente la fréquence quand les classes ont des largeurs inégales : ici les classes sont égales, la hauteur suffit.",
+  piege: "C'est l'aire des barres, pas leur hauteur, qui représente l'effectif : ici chaque bille occupe la même surface. Tant que les classes ont la même largeur, comparer les hauteurs suffit ; avec des classes inégales, non.",
   build: function(k, S){
-    var c = ST.canvas(k, 300, .72, 400);
-    var r = rng(11), data = [];
-    for (var i = 0; i < 150; i++){ data.push(Math.round((1.5 + Math.exp(1.1 + 0.55 * gauss(r))) * 10) / 10); }
-    data.sort(function(a, b){ return a - b; });
-    var mn = data[0], mx = data[data.length - 1];
-    var w = k.slider("Largeur de classe", 0.5, 8, 0.5, 2, "jours");
-    var o = k.slider("Décalage de la 1re borne", 0, 1, 0.05, 0, "× largeur");
-    var ani = k.loop(function(dt, t){ o.set((Math.sin(t * 0.9) + 1) / 2); k.redraw(); });
-    k.button("Animer le décalage / arrêter", function(){ if (ani.running) ani.pause(); else ani.play(); }, true);
-    var ro = k.readouts(["Classes", "Classe modale", "Effectif max", "Moyenne / médiane"]);
-    var nt = k.note("", "");
-    k.draw(function(){
-      c.clear();
-      var W = w.value, start = Math.floor(mn / W) * W - o.value * W, nb = Math.ceil((mx - start) / W + 1e-9), cnt = [], j;
-      for (j = 0; j < nb; j++) cnt.push(0);
-      data.forEach(function(t){ var b = Math.floor((t - start) / W + 1e-9); if (b >= nb) b = nb - 1; if (b < 0) b = 0; cnt[b]++; });
-      var cm = Math.max.apply(null, cnt), ymax = Math.ceil(cm * 1.18 / 5) * 5, x1 = start + nb * W;
-      var ax = S.draw.axes(c, {x0: start, x1: x1, y0: 0, y1: ymax, xl: "durée de séjour (jours)", yl: "effectif", stepX: W >= 2 ? W : undefined, b: 40, l: 42});
-      var best = 0; cnt.forEach(function(n, b){ if (n > cnt[best]) best = b; });
-      cnt.forEach(function(n, b){ var xa = ax.X(start + b * W), xb = ax.X(start + (b + 1) * W), isb = b === best;
-        c.ctx.fillStyle = isb ? S.draw.tint(P.orange, 0.85) : S.draw.tint(P.mat, 0.62); c.ctx.fillRect(xa + 0.5, ax.Y(n), Math.max(1, xb - xa - 1), ax.Y(0) - ax.Y(n));
-        if (n && xb - xa > 18) S.draw.text(c, n, (xa + xb) / 2, ax.Y(n) - 8, {size: 11, color: isb ? P.orange : "#4a5a6e"}); });
-      /* rug : les 150 données en bas */
-      data.forEach(function(t){ S.draw.line(c, ax.X(t), ax.Y(0) - 1, ax.X(t), ax.Y(0) - 7, S.draw.tint(P.ink, 0.35), 1); });
-      var mo = mean(data), me = med(data);
-      S.draw.line(c, ax.X(mo), ax.Y(0), ax.X(mo), ax.T + 6, P.red, 1.8, [5, 4]); S.draw.line(c, ax.X(me), ax.Y(0), ax.X(me), ax.T + 6, P.green, 1.8, [5, 4]);
-      S.draw.legend(c, [[P.red, "moyenne", 1], [P.green, "médiane", 1], [P.orange, "classe modale"]], c.W - 12, 12, {align: "right"});
-      ro.set(0, nb); ro.set(1, F(start + best * W, 1) + " – " + F(start + (best + 1) * W, 1)); ro.set(2, cm); ro.set(3, F(mo, 1) + " / " + F(me, 1) + " j");
-      if (W <= 1) nt.set("Classes très étroites : beaucoup de barres de 0 ou 1 individu, la forme se perd dans le bruit.", "warn");
-      else if (W >= 6) nt.set("Classes très larges : presque tout tombe dans une ou deux barres, l'asymétrie disparaît.", "warn");
-      else nt.set("Asymétrie à droite : la moyenne (" + F(mo, 1) + ") dépasse la médiane (" + F(me, 1) + "). Les petits traits en bas sont les 150 données. Déplace la 1re borne : la barre modale (orange) peut changer de classe.", "ok");
-    });
+    var VH = 600, c = k.canvas(VH, {studio: true}), V = D.view(c, VH), tick = D.clock(), G = {}, TF = 28, MO = ST.mean(DATA), ME = ST.med(DATA);
+    var st = {a: [], x: [], y: [], g: [], T: 0, wake: 6, lo: 0, hi: 16, drag: "", sel: -99, snap: true}, i;
+    for (i = 0; i < NB; i++){ st.a.push(1); st.g.push(0); }
+    var w = k.slider("Largeur de classe", 0.5, 8, 0.5, 2, "jours", function(){ stop(); st.ex = null; st.sel = -99; });
+    var o = k.slider("Décalage de la 1re borne", 0, 1, 0.01, 0, "× largeur", function(){ stop(); st.ex = null; st.sel = -99; });
+    k.button("Classes de 0,5 jour", function(){ stop(); pose(0.5, 0); }, true); k.button("2 jours", function(){ stop(); pose(2, 0); }, true); k.button("8 jours", function(){ stop(); pose(8, 0); }, true);
+    var demo = D.demo(k, start), ro = k.readouts(["Classes", "Classe modale", "Effectif max", "Moyenne / médiane"]), nt = D.note(k);
+    function stop(){ if (demo.on) for (var i = 0; i < NB; i++) st.a[i] = 1; demo.stop(); st.wake = 6; }
+    function pose(W, f){ w.set(W); o.set(Math.round(f * 100) / 100); st.ex = f; st.sel = -99; }   /* décalage exact ; le curseur en montre l'arrondi au centième */
+    function start(){ st.sel = -99; st.snap = true; drive(0); }
+    /* ---- classes : bornes j·W − o·W ; s0 = borne gauche de la première classe qui contient une donnée ---- */
+    function classes(W, of){ var n = [], j0 = Math.floor((DATA[0] + of * W) / W + 1e-9), i, b, q = {W: W, j0: j0, s0: j0 * W - of * W, bin: []}; for (i = 0; i < NB; i++){ b = Math.floor((DATA[i] + of * W) / W + 1e-9) - j0; q.bin.push(b); n[b] = (n[b] || 0) + 1; } for (i = 0; i < n.length; i++) n[i] = n[i] || 0; q.n = n; q.mx = Math.max.apply(null, n); q.mod = []; n.forEach(function(v, i){ if (v === q.mx) q.mod.push(i); }); return q; }
+    function iv(q, b, court){ var a = q.s0 + b * q.W, z = a + q.W; return court ? fz(a) + " – " + fz(z) : "[" + fz(a) + " ; " + fz(z) + "["; }
+    /* ---- démo : largeur et décalage se déduisent de t ---- */
+    function drive(t){ var i, W = 2, of = 0; for (i = 0; i < NB; i++) st.a[i] = D.u(t, 0.2 + 3 * i / NB, 0.75 + 3 * i / NB);
+      if (t >= 7.2) of = 0.5 * D.ease(D.u(t, 7.2, 8.8)); if (t >= 12.6){ W = 0.5; of = 0; } if (t >= 16.9) of = 0.5 * D.ease(D.u(t, 16.9, 17.9)); if (t >= 21){ W = 8; of = 0; } if (t >= 25){ W = 2; of = 0; }
+      pose(W, of); }
+    function titre(t){ return D.titre(t, [[0, "Quelle forme ont ces données ?", ["150 séjours à l'hôpital, une bille par patient", "150 séjours, une bille par patient"]],
+      [1.7, "On range par durée de séjour", ["classes de 2 jours : chaque bille tombe dans sa classe", "chaque bille tombe dans sa classe"]],
+      [4, [["63 patients", D.OTX], [" de 2 à 4 jours"]], ["la première barre est la plus haute, puis ça descend", "la 1re barre est la plus haute"]],
+      [7, "On décale les bornes de 1 jour", ["les données et la largeur des classes ne changent pas", "les données ne changent pas"]],
+      [9, [["83 patients", D.OTX], [" de 3 à 5 jours"]], ["mêmes données : maintenant ça monte, puis ça descend", "maintenant, ça monte puis ça descend"]],
+      [12.4, "Classes de 0,5 jour : 2 bosses ?", ["30 patients, puis 12, puis 22 : vraie bosse ou hasard ?", "30, puis 12, puis 22 : vraie bosse ?"]],
+      [16.7, "On décale : la 2e bosse s'efface", ["bornes décalées de 0,25 j : 26, puis 15, puis 18 patients", "26, puis 15, puis 18 patients"]],
+      [20.8, [["134 sur 150", D.OTX], [" dans une barre"]], ["classes de 8 jours : trop larges, la forme est écrasée", "classes de 8 jours : forme écrasée"]],
+      [24.8, "4 découpages, 4 formes", ["teste la largeur et l'origine avant de conclure", "teste largeur et origine"]]]); }
+    /* ---- gestes ---- */
+    c.pointer(function(type, z){ var p = V.pt(z), h = "", q = G.q, j; if (type !== "move") st.wake = 6; if (!q) return;
+      if (Math.hypot(p.x - G.hw[0], p.y - G.hw[1]) < 21) h = "w"; if (Math.hypot(p.x - G.ho[0], p.y - G.ho[1]) < (h ? 11 : 21) || p.y > G.base - 2 && p.y < G.base + 30 && p.x > G.L - 8 && p.x < G.R + 8) h = "o";
+      var b = Math.floor((G.ix(p.x) - q.s0) / q.W), sur = !h && p.y > G.top && p.y < G.base && q.n[b] > 0;
+      if (type === "move"){ c.cv.style.cursor = h ? "ew-resize" : sur ? "pointer" : "default"; return; }
+      if (type === "down"){ if (h){ stop(); st.sel = -99; st.drag = h; st.s0 = q.s0; st.off = G.ix(p.x) - (h === "w" ? q.s0 + q.W : q.s0); st.of0 = q.W; } else if (sur){ var j1 = b + q.j0; stop(); st.sel = st.sel === j1 ? -99 : j1; } }
+      if (type === "drag" && st.drag){ var v = G.ix(p.x) - st.off, W = w.value; if (st.drag === "w"){ W = D.clamp(Math.round((v - st.s0) * 2) / 2, 0.5, 8); w.set(W); v = st.s0; } else v = Math.round(v * 20 / W) * W / 20; var f = -v / W; f -= Math.floor(f + 1e-9); pose(W, Math.max(0, f)); }
+      if (type === "up") st.drag = ""; k.redraw(); });
+    function bille(ctx, x, y, r, col){ ctx.fillStyle = D.rad(ctx, x - r * 0.34, y - r * 0.38, r * 0.08, r * 1.15, [[0, D.shade(col, 0.72)], [0.34, D.shade(col, 0.18)], [1, D.shade(col, -0.3)]]); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+    function poignee(ctx, x, y, col, sens){ D.raw(ctx, function(){ var cn = D.nt(ctx, col); ctx.save(); ctx.shadowColor = "rgba(15,27,45,.3)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; D.disc(ctx, x, y, 11, D.dk(ctx) ? "#0d1421" : "#ffffff"); ctx.restore(); ctx.strokeStyle = cn; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.2832); ctx.stroke(); ctx.fillStyle = cn; [-1, 1].forEach(function(s){ ctx.beginPath(); ctx.moveTo(x + s * 7.2, y); ctx.lineTo(x + s * 2, y - 4.2); ctx.lineTo(x + s * 2, y + 4.2); ctx.closePath(); ctx.fill(); }); }); }
+    function render(dt){
+      var ctx = c.ctx, W = V.begin(), mob = W < 420, dk = D.dk(ctx), on = demo.on, t = demo.t, of = st.ex == null ? o.value : st.ex, q = classes(w.value, of), i, j, L = 30, R = W - 30, top = 152, base = 514, nc = q.n.length, pose = 0; q.of = of;
+      for (i = 0; i < NB; i++) if (st.a[i] >= 1) pose++; var plein = pose === NB;
+      /* fenêtre : de 0 à 16 jours, élargie si une classe dépasse */
+      var lo = Math.min(0, q.s0), hi = Math.max(16, q.s0 + nc * q.W), e = st.snap ? 1 : Math.min(1, dt * 9); st.lo += (lo - st.lo) * e; st.hi += (hi - st.hi) * e; lo = st.lo; hi = st.hi;
+      var pj = (R - L) / (hi - lo), X = function(v){ return L + (v - lo) * pj; }, aire = (base - top - 8) / 61 * pj, wp = q.W * pj;   /* aire d'une bille : 61 patients par jour de largeur remplissent le casier */
+      G = {q: q, L: L, R: R, top: top, base: base, ix: function(p){ return lo + (p - L) / pj; }, hw: [X(q.s0 + q.W), top - 16], ho: [X(q.s0), top + 16]};
+      /* ---- bandeau ---- */
+      var sb = st.sel - q.j0; if (on){ var h = titre(t); D.head(ctx, W, h[1], h[2]); }
+      else if (st.sel > -99 && q.n[sb] !== undefined) D.head(ctx, W, [[q.n[sb] + (q.n[sb] > 1 ? " patients" : " patient"), D.BLUE], [" dans " + iv(q, sb)]], ["soit " + D.fx(q.n[sb] / NB * 100, 1) + " % des 150 séjours (durée en jours)", "soit " + D.fx(q.n[sb] / NB * 100, 1) + " % des 150 séjours"]);
+      else D.head(ctx, W, q.mod.length > 1 ? [[q.mod.length + " classes à égalité : "], [q.mx + " patients", D.OTX]] : [["Classe modale : "], [q.mx + " patients", D.OTX]], q.mod.length > 1 ? ["classes de " + fz(q.W) + " j ; pas de classe modale unique"] : ["c'est la barre " + iv(q, q.mod[0]) + " ; classes de " + fz(q.W) + (q.W < 2 ? " jour" : " jours"), "barre " + iv(q, q.mod[0]) + ", largeur " + fz(q.W) + " j"]);
+      /* ---- casier ---- */
+      D.card(ctx, 10, 90, W - 20, VH - 100);
+      D.raw(ctx, function(){ ctx.fillStyle = D.lin(ctx, 0, top, 0, base, dk ? [[0, "rgba(70,100,150,.10)"], [1, "rgba(70,100,150,.26)"]] : [[0, "rgba(214,226,241,.35)"], [1, "rgba(196,212,232,.75)"]]); ctx.fillRect(L, top, R - L, base - top); if (lo < -0.01){ ctx.save(); ctx.beginPath(); ctx.rect(L, top, X(0) - L, base - top); ctx.clip(); ctx.strokeStyle = dk ? "rgba(150,170,205,.28)" : "rgba(95,107,122,.24)"; ctx.lineWidth = 1; ctx.beginPath(); for (j = L - 400; j < X(0); j += 9){ ctx.moveTo(j, base); ctx.lineTo(j + 400, base - 400); } ctx.stroke(); ctx.restore(); } });
+      /* billes : rangées par classe, dans l'ordre d'arrivée */
+      var cols = Math.max(1, Math.round(wp / Math.sqrt(aire))); if (cols > 1 && aire / (wp / cols) > wp / (cols - 1) * 1.25) cols--; var ph = wp / cols, pv = aire / ph, r = Math.min(ph, pv) * 0.485, rg = [], haut = []; for (j = 0; j < nc; j++){ rg.push(0); haut.push(0); }
+      for (i = 0; i < NB; i++){ var b0 = q.bin[ORD[i]]; if (st.a[i] >= 1) haut[b0]++; }
+      D.raw(ctx, function(){ for (j = 0; j < nc; j++) if (haut[j]){ var hm = Math.ceil(haut[j] / cols) * pv, mo = plein && q.mod.indexOf(j) >= 0, cb = D.nt(ctx, mo ? D.ORANGE : D.BLUE); ctx.fillStyle = D.rgba(cb, dk ? 0.26 : 0.2); ctx.fillRect(X(q.s0 + j * q.W), base - hm, wp, hm); } });
+      var cB = D.nt(ctx, "#2f6fb5"), cO = D.nt(ctx, D.ORANGE); if (cB[0] !== "#") cB = "#6fa8e8"; if (cO[0] !== "#") cO = "#f0a848";
+      for (i = 0; i < NB; i++){ var d = ORD[i], b = q.bin[d], s = rg[b]++, tx = X(q.s0 + b * q.W) + (s % cols + 0.5) * ph, ty = base - (Math.floor(s / cols) + 0.5) * pv, a = st.a[i], mo1 = plein && q.mod.indexOf(b) >= 0 ? 1 : 0, sl = !on && st.sel > -99 && b === sb; if (a <= 0){ st.x[i] = tx; st.y[i] = ty; st.g[i] = 0; continue; }
+        if (a < 1 || st.snap || st.x[i] === undefined){ st.x[i] = tx; st.y[i] = D.lerp(top + 6, ty, a * a); } else { var e2 = Math.min(1, dt * (7 + (i % 7) * 0.7)); st.x[i] += (tx - st.x[i]) * e2; st.y[i] += (ty - st.y[i]) * e2; }
+        st.g[i] += (mo1 - st.g[i]) * (st.snap ? 1 : Math.min(1, dt * 7)); var cc = D.mix(cB, cO, st.g[i]); D.raw(ctx, function(){ bille(ctx, st.x[i], st.y[i], r, cc); }); if (sl){ ctx.strokeStyle = D.INK; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(st.x[i], st.y[i], r, 0, 6.2832); ctx.stroke(); } }
+      /* cloisons de verre */
+      var jm = Math.ceil((lo - q.s0) / q.W - 1e-6), jx = Math.floor((hi - q.s0) / q.W + 1e-6); D.raw(ctx, function(){ for (j = jm; j <= jx; j++){ var x = X(q.s0 + j * q.W), lw = wp > 30 ? 3 : 1.6; ctx.fillStyle = D.lin(ctx, x - lw / 2, 0, x + lw / 2, 0, dk ? [[0, "#8fb0dc"], [0.5, "#dcebff"], [1, "#6c8fc0"]] : [[0, "#7f9cc0"], [0.5, "#dfeaf7"], [1, "#5f7fa8"]]); ctx.fillRect(x - lw / 2, top, lw, base - top); } });
+      /* règle graduée */
+      D.raw(ctx, function(){ ctx.save(); if (!dk){ ctx.shadowColor = "rgba(15,27,45,.22)"; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3; } D.rr(ctx, L - 10, base, R - L + 20, 26, 5); ctx.fillStyle = D.lin(ctx, 0, base, 0, base + 26, dk ? [[0, "#43577a"], [1, "#2b3b58"]] : [[0, "#f7efe0"], [1, "#e2d2b4"]]); ctx.fill(); ctx.restore(); ctx.strokeStyle = dk ? "#5b7196" : "#b99f74"; ctx.lineWidth = 1; D.rr(ctx, L - 9.5, base + 0.5, R - L + 19, 25, 5); ctx.stroke();
+        for (j = Math.ceil(lo * 2 - 1e-6); j <= hi * 2 + 1e-6; j++){ if (j % 2 && pj < 15) continue; D.line(ctx, [[X(j / 2), base + 1], [X(j / 2), base + (j % 2 ? 4 : 7)]], dk ? "#a9b8d0" : "#7d6741", 1.1); } for (j = Math.ceil(lo / 2 - 1e-6) * 2; j <= hi + 1e-6; j += 2) D.T(ctx, D.fx(j, 0), X(j), base + 16, {s: 12.4, w: 700, c: dk ? "#dfe8f6" : "#4c3d22"}); });
+      /* effectifs au-dessus des barres : tous si la place suffit, sinon les sommets */
+      if (plein) for (j = 0; j < nc; j++){ var n = q.n[j], som = (j === 0 || n >= q.n[j - 1]) && (j === nc - 1 || n > q.n[j + 1]), md = q.mod.indexOf(j) >= 0; if (!n || wp < 27 && !(som && (n > 9 || md))) continue; D.T(ctx, n, X(q.s0 + (j + 0.5) * q.W), base - Math.ceil(n / cols) * pv - 11, {s: wp < 27 ? 13.5 : mob ? 15 : 17, w: 800, c: md ? D.OTX : D.INK, halo: true}); }
+      /* poignées et cote */
+      var xo = G.ho[0], xw = G.hw[0], yw = G.hw[1]; D.line(ctx, [[xo, yw], [xo, top + 5]], D.MUT, 1.2); D.line(ctx, [[xw, yw + 11], [xw, top]], D.BLUE, 2); if (xw - xo > 26) D.arrow(ctx, xw - 12, yw, xo, yw, D.BLUE, 2, 8);
+      poignee(ctx, xw, yw, D.BLUE); poignee(ctx, xo, G.ho[1], D.ORANGE); if (!on){ D.appel(ctx, xw, yw, 12, D.BLUE, st.T); D.appel(ctx, xo, G.ho[1], 12, D.ORANGE, st.T + 0.6); }
+      var tl = "largeur : " + fz(q.W) + (q.W < 2 ? " jour" : " jours"), wl = D.tw(ctx, tl, 15, 800); if (xw + 20 + wl < W - 20) D.T(ctx, tl, xw + 20, yw, {s: 15, w: 800, c: D.BLUE, a: "left"}); else D.T(ctx, tl, (xo + xw) / 2, yw - 15, {s: 15, w: 800, c: D.BLUE});
+      D.fit(ctx, ["150 durées de séjour (jours)"], 22, 108, W - 44, {s: 13, w: 700, c: D.MUT, a: "left"});
+      /* moyenne et médiane : sous la règle, elles ne bougent pas */
+      if (plein){ [[ME, D.GREEN, "médiane " + D.fx(ME, 2), -1], [MO, D.RED, "moyenne " + D.fx(MO, 2) + " j", 1]].forEach(function(z){ var x = X(z[0]), y = base + 30; ctx.fillStyle = z[1]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 6, y + 11); ctx.lineTo(x + 6, y + 11); ctx.closePath(); ctx.fill(); });
+        var tg = [["médiane " + D.fx(ME, 2), D.GREEN], ["  <  ", D.MUT], ["moyenne " + D.fx(MO, 2) + " j", D.RED]], sw = D.segW(ctx, tg, 14.5), xm = (X(ME) + X(MO)) / 2; D.seg(ctx, tg, D.clamp(xm - sw / 2, 22, W - 22 - sw), base + 55, 14.5, "left");
+        if (D.clamp(xm - sw / 2, 22, W - 22 - sw) + sw + 16 < W - 22 - D.tw(ctx, "les mêmes pour toutes les classes", 12.8, 700)) D.T(ctx, "les mêmes pour toutes les classes", W - 22, base + 55, {s: 12.8, w: 700, c: D.MUT, a: "right"}); }
+      V.end(); st.snap = false;
+      ro.set(0, plein ? nc : "?"); ro.set(1, !plein ? "?" : q.mod.length > 2 ? q.mod.length + " à égalité" : q.mod.map(function(b){ return iv(q, b, 1); }).join(" et ") + (q.mod.length > 2 ? "" : " j")); ro.set(2, plein ? q.mx : "?"); ro.set(3, plein ? D.fx(MO, 2) + " / " + D.fx(ME, 2) + " j" : "?");
+      var ex = " Données d'exemple.", neg = q.s0 < -0.01 ? " La première classe commence avant 0 jour : impossible pour une durée, choisis une autre origine." : "";
+      if (!plein) nt("Chaque patient tombe dans la classe qui contient sa durée de séjour. La borne de gauche est comprise, celle de droite non." + ex);
+      else if (q.W <= 1) nt("Classes étroites : des barres de quelques patients, qui montent et descendent au hasard. Décale les bornes : une bosse qui disparaît n'était que du bruit." + ex, "warn");
+      else if (q.W >= 6) nt("Classes trop larges : presque tous les patients tombent dans une ou deux barres, on ne voit plus où ils se concentrent." + neg + ex, "warn");
+      else nt("Asymétrie à droite : la moyenne (" + D.fx(MO, 2) + " j) dépasse la médiane (" + D.fx(ME, 2) + " j). Décale les bornes : la classe modale (en orange) peut changer, les 150 données non." + neg + ex, "ok");
+    }
+    start(); k.draw(function(){ st.wake = Math.max(st.wake, 1.5); render(0.016); });
+    k.loop(function(){ var dt = tick(); st.T += dt; if (demo.on){ demo.t += dt; if (demo.t > TF){ demo.t = 0; start(); } else drive(demo.t); } if (demo.on || (st.wake -= dt) > 0) render(dt); }).play();
   }
 });
+})();
+/* </v8 us-c01-histogramme> */
 
 /* 3 ---------------------------------------------------------------- */
 SFA.sim({

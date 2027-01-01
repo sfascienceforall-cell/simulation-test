@@ -502,7 +502,7 @@ function drive(t){const e=(a,b)=>ease(seg(t,a,b));r=.6+.4*e(6.9,8.9)+.6*e(13.5,1
   const fa=1-seg(t,TF-.5,TF-.1);st={lo:.1,hi:t<6.9?.1+.5*seg(t,.3,1.6):t<9?r:t<14.6?Math.max(1,r):t<22.8?Math.max(1.6,lerp(1.6,2.5,e(18,19.5))):2.5,mk:seg(t,1.2,1.6),pr:seg(t,9,9.5)*fa,tag:(t>3.2&&t<6.8||t>9&&t<13.4||t>14.6&&t<17.8||t>19.3&&t<22.8||t>23.8&&t<TF-.5)?1:0,an:seg(t,18,18.6)*(1-seg(t,22.8,23.4)),am:clamp((z-.14)/.1,0,1),c:fa};if(t>=22.8)st.hi=2.5;}
 const libre=()=>{st={lo:.1,hi:2.5,mk:1,pr:1,tag:1,an:0,am:1,c:1};};
 function entete(A){const on=demo.on,t=demo.t;if(on){let h=TI[0];TI.forEach(q=>{if(t>=q[0])h=q;});const w=h[3]&&t<h[3]?[h[1][0],['…',h[1][1][1]]]:h[1];Q.head(ctx,W,w,h[3]&&t<h[3]?null:h[2],h===TI[0]?1:seg(t,h[0],h[0]+.3));return;}
-  const p=rp(z),R=Math.abs(r-p)<.07&&z<.45;Q.head(ctx,W,R?[['Résonance : '],[cm(A),ROU]]:[[r<p?'Plus lent que le pont : ':'Plus vite que le pont : '],[cm(A),BLU]],[pas(r)+' pas par seconde, ω/ω₀ = '+fr(r,2)+', ζ = '+fr(z,2),pas(r)+' pas/s, ω/ω₀ = '+fr(r,2)]);}
+  const p=rp(z),R=Math.abs(r-p)<.07&&z<.45;Q.head(ctx,W,R?[['Résonance : '],[cm(A),ROU]]:[[Math.abs(r-1)<.015?'Au rythme du pont : ':r<1?'Plus lent que le pont : ':'Plus vite que le pont : '],[cm(A),BLU]],[pas(r)+' pas par seconde, ω/ω₀ = '+fr(r,2)+', ζ = '+fr(z,2),pas(r)+' pas/s, ω/ω₀ = '+fr(r,2)]);}
 /* ---------- maquette ---------- */
 let LA=1.56,LR=1.02;const LB=.56,HB=.40,BD=.21,HP=.80,EP=.055;
 const cam=()=>({a:-.35+orb.a*(orb.a<0?.45:1),e:-.10+orb.e*(orb.e<0?.7:1)});

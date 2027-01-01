@@ -1078,129 +1078,87 @@ SFA.sim({
   }
 });
 
+/* <v8 p5-c01-remorqueurs> */
+(function(){
+var D = SFA.LX8;
+/* refonte du 01/01/2027, style « maquette » : le cargo et ses deux remorqueurs sur un carré de mer que l'on tourne ; dessous, les deux forces mises bout à bout */
+var Q = D.Q, H = 620, RD = Math.PI / 180, CF = "#d9650f", CR = "#c8372d", CV = "#0f7a5c";
 SFA.sim({
   id: "p5-c01-remorqueurs", ch: "c01", tag: "Application",
   titre: "Deux remorqueurs tirent un cargo",
-  resume: "Angle des câbles → force résultante et direction du cargo.",
-  but: "Règle les forces et les angles des deux remorqueurs (ou attrape un remorqueur pour changer l'angle de son câble). Le cargo avance réellement dans la direction de la résultante R. Défi : fais avancer le cargo tout droit (composante latérale nulle) avec une résultante d'au moins 120 kN.",
-  aRetenir: "Seule la composante des forces dans le sens du déplacement fait avancer le cargo ; les composantes latérales se compensent, ou le font dévier. Plus l'angle entre les câbles est grand, plus on gaspille de force.",
-  piege: "Deux remorqueurs de 100 kN ne donnent pas 200 kN de traction vers l'avant, sauf si les câbles sont parallèles : R = 2·F·cos(θ) pour deux forces égales à ±θ de l'axe.",
+  resume: "Deux forces de 70 kN ne donnent 140 kN que si les câbles sont parallèles : l'angle décide de la traction utile.",
+  but: "Attrape un remorqueur pour changer l'angle de son câble, règle sa force, et glisse ailleurs pour tourner la maquette. Regarde la résultante R : vers l'avant, elle fait avancer le cargo ; de côté, elle le fait dériver.",
+  aRetenir: "On additionne des forces comme des vecteurs, pas comme des nombres. Seule la part de chaque force dans le sens du déplacement, F·cos θ, fait avancer le cargo ; les parts latérales F·sin θ se compensent, ou le font dériver.",
+  piege: "Deux remorqueurs de 70 kN ne donnent pas 140 kN de traction, sauf si les câbles sont parallèles : pour deux forces égales à ±θ de l'axe, R = 2·F·cos θ. À 60°, deux remorqueurs ne valent plus qu'un seul.",
   build: function(k, S){
-    var c = k.canvas(0, {ratio: 0.72});
-    if (c.W < 470){ c.ratio = 1.0; c.resize(); }
-    var f1 = k.slider("Force du remorqueur 1", 0, 100, 5, 70, "kN");
-    var t1 = k.slider("Angle du câble 1 (à gauche de l'axe)", 0, 80, 1, 30, "°");
-    var f2 = k.slider("Force du remorqueur 2", 0, 100, 5, 70, "kN");
-    var t2 = k.slider("Angle du câble 2 (à droite de l'axe)", 0, 80, 1, 30, "°");
-    var cp = k.toggle("Composantes (avant / latérale)", true);
-    var ro = k.readouts(["Avant (Rx)", "Latéral (Ry)", "‖R‖", "F₁ + F₂", "Part utile Rx/(F₁+F₂)"]);
-    var nt = k.note("", "");
-    var st = {x: 0, z: 0, t: 0, yaw: 0, pitch: 1.0, path: []};
-    var BOW = 19, LC = 26, SC = 0.17;   /* proue (m), longueur des câbles (m), échelle des flèches : 1 kN ↔ 0,17 m */
-    function forces(){
-      var a1 = t1.value * Math.PI / 180, a2 = t2.value * Math.PI / 180, F1 = f1.value, F2 = f2.value;
-      return {a1: a1, a2: a2, F1: F1, F2: F2, rx: F1 * Math.cos(a1) + F2 * Math.cos(a2), ry: F1 * Math.sin(a1) - F2 * Math.sin(a2)};   /* ry > 0 : vers le remorqueur 1 */
-    }
-    var lp = k.loop(function(dt){
-      var r = forces(), K = 0.02;   /* vitesse de croisière ∝ R (frottement de l'eau, modèle simplifié) : 100 kN → 2 m/s */
-      st.t += dt; st.x += r.rx * K * dt; st.z += -r.ry * K * dt;
-      if (!st.path.length || Math.hypot(st.x - st.path[st.path.length - 1][0], st.z - st.path[st.path.length - 1][1]) > 1.5){ st.path.push([st.x, st.z]); if (st.path.length > 60) st.path.shift(); }
-      k.redraw();
-    });
-    lp.play();
-    k.button("↺ Recentrer le cargo", function(){ st.x = 0; st.z = 0; st.path = []; });
-    /* souris : attraper un remorqueur règle l'angle de son câble ; ailleurs, on tourne la vue */
-    var drag = null, cam0 = null;
-    function tugPos(side, ang){ var a = ang * Math.PI / 180; return [st.x + BOW + LC * Math.cos(a), 0.6, st.z + side * LC * Math.sin(a)]; }
-    c.pointer(function(type, q){
-      if (!cam0) return;
-      if (type === "down"){
-        drag = null;
-        [[1, t1, -1], [2, t2, 1]].forEach(function(T){ var p = cam0.p(tugPos(T[2], T[1].value)); if (Math.hypot(p.x - q.x, p.y - q.y) < 34) drag = {tug: T}; });
-        if (!drag) drag = {orbit: true, x: q.x, y: q.y, yaw: st.yaw, pitch: st.pitch};
-      } else if (type === "drag" && drag){
-        if (drag.tug){ var best = 0, bd = 1e9; for (var a = 0; a <= 80; a++){ var p = cam0.p(tugPos(drag.tug[2], a)), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd){ bd = d; best = a; } } drag.tug[1].set(best); }
-        else { st.yaw = drag.yaw - (q.x - drag.x) * 0.008; st.pitch = Math.max(0.35, Math.min(1.35, drag.pitch + (q.y - drag.y) * 0.006)); }
-        k.redraw();
-      } else if (type === "up") drag = null;
-    });
-    c.cv.style.touchAction = "none";
-    /* coque vue de dessus (contour), extrudée de la ligne de flottaison au pont */
-    function hull(sc, cx, cz, len, beam, hgt, col, deck, ang){
-      var ca = Math.cos(ang || 0), sa = Math.sin(ang || 0), o = [];
-      var shape = [[-0.5, -0.42], [0.3, -0.5], [0.42, -0.36], [0.5, 0], [0.42, 0.36], [0.3, 0.5], [-0.5, 0.42], [-0.52, 0]];
-      shape.forEach(function(p){ var x = p[0] * len, z = p[1] * beam; o.push([cx + x * ca - z * sa, cz + x * sa + z * ca]); });
-      for (var i = 0; i < o.length; i++){ var p0 = o[i], p1 = o[(i + 1) % o.length]; sc.poly([[p0[0], 0, p0[1]], [p1[0], 0, p1[1]], [p1[0], hgt, p1[1]], [p0[0], hgt, p0[1]]], col); }
-      sc.poly(o.map(function(p){ return [p[0], hgt, p[1]]; }), deck, {bias: 0.3});
-      return function(x, z){ return [cx + x * ca - z * sa, cz + x * sa + z * ca]; };
-    }
-    k.draw(function(){
-      var pal = S.draw.palette, ctx = c.ctx, r = forces(), small = c.W < 470, X = st.x, Z = st.z;
-      var cam = {yaw: st.yaw, pitch: st.pitch, dist: small ? 98 : 128, target: [X + (small ? 19 : 17), 0, Z], focal: Math.min(c.W * 1.45, c.H * 2.05), cx: c.W / 2, cy: c.H * 0.5};
-      var C0 = new P5d.Cam(cam); cam0 = C0;
-      ctx.fillStyle = P5x.lin(ctx, 0, 0, 0, c.H, [[0, "#2f6f9e"], [1, "#4f93c2"]]); ctx.fillRect(0, 0, c.W, c.H);
-      var hz = C0.p([X, 0, Z - 3000]).y; if (hz > 0){ ctx.fillStyle = "#cfe3f3"; ctx.fillRect(0, 0, c.W, hz); }
-      /* 1. eau : crêtes de vagues fixes dans l'eau (elles défilent quand le convoi avance) */
-      var W1 = P5d.scene(c, cam), gx0 = Math.floor((X - 90) / 14), gz0 = Math.floor((Z - 70) / 10);
-      for (var gx = gx0; gx < gx0 + 15; gx++) for (var gz = gz0; gz < gz0 + 15; gz++){
-        var hsh = Math.sin(gx * 12.9898 + gz * 78.233) * 43758.5, fr = hsh - Math.floor(hsh), wx = gx * 14 + fr * 9, wz = gz * 10 + fr * 5, ph = Math.sin(st.t * 1.6 + fr * 6.28);
-        W1.tube([wx, 0, wz], [wx + 3 + 1.5 * ph, 0, wz + 0.6], 0.35, "#d8ecf8", {plain: true, alpha: 0.45 + 0.25 * ph});
-      }
-      W1.draw();
-      /* 2. sillages (dans la direction opposée au mouvement) */
-      var W2 = P5d.scene(c, cam), Rn = Math.hypot(r.rx, r.ry);
-      if (st.path.length > 1){ for (var i = 1; i < st.path.length; i++){ var p0 = st.path[i - 1], p1 = st.path[i], al = i / st.path.length; W2.tube([p0[0] - 18, 0, p0[1]], [p1[0] - 18, 0, p1[1]], 7 * (0.4 + 0.6 * al), "#eaf6fd", {plain: true, alpha: 0.35 * al}); } }
-      W2.draw();
-      /* 3. navires, câbles, forces */
-      var sc = P5d.scene(c, cam);
-      var H = hull(sc, X, Z, 40, 9, 2.6, "#a9302a", "#5b6573");
-      /* conteneurs */
-      var CC = ["#2f7fd1", "#e07a1f", "#24775a", "#c43a7a", "#f4c542", "#6236c4", "#0e7f96"];
-      for (var row = 0; row < 6; row++) for (var col = 0; col < 3; col++) for (var lev = 0; lev < 2; lev++){ var n = (row * 3 + col * 5 + lev * 2) % CC.length; sc.box([X - 9 + row * 4.4, 2.6 + 1.25 + lev * 2.5, Z - 2.8 + col * 2.8], [2.1, 1.2, 1.3], CC[n]); }
-      /* passerelle et cheminée à la poupe */
-      sc.box([X - 16.5, 6.5, Z], [2.2, 3.9, 3.6], ["#f4f6f8", "#e3e7ed", "#f4f6f8", "#e3e7ed", "#ffffff", null]);
-      sc.box([X - 15.6, 9.2, Z], [1.35, 0.5, 3.65], "#26364f");
-      sc.box([X - 18, 11.5, Z], [0.9, 1.4, 0.9], ["#c0321d", "#c0321d", "#c0321d", "#c0321d", "#1f2329", null]);
-      var bow = [X + BOW, 2.8, Z];
-      /* remorqueurs, orientés selon leur câble */
-      [[r.a1, -1, r.F1, pal.acc, "1"], [r.a2, 1, r.F2, pal.red, "2"]].forEach(function(T){
-        var tp = tugPos(T[1], T[0] * 180 / Math.PI), ang = T[1] * T[0];
-        var hh = hull(sc, tp[0] + 4 * Math.cos(T[0]), tp[2] + T[1] * 4 * Math.sin(T[0]), 11, 4.2, 1.6, T[3], "#3b4250", ang);
-        var cab = hh(0.5, 0); sc.box([cab[0], 2.8, cab[1]], [1.6, 1.2, 1.4], ["#ffffff", "#e3e7ed", "#ffffff", "#e3e7ed", "#d0d6de", null], {ry: -ang});
-        var fu = hh(-1.6, 0); sc.box([fu[0], 4.3, fu[1]], [0.45, 0.6, 0.45], "#1f2329", {ry: -ang});
-        /* remous de l'hélice, derrière le remorqueur */
-        var pr = hh(-7.5 - 1.5 * Math.sin(st.t * 3), 0); sc.ball([pr[0], 0.05, pr[1]], 1.6 + T[2] / 60, "#ffffff", {alpha: 0.35});
-        sc.tube(bow, [tp[0], 1.6, tp[2]], 0.25, "#3b3328", {plain: true});
-        sc.label([tp[0] + 5 * Math.cos(T[0]), 6, tp[2] + T[1] * 5 * Math.sin(T[0])], "Remorqueur " + T[4] + " · " + S.fmt(T[2], 0) + " kN", T[3], {size: 11});
+    var c = k.canvas(H, {studio: true}), V = D.view(c, H), tick = D.clock(), TF = 27, T0 = 0, G = {}, mem = {}, tug = 0, orb = Q.orbite(c), fx = 0, fy = 0;
+    var f1 = k.slider("Force du remorqueur 1", 0, 100, 5, 70, "kN", stop), t1 = k.slider("Angle du câble 1 (à gauche de l'axe)", 0, 80, 1, 30, "°", stop), f2 = k.slider("Force du remorqueur 2", 0, 100, 5, 70, "kN", stop), t2 = k.slider("Angle du câble 2 (à droite de l'axe)", 0, 80, 1, 30, "°", stop), cp = k.toggle("Montrer la part latérale", true);
+    var demo = D.demo(k, function(){ f1.set(70); f2.set(70); orb.remet(); drive(0); }), ro = k.readouts(["Vers l'avant", "De côté", "Résultante R", "F₁ + F₂", "Part utile"]), nt = D.note(k), th = 30;
+    function stop(){ demo.stop(); }
+    function va(t, L){ var i, r = L[0][1]; for (i = 1; i < L.length; i++) if (t > L[i - 1][0]) r = D.lerp(L[i - 1][1], L[i][1], D.ease(D.u(t, L[i - 1][0], L[i][0]))); return r; }
+    function drive(t){ th = va(t, [[8.2, 30], [10.5, 60], [15.4, 60], [17.9, 10], [21.4, 10], [22.4, 0], [25.8, 0], [27, 30]]); t1.set(Math.round(th)); t2.set(Math.round(th)); }
+    function forces(){ var on = demo.on, a1 = (on ? th : +t1.value) * RD, a2 = (on ? th : +t2.value) * RD, A1 = t1.value * RD, A2 = t2.value * RD, F1 = +f1.value, F2 = +f2.value, r = {a1: a1, a2: a2, F1: F1, F2: F2, x: F1 * Math.cos(A1) + F2 * Math.cos(A2), y: F1 * Math.sin(A1) - F2 * Math.sin(A2), l1: F1 * Math.sin(A1), l2: F2 * Math.sin(A2)}; if (Math.abs(r.y) < 0.05) r.y = 0; r.n = Math.hypot(r.x, r.y); r.s = F1 + F2; return r; }
+    var TI = [[0, "Deux remorqueurs : 70 + 70 = 140 kN ?"],
+      [3.4, [["À 30° : "], ["121 kN", CR], [", pas 140"]], ["chaque câble tire aussi de côté, pour rien"]],
+      [8.2, "On écarte les câbles"],
+      [10.6, [["À 60° : "], ["70 kN", CR], [" seulement"]], ["deux remorqueurs n'en valent plus qu'un seul", "deux remorqueurs en valent un seul"]],
+      [15.4, "On resserre les câbles"],
+      [18, [["À 10° : "], ["138 kN", CR], [" sur 140"]], ["presque toute la force fait avancer le cargo", "presque toute la force est utile"]],
+      [21.4, [["Oui, si les câbles sont "], ["parallèles", CV]], ["plus l'angle est grand, plus on perd de force"]]];
+    var A0 = -1.40, A1 = 1.13, B1 = 0.93, PR = 0.18, LC = 0.62, DB = 0.11, EX = [[A0, -B1, 0], [A1, -B1, 0], [A1, B1, -0.3], [A0, B1, -0.3], [-1.2, 0, 0.6]], SF = 0.0052;
+    c.pointer(function(type, q){ var p = V.pt(q), h = 0, bd = 36; (G.t || []).forEach(function(z, i){ var d = Math.hypot(p.x - z[0], p.y - z[1]); if (d < bd){ bd = d; h = i + 1; } });
+      if (orb.geste(type, p, h || p.y > G.yc)) return; if (type === "move"){ c.cv.style.cursor = h ? "grab" : p.y < G.yc ? "move" : "default"; return; } if (type === "down" && h){ tug = h; stop(); }
+      if (type === "drag" && tug && G.Y){ var z = G.Y.inv(p.x, p.y, 0.08), s = tug === 1 ? -1 : 1, a = Math.atan2(Math.max(0, s * z[1] - DB), Math.max(1e-3, z[0] - PR)) / RD; (tug === 1 ? t1 : t2).set(D.clamp(Math.round(a), 0, 80)); } if (type === "up") tug = 0; });
+    /* solide droit de contour quelconque (convexe), tourné de ang autour de (x, y) */
+    function prisme(ctx, Y, L, x, y, ang, z, h, col, haut){ var ca = Math.cos(ang), sa = Math.sin(ang), P = L.map(function(p){ return [x + p[0] * ca - p[1] * sa, y + p[0] * sa + p[1] * ca]; }), i, p, q; for (i = 0; i < P.length; i++){ p = P[i]; q = P[(i + 1) % P.length]; var nx = q[1] - p[1], ny = p[0] - q[0], n = Math.hypot(nx, ny) || 1; if (Y.prof(nx, ny) > 0) Y.poly(ctx, [[p[0], p[1], z], [q[0], q[1], z], [q[0], q[1], z + h], [p[0], p[1], z + h]], D.shade(col, -0.10 - 0.20 * Math.max(0, nx / n) + 0.06 * Math.max(0, ny / n))); } if (haut) Y.poly(ctx, P.map(function(p){ return [p[0], p[1], z + h]; }), haut); }
+    function coque(l, b){ return [[-0.5, -0.46], [0.24, -0.5], [0.40, -0.34], [0.5, 0], [0.40, 0.34], [0.24, 0.5], [-0.5, 0.46]].map(function(p){ return [p[0] * l, p[1] * b]; }); }
+    function rect(a0, a1, b0, b1){ return [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]; }
+    var CC = ["#2f7fd1", "#e07a1f", "#2f9468", "#c0476f", "#e9b93a", "#5b6fc4", "#3aa0b0"];
+    function cargo(x, Y){ var l = 1.5, xc = PR - l / 2, r, i, j; prisme(x, Y, coque(l, 0.46), xc, 0, 0, 0, 0.06, "#a9302a"); prisme(x, Y, coque(l, 0.46), xc, 0, 0, 0.06, 0.12, "#2b4468", "#7d8a9b"); prisme(x, Y, coque(l * 0.97, 0.42), xc, 0, 0, 0.181, 0.001, "#7d8a9b", "#a5b0be");
+      var L = []; for (r = 0; r < 6; r++) for (i = 0; i < 3; i++) (function(r, i){ L.push([-0.96 + r * 0.155, -0.11 + i * 0.11, function(){ for (j = 0; j < (r === 5 ? 1 : 2); j++) Y.boite(x, -1.03 + r * 0.155, -0.16 + i * 0.11, 0.185 + j * 0.09, 0.142, 0.10, 0.085, CC[(r * 3 + i * 5 + j * 2) % 7]); }]); })(r, i);
+      L.push([-1.17, 0, function(){ Y.boite(x, -1.27, -0.17, 0.18, 0.17, 0.34, 0.33, "#eef2f6"); [0.24, 0.32].forEach(function(z){ for (i = 0; i < 5; i++) Y.poly(x, [[-1.10, -0.14 + i * 0.06, z], [-1.10, -0.11 + i * 0.06, z], [-1.10, -0.11 + i * 0.06, z + 0.04], [-1.10, -0.14 + i * 0.06, z + 0.04]], "#3b5f8c"); }); Y.boite(x, -1.265, -0.18, 0.43, 0.17, 0.36, 0.05, "#26446b"); Y.boite(x, -1.27, -0.17, 0.48, 0.17, 0.34, 0.03, "#eef2f6"); Y.cyl(x, -1.20, 0.05, 0.51, 0.035, 0.11, "#c8372d", {haut: "#2b3442"}); }]); Y.trie(x, L);
+      [-DB, DB].forEach(function(b){ Y.cyl(x, PR - 0.10, b, 0.18, 0.016, 0.04, "#3a4656"); }); }
+    function remorqueur(x, Y, a, b, ang, col, F, s){ var ca = Math.cos(ang), sa = Math.sin(ang), f = function(u, w){ return [a + u * ca - w * sa, b + u * sa + w * ca]; }, i, p;
+      if (F > 0) for (i = 0; i < 7; i++){ var u = (T0 * 0.9 + i / 7 + s * 0.3) % 1; p = f(-0.20 - u * 0.24, Math.sin(i * 2.4) * 0.045 * (1 + u)); Y.disque(x, p[0], p[1], 0.002, (0.022 + 0.045 * u) * (0.5 + F / 140), "#ffffff", 0.75 * (1 - u)); }
+      prisme(x, Y, coque(0.44, 0.20), a, b, ang, 0, 0.035, "#20262f"); prisme(x, Y, coque(0.44, 0.20), a, b, ang, 0.035, 0.065, col, "#c9a87a"); prisme(x, Y, rect(-0.05, 0.10, -0.06, 0.06), a, b, ang, 0.10, 0.10, "#f2f5f8", "#ffffff"); prisme(x, Y, rect(-0.045, 0.105, -0.063, 0.063), a, b, ang, 0.145, 0.035, "#33516f"); prisme(x, Y, rect(-0.05, 0.10, -0.06, 0.06), a, b, ang, 0.18, 0.018, "#f2f5f8", "#ffffff"); p = f(-0.085, 0); Y.cyl(x, p[0], p[1], 0.10, 0.024, 0.12, col, {haut: "#2b3442"}); }
+    function mer(x, Y, r, dk){ var i, a, b, P0 = [[A0, -B1], [A1, -B1], [A1, B1], [A0, B1]]; x.save(); x.beginPath(); P0.forEach(function(p, j){ var q = Y.I(p[0], p[1], 0); x[j ? "lineTo" : "moveTo"](q[0], q[1]); }); x.clip(); x.lineCap = "round"; x.lineJoin = "round"; var la = A1 - A0 + 0.3, lb = 2 * B1 + 0.3;
+      for (i = 0; i < 64; i++){ a = (((i * 0.6180 * la - fx) % la) + la) % la + A0 - 0.15; b = (((i * 0.4142 * 3.1 * lb - fy) % lb) + lb) % lb - B1 - 0.15; var z = 0.05 + 0.022 * Math.sin(T0 * 2 + i), p = Y.I(a - 0.02, b - z, 0), q = Y.I(a + 0.02, b, 0), s = Y.I(a - 0.02, b + z, 0); x.strokeStyle = dk ? "rgba(160,205,240,.45)" : "rgba(255,255,255,.80)"; x.lineWidth = Math.max(1.1, Y.S * 0.013); x.beginPath(); x.moveTo(p[0], p[1]); x.quadraticCurveTo(q[0], q[1], s[0], s[1]); x.stroke(); }
+      /* sillage du cargo : deux moustaches d'écume à l'étrave, remous à la poupe */
+      var v = D.clamp(r.x / 120, 0, 1.3); if (v > 0.03) [-1, 1].forEach(function(g){ x.strokeStyle = "rgba(255,255,255," + 0.75 * Math.min(1, v + 0.2) + ")"; x.lineWidth = Y.S * 0.028; x.beginPath(); for (var j = 0; j <= 16; j++){ var u = j / 16, w = Y.I(PR + 0.02 - u * 1.5, g * (0.03 + 0.20 * Math.min(1, u * 3.4) + u * 0.16 * v) + 0.008 * Math.sin(u * 30 + T0 * 9), 0); x[j ? "lineTo" : "moveTo"](w[0], w[1]); } x.stroke(); }); x.restore(); }
+    function render(){ var ctx = c.ctx, W = V.begin(), mob = W < 420, on = demo.on, t = demo.t, h = D.titre(t, TI), dk = D.dk(ctx), r = forces(), pu = r.s > 0 ? r.x / r.s * 100 : 0, qu = on && t < 3.4, u1 = 1, u2 = 1, dr = Math.abs(r.y) > 2, yc = G.yc = mob ? 376 : 418, n1 = function(v){ return D.nz(v, 1); };
+      Q.fond(ctx, c.W, c.H);
+      if (on) Q.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else if (r.s === 0) Q.head(ctx, W, "Aucune force : rien ne bouge", ["augmente la force d'un remorqueur"]); else if (dr) Q.head(ctx, W, [["Il dérive vers le "], ["remorqueur " + (r.y > 0 ? "1" : "2"), CR]], [D.fx(Math.abs(r.y), 0) + " kN de côté, " + D.fx(r.x, 0) + " kN vers l'avant"]); else Q.head(ctx, W, [["Vers l'avant : "], [D.fx(r.x, 0) + " kN", CR]], ["sur " + D.fx(r.s, 0) + " kN fournis : " + D.fx(pu, 0) + " % utiles"]);
+      var SS = (W - 10) / 3.79, Y = G.Y = Q.cadre(SS, W * 0.5 + 0.117 * SS, (mob ? 224 : 246) + 0.06 * SS, dk, orb, EX, W, 84, yc - 8), cr = dk ? "#ff8a80" : CR, cf = dk ? "#ffb070" : CF;
+      var pos = [[r.a1, -1, r.F1, "#2f7fd1"], [r.a2, 1, r.F2, "#1f9d7a"]].map(function(z){ var cs = Math.cos(z[0]), sn = Math.sin(z[0]) * z[1]; return {a: PR - 0.10 + (LC + 0.10) * cs, b: z[1] * DB + LC * sn, c: cs, s: sn, g: z[1], F: z[2], ang: z[0] * z[1], col: z[3]}; });
+      Q.scene(ctx, function(){
+        Q.calque(mem, ctx, W, H, "m" + Y.S.toFixed(2), function(x){ Y.socle(x, A0, A1, -B1, B1, {sol: dk ? "#2f7fae" : "#5fb0dc", ep: 0.20, tranche: dk ? ["#4d8ab3", "#16456b", "#1f5a86"] : ["#bfe3f5", "#2a78ad", "#3b91c8"]}); });
+        mer(ctx, Y, r, dk); var z0 = Y.I(PR + 0.04, 0, 0), z1 = Y.I(A1, 0, 0); D.line(ctx, [z0, z1], "rgba(255,255,255,.9)", 1.6, [5, 5]);
+        Y.trie(ctx, [[-0.55, 0, function(){ Y.poly(ctx, coque(1.56, 0.54).map(function(p){ return [p[0] + PR - 0.75 + 0.05, p[1] + 0.05, 0]; }), "rgba(8,40,70,.28)"); cargo(ctx, Y); }]].concat(pos.map(function(p){ return [p.a, p.b, function(){ Y.poly(ctx, coque(0.46, 0.22).map(function(q){ return [p.a + 0.03 + q[0] * Math.cos(p.ang) - q[1] * Math.sin(p.ang), p.b + 0.03 + q[0] * Math.sin(p.ang) + q[1] * Math.cos(p.ang), 0]; }), "rgba(8,40,70,.28)"); remorqueur(ctx, Y, p.a, p.b, p.ang, p.col, p.F, p.g); }]; })));
+        pos.forEach(function(p){ Y.tige(ctx, [PR - 0.10, p.g * DB, 0.21], [p.a - 0.14 * p.c, p.b - 0.14 * p.s, 0.14], 0.013, dk ? "#d6e2ef" : "#4a3b28"); });
+        /* forces, à la même échelle */
+        pos.forEach(function(p){ if (p.F > 0) Y.fleche(ctx, [PR - 0.10, p.g * DB, 0.22], [PR - 0.10 + p.F * SF * p.c, p.g * DB + p.F * SF * p.s, 0.20], mob ? 3.6 : 5, cf); });
+        if (r.n > 1 && !qu) Y.fleche(ctx, [PR - 0.10, 0, 0.24], [PR - 0.10 + r.x * SF, -r.y * SF, 0.22], mob ? 5 : 7, cr);
       });
-      /* forces au point d'attache (dessinées au-dessus du pont) */
-      var fy = 4, o = [bow[0], fy, bow[2]];
-      function V(fx, fz){ return [o[0] + fx * SC, fy, o[2] + fz * SC]; }
-      var F1v = [r.F1 * Math.cos(r.a1), -r.F1 * Math.sin(r.a1)], F2v = [r.F2 * Math.cos(r.a2), r.F2 * Math.sin(r.a2)];
-      if (cp.value){
-        var D = function(a, b, col, lab){ var A = C0.p(a), B = C0.p(b); sc.add(-9e5, function(cx){ cx.save(); cx.strokeStyle = col; cx.lineWidth = 2.6; cx.setLineDash([6, 4]); cx.beginPath(); cx.moveTo(A.x, A.y); cx.lineTo(B.x, B.y); cx.stroke(); cx.restore(); }); if (lab) sc.label(b, lab, col, {size: 11, dx: 0, dy: 0}); };
-        if (r.F1 > 0){ D(V(F1v[0], 0), V(F1v[0], F1v[1]), "rgba(31,75,158,.7)"); D(o, V(0, F1v[1]), pal.acc, "F₁y = " + S.fmt(r.F1 * Math.sin(r.a1), 0)); }
-        if (r.F2 > 0){ D(V(F2v[0], 0), V(F2v[0], F2v[1]), "rgba(192,50,29,.7)"); D(o, V(0, F2v[1]), pal.red, "F₂y = " + S.fmt(r.F2 * Math.sin(r.a2), 0)); }
-      }
-      if (r.F1 > 0) sc.arrow(o, V(F1v[0], F1v[1]), pal.acc, "F₁", {w: 4});
-      if (r.F2 > 0) sc.arrow(o, V(F2v[0], F2v[1]), pal.red, "F₂", {w: 4});
-      if (Rn > 0.5) sc.arrow(o, V(r.rx, -r.ry), pal.green, "R", {w: 5.5, size: 13});
-      sc.draw();
-      /* tableau de bord */
-      var straight = Math.abs(r.ry) <= 2, okD = r.rx >= 120 && straight;
-      P5d.card(c, 10, 10, okD ? "Défi réussi : tout droit, R ≥ 120 kN" : straight ? "Le cargo va tout droit" : "Le cargo dérive vers le remorqueur " + (r.ry > 0 ? "1" : "2"),
-        ["R = " + S.fmt(Rn, 1) + " kN · avant Rx = " + S.fmt(r.rx, 1) + " kN", "latéral : F₁y − F₂y = " + S.fmt(r.ry, 1) + " kN"], okD ? pal.green : straight ? pal.acc : pal.amber, {size: small ? 10.5 : 11.5});
-      S.draw.text(c, "100 kN ↔ " + S.fmt(100 * SC, 0) + " m sur l'eau", c.W - 10, c.H - 28, {align: "right", size: 10.5, color: "#e8f2fa", weight: 700});
-      S.draw.text(c, small ? "Glisse un remorqueur ou la vue" : "Attrape un remorqueur pour changer son angle · glisse ailleurs pour tourner la vue", c.W - 10, c.H - 12, {align: "right", size: 10.5, color: "rgba(232,242,250,.8)", weight: 600});
-      var nr = Rn;
-      ro.set(0, S.fmt(r.rx, 1) + " kN"); ro.set(1, S.fmt(r.ry, 1) + " kN"); ro.set(2, S.fmt(nr, 1) + " kN"); ro.set(3, S.fmt(r.F1 + r.F2, 0) + " kN");
-      ro.set(4, r.F1 + r.F2 > 0 ? S.fmt(100 * r.rx / (r.F1 + r.F2), 0) + " %" : "—");
-      if (okD) nt.set("Réussi : le cargo avance droit avec " + S.fmt(r.rx, 1) + " kN vers l'avant (latéral = " + S.fmt(r.ry, 1) + " kN).", "ok");
-      else if (!straight) nt.set("Le cargo dévie vers le " + (r.ry > 0 ? "remorqueur 1 (à gauche)" : "remorqueur 2 (à droite)") + " : composante latérale " + S.fmt(Math.abs(r.ry), 1) + " kN. Compense en changeant une force ou un angle.", "warn");
-      else nt.set("Le cargo va droit mais Rx = " + S.fmt(r.rx, 1) + " kN : il en faut au moins 120. Augmente les forces ou rapproche les câbles de l'axe.", "");
-    });
+      G.t = pos.map(function(p){ return Y.I(p.a, p.b, 0.10); }); if (!on) G.t.forEach(function(p, i){ D.appel(ctx, p[0], p[1], mob ? 17 : 24, pos[i].col, T0); });
+      if (r.n > 20 && !qu){ var e = Y.I(PR - 0.10 + r.x * SF + 0.10, -r.y * SF * 1.12, 0.22); D.T(ctx, "R", e[0], e[1], {s: mob ? 17 : 21, w: 900, c: CR, halo: true, hw: 5}); }
+      pos.forEach(function(p, i){ var q = G.t[i], dy = i ? (mob ? 31 : 42) : -(mob ? 35 : 46); Q.tag(ctx, q[0] + (i ? -6 : 6), q[1] + dy, [[D.fx(p.F, 0) + " kN à " + D.fx(i ? t2.value : t1.value, 0) + "°", CF, 14]], q[0], q[1] + (i ? 8 : -12), W); });
+      if (!SFA.studio) orb.conseil(ctx, 92, yc - 18, T0);
+      /* carte : les forces bout à bout, vues de dessus */
+      var x0 = 14, w0 = W - 28, yb = H - 52, hh = yb - yc - 44; Q.carte(ctx, x0, yc, w0, H - yc - 14); var mn = Math.min(0, r.y), mx = Math.max(r.l1, 0), mk = r.s > 150 ? 200 : 150, sc = Math.min((w0 - 48) / mk, hh / Math.max(61, mx - mn)), ox = x0 + 24, oy = yb + mn * sc, i;
+      var PX = function(v){ return ox + v * sc; }, P1 = [PX(r.F1 * Math.cos(t1.value * RD)), oy - r.l1 * sc], P2 = [PX(r.x), oy - r.y * sc];
+      D.line(ctx, [[PX(0), yb + 7], [PX(mk), yb + 7]], D.MUT, 1.3); for (i = 0; i <= mk; i += 50){ D.line(ctx, [[PX(i), yb + 4], [PX(i), yb + 10]], D.MUT, 1.3); D.T(ctx, i + (i === mk ? " kN" : ""), PX(i), yb + 21, {s: 13, w: 700, c: D.MUT}); }
+      if (r.F1 > 0 && r.F2 > 0){ var yf = r.y * sc > 24 && r.y * sc < 78 ? P2[1] - 18 : yb - 51; D.line(ctx, [[PX(r.s), yb + 7], [PX(r.s), yf + 11]], CV, 2, [5, 4]); D.T(ctx, "F₁ + F₂ = " + D.fx(r.s, 0), Math.min(PX(r.s), x0 + w0 - 60), yf, {s: 14, w: 800, c: CV}); }
+      if (cp.value && r.l1 > 3 && !qu){ D.line(ctx, [[P1[0], oy], P1], D.MUT, 1.5, [4, 4]); D.T(ctx, D.fx(r.l1, 0) + " kN de côté", Math.max(P1[0], x0 + 62), P1[1] - 12, {s: 13.5, w: 700, c: D.MUT}); }
+      if (r.F1 > 0 && u1 > 0) D.arrow(ctx, PX(0), oy, D.lerp(PX(0), P1[0], u1), D.lerp(oy, P1[1], u1), CF, 4, 12); if (r.F2 > 0 && u2 > 0) D.arrow(ctx, P1[0], P1[1], D.lerp(P1[0], P2[0], u2), D.lerp(P1[1], P2[1], u2), CF, 4, 12); if (r.n > 1 && !qu) D.arrow(ctx, PX(0), oy, P2[0], P2[1], CR, 5.5, 15);
+      if (!qu){ if (mob){ D.T(ctx, D.fx(pu, 0) + " %", x0 + w0 - 16, yc + 24, {s: 22, w: 900, c: CR, a: "right"}); D.T(ctx, "utile", x0 + w0 - 16, yc + 45, {s: 14, w: 700, c: D.MUT, a: "right"}); } else { var ux = r.s > 150 ? x0 + w0 - 68 : Math.max((PX(mk) + x0 + w0) / 2 + 14, x0 + w0 - 76), uy = r.s > 150 ? yc + 28 : yc + 76; D.T(ctx, D.fx(pu, 0) + " %", ux, uy, {s: r.s > 150 ? 26 : 38, w: 900, c: CR}); D.T(ctx, "de force utile", ux, uy + (r.s > 150 ? 22 : 30), {s: 15, w: 700, c: D.MUT}); } }
+      V.end();
+      ro.set(0, qu ? "?" : n1(r.x) + " kN"); ro.set(1, qu ? "?" : n1(Math.abs(r.y)) + " kN" + (r.y > 0.05 ? " vers 1" : r.y < -0.05 ? " vers 2" : "")); ro.set(2, qu ? "?" : n1(r.n) + " kN"); ro.set(3, D.fx(r.s, 0) + " kN"); ro.set(4, qu ? "?" : r.s > 0 ? D.fx(pu, 0) + " %" : "–");
+      nt(qu ? "Chaque remorqueur tire avec 70 kN le long de son câble. Mises bout à bout, que donnent les deux forces ?" : r.s === 0 ? "Les deux remorqueurs sont à l'arrêt." : dr ? "Les parts latérales ne se compensent pas : il reste " + n1(Math.abs(r.y)) + " kN vers le remorqueur " + (r.y > 0 ? "1" : "2") + ". Change une force ou un angle pour que F₁·sin θ₁ = F₂·sin θ₂." : "Vers l'avant : F₁·cos θ₁ + F₂·cos θ₂ = " + r.F1 + " × cos " + t1.value + "° + " + r.F2 + " × cos " + t2.value + "°" + D.sg(r.x, 1) + n1(r.x) + " kN. De côté, les deux câbles se compensent.", dr ? "warn" : ""); }
+    k.draw(render); k.loop(function(){ var dt = tick(), r = forces(); T0 += dt; fx += r.x * 0.0026 * dt; fy -= r.y * 0.0026 * dt; orb.pas(dt); if (demo.on){ demo.t += dt; if (demo.t > TF) demo.t = 0; drive(demo.t); } render(); }).play(); drive(0);
   }
 });
+})();
+/* </v8 p5-c01-remorqueurs> */
 
 /* <v8 p5-c01-cables> */
 (function(){

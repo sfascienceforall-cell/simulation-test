@@ -753,7 +753,7 @@ SFA.sim({
   aRetenir:"La loi de vitesse est celle de l’étape LENTE (ici, la plus haute barrière). Un intermédiaire n’apparaît ni dans le bilan ni dans la loi finale : si l'étape 2 est lente, on l’élimine grâce au pré-équilibre rapide, [N₂O₂] = K[NO]². Les ordres prédits par le mécanisme doivent concorder avec l’expérience.",
   piege:"Lire les ordres dans les coefficients du bilan (2 NO + O₂ → ordre 3 ?) : un bilan n’est pas une étape élémentaire, et si l'étape 1 était lente, O₂ n'apparaîtrait pas dans la loi. Un mécanisme n’est jamais « prouvé », seulement compatible avec la loi de vitesse mesurée.",
   build:function(k, S){
-    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 30, T0 = 0, G = {}, e1 = 45, e2 = 95, rl = 1, cle = "", st = {R:N, I:0, P:0, L:[]}, gr = 7, al = 1, lt = 0;
+    var c = k.canvas(H, {studio:true}), V = D.view(c, H), tick = D.clock(), TF = 26, T0 = 0, G = {}, e1 = 45, e2 = 95, rl = 1, cle = "", st = {R:N, I:0, P:0, L:[]}, gr = 7, al = 1, lt = 0;
     var m = k.seg("Mécanisme", [["no", "NO + O₂"], ["o3", "Ozone"], ["sn", "SN1 (bromure de tert-butyle)"]], "no", stop), sl = k.seg("Étape lente", [["1", "Étape 1"], ["2", "Étape 2"]], "2", stop);
     var fa = k.slider("Facteur sur la 1<sup>re</sup> concentration", 0.5, 4, 0.5, 2, "×", stop), fb = k.slider("Facteur sur la 2<sup>e</sup> concentration", 0.5, 4, 0.5, 1, "×", stop);
     var demo = D.demo(k, function(){ m.set("no"); neuf(); drive(0); }), ro = k.readouts(["Étape lente", "Loi de vitesse", "v / v₀"]), nt = D.note(k);
@@ -762,14 +762,15 @@ SFA.sim({
     function alea(){ gr = (gr * 16807) % 2147483647; return gr / 2147483647; }
     function neuf(){ st = sl.value === "2" ? {R:N - 3, I:3, P:0, L:[]} : {R:N, I:0, P:0, L:[]}; gr = 7; al = 1; }
     /* ---- démo : réglages et textes déduits du temps ---- */
-    function drive(t){ var s = t >= 20.9 && t < 25.4 ? "1" : "2", a = (t >= 13 && t < 17) || t >= 25.4 ? 2 : 1, b = t >= 17 && t < 25.4 ? 2 : 1; if (sl.value !== s) sl.set(s); if (fa.value !== a) fa.set(a); if (fb.value !== b) fb.set(b); }
+    function drive(t){ var s = "2", a = t >= 13 && t < 17 ? 2 : 1, b = t >= 17 && t < 21 ? 2 : 1; if (sl.value !== s) sl.set(s); if (fa.value !== a) fa.set(a); if (fb.value !== b) fb.set(b); }
     var TI = [[0, "Quelle étape fixe la vitesse ?"],
-      [3.5, [["Étape 2 : "], ["la plus haute barrière", "OR"]], ["l'étape 1 se franchit sans cesse, l'étape 2 rarement", "on franchit l'étape 2 rarement"]],
-      [8, [["L'étape lente "], ["donne la loi", "OR"]], ["l'étape 1 fixe l'intermédiaire : [N_{2}O_{2}] = *K*[NO]^{2}", "et l'étape 1 fixe [N_{2}O_{2}] = *K*[NO]^{2}"]],
-      [13, [["[NO]", "BL"], [" × 2 : "], ["vitesse × 4", "RO"]], ["l'exposant de [NO] est 2, et 2² = 4"]],
-      [17, [["[O_{2}]", "VE"], [" × 2 : "], ["vitesse × 2", "RO"]], ["O_{2} réagit dans l'étape lente"]],
-      [20.9, [["Étape 1 lente : "], ["O_{2} sans effet", "RO"]], ["[O_{2}] × 2, vitesse × 1 : O_{2} n'agit qu'après", "[O_{2}] × 2, vitesse × 1"]],
-      [25.4, [["L'étape lente "], ["fixe la vitesse", "RO"]], ["la loi mesurée dit laquelle : O_{2} y figure, c'est l'étape 2", "O_{2} figure dans la loi : étape 2"]]];
+      [3.5, [["Étape 2 : "], ["la plus haute barrière", "OR"]], null],
+      [8, [["L'étape lente "], ["donne la loi", "OR"]], null],
+      [13, [["[NO]", "BL"], [" × 2 : "], ["vitesse × 4", "RO"]], null],
+      [17, [["[O_{2}]", "VE"], [" × 2 : "], ["vitesse × 2", "RO"]], null],
+      [21, [["La plus haute barrière "], ["fixe la vitesse", "OR"]], null]];
+    /* ce qui est à l'écran pendant la démo : le profil seul et en grand, puis les étapes et la loi, puis la loi et les barres de vitesse, puis le profil seul */
+    function plan(t){ var e = function(a, b){ return D.ease(D.u(t, a, b)); }; return {eq:e(8, 8.6) * (1 - e(12.6, 13)), loi:e(8.2, 8.8) * (1 - e(20.6, 21)), bar:e(13.1, 13.6) * (1 - e(20.6, 21)), ye:D.lerp(207, 118, e(12.6, 13.2)), top:150 + 160 * e(7.6, 8.4) - 46 * e(12.8, 13.6) - 114 * e(20.8, 21.6)}; }
     c.pointer(function(type, q){ var p = V.pt(q), i = 0; if (!G.S) return; G.S.forEach(function(z, j){ if (Math.abs(p.x - z[0]) < 46 && p.y > z[1] - 44 && p.y < G.base) i = j + 1; }); if (type === "move"){ c.cv.style.cursor = i && String(i) !== sl.value ? "pointer" : "default"; return; } if (type === "down" && i && String(i) !== sl.value){ stop(); sl.set(String(i)); k.redraw(); } });
     /* ---- les billes : sauts au hasard d'un palier à l'autre, la plus haute barrière se franchit rarement ---- */
     function pas(dt){ var s = sl.value, d = ME[m.value], a = fa.value, b = fb.value, rat = s === "1" ? MECA[m.value].f1(conc()) : MECA[m.value].f2(conc()), q;
@@ -782,19 +783,19 @@ SFA.sim({
     function fact(v){ return (Math.abs(v - +v.toFixed(3)) < 1e-9 ? "× " + D.nz(v, 3) : "≈ × " + D.fx(v, 2)); }
     function render(dt){ var ctx = c.ctx, W = V.begin(), on = demo.on, t = demo.t, h = D.titre(t, TI), mob = W < 420, d = ME[m.value], s = sl.value, rat = s === "1" ? MECA[m.value].f1(conc()) : MECA[m.value].f2(conc()), zd = 1 - Math.exp(-7 * (dt || 0));
       e1 += ((s === "1" ? 90 : 45) - e1) * zd; e2 += ((s === "2" ? 95 : 40) - e2) * zd; rl += (rat - rl) * (dt ? 1 - Math.exp(-9 * dt) : 1);
-      var loi = !on || t >= 8, eff = !on || t >= 13, lente = !on || t >= 3.5;
+      var PL0 = on ? plan(t) : {eq:1, loi:1, bar:1, ye:0, top:336}, part = function(a, f){ if (a < 0.02) return; ctx.save(); ctx.globalAlpha *= a; f(); ctx.restore(); }, loi = !on || t >= 8, eff = !on || (t >= 13 && t < 21), lente = !on || t >= 3.5;
       M.page(ctx, W, H);
       if (on) M.head(ctx, W, h[1], h[2], D.u(t, h[0], h[0] + 0.3)); else M.head(ctx, W, [[d.A, "BL"], [" × " + D.nz(fa.value, 1) + ", "], [d.B, "VE"], [" × " + D.nz(fb.value, 1) + " : "], ["*v* " + fact(rat), "RO"]], ["l'étape " + s + " est lente : " + d["d" + s], d["d" + s]]);
       /* les deux étapes et leur somme */
       var fs = mob ? 18.5 : 22.5, ax = Math.round(W * (mob ? 0.52 : 0.49)), y0 = 98, dy = mob ? 27 : 29, barre = on ? D.u(t, 8.2, 8.8) : 1, i;
       function cote(L, x, y, a){ var w = 0, P = []; L.forEach(function(z, j){ if (j){ P.push([" + ", "EN", 0, w]); w += M.w(ctx, " + ", fs); } P.push([z[0], z[1], z[2], w]); w += M.w(ctx, z[0], fs); }); var x0 = a === "right" ? x - w : x; P.forEach(function(z){ M.T(ctx, z[0], x0 + z[3], y, {s:fs, c:z[1]}); if (z[2] && barre > 0.01){ var lw = M.w(ctx, z[0], fs); var ex = lw < 24 ? 8 : 3; M.line(ctx, [[x0 + z[3] - ex, y + 8], [x0 + z[3] - ex + (lw + 2 * ex) * barre, y + 8 - 16 * barre]], "GR", 1.6); } }); }
-      [["étape 1", d.s1, s === "1" ? "→" : "⇌", "1"], ["étape 2", d.s2, "→", "2"], ["bilan", d.b, "→", ""]].forEach(function(r, j){ var y = y0 + j * dy + (j === 2 ? 7 : 0), le = lente && r[3] === s; M.T(ctx, r[0], 20, y, {s:mob ? 15.5 : 17, st:"i", c:le ? "OR" : "GR"}); cote(r[1][0], ax - 17, y, "right"); M.T(ctx, r[2], ax, y, {s:fs * 1.15, a:"center"}); cote(r[1][1], ax + 17, y, "left"); if (r[3] && lente) M.T(ctx, le ? "lente" : "rapide", W - 20, y, {s:mob ? 16 : 17.5, st:le ? "b" : "", c:le ? "OR" : "GR", a:"right"}); });
-      M.line(ctx, [[20, y0 + 1.5 * dy + 3], [W - 20, y0 + 1.5 * dy + 3]], "EN", 1.2);
+      part(PL0.eq, function(){ [["étape 1", d.s1, s === "1" ? "→" : "⇌", "1"], ["étape 2", d.s2, "→", "2"], ["bilan", d.b, "→", ""]].forEach(function(r, j){ var y = y0 + j * dy + (j === 2 ? 7 : 0), le = lente && r[3] === s; M.T(ctx, r[0], 20, y, {s:mob ? 15.5 : 17, st:"i", c:le ? "OR" : "GR"}); cote(r[1][0], ax - 17, y, "right"); M.T(ctx, r[2], ax, y, {s:fs * 1.15, a:"center"}); cote(r[1][1], ax + 17, y, "left"); if (r[3] && lente) M.T(ctx, le ? "lente" : "rapide", W - 20, y, {s:mob ? 16 : 17.5, st:le ? "b" : "", c:le ? "OR" : "GR", a:"right"}); });
+      M.line(ctx, [[20, y0 + 1.5 * dy + 3], [W - 20, y0 + 1.5 * dy + 3]], "EN", 1.2); });
       /* la loi de vitesse en grand, puis l'effet des concentrations */
-      var ye = y0 + 2 * dy + 53, L = !loi ? ["*v* = ", ["?", "GR"]] : on && t < 10.3 ? ["*v* = *k*_{2}", "[N_{2}O_{2}]", ["[O_{2}]", "VE"]] : d["l" + s]; var fra = L.some(function(z){ return z.f; }); M.eq(ctx, L, W / 2, ye, {s:fra ? (mob ? 25 : 28) : mob ? 31 : 36, mx:W - 50});
-      if (eff){ var yb = ye + (fra ? 43 : mob ? 36 : 39), xb = 46, mx = W - xb - (mob ? 92 : 104), mm = Math.max(1, rl, rat), bw = function(v){ return Math.max(2, mx * v / mm); }; [["*v*_{0}", 1, "GR", "avant"], ["*v*", rl, "RO", fact(rat)]].forEach(function(z, j){ var y = yb + j * 19; M.T(ctx, z[0], 20, y, {s:17, c:z[2]}); M.zone(ctx, function(q){ q.rect(xb, y - 6, bw(z[1]), 12); }, z[2], j ? 0.9 : 0.55); M.T(ctx, z[3], xb + bw(z[1]) + 8, y, {s:j ? 18 : 16, st:j ? "b" : "i", c:z[2]}); }); }
+      var ye = on ? PL0.ye : y0 + 2 * dy + 53, L = !loi ? ["*v* = ", ["?", "GR"]] : on && t < 10.3 ? ["*v* = *k*_{2}", "[N_{2}O_{2}]", ["[O_{2}]", "VE"]] : d["l" + s]; var fra = L.some(function(z){ return z.f; }); part(PL0.loi, function(){ M.eq(ctx, L, W / 2, ye, {s:fra ? (mob ? 25 : 28) : mob ? 31 : 36, mx:W - 50}); });
+      if (eff) part(PL0.bar, function(){ var yb = ye + (fra ? 43 : mob ? 36 : 39), xb = 46, mx = W - xb - (mob ? 92 : 104), mm = Math.max(1, rl, rat), bw = function(v){ return Math.max(2, mx * v / mm); }; [["*v*_{0}", 1, "GR", "avant"], ["*v*", rl, "RO", fact(rat)]].forEach(function(z, j){ var y = yb + j * 19; M.T(ctx, z[0], 20, y, {s:17, c:z[2]}); M.zone(ctx, function(q){ q.rect(xb, y - 6, bw(z[1]), 12); }, z[2], j ? 0.9 : 0.55); M.T(ctx, z[3], xb + bw(z[1]) + 8, y, {s:j ? 18 : 16, st:j ? "b" : "i", c:z[2]}); }); });
       /* ---- profil d'énergie : trois paliers, deux barrières ---- */
-      var x0 = 44, x1 = W - 22, top = 322, bas = mob ? 534 : 546, lx = x1 - x0, X = function(u){ return x0 + u * lx; }, Y = function(e){ return bas - (e + 22) / 144 * (bas - top); }, PL = {R:[0.015, 0.245, 0], I:[0.42, 0.57, 25], P:[0.755, 0.985, -20]}, r = mob ? 4.9 : Math.min(7.6, lx / 60), pi = Math.PI;
+      var x0 = 44, x1 = W - 22, top = PL0.top, bas = mob ? 534 : 546, lx = x1 - x0, X = function(u){ return x0 + u * lx; }, Y = function(e){ return bas - (e + 22) / 144 * (bas - top); }, PL = {R:[0.015, 0.245, 0], I:[0.42, 0.57, 25], P:[0.755, 0.985, -20]}, r = mob ? 4.9 : Math.min(7.6, lx / 60), pi = Math.PI;
       function en(u){ function b(a, z, ea, ez, T){ var v = (u - a) / (z - a), g = ea + (ez - ea) * (1 - Math.cos(pi * v)) / 2, mi = (ea + ez) / 2; return g + (T - mi) * Math.pow(Math.sin(pi * v), 2); } return u < PL.R[1] ? 0 : u < PL.I[0] ? b(PL.R[1], PL.I[0], 0, 25, e1) : u < PL.I[1] ? 25 : u < PL.P[0] ? b(PL.I[1], PL.P[0], 25, -20, 25 + e2) : -20; }
       function courbe(a, z, co, w){ var P = [], i; var n = Math.round(260 * (z - a)) + 20; for (i = 0; i <= n; i++){ var u = a + (z - a) * i / n; P.push([X(u), Y(en(u))]); } M.line(ctx, P, co, w); }
       M.fl(ctx, x0 - 12, bas + 30, x0 - 12, top - 26, "EN", 1.3, 9); M.fl(ctx, x0 - 12, bas + 30, x1 + 10, bas + 30, "EN", 1.3, 9); M.T(ctx, "énergie", x0 - 2, top - 24, {s:16}); M.T(ctx, "avancement de la réaction", x1 + 8, bas + 45, {s:15, c:"GR", a:"right"});
@@ -803,14 +804,14 @@ SFA.sim({
       courbe(0, 1, "EN", 2.6); if (lente) courbe(s === "1" ? PL.R[1] : PL.I[1], s === "1" ? PL.I[0] : PL.P[0], "OR", 3.6);
       if (lente && Y(b0) - Y(Es) > 60){ M.cote(ctx, xs, Y(b0), xs, Y(Es) + 4, "*E*_{a}", "OR", 18); }
       M.T(ctx, "étape 1", X(u1), Y(E1) - 20 - r * 2, {s:16.5, st:lente && s === "1" ? "b" : "i", c:lente && s === "1" ? "OR" : "GR", a:"center"}); M.T(ctx, "étape 2", X(u2), Y(E2) - 20 - r * 2, {s:16.5, st:lente && s === "2" ? "b" : "i", c:lente && s === "2" ? "OR" : "GR", a:"center"});
-      var ns = mob ? 14.5 : 16.5; M.T(ctx, d.n[0], Math.max(X(0.13), 20 + M.w(ctx, d.n[0], ns) / 2 + 16), Y(0) + 17, {s:ns, a:"center"}); M.T(ctx, d.n[1], X(s === "1" ? 0.585 : 0.495), Y(25) + 17, {s:ns, a:"center", mx:lx * (s === "1" ? 0.31 : 0.36)}); M.T(ctx, d.n[2], Math.min(X(0.87), x1 - M.w(ctx, d.n[2], ns) / 2), Y(-20) + 17, {s:ns, a:"center"});
+      var ns = mob ? 14.5 : 16.5; M.T(ctx, d.n[0], Math.max(X(0.13), 20 + M.w(ctx, d.n[0], ns) / 2 + 16), Y(0) + 17, {s:ns, a:"center"}); M.T(ctx, d.n[1], X(s === "1" ? 0.556 : 0.495), Y(25) + 17, {s:ns, a:"center", mx:lx * (s === "1" ? 0.26 : 0.36)}); M.T(ctx, d.n[2], Math.min(X(0.87), x1 - M.w(ctx, d.n[2], ns) / 2), Y(-20) + 17, {s:ns, a:"center"});
       /* billes : rangées sur leur palier ; celles qui sautent suivent la courbe */
       function place(z, n){ var p = PL[z], e = r * 2 + 1.2, q = Math.max(1, Math.floor((X(p[1]) - X(p[0])) / e)), i = n % q, j = Math.floor(n / q), g = z === "R" ? X(p[1]) - e * (i + 0.5) : z === "P" ? X(p[0]) + e * (i + 0.5) : (X(p[0]) + X(p[1])) / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * e; return [g, Y(p[2]) - r - 2 - j * e * 0.94]; }
       function bille(p, z){ M.cercle(ctx, p[0], p[1], r, "EN", 1.5, z === "P" ? "EN" : z === "I" ? "CL" : true); }
       ctx.save(); ctx.globalAlpha *= al; ["R", "I", "P"].forEach(function(z){ for (var i = 0; i < st[z]; i++) bille(place(z, i), z); });
       st.L.forEach(function(z){ var a = place(z.a, z.n - 1), b = place(z.b, st[z.b]), v = D.ease(z.u), x = D.lerp(a[0], b[0], v), u = (x - x0) / lx, y = Y(en(u)) - r - 3, w0 = Math.pow(1 - v, 3), w1 = Math.pow(v, 3); bille([x, Math.min(y, D.lerp(y, a[1], w0), D.lerp(y, b[1], w1))], z.u < 0.5 ? z.a : z.b); }); ctx.restore();
       if (!on) M.poi(ctx, G.S[s === "1" ? 1 : 0][0], G.S[s === "1" ? 1 : 0][1], "GR", 7, T0);
-      M.leg(ctx, W, mob ? 613 : 616, d.lg, mob ? 14.5 : 15.5); V.end();
+      part(Math.max(PL0.eq, PL0.bar), function(){ M.leg(ctx, W, mob ? 613 : 616, d.lg, mob ? 14.5 : 15.5); }); V.end();
       /* cases et note */
       var tl = MECA[m.value]["l" + s].split("  ")[0]; ro.set(0, lente ? "étape " + s : "?"); ro.set(1, loi && !(on && t < 10.3) ? tl : "?"); ro.set(2, eff ? fact(rat) : "?"); var q = MECA[m.value];
       nt(!lente ? "Les billes blanches sont les réactifs, les grises l'intermédiaire, les noires les produits. Regarde quelle barrière elles franchissent rarement." : "<b>Étape 1 :</b> " + (s === "1" ? q.s1.replace("⇌", "→") : q.s1) + "<br><b>Étape 2 :</b> " + q.s2 + "<br><b>Bilan :</b> " + q.bilan + " (l'intermédiaire " + q.i + " disparaît de la somme)." + (loi ? "<br><b>Loi :</b> " + q["l" + s] + (eff ? "<br>" + d.A0 + " × " + D.nz(fa.value, 1) + " et " + d.B0 + " × " + D.nz(fb.value, 1) + " : v " + fact(rat) + "." : "") : "") + (s === "2" ? "<br><i>Étape 2 lente : l'intermédiaire se forme et se défait sans cesse, il reste en petite quantité.</i>" : "<br><i>Étape 1 lente : l’intermédiaire est consommé dès qu’il se forme, il reste rare.</i>"), lente ? "ok" : ""); }
